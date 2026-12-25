@@ -139,7 +139,7 @@ import com.whatcode.editor.TextToolRunner
 import com.whatcode.adaptive.AdaptiveLayout
 import com.whatcode.adaptive.HardwareKeys
 import com.whatcode.adaptive.WindowSize
-import com.whatcode.assistant.AssistantRunner
+import com.whatcode.assistant.AssistantApp
 import com.whatcode.assistant.EditorAssistant
 import com.whatcode.bigfile.LargeFileConfig
 import com.whatcode.bigfile.LargeFileText
@@ -167,7 +167,7 @@ import com.whatcode.update.UpdateController
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
-class MainActivity : Activity() {
+class MainActivity : Activity(), AssistantApp {
 
     companion object {
         const val REQ_OPEN = 1
@@ -296,7 +296,7 @@ class MainActivity : Activity() {
 
     /** The assistant's actions in the editor; off until the person turns it on in Settings. */
     private val assistant by lazy {
-        EditorAssistant(this, AssistantRunner(this), object : EditorAssistant.Host {
+        EditorAssistant(this, object : EditorAssistant.Host {
             override fun editor() = this@MainActivity.editor
             override fun fileName(): String = this@MainActivity.fileName
             override fun pickProblem() {
@@ -304,6 +304,19 @@ class MainActivity : Activity() {
             }
         })
     }
+
+    override fun assistantCommands(): List<Command> =
+        commands.commands { owner, e -> ErrorLog.log(this, "Listing the $owner commands", e) }.map { commands.guarded(it) }
+
+    override fun assistantFolder(): String? = pluginFolder()
+
+    override fun assistantFileName(): String = fileName
+
+    override fun assistantEditor(): CodeEditText = editor
+
+    override fun assistantShowEditor() = showEditorScreen()
+
+    override fun assistantOpenFile(path: String, line: Int): Boolean = openGitPath(path, line)
 
     private var fileUri: Uri? = null
     private var fileName = "untitled.txt"

@@ -5,6 +5,8 @@ import android.widget.LinearLayout
 import com.whatcode.assistant.AssistantSettings
 import com.whatcode.assistant.assistantSettings
 import com.whatcode.ErrorLog
+import com.whatcode.assistant.ActionKind
+import com.whatcode.assistant.assistantPermissions
 import com.whatcode.git.GitUi
 import com.whatcode.ui.SettingsPage
 
@@ -17,20 +19,45 @@ class AssistantActivity : SettingsPage("Assistant") {
         content.removeAllViews()
         switchRow(
             "Use the assistant", settings.enabled,
-            "Off until you turn it on. It explains selected code, helps with a problem and writes a commit message. " +
-                "Nothing is sent until you start one of these and press Send on the text that is shown. " +
-                "No usage data is collected or sent.",
+            "Off until you turn it on. A round button floats over the app: tap it, then circle something to have it " +
+                "explained, or tap a spot and type what you want done. It asks before it sends or does anything. " +
+                "No usage data is collected.",
         ) {
             settings.enabled = it
             render()
         }
-        if (settings.enabled) service()
+        if (settings.enabled) {
+            service()
+            permissions()
+        }
 
         defaultsSection(
             question = "Turn the assistant off and forget the address, the model and the most text sent? A saved key is kept for the " +
-                "address it was typed for.",
+                "address it was typed for. Every Always accept is revoked.",
             done = "Assistant returned to default",
-        ) { settings.reset() }
+        ) {
+            settings.reset()
+            assistantPermissions(this).revokeAll()
+        }
+    }
+
+    /** What runs without asking; each can be turned off again here. */
+    private fun permissions() {
+        val permissions = assistantPermissions(this)
+        content.addView(sectionTitle("ALWAYS ACCEPT"))
+        content.addView(muted("Switched on, that type of action runs without asking. These choices stay on this phone."))
+        val (safe, always) = ActionKind.values().partition { it.automatable }
+        for (kind in safe) {
+            switchRow(kind.label, permissions.automatic(kind), kind.about) {
+                permissions.set(kind, it)
+                render()
+            }
+        }
+        if (safe.any(permissions::automatic)) action("Revoke all") {
+            permissions.revokeAll()
+            render()
+        }
+        content.addView(muted("Always asked: " + always.joinToString(", ") { it.label.lowercase() } + "."))
     }
 
     private fun service() {

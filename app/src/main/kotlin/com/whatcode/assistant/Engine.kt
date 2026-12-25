@@ -1,0 +1,107 @@
+package com.whatcode.assistant
+
+/** One action that is ready: what will happen, in words for the person, and the code that does it. */
+class Step(
+    val kind: ActionKind,
+    val title: String,
+    /** Exactly what will happen: the whole command, code or content. */
+    val detail: String,
+    /** Where on screen the action lands, so that it can be pointed out while asking. */
+    val target: Box? = null,
+    val run: () -> String,
+)
+
+/** A tool that cannot be used as asked; the words go back to the model. */
+class ToolError(message: String) : Exception(message)
+
+/** The things the engine needs from the app. All of them may block; [ask] returns DENY when the task is stopped. */
+interface Stage {
+    fun plan(call: ToolCall): Step
+    fun ask(step: Step): Decision
+    fun model(messages: List<ChatMessage>): Answer
+    fun say(text: String)
+    fun working(title: String)
+}
+
+/**
+ * One request from start to end: ask the model, then for each action ask the person (unless that type is automatic),
+ * run it, and give the result back. Nothing runs without a yes, and nothing runs after [stop]. No Android here
+ * (unit tested).
+ */
+class Engine(private val stage: Stage, private val permissions: Permissions) {
+
+    @Volatile var stopped = false
+        private set
+
+    fun stop() {
+        stopped = true
+    }
+
+    /** True when [step] may go on: automatic, or the person said yes now. */
+    private fun allowed(step: Step): Boolean {
+        if (stopped) return false
+        if (permissions.automatic(step.kind)) return true
+        val decision = stage.ask(step)
+        if (stopped || decision == Decision.DENY) return false
+        if (decision == Decision.ALWAYS) permissions.set(step.kind, true)
+        return true
+    }
+
+    /** With [act] off the answer is words only: whatever actions come back are dropped, so nothing can be run by it. */
+    fun run(system: String, request: String, destination: String, act: Boolean = true) {
+        val messages = arrayListOf(ChatMessage("system", system), ChatMessage("user", request))
+        val send = Step(
+            ActionKind.SEND, "Send your request",
+            "To $destination\nAfter each action, its result is sent too.\n\n$request",
+        ) { "" }
+        if (!allowed(send)) {
+            if (!stopped) stage.say("Nothing was sent.")
+            return
+        }
+        val denied = HashSet<ToolCall>()
+        for (round in 1..MAX_ROUNDS) {
+            if (stopped) return
+            stage.working("Thinking")
+            val answer = stage.model(messages)
+            if (stopped) return
+            val reply = Protocol.parse(answer.text)
+            if (reply.say.isNotEmpty()) stage.say(reply.say)
+            if (answer.cut) stage.say("The answer stopped early because the service ran out of room.")
+            if (!act || reply.calls.isEmpty()) return
+            messages.add(ChatMessage("assistant", answer.text))
+            val results = StringBuilder()
+            for (call in reply.calls) {
+                if (stopped) return
+                var refused = false
+                val result = try {
+                    val step = stage.plan(call)
+                    if (call in denied || !allowed(step)) {
+                        refused = true
+                        "The person denied this. It did not run."
+                    } else {
+                        if (stopped) return
+                        stage.working(step.title)
+                        step.run()
+                    }
+                } catch (e: ToolError) {
+                    "Not done: ${e.message}"
+                } catch (e: Exception) {
+                    "Failed: ${e.message ?: e.javaClass.simpleName}"
+                }
+                results.append(Protocol.data("Result of ${call.tool}", result.take(MAX_RESULT))).append('\n')
+                // The actions after a refused one were planned as if it had happened, so they are dropped.
+                if (refused) {
+                    denied.add(call)
+                    break
+                }
+            }
+            messages.add(ChatMessage("user", results.toString()))
+        }
+        if (!stopped) stage.say("I stopped after $MAX_ROUNDS steps. Ask me again to go on.")
+    }
+
+    companion object {
+        const val MAX_ROUNDS = 8
+        const val MAX_RESULT = 8_000
+    }
+}

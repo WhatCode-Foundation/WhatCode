@@ -316,4 +316,12 @@ class AssistantTest {
         assertEquals("Add a thing", CommitText.clean("Commit message: Add a thing"))
         assertEquals("Add a thing\n\nBecause.", CommitText.clean("Add a thing\n\nBecause.\n\nCo-authored-by: X <x@y.z>\nSigned-off-by: Z"))
     }
+
+    @Test
+    fun aPathGluedToAnOptionOrListedInAFileIsNotLookOnly() {
+        for (line in listOf("grep -f/etc/passwd x", "wc --files0-from=list", "du --files0-from=list")) {
+            assertEquals(line, ActionKind.COMMAND, Risk.command(line))
+        }
+        assertEquals(ActionKind.READ_COMMAND, Risk.command("grep -rn word src/main"))
+    }
 }

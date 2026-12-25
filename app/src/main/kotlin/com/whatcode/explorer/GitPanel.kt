@@ -12,9 +12,10 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import com.whatcode.assistant.AssistantRunner
+import com.whatcode.assistant.Assistant
 import com.whatcode.assistant.CommitText
 import com.whatcode.assistant.Prompts
+import com.whatcode.assistant.assistantSettings
 import com.whatcode.git.GitAccess
 import com.whatcode.git.GitActions
 import com.whatcode.git.GitChange
@@ -66,7 +67,6 @@ internal class GitPanel(
 
     // What the person typed or chose in the commit box survives a redraw.
     private var message = ""
-    private val assistant by lazy { AssistantRunner(activity) }
     private var amend = false
     private var signoff = false
 
@@ -662,7 +662,7 @@ internal class GitPanel(
             signoff = !signoff
             render()
         }
-        if (assistant.enabled()) chip("Write message", false) { writeMessage(r) }
+        if (Assistant.enabled(activity)) chip("Write message", false) { writeMessage(r) }
         bar.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
         bar.addView(GitUi.smallButton(activity, palette, if (amend) "Amend" else "Commit", true) { doCommit(s, actions) })
         content.addView(bar)
@@ -677,11 +677,11 @@ internal class GitPanel(
             when (res) {
                 is GitResult.Failed -> GitUi.toast(activity, res.failure.words())
                 is GitResult.Ok -> {
-                    val prepared = Prompts.commit(res.value, assistant.maxChars())
+                    val prepared = Prompts.commit(res.value, assistantSettings(activity).maxChars)
                     if (prepared == null) {
                         GitUi.toast(activity, "Nothing is staged")
                     } else {
-                        assistant.run(prepared, "Use as message") { text ->
+                        Assistant.ask(prepared) { text ->
                             message = CommitText.clean(text)
                             if (alive()) render()
                         }

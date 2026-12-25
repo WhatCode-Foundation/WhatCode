@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import com.whatcode.CrashReport
+import com.whatcode.assistant.Assistant
 
 /** Watches every screen of the app, so that its touch targets are large enough. */
 class WhatCodeApp : Application() {
@@ -19,6 +20,7 @@ class WhatCodeApp : Application() {
         super.onCreate()
         // The process that shows a report has a colon in its name; only the app's own process looks for one.
         if (Build.VERSION.SDK_INT < 28 || getProcessName() == packageName) CrashReport.showLastExit(this)
+        Assistant.install(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) = TouchTargets.watch(activity.window.decorView)
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}

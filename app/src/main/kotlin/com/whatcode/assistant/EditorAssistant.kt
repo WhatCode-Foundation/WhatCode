@@ -12,12 +12,11 @@ import java.io.File
 
 /**
  * What the assistant does in the editor: explain the selected text, and help with a problem of the Problems list or of
- * the card under a wavy line. Each only builds the question; [AssistantRunner] shows what would be sent and asks
- * after the person presses Send.
+ * the card under a wavy line. Each only builds the question; the [Assistant] shows what would be sent and sends it
+ * after the person accepts.
  */
 class EditorAssistant(
     private val activity: Activity,
-    private val runner: AssistantRunner,
     private val host: Host,
 ) {
     interface Host {
@@ -32,32 +31,34 @@ class EditorAssistant(
 
     /** What the problem card and the Problems list use. */
     val problems = object : ProblemAssist {
-        override val ready: Boolean get() = runner.enabled()
+        override val ready: Boolean get() = Assistant.enabled(activity)
         override fun fix(problem: Problems.Listed, inThisFile: Boolean) = fixProblem(problem, inThisFile)
     }
 
     /** The palette's commands: none while the assistant is off. */
     fun commands(): List<Command> {
-        if (!runner.enabled()) return emptyList()
+        if (!Assistant.enabled(activity)) return emptyList()
         return listOf(
             Command("assistant.explain", "Assistant: explain the selection", needsEditor = true, run = ::explain),
             Command("assistant.fix", "Assistant: fix a problem", needsEditor = true) { host.pickProblem() },
         )
     }
 
+    private fun maxChars() = assistantSettings(activity).maxChars
+
     fun explain() {
         val editor = host.editor()
         val a = minOf(editor.selectionStart, editor.selectionEnd)
         val b = maxOf(editor.selectionStart, editor.selectionEnd)
         if (a < 0 || a == b) return GitUi.toast(activity, "Select some code first")
-        runner.run(Prompts.explain(host.fileName(), editor.text.subSequence(a, b).toString(), runner.maxChars()))
+        Assistant.ask(Prompts.explain(host.fileName(), editor.text.subSequence(a, b).toString(), maxChars()))
     }
 
     private fun fixProblem(problem: Problems.Listed, inThisFile: Boolean) {
         val text = if (inThisFile) host.editor().text.toString() else readFile(problem.uri)
         if (text == null) return GitUi.toast(activity, "Open that file first, so that the lines around the problem can be read")
         val name = if (inThisFile) host.fileName() else (Lsp.pathOf(problem.uri) ?: problem.uri).substringAfterLast('/')
-        runner.run(Prompts.fix(name, problem, text, runner.maxChars()))
+        Assistant.ask(Prompts.fix(name, problem, text, maxChars()))
     }
 
     /** The text of a file of this phone, or null when [uri] names no such file or it is too big to read here. */

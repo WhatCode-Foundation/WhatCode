@@ -1,0 +1,273 @@
+package com.whatcode.assistant
+
+import android.app.Activity
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.widget.EditText
+import com.whatcode.editor.CodeEditText
+import com.whatcode.palette.Command
+import com.whatcode.palette.SettingsPages
+import com.whatcode.plugins.runtime.NativeJsEngine
+import com.whatcode.settings.AssistantActivity
+import com.whatcode.settings.SettingsActivity
+import com.whatcode.terminal.BuiltinEnv
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+
+/** What the assistant needs from the main screen. */
+interface AssistantApp {
+    fun assistantCommands(): List<Command>
+
+    /** The open folder when it is one of this phone, else null. */
+    fun assistantFolder(): String?
+    fun assistantFileName(): String
+    fun assistantEditor(): CodeEditText
+    fun assistantShowEditor()
+    fun assistantOpenFile(path: String, line: Int): Boolean
+}
+
+/** Runs [block] on the main thread and waits for its result. */
+internal fun <T> onMain(block: () -> T): T {
+    if (Looper.myLooper() == Looper.getMainLooper()) return block()
+    val result = AtomicReference<Result<T>>()
+    val done = CountDownLatch(1)
+    Handler(Looper.getMainLooper()).post {
+        result.set(runCatching(block))
+        done.countDown()
+    }
+    if (!done.await(10, TimeUnit.SECONDS)) throw ToolError("The app did not answer in time.")
+    return result.get().getOrThrow()
+}
+
+/** The only things the assistant can do. Each becomes a [Step] that says what will happen before it does. */
+class AppTools(private val sandbox: Sandbox) {
+
+    private var seen: List<Element> = emptyList()
+
+    fun screens(): List<Pair<String, String>> =
+        listOf("editor" to "Code editor", "settings" to "Settings") +
+            SettingsPages.ALL.filter { it.first != OWN_PAGE }
+
+    fun commands(): List<Pair<String, String>> = onMain {
+        Assistant.app()?.assistantCommands().orEmpty().filter { allowedCommand(it.id) }.map { it.id to it.title }
+    }
+
+    private fun allowedCommand(id: String) = !id.startsWith("assistant.") && !id.endsWith("AssistantActivity")
+
+    fun plan(call: ToolCall): Step = when (call.tool) {
+        "open_screen" -> openScreen(call.arg("name"))
+        "app_command" -> command(call.arg("id"))
+        "read_screen" -> readScreen()
+        "tap" -> tap(element(call.arg("element")))
+        "type_text" -> type(element(call.arg("element")), call.arg("text"))
+        "insert_code" -> insert(call.arg("text"))
+        "open_file" -> openFile(call.arg("path"), call.arg("line").toIntOrNull() ?: 0)
+        "list_files" -> call.arg("path").let { path ->
+            val files = files()
+            Step(ActionKind.READ_FILES, "List a folder", files.resolve(path).path) { files.list(path) }
+        }
+        "read_file" -> call.arg("path").let { path ->
+            val files = files()
+            val text = files.read(path)
+            Step(ActionKind.READ_FILES, "Read " + files.resolve(path).name, "${files.resolve(path).path}\n\n$text") { text }
+        }
+        "write_file" -> files().write(call.arg("path"), call.arg("content"))
+        "delete_file" -> files().delete(call.arg("path"))
+        "run_command" -> shell(call.arg("command"))
+        "run_code" -> code(call.arg("code"))
+        else -> throw ToolError("There is no tool called ${call.tool}.")
+    }
+
+    /** [block] on the main thread, unless Stop was pressed while it waited its turn. */
+    private fun <T> act(block: () -> T): T = onMain {
+        if (sandbox.stopped) throw ToolError("Stopped.")
+        block()
+    }
+
+    private fun activity(): Activity = Assistant.activity() ?: throw ToolError("The app is not on screen.")
+
+    private fun app(): AssistantApp = Assistant.app() ?: throw ToolError("The code editor is not open.")
+
+    private fun files() = ProjectFiles(File(onMain { app().assistantFolder() } ?: throw ToolError("Open a folder of this phone first.")))
+
+    private fun openScreen(name: String): Step {
+        if (name == "back") {
+            return Step(ActionKind.NAVIGATE, "Go back", "Press Back on the screen you are on.") {
+                @Suppress("DEPRECATION")
+                act { activity().onBackPressed() }
+                settle()
+                "Went back."
+            }
+        }
+        val title = screens().firstOrNull { it.first == name }?.second ?: throw ToolError("There is no such screen.")
+        return Step(ActionKind.NAVIGATE, "Open $title", "The app will show the $title screen.") {
+            act {
+                val from = activity()
+                when (name) {
+                    "editor" -> {
+                        toMain(from)
+                        Assistant.app()?.assistantShowEditor()
+                    }
+                    "settings" -> from.startActivity(Intent(from, SettingsActivity::class.java))
+                    else -> from.startActivity(Intent().setClassName(from, "com.whatcode$name"))
+                }
+            }
+            settle()
+            "Opened $title."
+        }
+    }
+
+    private fun toMain(from: Activity) {
+        if (from is AssistantApp) return
+        from.startActivity(
+            Intent().setClassName(from, "com.whatcode.MainActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+    }
+
+    /** Brings the main screen to the front and waits until it is there. */
+    private fun main(): AssistantApp {
+        act { toMain(activity()) }
+        repeat(30) {
+            if (sandbox.stopped) throw ToolError("Stopped.")
+            val there = onMain { Assistant.activity() as? AssistantApp }
+            if (there != null) return there
+            Thread.sleep(100)
+        }
+        throw ToolError("The code editor did not come to the front.")
+    }
+
+    private fun command(id: String): Step {
+        if (!allowedCommand(id)) throw ToolError("The assistant cannot change its own settings.")
+        val found = onMain { app().assistantCommands().firstOrNull { it.id == id } } ?: throw ToolError("There is no such command now.")
+        return Step(Risk.appCommand(id), found.title, "Run the app command “${found.title}” ($id).") {
+            val app = main()
+            act {
+                val now = app.assistantCommands().firstOrNull { it.id == id } ?: throw ToolError("That command is no longer there.")
+                if (now.needsEditor) app.assistantShowEditor()
+                now.run()
+            }
+            settle()
+            "Ran ${found.title}."
+        }
+    }
+
+    private fun readScreen(): Step {
+        val elements = onMain { Screen.read(activity(), Assistant.layer()?.root) }
+        val text = elements.joinToString("\n") { it.line() }.ifEmpty { "(nothing readable)" }
+        return Step(ActionKind.READ_SCREEN, "Read the screen", text) {
+            seen = elements
+            text
+        }
+    }
+
+    private fun element(number: String): Element =
+        seen.firstOrNull { it.number == number.toIntOrNull() } ?: throw ToolError("Read the screen first, then use one of its numbers.")
+
+    private fun here(element: Element): View {
+        if (activity() is AssistantActivity) throw ToolError("The assistant cannot change its own settings.")
+        val view = element.view
+        if (view == null || !view.isAttachedToWindow || !view.isShown) throw ToolError("That is no longer on screen. Read the screen again.")
+        return view
+    }
+
+    /** True when [view] still says what it said when it was read, so a reused row is not acted on by mistake. */
+    private fun unchanged(element: Element, view: View) =
+        Screen.read(activity(), Assistant.layer()?.root).any { it.view === view && it.label == element.label }
+
+    private fun tap(element: Element): Step {
+        onMain { here(element) }
+        return Step(ActionKind.CONTROL, "Tap “${element.label.take(40)}”", "Tap the ${element.role} “${element.label}”.", element.box, {
+            act {
+                var view: View? = here(element)
+                if (!unchanged(element, view!!)) throw ToolError("The screen changed. Read it again.")
+                while (view != null && !view.isClickable) view = view.parent as? View
+                if (view == null || !view.isEnabled || !view.performClick()) throw ToolError("That cannot be tapped.")
+            }
+            settle()
+            "Tapped."
+        })
+    }
+
+    private fun type(element: Element, text: String): Step {
+        onMain {
+            val view = here(element)
+            if (view is CodeEditText) throw ToolError("Use insert_code for the editor.")
+            if (view !is EditText || Screen.secret(view)) throw ToolError("Text cannot be typed there.")
+        }
+        return Step(ActionKind.EDIT_TEXT, "Type into a field", "Replace the text of “${element.label}” with:\n\n$text", element.box, {
+            act {
+                val field = here(element) as EditText
+                field.setText(text)
+                field.setSelection(field.length())
+            }
+            "Typed."
+        })
+    }
+
+    private fun insert(text: String): Step {
+        if (text.isEmpty()) throw ToolError("There is nothing to insert.")
+        val name = onMain { app().assistantFileName() }
+        return Step(ActionKind.EDIT_TEXT, "Insert code into $name", "At the cursor, or over the selection:\n\n$text") {
+            val app = main()
+            act {
+                if (app.assistantFileName() != name) throw ToolError("Another file is on screen now.")
+                app.assistantShowEditor()
+                val editor = app.assistantEditor()
+                if (!editor.isEnabled || editor.keyListener == null) throw ToolError("The file is read-only.")
+                val a = minOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
+                val b = maxOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
+                editor.text.replace(a, b, text)
+            }
+            "Inserted. It can be undone."
+        }
+    }
+
+    private fun openFile(path: String, line: Int): Step {
+        val file = files().resolve(path)
+        if (!file.isFile) throw ToolError("There is no such file.")
+        return Step(ActionKind.NAVIGATE, "Open ${file.name}", file.path + if (line > 0) " at line $line" else "") {
+            val app = main()
+            if (!act { app.assistantOpenFile(file.path, line) }) throw ToolError("The file could not be opened.")
+            settle()
+            "Opened."
+        }
+    }
+
+    private fun shell(command: String): Step {
+        if (command.isBlank()) throw ToolError("The command is empty.")
+        val context = activity().applicationContext
+        if (!BuiltinEnv.isInstalled(context)) throw ToolError("Commands need the built-in terminal. Set it up in the terminal first.")
+        val folder = files().resolve("").path
+        val detail = "$command\n\nRuns in the built-in Linux, in $folder. It can change files there and use the network."
+        val files = files()
+        val leaves = command.split(Regex("[ \t]+")).drop(1).any { word -> runCatching { files.resolve(word) }.isFailure }
+        val kind = if (leaves) ActionKind.COMMAND else Risk.command(command)
+        return Step(kind, "Run a command", detail) {
+            val launch = BuiltinEnv.proot(context).launch(
+                listOf("/bin/sh", "-c", command), cwd = folder, hostEnv = BuiltinEnv.hostEnv(), binds = listOf(folder),
+            )
+            sandbox.process(launch.argv, launch.env)
+        }
+    }
+
+    private fun code(source: String): Step {
+        if (source.isBlank()) throw ToolError("The code is empty.")
+        if (!NativeJsEngine.available) throw ToolError("Running code is not possible on this phone.")
+        return Step(ActionKind.RUN_CODE, "Run JavaScript", "$source\n\nRuns with no files and no network, for at most 5 seconds.") {
+            sandbox.code(source)
+        }
+    }
+
+    /** Gives a new screen time to arrive before the next step looks at it. */
+    private fun settle() = Thread.sleep(SETTLE_MS)
+
+    private companion object {
+        const val OWN_PAGE = ".settings.AssistantActivity"
+        const val SETTLE_MS = 450L
+    }
+}
