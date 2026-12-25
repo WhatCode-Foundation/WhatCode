@@ -44,7 +44,7 @@ internal fun <T> onMain(block: () -> T): T {
 }
 
 /** The only things the assistant can do. Each becomes a [Step] that says what will happen before it does. */
-class AppTools(private val sandbox: Sandbox) {
+class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
 
     private var seen: List<Element> = emptyList()
 
@@ -58,7 +58,15 @@ class AppTools(private val sandbox: Sandbox) {
 
     private fun allowedCommand(id: String) = !id.startsWith("assistant.") && !id.endsWith("AssistantActivity")
 
+    fun helpIndex(): String = help.index()
+
+    private fun readHelp(page: String, part: Int): Step {
+        val text = help.read(page, part)
+        return Step(ActionKind.READ_FILES, "Read the help", page) { text }.apply { free = true }
+    }
+
     fun plan(call: ToolCall): Step = when (call.tool) {
+        Engine.HELP_TOOL -> readHelp(call.arg("page"), call.arg("part").toIntOrNull() ?: 1)
         "open_screen" -> openScreen(call.arg("name"))
         "app_command" -> command(call.arg("id"))
         "read_screen" -> readScreen()

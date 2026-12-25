@@ -26,6 +26,19 @@ import java.util.concurrent.CountDownLatch
 fun assistantSettings(context: Context): AssistantSettings =
     AssistantSettings(savedValues(context, AssistantSettings.FILE), savedValues(context, RemoteStore.PRIVATE_FILE), KeystoreLock())
 
+/** The pages of the app's help, from the assets. */
+private fun helpPages(context: Context): HelpPages {
+    val names by lazy {
+        val assets = context.assets
+        assets.list(HelpPages.FOLDER).orEmpty().flatMap { folder ->
+            assets.list("${HelpPages.FOLDER}/$folder").orEmpty().map { "$folder/$it" }
+        }
+    }
+    return HelpPages({ names }) { name ->
+        runCatching { context.assets.open("${HelpPages.FOLDER}/$name").bufferedReader().use { it.readText() } }.getOrNull()
+    }
+}
+
 fun assistantPermissions(context: Context) = Permissions(savedValues(context, Permissions.FILE))
 
 /** A question waiting for the person's answer. */
@@ -170,7 +183,7 @@ object Assistant {
     fun ask(request: String, context: String = "", act: Boolean = true) {
         start { settings, stage, permissions, id ->
             val tools = stage.tools
-            val system = Protocol.system(tools.commands(), tools.screens())
+            val system = Protocol.system(tools.commands(), tools.screens(), tools.helpIndex())
             val where = onMain { describe() }
             var body = request + "\n\n" + Protocol.data("Where the person is", where)
             if (context.isNotEmpty()) body += "\n\n" + Protocol.data("What the person pointed at", context.take(settings.maxChars))
@@ -229,7 +242,7 @@ object Assistant {
         http = wire
         working = "Thinking"
         refresh()
-        val stage = AppStage(id, settings, AppTools(box), AssistantClient(settings, wire))
+        val stage = AppStage(id, settings, AppTools(box, helpPages(app)), AssistantClient(settings, wire))
         val permissions = assistantPermissions(app)
         Thread {
             try {

@@ -406,7 +406,7 @@ class Overlay(val activity: Activity) {
         root.postDelayed(unmark, 1_200)
         if (inside.isEmpty()) return Assistant.tell("I can't read anything there. Try circling some text or a button.")
         Assistant.ask(
-            "Explain the part of the app I circled, in short sentences. Do not take any action.",
+            "Explain the part of the app I circled, in short sentences. Do not take any action, but you may read help pages.",
             inside.joinToString("\n") { it.line() },
             act = false,
         )

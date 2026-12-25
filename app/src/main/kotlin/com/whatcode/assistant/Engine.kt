@@ -9,7 +9,10 @@ class Step(
     /** Where on screen the action lands, so that it can be pointed out while asking. */
     val target: Box? = null,
     val run: () -> String,
-)
+) {
+    /** Needs no question: it only reads what ships with the app. */
+    var free = false
+}
 
 /** A tool that cannot be used as asked; the words go back to the model. */
 class ToolError(message: String) : Exception(message)
@@ -40,6 +43,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
     /** True when [step] may go on: automatic, or the person said yes now. */
     private fun allowed(step: Step): Boolean {
         if (stopped) return false
+        if (step.free) return true
         if (permissions.automatic(step.kind)) return true
         val decision = stage.ask(step)
         if (stopped || decision == Decision.DENY) return false
@@ -47,12 +51,13 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
         return true
     }
 
-    /** With [act] off the answer is words only: whatever actions come back are dropped, so nothing can be run by it. */
+    /** With [act] off only help pages can be read: every other action that comes back is dropped. */
     fun run(system: String, request: String, destination: String, act: Boolean = true) {
         val messages = arrayListOf(ChatMessage("system", system), ChatMessage("user", request))
         val send = Step(
             ActionKind.SEND, "Send your request",
-            "To $destination\nAfter each action, its result is sent too.\n\n$request",
+            "To $destination\nAfter each action, its result is sent too, and so are the help pages of the app that it opens." +
+                "\n\n$request",
         ) { "" }
         if (!allowed(send)) {
             if (!stopped) stage.say("Nothing was sent.")
@@ -67,10 +72,11 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
             val reply = Protocol.parse(answer.text)
             if (reply.say.isNotEmpty()) stage.say(reply.say)
             if (answer.cut) stage.say("The answer stopped early because the service ran out of room.")
-            if (!act || reply.calls.isEmpty()) return
+            val calls = if (act) reply.calls else reply.calls.filter { it.tool == HELP_TOOL }
+            if (calls.isEmpty()) return
             messages.add(ChatMessage("assistant", answer.text))
             val results = StringBuilder()
-            for (call in reply.calls) {
+            for (call in calls) {
                 if (stopped) return
                 var refused = false
                 val result = try {
@@ -101,6 +107,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
     }
 
     companion object {
+        const val HELP_TOOL = "read_help"
         const val MAX_ROUNDS = 8
         const val MAX_RESULT = 8_000
     }

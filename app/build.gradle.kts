@@ -62,6 +62,10 @@ android {
     val pluginSdkDir = layout.buildDirectory.dir("generated/pluginSdkAssets").get().asFile
     sourceSets.getByName("main").assets.directories.add(pluginSdkDir.absolutePath)
 
+    // The documentation (docs/) ships in the assets for the assistant to read: see prepareHelp below.
+    val helpDir = layout.buildDirectory.dir("generated/helpAssets").get().asFile
+    sourceSets.getByName("main").assets.directories.add(helpDir.absolutePath)
+
     packaging {
         jniLibs {
             useLegacyPackaging = true
@@ -152,7 +156,17 @@ val preparePluginSdk = tasks.register<Sync>("preparePluginSdk") {
     into(layout.buildDirectory.dir("generated/pluginSdkAssets"))
 }
 
+// The pages of docs/, as assets/help/<section>/<page>.md.
+val prepareHelp = tasks.register<Sync>("prepareHelp") {
+    from(rootProject.layout.projectDirectory.dir("docs")) {
+        into("help")
+        include("*/*.md")
+    }
+    into(layout.buildDirectory.dir("generated/helpAssets"))
+}
+
 tasks.named("preBuild") {
+    dependsOn(prepareHelp)
     dependsOn(prepareWctermJniLibs)
     dependsOn(preparePluginSdk)
 }

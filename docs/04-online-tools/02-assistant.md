@@ -25,6 +25,8 @@ It can open screens, settings pages and files, run app commands, tap controls, t
 
 The older entry points still work: **Assistant: explain the selection** and **Assistant: fix a problem** in the [Command palette](../02-editing/09-command-palette.md), **Ask the assistant** on a problem card (see [Language servers](../02-editing/07-language-servers.md#errors-and-warnings)) and **Write message** in the [Git](../01-basics/07-git.md#the-git-panel) panel.
 
+This documentation ships with the app, so the assistant can open a page of it when you ask how something works or ask it to do something. That needs no permission card. The list of page titles goes with your request, and each page it opens is sent to your service too, which adds to what the request costs.
+
 ## Permission prompts
 
 Before sending or acting, a card says exactly what will happen, with **Deny**, **Always accept** and **Accept**. A denied action does not run. Tapping controls, running commands that can change something, overwriting or deleting files, and actions such as saving or Git are asked every time.

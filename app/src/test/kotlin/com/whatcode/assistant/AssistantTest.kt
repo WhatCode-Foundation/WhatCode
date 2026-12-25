@@ -9,6 +9,7 @@ import com.whatcode.lsp.Problems
 import com.whatcode.remote.SecretLock
 import com.whatcode.settings.SettingsBackup
 import com.whatcode.settings.ValueStore
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -324,4 +325,26 @@ class AssistantTest {
         }
         assertEquals(ActionKind.READ_COMMAND, Risk.command("grep -rn word src/main"))
     }
+
+    @Test
+    fun onlyListedHelpPagesAreReadAndLongOnesComeInParts() {
+        val long = "# Editor\n" + "line of text\n".repeat(1_000) + "## Folding\nfold\n"
+        val pages = mapOf("a/editor.md" to long, "a/run.md" to "# Run\nshort")
+        val help = HelpPages({ pages.keys.toList() }) { pages[it] }
+        assertEquals("a/editor.md: Editor\na/run.md: Run", help.index())
+        assertEquals("# Run\nshort\n", help.read("a/run.md", 9))
+        val first = help.read("a/editor.md", 1)
+        assertTrue(first.startsWith("Part 1 of 3. Sections: Folding (part 3)"))
+        assertTrue(first.length <= Engine.MAX_RESULT)
+        assertThrows(ToolError::class.java) { help.read("../secret", 1) }
+    }
+
+    @Test
+    fun theRealDocsFitAResult() {
+        val root = java.io.File("../docs")
+        val names = root.listFiles()!!.filter { it.isDirectory }.flatMap { d -> d.listFiles()!!.map { "${d.name}/${it.name}" } }
+        val help = HelpPages({ names }) { java.io.File(root, it).readText() }
+        for (name in names) for (part in 1..12) assertTrue(name, help.read(name, part).length <= Engine.MAX_RESULT)
+    }
 }
+
