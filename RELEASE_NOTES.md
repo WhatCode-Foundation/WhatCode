@@ -17,6 +17,10 @@
 - Your own themes, under **Settings > Appearance > Your themes** ([`6aa0656`](https://github.com/theforgottenmanofwild/WhatCode/commit/6aa0656fdb6c8ef69bd68dbb96a03c49350d137c))
 - A visual theme editor with a live preview ([`6aa0656`](https://github.com/theforgottenmanofwild/WhatCode/commit/6aa0656fdb6c8ef69bd68dbb96a03c49350d137c))
 - Add, import and export themes as JSON ([`6aa0656`](https://github.com/theforgottenmanofwild/WhatCode/commit/6aa0656fdb6c8ef69bd68dbb96a03c49350d137c))
+- A floating assistant button on every screen ([`6c929a5`](https://github.com/theforgottenmanofwild/WhatCode/commit/6c929a5398d618dcb3a223d8b50cfa6b1458191d))
+- Circle anything in the app to have it explained ([`6c929a5`](https://github.com/theforgottenmanofwild/WhatCode/commit/6c929a5398d618dcb3a223d8b50cfa6b1458191d))
+- Ask the assistant to open screens, edit files or run commands ([`6c929a5`](https://github.com/theforgottenmanofwild/WhatCode/commit/6c929a5398d618dcb3a223d8b50cfa6b1458191d))
+- See and revoke **Always accept** choices in the assistant settings ([`6c929a5`](https://github.com/theforgottenmanofwild/WhatCode/commit/6c929a5398d618dcb3a223d8b50cfa6b1458191d))
 
 ## 🚀 Improved
 
@@ -25,7 +29,7 @@
 
 ## ⚙️ Changed
 
-Nothing to show here.
+- The assistant asks with **Accept** and **Deny** instead of **Send** ([`6c929a5`](https://github.com/theforgottenmanofwild/WhatCode/commit/6c929a5398d618dcb3a223d8b50cfa6b1458191d))
 
 ## 🧩 Bug fixes
 
