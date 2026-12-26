@@ -65,4 +65,4 @@ The box remembers the format, level, encryption and volume size for next time, n
 
 ## Latest build shortcut
 
-When you have a project folder open in the editor's sidebar (**Files**), the panel checks `app/build/outputs/apk/` and `build/outputs/apk/` in the background and pins the newest `.apk` at the top under **Latest build** so you can inspect or install it in two taps.
+When you have a project folder open in the editor's sidebar (**Files**), the panel checks `app/build/outputs/apk/` and `build/outputs/apk/` in the background and pins the newest `.apk` at the top under **Latest build** so you can inspect or install it in two taps. Tapping it opens the same sheet as an APK in the file explorer: **Browse contents** and **Extract** close the sidebar and continue in the explorer.

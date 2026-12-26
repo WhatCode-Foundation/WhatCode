@@ -30,6 +30,7 @@ import com.whatcode.ui.Icon
 import com.whatcode.ui.Icons
 import com.whatcode.ui.LayoutMotion
 import com.whatcode.ui.VectorIcon
+import java.io.File
 
 /** What the sidebar needs from the editor screen it sits on. */
 interface SidebarHost {
@@ -89,6 +90,12 @@ interface SidebarHost {
 
     /** Opens a bookmarked folder or file, or switches to a storage volume root in the explorer. */
     fun openExplorerPath(path: String)
+
+    /** Shows the inside of the archive [file] in the file explorer. */
+    fun browseArchive(file: File)
+
+    /** Asks where to extract [file], on the file explorer. */
+    fun extractArchive(file: File)
 
     /** Returns the current folder path shown in the file explorer. */
     fun currentExplorerPath(): String

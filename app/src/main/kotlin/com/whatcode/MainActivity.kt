@@ -1305,6 +1305,16 @@ class MainActivity : Activity(), AssistantApp {
 
         override fun openExplorerPath(path: String) = explorer.openPathFromSidebar(path)
 
+        override fun browseArchive(file: File) {
+            showExplorerScreen()
+            explorer.browseFromSidebar(file)
+        }
+
+        override fun extractArchive(file: File) {
+            showExplorerScreen()
+            explorer.extractFromSidebar(file)
+        }
+
         override fun currentExplorerPath(): String = explorer.path
 
         override fun runFile(change: Boolean) = runner.run(change)

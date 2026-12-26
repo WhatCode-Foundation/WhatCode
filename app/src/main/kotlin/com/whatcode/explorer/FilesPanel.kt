@@ -296,8 +296,14 @@ internal class FilesPanel(
                     palette = palette,
                     font = Typeface.DEFAULT,
                     onShare = { com.whatcode.files.SharedFiles.share(activity, listOf(it)) },
-                    onBrowse = {},
-                    onExtract = {},
+                    onBrowse = {
+                        close()
+                        host.browseArchive(it)
+                    },
+                    onExtract = {
+                        close()
+                        host.extractArchive(it)
+                    },
                     onRefresh = {},
                 )
             }

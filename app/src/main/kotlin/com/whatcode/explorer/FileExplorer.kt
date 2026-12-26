@@ -1097,6 +1097,12 @@ class FileExplorer(
         }
     }
 
+    /** Lists what is inside [file], for an archive picked outside the explorer. */
+    fun browseFromSidebar(file: File) = browseArchive(file)
+
+    /** Asks where to extract [file], for an archive picked outside the explorer. */
+    fun extractFromSidebar(file: File) = extractArchive(file)
+
     /** Opens the Create archive box for [files]; [preset] is the format to start with, or null for the one used last. */
     private fun compressFiles(files: List<File>, preset: ArchiveFormat?) {
         if (files.isEmpty()) return
