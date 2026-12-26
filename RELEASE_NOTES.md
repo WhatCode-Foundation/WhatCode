@@ -25,6 +25,7 @@
 
 ## 🚀 Improved
 
+- The assistant waits for fewer replies, so its actions finish sooner ([`4f7eef2`](https://github.com/theforgottenmanofwild/WhatCode/commit/4f7eef2c035c2144557afed49b44fbb1377ddef6))
 - Plugin themes can also set screen colors ([`6aa0656`](https://github.com/theforgottenmanofwild/WhatCode/commit/6aa0656fdb6c8ef69bd68dbb96a03c49350d137c))
 - Your themes are kept in settings export and sync ([`6aa0656`](https://github.com/theforgottenmanofwild/WhatCode/commit/6aa0656fdb6c8ef69bd68dbb96a03c49350d137c))
 
