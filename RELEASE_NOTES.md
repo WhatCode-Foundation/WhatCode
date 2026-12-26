@@ -21,6 +21,7 @@
 - Circle anything in the app to have it explained ([`6c929a5`](https://github.com/theforgottenmanofwild/WhatCode/commit/6c929a5398d618dcb3a223d8b50cfa6b1458191d))
 - Ask the assistant to open screens, edit files or run commands ([`6c929a5`](https://github.com/theforgottenmanofwild/WhatCode/commit/6c929a5398d618dcb3a223d8b50cfa6b1458191d))
 - See and revoke **Always accept** choices in the assistant settings ([`6c929a5`](https://github.com/theforgottenmanofwild/WhatCode/commit/6c929a5398d618dcb3a223d8b50cfa6b1458191d))
+- The assistant can look things up in WhatCode's own help pages ([`b979fa4`](https://github.com/theforgottenmanofwild/WhatCode/commit/b979fa4c10f1f23439af704533f504a2aba56dff))
 
 ## 🚀 Improved
 
@@ -33,7 +34,7 @@
 
 ## 🧩 Bug fixes
 
-Nothing to show here.
+- **Browse contents** and **Extract** now work on the **Latest build** card ([`b7f5de6`](https://github.com/theforgottenmanofwild/WhatCode/commit/b7f5de6788e7ab735949c3e9f0783840a6260a0f))
 
 ## 🧹 Removed
 
