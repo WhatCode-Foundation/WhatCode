@@ -76,6 +76,8 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
             if (calls.isEmpty()) return
             messages.add(ChatMessage("assistant", answer.text))
             val results = StringBuilder()
+            // Another round is only worth its wait when the model has something to learn from this one.
+            var finished = reply.done && calls.none { it.tool in READING_TOOLS }
             for (call in calls) {
                 if (stopped) return
                 var refused = false
@@ -83,6 +85,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
                     val step = stage.plan(call)
                     if (call in denied || !allowed(step)) {
                         refused = true
+                        finished = false
                         "The person denied this. It did not run."
                     } else {
                         if (stopped) return
@@ -90,8 +93,10 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
                         step.run()
                     }
                 } catch (e: ToolError) {
+                    finished = false
                     "Not done: ${e.message}"
                 } catch (e: Exception) {
+                    finished = false
                     "Failed: ${e.message ?: e.javaClass.simpleName}"
                 }
                 results.append(Protocol.data("Result of ${call.tool}", result.take(MAX_RESULT))).append('\n')
@@ -101,6 +106,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
                     break
                 }
             }
+            if (finished) return
             messages.add(ChatMessage("user", results.toString()))
         }
         if (!stopped) stage.say("I stopped after $MAX_ROUNDS steps. Ask me again to go on.")
@@ -109,6 +115,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
     companion object {
         const val HELP_TOOL = "read_help"
         const val MAX_ROUNDS = 8
+        private val READING_TOOLS = setOf(HELP_TOOL, "read_screen", "read_file", "list_files", "run_command", "run_code")
         const val MAX_RESULT = 8_000
     }
 }

@@ -346,5 +346,24 @@ class AssistantTest {
         val help = HelpPages({ names }) { java.io.File(root, it).readText() }
         for (name in names) for (part in 1..12) assertTrue(name, help.read(name, part).length <= Engine.MAX_RESULT)
     }
-}
 
+    @Test
+    fun aDoneReplyAsksTheModelOnlyOnce() {
+        fun rounds(reply: String): Int {
+            var asked = 0
+            val stage = object : Stage {
+                override fun plan(call: ToolCall) = Step(ActionKind.NAVIGATE, call.tool, "") { "ok" }.also { it.free = true }
+                override fun ask(step: Step) = Decision.ALWAYS
+                override fun model(messages: List<ChatMessage>) =
+                    Answer(if (asked++ == 0) reply else """{"say":"ok","actions":[]}""", false)
+                override fun say(text: String) {}
+                override fun working(title: String) {}
+            }
+            Engine(stage, Permissions(Values())).run("system", "request", "host")
+            return asked
+        }
+        assertEquals(1, rounds("""{"say":"Opening.","done":true,"actions":[{"tool":"open_screen","args":{"name":"back"}}]}"""))
+        assertEquals(2, rounds("""{"say":"Looking.","done":true,"actions":[{"tool":"read_screen"}]}"""))
+        assertEquals(2, rounds("""{"say":"Opening.","actions":[{"tool":"open_screen","args":{"name":"back"}}]}"""))
+    }
+}
