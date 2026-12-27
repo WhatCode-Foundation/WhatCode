@@ -13,6 +13,7 @@ enum class ActionKind(val key: String, val label: String, val about: String, val
     EDIT_TEXT("edit_text", "Type into the editor or a field", "Changes you can undo"),
     READ_SCREEN("read_screen", "Read the screen", "The text and controls that are showing"),
     READ_FILES("read_files", "Read project files", "List and read files of the open folder"),
+    PROPOSE("propose", "Propose file changes", "Shown for review; nothing changes until you accept it"),
     CREATE_FILE("create_file", "Create new files", "Only files that do not exist yet"),
     READ_COMMAND("read_command", "Look-only commands", "Commands such as ls, cat and grep"),
     RUN_CODE("run_code", "Run code in the sandbox", "JavaScript with no files and no network"),

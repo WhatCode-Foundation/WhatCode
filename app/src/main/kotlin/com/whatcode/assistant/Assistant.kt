@@ -63,6 +63,9 @@ object Assistant {
         private set
     val talk = Talk()
 
+    /** Changes proposed to files, waiting for the person on the editor screen. */
+    val changes = PendingChangeSet()
+
     /** What the task is doing now, or null when none runs. */
     var working: String? = null
         private set

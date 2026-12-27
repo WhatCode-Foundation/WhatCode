@@ -27,6 +27,8 @@ class EditorAssistant(
 
         /** Shows the Problems list so that a tap on a problem asks about it. */
         fun pickProblem()
+
+        fun reviewChanges()
     }
 
     /** What the problem card and the Problems list use. */
@@ -41,6 +43,7 @@ class EditorAssistant(
         return listOf(
             Command("assistant.explain", "Assistant: explain the selection", needsEditor = true, run = ::explain),
             Command("assistant.fix", "Assistant: fix a problem", needsEditor = true) { host.pickProblem() },
+            Command("assistant.review", "Assistant: review proposed changes", needsEditor = true) { host.reviewChanges() },
         )
     }
 

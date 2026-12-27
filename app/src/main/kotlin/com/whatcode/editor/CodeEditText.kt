@@ -347,6 +347,7 @@ class CodeEditText(context: Context) : EditText(context) {
         }
         breakpoints.drawStopped(canvas)
         if (l != null) marksField?.drawBehind(canvas, l)
+        if (l != null) review.draw(canvas, l)
         if (l != null && rulerColumn > 0) guides.drawRuler(canvas, rulerColumn, guideColor)
         if (l != null && showIndentGuides && !longLines) guides.drawGuides(canvas, l, guideStep(), guideColor)
         super.onDraw(canvas)
@@ -1076,6 +1077,9 @@ class CodeEditText(context: Context) : EditText(context) {
 
     /** The small tappable lines a language server gives for a place (`3 references`, `Run test`), drawn after the hints (see [LensLayer]). */
     val lens = LensLayer(this)
+
+    /** Proposed changes waiting for review (see [ReviewLayer]). */
+    val review = ReviewLayer(this)
 
     private var tapValid = false
     private var tapDownX = 0f

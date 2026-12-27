@@ -28,6 +28,15 @@ interface AssistantApp {
     fun assistantEditor(): CodeEditText
     fun assistantShowEditor()
     fun assistantOpenFile(path: String, line: Int): Boolean
+
+    /** The text of the open file at [path], unsaved changes and all, or null when it is not open. */
+    fun assistantBuffer(path: String): String?
+
+    /** True when the file at [path] is open with changes that are not saved. */
+    fun assistantUnsaved(path: String): Boolean
+
+    /** Shows the proposed changes for review. */
+    fun assistantReview()
 }
 
 /** Runs [block] on the main thread and waits for its result. */
@@ -80,11 +89,13 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
         }
         "read_file" -> call.arg("path").let { path ->
             val files = files()
-            val text = files.read(path)
+            val full = files.resolve(path).path
+            val text = onMain { Assistant.app()?.assistantBuffer(full) }?.take(ReviewController.MAX_BYTES.toInt()) ?: files.read(path)
             Step(ActionKind.READ_FILES, "Read " + files.resolve(path).name, "${files.resolve(path).path}\n\n$text") { text }
         }
-        "write_file" -> files().write(call.arg("path"), call.arg("content"))
-        "delete_file" -> files().delete(call.arg("path"))
+        "write_file" -> saved(call.arg("path")).write(call.arg("path"), call.arg("content"))
+        "propose_edit" -> propose(call.arg("path"), call.arg("content"))
+        "delete_file" -> saved(call.arg("path")).delete(call.arg("path"))
         "run_command" -> shell(call.arg("command"))
         "run_code" -> code(call.arg("code"))
         else -> throw ToolError("There is no tool called ${call.tool}.")
@@ -101,6 +112,36 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
     private fun app(): AssistantApp = Assistant.app() ?: throw ToolError("The code editor is not open.")
 
     private fun files() = ProjectFiles(File(onMain { app().assistantFolder() } ?: throw ToolError("Open a folder of this phone first.")))
+
+    /** The folder's files, once [path] is known not to hold unsaved changes that writing to the disk would lose. */
+    private fun saved(path: String): ProjectFiles {
+        val files = files()
+        val full = files.resolve(path).path
+        if (onMain { app().assistantUnsaved(full) }) throw ToolError("That file has unsaved changes. Use propose_edit.")
+        return files
+    }
+
+    private fun propose(path: String, content: String): Step {
+        val file = files().resolve(path)
+        if (file.isDirectory) throw ToolError("That is a folder.")
+        val open = onMain { app().assistantBuffer(file.path) }
+        val original = when {
+            open != null -> open
+            !file.exists() -> null
+            else -> ReviewController.onDisk(file.path)?.first
+                ?: throw ToolError("That file is too large or cannot be edited without changing its bytes.")
+        }
+        return Step(ActionKind.PROPOSE, "Propose changes to ${file.name}", "${file.path}\n\n$content") {
+            val app = main()
+            act {
+                if (!Assistant.changes.propose(file.path, original, content)) {
+                    throw ToolError("Nothing would change, or this file is still being reviewed.")
+                }
+                app.assistantReview()
+            }
+            "Shown to the person for review. Nothing has changed yet."
+        }
+    }
 
     private fun openScreen(name: String): Step {
         if (name == "back") {
@@ -179,6 +220,11 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
     private fun here(element: Element): View {
         if (activity() is AssistantActivity) throw ToolError("The assistant cannot change its own settings.")
         val view = element.view
+        var above: Any? = view
+        while (above is View) {
+            if (above.tag == ReviewBar.TAG) throw ToolError("Only the person decides about proposed changes.")
+            above = above.parent
+        }
         if (view == null || !view.isAttachedToWindow || !view.isShown) throw ToolError("That is no longer on screen. Read the screen again.")
         return view
     }

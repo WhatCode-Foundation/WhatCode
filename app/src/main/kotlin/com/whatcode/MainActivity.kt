@@ -139,6 +139,7 @@ import com.whatcode.editor.TextToolRunner
 import com.whatcode.adaptive.AdaptiveLayout
 import com.whatcode.adaptive.HardwareKeys
 import com.whatcode.adaptive.WindowSize
+import com.whatcode.assistant.ReviewController
 import com.whatcode.assistant.AssistantApp
 import com.whatcode.assistant.EditorAssistant
 import com.whatcode.bigfile.LargeFileConfig
@@ -302,6 +303,8 @@ class MainActivity : Activity(), AssistantApp {
             override fun pickProblem() {
                 lsp?.showProblemsForAssistant()
             }
+
+            override fun reviewChanges() = assistantReview()
         })
     }
 
@@ -317,6 +320,63 @@ class MainActivity : Activity(), AssistantApp {
     override fun assistantShowEditor() = showEditorScreen()
 
     override fun assistantOpenFile(path: String, line: Int): Boolean = openGitPath(path, line)
+
+    override fun assistantBuffer(path: String): String? {
+        val t = tabAt(path) ?: return null
+        return if (isActive(t)) editor.text.toString() else t.text
+    }
+
+    override fun assistantUnsaved(path: String): Boolean = tabAt(path)?.let(::isModified) == true
+
+    override fun assistantReview() {
+        showEditorScreen()
+        review.open()
+    }
+
+    private fun tabAt(path: String): Tab? = tabs.firstOrNull { t -> uriOf(t)?.let { pathOf(it) } == path }
+
+    /** Proposed changes in the editor, decided one hunk at a time. */
+    private val review by lazy {
+        ReviewController(this, object : ReviewController.Host {
+            override fun editor() = this@MainActivity.editor
+            override fun shownPath(): String? = pathOf(fileUri)
+            override fun openText(path: String): String? = assistantBuffer(path)
+            override fun show(path: String) {
+                openGitPath(path, 0)
+            }
+
+            override fun edit(path: String, span: TextSpan): Boolean {
+                val open = tabAt(path)
+                if (open != null && isActive(open)) {
+                    if (readOnly) return false
+                    editor.applyJoined(listOf(Triple(span.start, span.end, span.text)), span.start)
+                    return true
+                }
+                if (open != null) {
+                    if (open.readOnly) return false
+                    pluginEditBackground(open, listOf(span), span.start, span.start, "")
+                    return true
+                }
+                // Not open: it gets a tab behind the one showing, so the change is unsaved there and undo takes it back.
+                val uri = workspaceUri(path) ?: return false
+                val disk = ReviewController.onDisk(path) ?: return false
+                val tab = Tab(uri, File(path).name).apply {
+                    text = disk.first
+                    encoding = disk.second
+                    val stamp = stampFor(uri)
+                    diskModified = stamp.first
+                    diskSize = stamp.second
+                }
+                tabs.add(tab)
+                pluginEditBackground(tab, listOf(span), span.start, span.start, "")
+                return true
+            }
+
+            override fun close(path: String) {
+                tabAt(path)?.let { removeTabs(listOf(it)) }
+            }
+        })
+    }
 
     private var fileUri: Uri? = null
     private var fileName = "untitled.txt"
@@ -1148,6 +1208,8 @@ class MainActivity : Activity(), AssistantApp {
                     applyLargePlan()
                     status.afterEdit(loading)
                     gitMarks.textChanged()
+                    // Posted: the review's marks are spans, which are not to be changed while the text is changing.
+                    handler.post { this@MainActivity.review.refresh() }
                 }
             })
         }
@@ -1185,6 +1247,7 @@ class MainActivity : Activity(), AssistantApp {
         splitPane = buildSplitPane()
         splitRow.addView(splitPane, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         root.addView(splitRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(review.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         // Find and replace bar, then the two scrollable rows of extra keys (symbols included).
         findBar = FindBar(this, editor, colorBar, colorBg, colorText, colorAccent)

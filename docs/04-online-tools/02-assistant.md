@@ -27,6 +27,19 @@ The older entry points still work: **Assistant: explain the selection** and **As
 
 This documentation ships with the app, so the assistant can open a page of it when you ask how something works or ask it to do something. That needs no permission card. The list of page titles goes with your request, and each page it opens is sent to your service too, which adds to what the request costs.
 
+## Reviewing changes
+
+The assistant can propose changes to several files of the open folder instead of writing them. Nothing changes until you decide. The editor shows the lines that would go in red and the lines that would come in green, with these buttons under it:
+
+- **Accept hunk** and **Reject hunk** decide the change the bar names. **Previous** and **Next** move between changes in every file.
+- **Accept all** accepts every change still waiting.
+- **Revert** takes the accepted changes out again, as long as their files have not changed since.
+- **Close** ends the review.
+
+An accepted change is not saved until you save it (or autosave does), and **Undo** takes it back. A file that was not open gets a tab of its own. A new file is created on disk when you accept it. If a file changed after the change was proposed, it is not applied. Line endings and the encoding of the file are kept. Files over 200,000 bytes cannot be reviewed.
+
+If you close the bar by mistake before deciding, or want it back, run **Assistant: review proposed changes** in the Command palette. **Close** discards what you have not accepted, after asking.
+
 ## Permission prompts
 
 Before sending or acting, a card says exactly what will happen, with **Deny**, **Always accept** and **Accept**. A denied action does not run. Tapping controls, running commands that can change something, overwriting or deleting files, and actions such as saving or Git are asked every time.

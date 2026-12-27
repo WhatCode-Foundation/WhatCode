@@ -33,7 +33,9 @@ object Protocol {
                 "tap {element}: tap a numbered element\n" +
                 "type_text {element, text}: replace the text of a numbered text field\n" +
                 "insert_code {text}: insert at the cursor or over the selection in the editor\n" +
-                "open_file {path, line}\nlist_files {path}\nread_file {path}\nwrite_file {path, content}\ndelete_file {path}\n" +
+                "open_file {path, line}\nlist_files {path}\nread_file {path}\nwrite_file {path, content}\n" +
+                "propose_edit {path, content}: the whole new content of a file, for the person to review change by change; " +
+                "use one per file, and prefer it to write_file for changing files\ndelete_file {path}\n" +
                 "run_command {command}: shell command in a Linux sandbox, started in the project folder\n" +
                 "run_code {code}: JavaScript with no files or network; print with console.log\n" +
                 "Paths are relative to the project folder.\n\nScreens:\nback\n",
