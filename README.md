@@ -55,7 +55,7 @@ about six hours.
 
 ## Community
 Questions, ideas and help: join the [Discord server](https://discord.gg/bJxwDj492x).
-WhatCode doesn't accept outside contributions. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Structure
 ```
@@ -263,8 +263,8 @@ plugin-sdk/            the whatcode-plugin-sdk npm package (MIT): whatcode.d.ts,
 js-engine/             the script engine that plugins run in: QuickJS, its bridge to the app and the prebuilt libraries for each processor type (scripts/build-js-engine.sh)
 site/                  React website (Vite): downloads, docs, Forums, Plugins and Source
 .github/               workflows: nightly.yml (every push to main), release.yml (stable, manual),
-                       site.yml, codeql.yml (code scanning), close-pull-requests.yml, and the shared
-                       build-apk action
+                       site.yml, codeql.yml (code scanning), tests.yml, pull_request_template.md,
+                       and the shared build-apk action
 scripts/release-notes.py   turns RELEASE_NOTES.md into the release description
 RELEASE_NOTES.md       the notes for the next stable release, written by hand
 RELEASING.md           how releases, signing keys and the site are set up

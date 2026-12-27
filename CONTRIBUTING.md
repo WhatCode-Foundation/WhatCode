@@ -1,12 +1,23 @@
 # Contributing to WhatCode
 
-WhatCode is not accepting outside contributions. Pull requests are closed automatically, and only the owner can push
-to this repository.
+Contributions and pull requests are welcome! If you want to ask a question or talk an idea through before opening a
+PR, you can join the [Discord server](https://discord.gg/bJxwDj492x).
 
-You are welcome to ask a question or talk an idea through on the
-[Discord server](https://discord.gg/bJxwDj492x).
+## Pull request process
 
-The rest of this page is a map of the project, for the maintainer.
+1. Fork the repository and create a branch from `main` (for example, `fix/editor-indent` or `feat/new-shortcut`).
+2. Keep each pull request focused on one change so it is easy to review.
+3. Add or update unit tests for logic that can run without a device, and run `./gradlew test` locally.
+4. Open a pull request against `main` and fill out the
+   [pull request template](.github/pull_request_template.md):
+   - **Summary** — what changed and why.
+   - **Related issue** — link any relevant issue or discussion.
+   - **Type of change** — check all that apply.
+   - **How was this tested?** — unit tests, build check, and device/emulator testing where relevant.
+   - **Screenshots** — include before/after images for UI changes.
+   - **Checklist** — confirm conventions, plugin SDK/docs updates, and `js-engine` prebuilts when applicable.
+
+GitHub runs `./gradlew test` and CodeQL automatically on pull requests targeting `main`.
 
 ## Where things are
 
