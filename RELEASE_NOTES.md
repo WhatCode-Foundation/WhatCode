@@ -14,6 +14,7 @@
 
 ## ✨ Newly added
 
+- An **Agent** that plans, edits and tests across your project ([`8f960f1`](https://github.com/theforgottenmanofwild/WhatCode/commit/8f960f11f65d3b34d1ce371440529eead8a68d82))
 - The assistant can add color themes, scroll lists and pages, and press and hold
 - Plugins can give the assistant **skills and tools**, under a new **Teach the assistant** permission; you are asked before every run of a tool
 - Plugins can play short sounds and read text aloud, under a new **Play sounds** permission (SDK 0.6.0)
