@@ -33,6 +33,10 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <queries>
+        <!-- Lets the app find the phone's reading voice. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <package android:name="com.termux" />
         <!-- Lets the app see the phone's speech recognition service. -->
         <intent>

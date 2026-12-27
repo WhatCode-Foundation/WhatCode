@@ -11,6 +11,11 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
 import android.os.Build
 import com.whatcode.MainActivity
 import java.util.concurrent.atomic.AtomicReference
@@ -33,6 +38,7 @@ import com.whatcode.plugins.api.GitCalls
 import com.whatcode.plugins.api.GitRun
 import com.whatcode.plugins.api.GitSurface
 import com.whatcode.plugins.api.NotifySurface
+import com.whatcode.plugins.api.AudioSurface
 
 /** The phone's clipboard, as plain text only. Used on the screen's thread. */
 class PluginClipboard(private val activity: Activity) : ClipboardSurface {
@@ -170,5 +176,62 @@ class PluginNotify(private val context: Context, private val ask: () -> Unit) : 
     private companion object {
         const val CHANNEL = "plugins"
         const val ID = 42
+    }
+}
+
+/** The sounds of plugins: the phone's own reading voice and short tones. */
+class PluginAudio(private val context: Context) : AudioSurface {
+    private var voice: TextToSpeech? = null
+    private var ready = false
+    private var waiting: String? = null
+    private var speaker: String? = null
+
+    @Synchronized
+    override fun speak(plugin: String, text: String): String? {
+        speaker = plugin
+        val current = voice
+        if (current != null && ready) {
+            return if (current.speak(text, TextToSpeech.QUEUE_FLUSH, null, plugin) == TextToSpeech.SUCCESS) null
+            else "The phone's voice did not start."
+        }
+        // The voice takes a moment to start the first time; the newest text is said when it has.
+        waiting = text
+        if (current == null) voice = TextToSpeech(context) { status -> started(status) }
+        return null
+    }
+
+    @Synchronized
+    private fun started(status: Int) {
+        if (status != TextToSpeech.SUCCESS) {
+            voice?.shutdown()
+            voice = null
+        } else {
+            ready = true
+            waiting?.let { voice?.speak(it, TextToSpeech.QUEUE_FLUSH, null, speaker) }
+        }
+        waiting = null
+    }
+
+    override fun tone(name: String): String? {
+        val tone = when (name) {
+            "success" -> ToneGenerator.TONE_PROP_ACK
+            "error" -> ToneGenerator.TONE_PROP_NACK
+            else -> ToneGenerator.TONE_PROP_BEEP
+        }
+        return try {
+            val generator = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)
+            generator.startTone(tone)
+            Handler(Looper.getMainLooper()).postDelayed({ generator.release() }, 1_000)
+            null
+        } catch (_: RuntimeException) {
+            "The phone could not play the sound."
+        }
+    }
+
+    @Synchronized
+    override fun stop(plugin: String) {
+        if (speaker != plugin) return
+        waiting = null
+        voice?.stop()
     }
 }

@@ -16,6 +16,8 @@ import com.whatcode.plugins.api.DialogCalls
 import com.whatcode.plugins.api.SecretCalls
 import com.whatcode.plugins.api.PluginSecrets
 import com.whatcode.plugins.api.NotificationLimiter
+import com.whatcode.plugins.api.AudioCalls
+import com.whatcode.plugins.api.AudioLimiter
 import com.whatcode.plugins.api.NotificationCalls
 import com.whatcode.plugins.api.GitRun
 import com.whatcode.plugins.api.GitCalls
@@ -256,6 +258,7 @@ class PluginHost(
         giveUp()
         surfaces?.clear(id)
         decorations?.clearPlugin(id)
+        app.audio()?.stop(id)
         stopCommand?.invoke()
         engine?.interrupt()
         post {
@@ -437,6 +440,8 @@ class PluginHost(
                 need(SecretCalls.PERMISSION, { secretCall(call) }, refuse(SecretCalls.PERMISSION))
             "notifications.post", "notifications.cancel" ->
                 need(NotificationCalls.PERMISSION, { notificationCall(call) }, refuse(NotificationCalls.PERMISSION))
+            "audio.speak", "audio.tone", "audio.stop" ->
+                need(AudioCalls.PERMISSION, { audioCall(call) }, refuse(AudioCalls.PERMISSION))
             "net.fetch" -> need("net.fetch", { netCall(call) }, refuse("net.fetch"))
             "editor.open", "editor.goToLine", "editor.save" -> need(NavigateCalls.PERMISSION, { navigateCall(call) }, refuse(NavigateCalls.PERMISSION))
             "editor.decorate", "editor.undecorate" -> need(DecorateCalls.PERMISSION, { decorateCall(call) }, refuse(DecorateCalls.PERMISSION))
@@ -752,6 +757,17 @@ class PluginHost(
         answer(call.id, result)
     }
 
+    private val sounds = AudioLimiter({ System.nanoTime() / 1_000_000 })
+
+    private fun audioCall(call: PluginCall) {
+        val result = try {
+            AudioCalls.run(call.method, call.args, id, app.audio(), sounds)
+        } catch (e: Exception) {
+            failed(e)
+        }
+        answer(call.id, result)
+    }
+
     // ------------------------------------------------------------------ the app's settings
 
     private fun settingsCall(call: PluginCall) {
@@ -979,6 +995,7 @@ class PluginHost(
         giveUp()
         surfaces?.clear(id)
         decorations?.clearPlugin(id)
+        app.audio()?.stop(id)
         stopCommand?.invoke()
         log(kind, LogLevel.ERROR, reason)
         engine?.interrupt()

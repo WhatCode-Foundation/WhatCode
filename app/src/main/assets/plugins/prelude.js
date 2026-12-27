@@ -417,6 +417,13 @@
       cancel: function (key) { return call('notifications.cancel', { key: key }); },
     },
 
+    // Needs audio.play.
+    audio: {
+      speak: function (text) { return call('audio.speak', { text: text }); },
+      tone: function (name) { return call('audio.tone', { name: name }); },
+      stop: function () { return call('audio.stop', {}); },
+    },
+
     // What the plugin keeps: any JSON value under a text key, within a quota. It needs no permission.
     storage: {
       // The value of the key, or null when there is none.

@@ -9,6 +9,7 @@ import android.text.InputType
 import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
+import android.widget.AdapterView
 import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.TextView
@@ -72,10 +73,14 @@ object Screen {
         val box = Box(visible.left.toFloat(), visible.top.toFloat(), visible.right.toFloat(), visible.bottom.toFloat())
         val label = label(view, within)
         val group = view as? ViewGroup
+        // A list is clickable to the system, but it is its rows that are pressed.
+        val row = view.parent is AdapterView<*>
+        val pressable = row || (view.isClickable && view !is AdapterView<*>)
         val text = when {
             label.isNotBlank() -> label
             view is EditText -> "(empty)"
-            group != null && view.isClickable -> texts(group).joinToString(" · ")
+            group != null && pressable -> texts(group).joinToString(" · ")
+            view is AdapterView<*> -> ""
             view.isClickable -> "(no name)"
             else -> ""
         }
@@ -84,6 +89,7 @@ object Screen {
                 view is CodeEditText -> "code editor"
                 view is EditText -> "text field"
                 view is CompoundButton -> if (view.isChecked) "switch, on" else "switch, off"
+                row -> "list item"
                 view.isClickable -> "button"
                 else -> "text"
             }

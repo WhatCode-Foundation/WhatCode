@@ -15,6 +15,7 @@ import com.whatcode.plugins.api.ApiError
 import com.whatcode.plugins.api.TerminalSurface
 import com.whatcode.remote.SecretLock
 import com.whatcode.remote.KeystoreLock
+import com.whatcode.plugins.api.AudioSurface
 import com.whatcode.plugins.api.NotifySurface
 import com.whatcode.plugins.api.GitSurface
 import com.whatcode.plugins.api.ClipboardSurface
@@ -76,6 +77,9 @@ object PluginHub {
     private var notify: NotifySurface? = null
 
     @Volatile
+    private var sound: AudioSurface? = null
+
+    @Volatile
     private var terminalSurface: TerminalSurface? = null
 
     private val app = object : PluginApp {
@@ -106,6 +110,8 @@ object PluginHub {
         override fun secretLock(): SecretLock = lock
 
         override fun notifications(): NotifySurface? = notify
+
+        override fun audio(): AudioSurface? = sound
 
         override fun appSettings(): AppSettingsStore? = this@PluginHub.appSettings
 
@@ -148,6 +154,7 @@ object PluginHub {
             main.postDelayed(applySettings, 300)
         }
         terminalSurface = PluginTerminal(c)
+        sound = PluginAudio(c.applicationContext)
         notify = PluginNotify(c) { ((overlay ?: screen) as? PluginScreenBridge)?.askNotifications() }
         PluginRunner(
             store(c),

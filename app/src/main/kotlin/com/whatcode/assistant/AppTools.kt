@@ -5,7 +5,11 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
+import android.widget.AbsListView
+import android.widget.AdapterView
 import android.widget.EditText
+import android.widget.ListAdapter
 import com.whatcode.editor.CodeEditText
 import com.whatcode.explorer.projectsHome
 import com.whatcode.files.Projects
@@ -13,9 +17,13 @@ import com.whatcode.files.StorageAccess
 import com.whatcode.palette.Command
 import com.whatcode.palette.SettingsPages
 import com.whatcode.plugins.runtime.NativeJsEngine
+import com.whatcode.settings.AppearanceSettings
 import com.whatcode.settings.AssistantActivity
 import com.whatcode.settings.SettingsActivity
+import com.whatcode.settings.UserThemes
 import com.whatcode.terminal.BuiltinEnv
+import com.whatcode.ui.AccentRegistry
+import com.whatcode.ui.ThemeFile
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -92,6 +100,9 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
         "app_command" -> command(call.arg("id"))
         "read_screen" -> readScreen()
         "tap" -> tap(element(call.arg("element")))
+        "long_press" -> tap(element(call.arg("element")), long = true)
+        "scroll" -> scroll(call.arg("element"), call.arg("direction"))
+        "add_theme" -> addTheme(call.arg("theme"), call.arg("use") == "true")
         "type_text" -> type(element(call.arg("element")), call.arg("text"))
         "insert_code" -> insert(call.arg("text"))
         "open_file" -> openFile(call.arg("path"), call.arg("line").toIntOrNull() ?: 0)
@@ -269,18 +280,110 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
     private fun unchanged(element: Element, view: View) =
         Screen.read(activity(), Assistant.layer()?.root).any { it.view === view && it.label == element.label }
 
-    private fun tap(element: Element): Step {
+    private fun tap(element: Element, long: Boolean = false): Step {
         onMain { here(element) }
-        return Step(ActionKind.CONTROL, "Tap “${element.label.take(40)}”", "Tap the ${element.role} “${element.label}”.", element.box, {
+        val verb = if (long) "Long-press" else "Tap"
+        return Step(ActionKind.CONTROL, "$verb “${element.label.take(40)}”", "$verb the ${element.role} “${element.label}”.", element.box, {
             act {
-                var view: View? = here(element)
-                if (!unchanged(element, view!!)) throw ToolError("The screen changed. Read it again.")
-                while (view != null && !view.isClickable) view = view.parent as? View
-                if (view == null || !view.isEnabled || !view.performClick()) throw ToolError("That cannot be tapped.")
+                val view = here(element)
+                if (!unchanged(element, view)) throw ToolError("The screen changed. Read it again.")
+                if (!press(view, long)) throw ToolError(if (long) "That cannot be long-pressed." else "That cannot be tapped.")
             }
             settle()
-            "Tapped."
+            if (long) "Long-pressed." else "Tapped."
         })
+    }
+
+    /**
+     * Presses [start] or what holds it. A row of a list, as in menus and dialogs of choices, has no click of its own:
+     * the list is told which row was pressed.
+     */
+    private fun press(start: View, long: Boolean): Boolean {
+        var view = start
+        while (true) {
+            val parent = view.parent
+            if (parent is AdapterView<*>) {
+                val at = parent.getPositionForView(view)
+                if (at == AdapterView.INVALID_POSITION || !view.isEnabled || (parent.adapter as? ListAdapter)?.isEnabled(at) == false) return false
+                if (!long) return parent.performItemClick(view, at, parent.getItemIdAtPosition(at))
+                return parent.onItemLongClickListener?.onItemLongClick(parent, view, at, parent.getItemIdAtPosition(at))
+                    ?: view.performLongClick()
+            }
+            if (if (long) view.isLongClickable else view.isClickable) {
+                return view.isEnabled && if (long) view.performLongClick() else view.performClick()
+            }
+            view = parent as? View ?: return false
+        }
+    }
+
+    private fun scroll(number: String, direction: String): Step {
+        val forward = when (direction) {
+            "down", "right", "" -> true
+            "up", "left" -> false
+            else -> throw ToolError("The direction is up, down, left or right.")
+        }
+        val sideways = direction == "left" || direction == "right"
+        val target = if (number.isBlank()) null else element(number)
+        return Step(ActionKind.NAVIGATE, "Scroll ${direction.ifEmpty { "down" }}", "Scroll the screen to show more.") {
+            act {
+                val view = if (target != null) {
+                    var v: View? = here(target)
+                    while (v != null && !scrolls(v, sideways, forward)) v = v.parent as? View
+                    v
+                } else {
+                    if (activity() is AssistantActivity) throw ToolError("The assistant cannot change its own settings.")
+                    findScrolling(Screen.windows(activity(), Assistant.layer()?.root).last(), sideways, forward)
+                } ?: throw ToolError("Nothing there scrolls further that way.")
+                val by = (if (sideways) view.width else view.height) * 3 / 4 * if (forward) 1 else -1
+                when {
+                    view is AbsListView && !sideways -> view.scrollListBy(by)
+                    sideways -> view.scrollBy(by, 0)
+                    else -> view.scrollBy(0, by)
+                }
+            }
+            settle()
+            "Scrolled. Read the screen again to see what is there."
+        }
+    }
+
+    private fun scrolls(view: View, sideways: Boolean, forward: Boolean): Boolean {
+        val step = if (forward) 1 else -1
+        return if (sideways) view.canScrollHorizontally(step) else view.canScrollVertically(step)
+    }
+
+    private fun findScrolling(view: View, sideways: Boolean, forward: Boolean): View? {
+        if (!view.isShown || view === Assistant.layer()?.root) return null
+        if (view !is EditText && scrolls(view, sideways, forward)) return view
+        val group = view as? ViewGroup ?: return null
+        return (0 until group.childCount).firstNotNullOfOrNull { findScrolling(group.getChildAt(it), sideways, forward) }
+    }
+
+    /** Adds one of the person's themes, checked by the same reader as a theme typed or imported by hand. */
+    private fun addTheme(json: String, use: Boolean): Step {
+        val read = ThemeFile.read(json)
+        read.error?.let { throw ToolError(it) }
+        val theme = read.themes.singleOrNull() ?: throw ToolError("Add one theme at a time.")
+        val context = activity().applicationContext
+        val merged = ThemeFile.merge(UserThemes.load(context), read.themes)
+        if (merged.dropped > 0) throw ToolError("There is no room for another theme. The person has to delete one first.")
+        val replaces = merged.replaced > 0
+        // Replacing a theme the person made cannot be undone, so it is always asked about.
+        val kind = if (replaces) ActionKind.CHANGE_FILE else ActionKind.APP_ACTION
+        val title = (if (replaces) "Replace the theme " else "Add the theme ") + theme.name
+        return Step(kind, title, ThemeFile.writeOne(theme)) {
+            act {
+                val now = ThemeFile.merge(UserThemes.load(context), read.themes)
+                if (now.dropped > 0 || (now.replaced > 0) != replaces) throw ToolError("The themes changed meanwhile. Try again.")
+                UserThemes.save(context, now.list)
+                if (use) {
+                    AppearanceSettings(context).accent = AccentRegistry.from(ThemeFile.keyOf(theme.id))
+                    // The main screen reads the theme when it is built; other screens do so when they are next opened.
+                    (Assistant.activity() as? AssistantApp as? Activity)?.recreate()
+                }
+            }
+            settle()
+            if (use) "Added and chosen." else "Added. It is under Settings, Appearance, Your themes."
+        }
     }
 
     private fun type(element: Element, text: String): Step {

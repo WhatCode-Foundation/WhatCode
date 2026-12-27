@@ -1,5 +1,8 @@
 package com.whatcode.assistant
 
+import com.whatcode.editor.SyntaxRole
+import com.whatcode.ui.ThemeColor
+
 import com.whatcode.lsp.Json
 
 /** A tool the model asks for, with its arguments as text. */
@@ -35,7 +38,14 @@ object Protocol {
                 "open_screen {name}: go to a screen listed below, or back\n" +
                 "app_command {id}: run an app command listed below\n" +
                 "read_screen {}: list what is on screen now, with element numbers\n" +
-                "tap {element}: tap a numbered element\n" +
+                "tap {element}: tap a numbered element, such as a button or an item of a menu\n" +
+                "long_press {element}: press and hold a numbered element\n" +
+                "scroll {element, direction}: show more of a list or page, up, down, left or right; leave element out " +
+                "for the main one, then read the screen again\n" +
+                "add_theme {theme, use}: add a color theme. theme is JSON text such as {\"id\":\"ocean\",\"name\":\"Ocean\"," +
+                "\"accent\":\"#176EB5\",\"colors\":{\"dark\":{\"background\":\"#0B1620\"}},\"syntax\":{\"dark\":{\"keyword\":\"#5CC8FF\"}}}. " +
+                "Colors: ${ThemeColor.values().joinToString { it.key }}. Syntax: ${SyntaxRole.values().joinToString { it.key }}. " +
+                "Give colors for light and dark. use is true to switch to it\n" +
                 "type_text {element, text}: replace the text of a numbered text field\n" +
                 "insert_code {text}: insert at the cursor or over the selection in the editor\n" +
                 "create_project {name}: make a new project folder and open it; needs no open folder. Then add its files " +

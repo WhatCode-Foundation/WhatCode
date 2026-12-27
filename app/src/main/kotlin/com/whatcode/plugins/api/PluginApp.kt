@@ -56,6 +56,9 @@ interface PluginApp {
     /** Shows the notifications of plugins, or null when they cannot be shown. */
     fun notifications(): NotifySurface? = null
 
+    /** Makes the sounds of plugins, or null when they cannot be made. */
+    fun audio(): AudioSurface? = null
+
     /** Shows [dialog] under the plugin's name. [reply] gets the person's answer, or an error when there is no screen. */
     fun dialog(plugin: PluginManifest, dialog: PluginDialog, reply: (ApiResult) -> Unit) =
         reply(ApiResult.Err(ApiError.UNAVAILABLE, "There is no screen to show that on."))

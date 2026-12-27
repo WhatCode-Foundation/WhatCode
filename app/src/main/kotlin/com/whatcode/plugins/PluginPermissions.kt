@@ -139,6 +139,7 @@ object PermissionCatalog {
         ) { s -> if (s.firstOrNull() == "push") "Stage, commit and push in the open project's repository" else "Stage and commit in the open project's repository" },
         PermissionDef("secrets", "Keep secrets") { "Keep passwords and tokens of its own, encrypted on this device" },
         PermissionDef("notifications.post", "Show notifications") { "Show notifications under the plugin's name" },
+        PermissionDef("audio.play", "Play sounds") { "Play short sounds and read text aloud" },
         PermissionDef("ui.commands", "Add commands") { "Add commands to the command palette" },
         PermissionDef("ui.panels", "Add panels and screens") { "Add panels and screens that are drawn by the app" },
         PermissionDef(

@@ -2,8 +2,9 @@
 
 All notable changes to `whatcode-plugin-sdk`, the TypeScript definitions and starter template for [WhatCode](https://github.com/theforgottenmanofwild/WhatCode) plugins. Every release describes API version 1.
 
-## Unreleased
+## 0.6.0 (2026-12-27)
 
+- **Audio**: `whatcode.audio.speak`, `tone` and `stop`, under the new `audio.play` permission. Older versions of the app refuse a plugin that asks for it
 - **Icons**: `api` and `schema` are added to `IconName`
 
 ## 0.5.0 (2026-12-25)

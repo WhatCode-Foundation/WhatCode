@@ -64,6 +64,7 @@ Some calls are asked about **every** time, whatever you answered before: running
 | `git.write` | `commit` (default), `push` | Stage and commit, and with `push` also push; the repository's hooks may run | Always, stronger with `push` |
 | `secrets` | none | Keep passwords and tokens of its own, encrypted on the device | No |
 | `notifications.post` | none | Show notifications under the plugin's name | No |
+| `audio.play` | none | Play short sounds and read text aloud | No |
 | `ui.commands` | none | Add commands to the command palette | No |
 | `ui.panels` | none | Add panels and screens drawn by the app, and show messages and questions | No |
 | `ui.webview` | none | Show a page of its own in a sandboxed web view | Always |

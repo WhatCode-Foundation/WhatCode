@@ -36,6 +36,7 @@ declare namespace WhatCode {
     | "git.write"
     | "secrets"
     | "notifications.post"
+    | "audio.play"
     | "ui.commands"
     | "ui.panels"
     | "ui.webview"
@@ -763,6 +764,16 @@ declare namespace WhatCode {
     cancel(key?: string): Promise<Result<null>>;
   }
 
+  /** Needs "audio.play". A plugin can make 30 sounds a minute. */
+  interface AudioApi {
+    /** Reads up to 1000 characters aloud with the phone's voice, in place of what was being said. */
+    speak(text: string): Promise<Result<null>>;
+    /** Plays a short sound. */
+    tone(name: "success" | "error" | "notice"): Promise<Result<null>>;
+    /** Stops what this plugin is saying. */
+    stop(): Promise<Result<null>>;
+  }
+
   // ---------------------------------------------------------------- the API
 
   interface PermissionsApi {
@@ -937,6 +948,7 @@ declare namespace WhatCode {
     readonly git: GitApi;
     readonly secrets: SecretsApi;
     readonly notifications: NotificationsApi;
+    readonly audio: AudioApi;
     readonly storage: StorageApi;
     readonly config: ConfigApi;
     readonly settings: SettingsApi;
