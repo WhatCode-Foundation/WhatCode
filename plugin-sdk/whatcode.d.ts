@@ -775,6 +775,26 @@ declare namespace WhatCode {
     tone(name: "success" | "error" | "notice"): Promise<Result<null>>;
     /** Stops what this plugin is saying. */
     stop(): Promise<Result<null>>;
+    /** Plays a sound file of the project. Also needs "fs.read". */
+    play(path: string): Promise<Result<null>>;
+    /** Records the microphone to an .m4a file (60 seconds unless said, at most 300). Needs "audio.record" and "fs.write". */
+    record(path: string, options?: { maxSeconds?: number }): Promise<Result<null>>;
+    /** Ends the recording and finishes the file. Needs "audio.record". */
+    stopRecording(): Promise<Result<null>>;
+  }
+
+  /** Needs "ui.screens". Settings, plugin, account and update screens cannot be reached. */
+  interface ScreensApi {
+    /** What the screen in front shows, and its name. */
+    read(): Promise<Result<{ screen: string; elements: { number: number; role: string; label: string }[] }>>;
+    /** Presses an element that read() listed. */
+    press(number: number): Promise<Result<null>>;
+    /** Puts text into a text field that read() listed. */
+    type(number: number, text: string): Promise<Result<null>>;
+    /** Draws on one screen (by the name read() gives) or on all ("*"). Its actions reach ui.onAction. */
+    set(spec: { id: string; screen?: string; place?: "top" | "bottom" | "cover"; body: UiNode }): Promise<Result<null>>;
+    /** Takes away what set() drew. */
+    remove(id: string): Promise<Result<null>>;
   }
 
   /** Needs "assistant.extend". Up to 10 tools and 10 skills, while the plugin runs. Names are a to z, 0 to 9 and _. */
@@ -965,15 +985,7 @@ declare namespace WhatCode {
     readonly secrets: SecretsApi;
     readonly notifications: NotificationsApi;
     readonly audio: AudioApi;
-  /** Needs "ui.screens". Settings, plugin, account and update screens cannot be reached. */
-  readonly screens: {
-    read(): Promise<Result<{ screen: string; elements: { number: number; role: string; label: string }[] }>>;
-    press(number: number): Promise<Result<null>>;
-    type(number: number, text: string): Promise<Result<null>>;
-    /** Draws on one screen (by the name read() gives) or on all ("*"). Its actions reach ui.onAction. */
-    set(spec: { id: string; screen?: string; place?: "top" | "bottom" | "cover"; body: unknown }): Promise<Result<null>>;
-    remove(id: string): Promise<Result<null>>;
-  };
+    readonly screens: ScreensApi;
     readonly assistant: AssistantApi;
     readonly storage: StorageApi;
     readonly config: ConfigApi;
@@ -1011,12 +1023,6 @@ declare namespace WhatCode {
   interface ThemeFile {
     themes: Theme[];
   }
-  /** Plays a sound file of the project. Also needs "fs.read". */
-  play(path: string): Promise<Result<null>>;
-  /** Records the microphone to an .m4a file (60 seconds unless said, at most 300). Needs "audio.record" and "fs.write". */
-  record(path: string, options?: { maxSeconds?: number }): Promise<Result<null>>;
-  /** Ends the recording and finishes the file. Needs "audio.record". */
-  stopRecording(): Promise<Result<null>>;
 }
 
 declare const whatcode: WhatCode.Api;
