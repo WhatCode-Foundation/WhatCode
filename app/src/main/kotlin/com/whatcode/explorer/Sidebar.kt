@@ -79,6 +79,9 @@ interface SidebarHost {
     /** Opens the API tester, over whichever screen is showing. */
     fun showApiTester()
 
+    /** Opens the SQL schema editor. */
+    fun showSchemaEditor()
+
     /** Opens the Plugins screen. Plugins are for the whole app, so it has its own button on the strip. */
     fun showPlugins()
 
@@ -525,6 +528,11 @@ class Sidebar(
             host.showApiTester()
         }
         (api.first.tag as View).visibility = View.INVISIBLE
+        val tables = option(Icon.SCHEMA, "SQL schema editor", "SQL") {
+            close()
+            host.showSchemaEditor()
+        }
+        (tables.first.tag as View).visibility = View.INVISIBLE
 
         // Plugins can add more icons than a short screen holds, so the editor's strip scrolls.
         val editorScroll = ScrollView(activity).apply {

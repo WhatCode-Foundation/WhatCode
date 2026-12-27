@@ -1,6 +1,7 @@
 package com.whatcode
 
 import com.whatcode.api.ApiTesterActivity
+import com.whatcode.schema.SchemaActivity
 import com.whatcode.settings.TweakSettings
 import com.whatcode.lsp.LspTuning
 import com.whatcode.adaptive.savedWidths
@@ -1394,6 +1395,10 @@ class MainActivity : Activity(), AssistantApp {
 
         override fun showApiTester() {
             ApiTesterActivity.open(this@MainActivity, (workspace.folderSource as? FolderSource.Phone)?.path)
+        }
+
+        override fun showSchemaEditor() {
+            SchemaActivity.open(this@MainActivity, (workspace.folderSource as? FolderSource.Phone)?.path)
         }
 
         override fun showPlugins() {

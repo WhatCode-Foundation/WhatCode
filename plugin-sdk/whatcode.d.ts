@@ -377,6 +377,7 @@ declare namespace WhatCode {
     | "commands"
     | "plugins"
     | "api"
+    | "schema"
     | "plus"
     | "view_detailed"
     | "view_compact"

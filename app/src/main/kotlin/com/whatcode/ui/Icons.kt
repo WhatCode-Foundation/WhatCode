@@ -38,6 +38,9 @@ enum class Icon {
     // the API tester
     API,
 
+    // the SQL schema editor
+    SCHEMA,
+
     // file explorer: the add button, the layouts, hidden files and the orders
     PLUS, VIEW_DETAILED, VIEW_COMPACT, VIEW_GRID, HIDDEN, SORT_NAME, SORT_SIZE, SORT_DATE, SORT_DESC,
 
@@ -90,6 +93,7 @@ class VectorIcon(private val icon: Icon, private val sizePx: Int) : Drawable() {
         when (icon) {
             Icon.PLUGINS -> plug(canvas)
             Icon.API -> exchange(canvas)
+            Icon.SCHEMA -> tables(canvas)
             Icon.PREVIOUS -> arrow(canvas, 180f)
             Icon.TERMINAL -> terminal(canvas)
             Icon.RUN -> run(canvas)
@@ -302,6 +306,18 @@ class VectorIcon(private val icon: Icon, private val sizePx: Int) : Drawable() {
         c.drawLine(9f, 8f, 9f, 3.5f, line)
         c.drawLine(15f, 8f, 15f, 3.5f, line)
         c.drawLine(12f, 17f, 12f, 21f, line)
+    }
+
+    /** Two joined tables. */
+    private fun tables(c: Canvas) {
+        for ((x, y) in listOf(3f to 3f, 13f to 14f)) {
+            c.drawLine(x, y, x + 8f, y, line)
+            c.drawLine(x, y + 7f, x + 8f, y + 7f, line)
+            c.drawLine(x, y, x, y + 7f, line)
+            c.drawLine(x + 8f, y, x + 8f, y + 7f, line)
+        }
+        c.drawLine(7f, 10f, 7f, 17.5f, line)
+        c.drawLine(7f, 17.5f, 13f, 17.5f, line)
     }
 
     /** An arrow going out and one coming back. */

@@ -14,6 +14,7 @@
 
 ## ✨ Newly added
 
+- A **SQL schema editor** on the side rail, with a list and a diagram, `.sql` and SQLite files, and PostgreSQL, MySQL and MariaDB servers
 - An **API tester** on the side rail for REST and GraphQL, with collections, history, environments, a schema explorer and cURL and Postman import
 - A **History graph** button in the Git panel, **Edit commits** above the graph and a **⋮** on each commit ([`11b4eac`](https://github.com/theforgottenmanofwild/WhatCode/commit/11b4eace56e3fd0221f27a607b8fd9ba7ed4ffd2))
 - **Pull and push** when a push is refused because the remote has newer commits ([`014fe5a`](https://github.com/theforgottenmanofwild/WhatCode/commit/014fe5ac4efe118d60e657c8a913f2b8d119b9a2))

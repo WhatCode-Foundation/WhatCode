@@ -105,6 +105,9 @@ dependencies {
     implementation("commons-net:commons-net:3.13.0")
     // Ed25519 keys and signatures on phones whose own security provider does not have them.
     implementation("org.bouncycastle:bcprov-jdk18on:1.80.2")
+    // The schema editor's connections to PostgreSQL, and to MySQL and MariaDB.
+    implementation("org.postgresql:postgresql:42.7.7")
+    implementation("org.mariadb.jdbc:mariadb-java-client:3.5.3")
     // Unit tests in app/src/test (./gradlew test).
     testImplementation("junit:junit:4.13.2")
 }
