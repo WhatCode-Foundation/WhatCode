@@ -66,6 +66,9 @@ interface AssistantApp {
     /** Lets the person choose a folder of this phone. */
     fun assistantPickFolder()
 
+    /** Asks for a name, makes a project and opens it. */
+    fun assistantNewProject()
+
     /** Why the open folder cannot be used by the agent, or null when it can or none is open. */
     fun assistantFolderProblem(): String?
 }
@@ -178,6 +181,14 @@ class AppTools(
             val full = files.resolve(path).path
             val text = onMain { Assistant.app()?.assistantBuffer(full) }?.take(ReviewController.MAX_BYTES.toInt()) ?: files.read(path)
             Step(ActionKind.READ_FILES, "Read " + files.resolve(path).name, "${files.resolve(path).path}\n\n$text") { text }
+        }
+        "search", "glob" -> {
+            val root = files().resolve("")
+            val pattern = call.arg("pattern")
+            val grep = call.tool == "search"
+            Step(ActionKind.READ_FILES, if (grep) "Search the files" else "Find files", pattern) {
+                if (grep) Transcript.search(root, pattern) else Transcript.glob(root, pattern)
+            }
         }
         "write_file" -> changing(saved(call.arg("path")).write(call.arg("path"), call.arg("content")))
         "create_folder" -> changing(files().createFolder(call.arg("path")))

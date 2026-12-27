@@ -357,6 +357,8 @@ class MainActivity : Activity(), AssistantApp {
 
     override fun assistantPickFolder() = workspace.pickFolder()
 
+    override fun assistantNewProject() = com.whatcode.explorer.newProject(this, workspace)
+
     override fun assistantFolderProblem(): String? = when (workspace.folderSource) {
         is FolderSource.Termux -> "The agent cannot work in Termux folders yet."
         is FolderSource.Remote -> "The agent cannot work in folders on a server."

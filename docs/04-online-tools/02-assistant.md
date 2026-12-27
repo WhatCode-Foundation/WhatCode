@@ -33,10 +33,14 @@ The orb is for quick help and getting around the app. The **Agent** is for longe
 
 - It makes a plan that you approve once. Commands that can lose work are still asked about.
 - You can review changes, and **Undo file changes** puts back the files the last task wrote or deleted. Commands are not undone.
-- The **⋮** menu has new and earlier sessions and **Project memory**, notes you can edit that it reads with every request.
+- The **⋮** menu opens or creates a project, and has new and earlier sessions and **Project memory**, notes you can edit that it reads with every request.
 - **Voice** lets you talk to it hands-free. Approvals are never taken by voice.
 
 ### Project, helpers and website testing
+
+When the folder is in no Git repository, the Agent offers to initialize one. **Not now** goes on without it.
+
+Each action shows as one line with its result, such as `Read(index.html)`, and longer tasks keep a task list. The agent can find files, search their text and change part of a file.
 
 The line under **Agent** names the folder it works on; tap it to open another. It needs a folder of this phone: Termux and server folders are not supported yet.
 

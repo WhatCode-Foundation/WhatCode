@@ -1,0 +1,92 @@
+package com.whatcode.assistant
+
+import java.io.File
+
+/** The short words shown for each action of the agent, and the searches it can make. No Android here (unit tested). */
+object Transcript {
+
+    private val NAMES = mapOf(
+        "read_file" to "Read", "write_file" to "Write", "edit_file" to "Edit", "list_files" to "List",
+        "search" to "Grep", "glob" to "Glob", "run_command" to "Bash", "run_code" to "JavaScript",
+        "create_folder" to "Mkdir", "delete_file" to "Delete", "propose_edit" to "Propose", "read_help" to "Help",
+        "make_plan" to "Plan", "remember" to "Remember", SubAgent.TOOL to "Task",
+    )
+
+    /** Such as `Read(index.html)`. */
+    fun label(call: ToolCall): String {
+        val name = NAMES[call.tool] ?: call.tool.removePrefix("web_").replaceFirstChar { it.uppercase() }
+        val key = listOf("command", "pattern", "path", "url", "description", "task", "summary", "note", "name", "element")
+            .firstOrNull { call.arg(it).isNotBlank() }
+        val arg = key?.let { call.arg(it).trim().lineSequence().first() }.orEmpty()
+        return "$name(${if (arg.length > 60) arg.take(59) + "…" else arg})"
+    }
+
+    /** One line about what came back. */
+    fun summary(call: ToolCall, result: String, ok: Boolean): String {
+        val first = result.trim().lineSequence().firstOrNull().orEmpty().take(120)
+        val lines = result.trimEnd().lines().size
+        if (!ok) return first
+        return when (call.tool) {
+            "read_file" -> "Read $lines lines"
+            "list_files" -> "Listed $lines entries"
+            "search", "glob" -> if (result.startsWith(NOTHING)) NOTHING else "$lines matches"
+            "run_command" -> result.trim().lines().takeLast(3).joinToString("\n") { it.take(120) }.ifEmpty { "No output" }
+            "web_read", "web_console", "web_stats" -> "$lines lines"
+            else -> first.ifEmpty { "Done" }
+        }
+    }
+
+    const val NOTHING = "Nothing found"
+    private const val MAX_FOUND = 100
+    private val SKIPPED = setOf(".git", "node_modules", "build", ".gradle")
+
+    private fun files(root: File) = root.walkTopDown()
+        .onEnter { it == root || (it.name !in SKIPPED && it.canonicalFile.startsWith(root.canonicalFile)) }
+        .filter { it.isFile && it.canonicalFile.startsWith(root.canonicalFile) }
+
+    /** Lines of the files below [root] that hold [pattern], whatever its case. */
+    fun search(root: File, pattern: String): String {
+        if (pattern.isEmpty()) throw ToolError("Give the text to look for.")
+        val found = ArrayList<String>()
+        for (file in files(root)) {
+            if (file.length() > 200_000 || found.size >= MAX_FOUND) continue
+            val text = runCatching { file.readText() }.getOrNull() ?: continue
+            if ('\u0000' in text) continue
+            text.lineSequence().forEachIndexed { i, line ->
+                if (found.size < MAX_FOUND && line.contains(pattern, ignoreCase = true)) {
+                    found.add("${file.relativeTo(root).path}:${i + 1}: ${line.trim().take(160)}")
+                }
+            }
+        }
+        return found.joinToString("\n").ifEmpty { NOTHING }
+    }
+
+    /** Files below [root] whose path fits [pattern], where `*` is part of a name and `**` any folders. */
+    fun glob(root: File, pattern: String): String {
+        if (pattern.isEmpty()) throw ToolError("Give a pattern such as **/*.js.")
+        val regex = StringBuilder()
+        var i = 0
+        while (i < pattern.length) {
+            when {
+                pattern.startsWith("**/", i) -> { regex.append("(.*/)?"); i += 2 }
+                pattern.startsWith("**", i) -> { regex.append(".*"); i += 1 }
+                pattern[i] == '*' -> regex.append("[^/]*")
+                pattern[i] == '?' -> regex.append("[^/]")
+                else -> regex.append(Regex.escape(pattern[i].toString()))
+            }
+            i++
+        }
+        val match = Regex(regex.toString())
+        return files(root).map { it.relativeTo(root).path }.filter { match.matches(it) }.take(MAX_FOUND)
+            .joinToString("\n").ifEmpty { NOTHING }
+    }
+
+    /** [text] with [old] replaced by [new]; [old] has to be there once unless [all]. */
+    fun edit(text: String, old: String, new: String, all: Boolean): String {
+        if (old.isEmpty()) throw ToolError("old is empty. Use write_file for a new file.")
+        val count = text.split(old).size - 1
+        if (count == 0) throw ToolError("old is not in the file. Read it again.")
+        if (count > 1 && !all) throw ToolError("old is there $count times. Give more of it, or set all to true.")
+        return text.replace(old, new)
+    }
+}

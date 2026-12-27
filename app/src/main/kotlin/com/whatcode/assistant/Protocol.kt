@@ -16,7 +16,8 @@ data class ToolCall(
 }
 
 /** [done] is true when the model needs no results back: these actions finish the request. */
-class ModelReply(val say: String, val calls: List<ToolCall>, val done: Boolean = false)
+/** [broken] is true for a reply that was meant to hold actions but cannot be read. */
+class ModelReply(val say: String, val calls: List<ToolCall>, val done: Boolean = false, val broken: Boolean = false)
 
 /** How the app and the model talk: plain chat messages holding JSON, so any chat service works. */
 object Protocol {
@@ -95,7 +96,11 @@ object Protocol {
                 "Tools and their args:\n" +
                 "make_plan {summary, steps, files, commands}: files and commands are one per line. Those exact files may " +
                 "then be written and those exact commands run without asking again\n" +
-                "list_files {path}\nread_file {path}\nwrite_file {path, content}: the whole new content\ncreate_folder {path}\n" +
+                "list_files {path}\nread_file {path}\nglob {pattern}: find files, such as **/*.js\nsearch {pattern}: find text in files\n" +
+                "edit_file {path, old, new, all}: replace old, exactly as in the file, with new. Prefer it for small changes\n" +
+                "write_file {path, content}: the whole new content\ncreate_folder {path}\n" +
+                "todo_write {todos}: the task list the person sees, one per line starting with [ ], [~] (doing) or [x]. " +
+                "Keep it up to date in tasks of three steps or more\n" +
                 "delete_file {path}\npropose_edit {path, content}: only for a file with unsaved changes\n" +
                 "run_command {command}: shell command in a Linux sandbox, started in the project folder\n" +
                 "run_code {code}: JavaScript with no files or network\n" +
@@ -129,8 +134,9 @@ object Protocol {
         val lead = if (start < 0) "" else text.substring(0, start).trim()
         // Only a reply that is the object, alone or in a fence, is obeyed: an object quoted inside prose is not.
         if (start < 0 || end <= start || !(lead.isEmpty() || lead == "```json" || lead == "```")) return ModelReply(text.trim(), emptyList())
+        val meant = "\"actions\"" in text
         val map = runCatching { Json.parse(text.substring(start, end + 1)) }.getOrNull() as? Map<*, *>
-        if (map == null || ("say" !in map && "actions" !in map)) return ModelReply(text.trim(), emptyList())
+        if (map == null || ("say" !in map && "actions" !in map)) return ModelReply(text.trim(), emptyList(), broken = map == null && meant)
         val calls = (map["actions"] as? List<*>).orEmpty().mapNotNull { entry ->
             val action = entry as? Map<*, *> ?: return@mapNotNull null
             val tool = action["tool"] as? String ?: return@mapNotNull null

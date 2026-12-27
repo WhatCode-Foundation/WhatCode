@@ -25,6 +25,9 @@ interface Stage {
     fun say(text: String)
     fun working(title: String)
 
+    /** An action has ended, or was refused. */
+    fun did(call: ToolCall, result: String, ok: Boolean) {}
+
     /** One answer per question, empty for a skipped one; null when they could not be asked or the task was stopped. */
     fun questions(questions: List<UserQuestion>): List<String>? = null
 }
@@ -67,12 +70,20 @@ class Engine(private val stage: Stage, private val permissions: Permissions, pri
             return
         }
         val denied = HashSet<ToolCall>()
+        var unreadable = 0
         for (round in 1..rounds) {
             if (stopped) return
             stage.working("Thinking")
             val answer = stage.model(messages)
             if (stopped) return
             val reply = Protocol.parse(answer.text)
+            if (reply.broken) {
+                // Nothing of it runs: what was meant cannot be known.
+                if (++unreadable > 2) return stage.say("The model's replies could not be read. Ask again, or try another model.")
+                messages.add(ChatMessage("assistant", answer.text))
+                messages.add(ChatMessage("user", "That was not valid JSON, so nothing ran. Send the whole reply again as one valid JSON object."))
+                continue
+            }
             if (reply.say.isNotEmpty()) stage.say(reply.say)
             if (answer.cut) stage.say("The answer stopped early because the service ran out of room.")
             val calls = if (act) reply.calls else reply.calls.filter { it.tool == HELP_TOOL }
@@ -101,11 +112,13 @@ class Engine(private val stage: Stage, private val permissions: Permissions, pri
                 }
                 var refused = false
                 var opened = false
+                var ok = true
                 val result = try {
                     val step = stage.plan(call)
                     if (call in denied || !allowed(step)) {
                         refused = true
                         finished = false
+                        ok = false
                         "The person denied this. It did not run."
                     } else {
                         if (stopped) return
@@ -114,11 +127,14 @@ class Engine(private val stage: Stage, private val permissions: Permissions, pri
                     }
                 } catch (e: ToolError) {
                     finished = false
+                    ok = false
                     "Not done: ${e.message}"
                 } catch (e: Exception) {
                     finished = false
+                    ok = false
                     "Failed: ${e.message ?: e.javaClass.simpleName}"
                 }
+                stage.did(call, result, ok)
                 // A command says what went wrong at its end.
                 val kept = if (call.tool == "run_command") result.takeLast(MAX_RESULT) else result.take(MAX_RESULT)
                 results.append(if (opened) Protocol.skill(kept) else Protocol.data("Result of ${call.tool}", kept)).append('\n')
@@ -145,7 +161,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions, pri
     companion object {
         const val HELP_TOOL = "read_help"
         const val MAX_ROUNDS = 8
-        private val READING_TOOLS = setOf(HELP_TOOL, AppTools.SKILL_TOOL, AgentPlan.TOOL, "read_screen", "read_file", "list_files", "run_command", "run_code", SubAgent.TOOL) + WEB_TOOLS
+        private val READING_TOOLS = setOf(HELP_TOOL, AppTools.SKILL_TOOL, AgentPlan.TOOL, "read_screen", "read_file", "list_files", "run_command", "run_code", "search", "glob", SubAgent.TOOL) + WEB_TOOLS
         const val MAX_RESULT = 8_000
     }
 }

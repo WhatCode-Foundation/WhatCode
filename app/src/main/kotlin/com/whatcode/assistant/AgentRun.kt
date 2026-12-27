@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import org.eclipse.jgit.api.Git
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -34,6 +35,23 @@ object AgentRun {
 
     /** The folder the agent works on, or null when none it can use is open. */
     val project: String? get() = folder
+
+    /** The last few actions of the helper that is running. */
+    val live = ArrayList<String>()
+
+    private val declined = HashSet<String>()
+
+    /** The open folder, when it is in no Git repository and the person has not said no to making one. */
+    fun needsGit(): String? = folder?.takeIf { path -> path !in declined && generateSequence(File(path)) { it.parentFile }.none { File(it, ".git").exists() } }
+
+    fun initGit(context: Context, path: String, yes: Boolean) {
+        if (!yes) {
+            declined.add(path)
+            return
+        }
+        val done = runCatching { Git.init().setDirectory(File(path)).call().close() }
+        add(context, "step", if (done.isSuccess) "Initialized a Git repository." else "Git could not be set up: ${done.exceptionOrNull()?.message}")
+    }
     private var opened = false
     private var engine: Engine? = null
     private var sandbox: Sandbox? = null
@@ -127,6 +145,7 @@ object AgentRun {
         asking?.cancel()
         asking = null
         answer(Decision.DENY)
+        live.clear()
         engine = null
         working = null
         session.add("step", "Stopped.")
@@ -213,6 +232,25 @@ object AgentRun {
         private val settings: AssistantSettings,
     ) : Stage {
         private var helpers = 0
+
+        override fun did(call: ToolCall, result: String, ok: Boolean) = onMain {
+            // A todo list and a helper show themselves.
+            if (id == run && call.tool != TODO && !(call.tool == SubAgent.TOOL && ok)) {
+                add(context, if (ok) "tool" else "fail", Transcript.label(call) + "\n" + Transcript.summary(call, result, ok))
+            }
+        }
+
+        private fun todo(list: String): Step = Step(ActionKind.MEMORY, "Update the task list", list) {
+            onMain { if (id == run) add(context, "todo", list.trim()) }
+            "Shown."
+        }.also { it.free = true }
+
+        private fun edit(call: ToolCall): Step {
+            val file = ProjectFiles(project()).resolve(call.arg("path"))
+            if (!file.isFile || file.length() > MAX_KEPT) throw ToolError("There is no such file that can be edited.")
+            val text = Transcript.edit(file.readText(), call.arg("old"), call.arg("new"), call.arg("all") == "true")
+            return plan(ToolCall("write_file", mapOf("path" to call.arg("path"), "content" to text)))
+        }
         private var plan: AgentPlan? = null
         private var planFolder: String? = null
         private var planFiles = emptySet<String>()
@@ -222,6 +260,8 @@ object AgentRun {
         override fun plan(call: ToolCall): Step = when (call.tool) {
             AgentPlan.TOOL -> approval(AgentPlan.from(call))
             "remember" -> remember(call.arg("note"))
+            TODO -> todo(call.arg("todos"))
+            "edit_file" -> edit(call)
             SubAgent.TOOL -> delegate(SubAgent.from(call))
             else -> {
                 if (call.tool !in TOOLS && !call.tool.startsWith(AppTools.PLUGIN_PREFIX)) {
@@ -245,6 +285,7 @@ object AgentRun {
                     null
                 }
                 val stage = HelperStage(sub, web)
+                onMain { live.clear() }
                 val engine = Engine(stage, assistantPermissions(context), SubAgent.ROUNDS)
                 helper = engine
                 try {
@@ -258,7 +299,12 @@ object AgentRun {
                 val report = stage.report.ifEmpty { "The helper gave no report." }
                 val shots = web?.shots?.map { it.path }.orEmpty()
                 onMain {
-                    if (id == run) add(context, "sub", (listOf("${sub.title}: ${stage.steps} steps", report) + shots.map { SHOT + it }).joinToString("\n"))
+                    live.clear()
+                    if (id == run) {
+                        val meta = "${sub.title} · ${stage.done.size} tool uses"
+                        val head = "Task(${sub.task.lineSequence().first().take(60)})"
+                        add(context, "sub", (listOf(head, meta) + stage.done + "" + report + shots.map { SHOT + it }).joinToString("\n"))
+                    }
                 }
                 report
             }
@@ -268,12 +314,20 @@ object AgentRun {
         private inner class HelperStage(private val sub: SubAgent, private val web: WebTester?) : Stage {
             var report = ""
                 private set
-            var steps = 0
-                private set
+            val done = ArrayList<String>()
+
+            override fun did(call: ToolCall, result: String, ok: Boolean) {
+                val line = (if (ok) "· " else "✗ ") + Transcript.label(call)
+                done.add(line)
+                onMain {
+                    live.add(line)
+                    while (live.size > 3) live.removeAt(0)
+                    if (id == run) changed()
+                }
+            }
 
             override fun plan(call: ToolCall): Step {
                 if (call.tool !in sub.kind.tools) throw ToolError("This helper has no tool called ${call.tool}.")
-                steps++
                 // File changes and commands go the agent's way, so they are reviewed and can be undone.
                 return if (call.tool in WEB_TOOLS) web!!.plan(call) else this@AgentStage.plan(call)
             }
@@ -393,15 +447,16 @@ object AgentRun {
         override fun working(title: String) = onMain {
             if (id == run) {
                 working = title
-                if (title != "Thinking") add(context, "step", title) else changed()
+                changed()
             }
         }
     }
 
     private val TOOLS = setOf(
         Engine.HELP_TOOL, AppTools.SKILL_TOOL, "list_files", "read_file", "write_file", "create_folder", "delete_file",
-        "propose_edit", "run_command", "run_code",
+        "propose_edit", "run_command", "run_code", "search", "glob",
     )
+    private const val TODO = "todo_write"
     const val SHOT = "screenshot: "
     private const val ROUNDS = 40
     private const val HISTORY = 6_000
