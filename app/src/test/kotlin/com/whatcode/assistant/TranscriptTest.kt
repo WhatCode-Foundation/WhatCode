@@ -8,7 +8,7 @@ import org.junit.Test
 class TranscriptTest {
     @Test
     fun aReplyWithAMissingBracketIsNotShownAsWords() {
-        val reply = Protocol.parse("""{"say":"a","actions":[{"tool":"make_plan","args":{"summary":"s"}},"done":false}""")
+        val reply = Protocol.parse("""{"say":"a","actions":[{"tool":"make_plan","args":{"summary":"s""")
         assertTrue(reply.broken && reply.calls.isEmpty())
     }
 

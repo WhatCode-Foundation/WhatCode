@@ -96,18 +96,26 @@ class Engine(
             val answer = stage.model(messages)
             if (stopped) return
             stage.roundUsage(round, rounds, answer.usage)
-            val reply = Protocol.parse(answer.text)
+            val reply = Protocol.parse(answer.text, mend = !answer.cut)
             val thought = listOf(answer.thinking.trim(), reply.thinking.trim()).filter { it.isNotEmpty() }.joinToString("\n\n")
             if (thought.isNotEmpty()) stage.think(thought)
             if (reply.broken) {
                 // Nothing of it runs: what was meant cannot be known.
-                if (++unreadable > 2) return stage.say("The model's replies could not be read. Ask again, or try another model.")
+                val problem = Protocol.problem(answer.text)
+                if (++unreadable > 2) {
+                    // The end of the reply is shown, so that a fault can be seen and reported.
+                    val end = answer.text.takeLast(SHOWN_OF_BROKEN).replace("```", "'''")
+                    return stage.say(
+                        "The model's replies could not be read. Ask again, or try another model.\n\n" +
+                            "Problem: $problem\n\nEnd of the last reply:\n```\n$end\n```",
+                    )
+                }
                 stage.retrying(answer.cut)
                 messages.add(ChatMessage("assistant", answer.text))
                 val why = if (answer.cut) {
                     "Your reply was cut off before the JSON finished, so nothing ran. Send a shorter reply with fewer actions as one complete valid JSON object."
                 } else {
-                    "That was not valid JSON, so nothing ran. Send the whole reply again as one valid JSON object."
+                    "That was not valid JSON ($problem), so nothing ran. Send the whole reply again as one valid JSON object."
                 }
                 messages.add(ChatMessage("user", why))
                 continue
@@ -202,5 +210,6 @@ class Engine(
         const val MAX_ROUNDS = 8
         private val READING_TOOLS = setOf(HELP_TOOL, AppTools.SKILL_TOOL, AgentPlan.TOOL, "read_screen", "read_file", "list_files", "run_command", "run_code", "search", "glob", SubAgent.TOOL) + WEB_TOOLS
         const val MAX_RESULT = 8_000
+        private const val SHOWN_OF_BROKEN = 600
     }
 }

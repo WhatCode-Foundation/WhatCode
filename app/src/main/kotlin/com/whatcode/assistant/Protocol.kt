@@ -154,8 +154,43 @@ object Protocol {
         return rest.trim() to thoughts.joinToString("\n\n")
     }
 
-    /** The reply in [text]. A reply that is not the JSON asked for is all words and no actions. */
-    fun parse(text: String): ModelReply {
+    /**
+     * The reply in [text]. A reply that is not the JSON asked for is all words and no actions. With [mend], JSON that
+     * cannot be read is repaired first; leave it off for a reply that was cut off.
+     */
+    fun parse(text: String, mend: Boolean = true): ModelReply {
+        val reply = read(text)
+        if (!reply.broken || !mend) return reply
+        val body = body(text) ?: return reply
+        for (fixed in Mend.json(body)) {
+            val map = runCatching { Json.parse(fixed) }.getOrNull() as? Map<*, *> ?: continue
+            if (map["actions"] !is List<*>) continue
+            val again = read(fixed)
+            return ModelReply(again.say, again.calls, again.done, thinking = reply.thinking)
+        }
+        return reply
+    }
+
+    /** The object of a reply that is nothing but JSON, fenced or not; null when words come before it. */
+    private fun body(text: String): String? {
+        val clean = splitThinking(text).first
+        val start = clean.indexOf('{')
+        if (start < 0 || clean.substring(0, start).trim() !in listOf("", "```json", "```")) return null
+        return clean.substring(start).trim().removeSuffix("```").trim()
+    }
+
+    /** Why [text] cannot be read, for the model and the person. */
+    fun problem(text: String): String {
+        val body = body(text) ?: return "there are words before the JSON object"
+        return try {
+            Json.parse(Replies.repair(body))
+            "the object does not have the fields asked for"
+        } catch (e: Json.ParseException) {
+            e.message.orEmpty()
+        }
+    }
+
+    private fun read(text: String): ModelReply {
         val (clean, thinking) = splitThinking(text)
         val fenced = JSON_FENCE.find(clean)?.groupValues?.get(1)
         val candidate = when {
