@@ -254,7 +254,7 @@ class PluginStore(private val root: File, private val now: () -> Long = System::
             }.toSet()
         }.orEmpty()
         val state = PluginState(
-            manifest.version, old?.state?.enabled ?: true, slack, kept, old?.state?.limits ?: LimitChoices(), old?.state?.installedAt ?: now(),
+            manifest.version, (old?.state?.enabled ?: true) && conflicts(manifest).isEmpty(), slack, kept, old?.state?.limits ?: LimitChoices(), old?.state?.installedAt ?: now(),
             origin = staged.origin, pinned = staged.pin, revision = (old?.state?.revision ?: 0) + 1,
         )
         writeState(pluginDir, state)
@@ -392,7 +392,16 @@ class PluginStore(private val root: File, private val now: () -> Long = System::
 
     // ------------------------------------------------------------------ the person's choices
 
-    fun setEnabled(id: String, enabled: Boolean): Boolean = change(id) { it.copy(enabled = enabled) }
+    /** The plugins that are on and keep [manifest] from being on with them. */
+    fun conflicts(manifest: PluginManifest): List<InstalledPlugin> =
+        list().filter { it.state.enabled && manifest.conflictsWith(it.manifest) }
+
+    /** False when there is no such plugin, or another that is on changes the same screens. */
+    fun setEnabled(id: String, enabled: Boolean): Boolean = synchronized(LOCK) {
+        val plugin = get(id) ?: return false
+        if (enabled && conflicts(plugin.manifest).isNotEmpty()) return false
+        change(id) { it.copy(enabled = enabled) }
+    }
 
     /** Switches a slack permission on or off. A strict permission or one the plugin does not declare is left alone. */
     fun setSlack(id: String, permission: String, on: Boolean): Boolean {

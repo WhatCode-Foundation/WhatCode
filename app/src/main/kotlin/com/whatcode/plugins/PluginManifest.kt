@@ -77,7 +77,17 @@ data class PluginManifest(
     val contributes: Contributions = Contributions.NONE,
     /** The settings the plugin declares; the app draws a settings page from them. */
     val settings: List<PluginSettingDecl> = emptyList(),
+    /** The screens it draws on ("*" is every screen); empty when it changes none. */
+    val alters: List<String> = emptyList(),
+    /** Plugins it is made to run with, though they change the same screens. */
+    val prerequisites: List<String> = emptyList(),
 ) {
+    /** Whether the two change a screen in common and neither names the other as a prerequisite. */
+    fun conflictsWith(other: PluginManifest): Boolean =
+        id != other.id && other.id !in prerequisites && id !in other.prerequisites &&
+            alters.isNotEmpty() && other.alters.isNotEmpty() &&
+            ("*" in alters || "*" in other.alters || alters.any { it in other.alters })
+
     /** A plugin holding one of these can make a program run, so whoever can write the sync file must not feed it. */
     val runsPrograms: Boolean get() = permission("terminal.run") != null || permission("settings.write") != null
 
@@ -176,6 +186,12 @@ object PluginManifestFile {
             commands = commands,
             permissions = permissions,
             autoUpdate = autoUpdate,
+            alters = words(m["alters"], "alters", Regex("\\*|[a-z]+")).ifEmpty {
+                if (permissions.any { it.name == "ui.screens" }) listOf("*") else emptyList()
+            }.also {
+                if (it.isNotEmpty() && permissions.none { p -> p.name == "ui.screens" }) throw Bad("\"alters\" needs the \"ui.screens\" permission.")
+            },
+            prerequisites = words(m["prerequisites"], "prerequisites", null),
             source = source(m["source"]),
             contributes = try {
                 ContributesFile.parse(m["contributes"], permissions)
@@ -188,6 +204,17 @@ object PluginManifestFile {
                 throw Bad(e.message ?: "\"settings\" cannot be used.")
             },
         )
+    }
+
+    private fun words(value: Any?, key: String, shape: Regex?): List<String> {
+        if (value == null) return emptyList()
+        val list = value as? List<*> ?: throw Bad("\"$key\" must be a list.")
+        if (list.size > 20) throw Bad("\"$key\" can have up to 20 entries.")
+        return list.map { entry ->
+            val word = entry as? String
+            if (word == null || !(shape?.matches(word) ?: validId(word))) throw Bad("\"$key\" has an entry that cannot be used.")
+            word
+        }.distinct()
     }
 
     private fun string(m: Map<*, *>, key: String, max: Int, required: Boolean): String {

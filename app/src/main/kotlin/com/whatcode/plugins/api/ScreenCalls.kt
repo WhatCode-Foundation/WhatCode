@@ -34,6 +34,7 @@ object ScreenCalls {
         args: Any?,
         plugin: String,
         surface: ScreenSurface?,
+        alters: List<String>,
         onAction: (id: String, action: String, item: String?, values: Map<String, Any>) -> Unit,
         done: (ApiResult) -> Unit,
     ) {
@@ -55,6 +56,7 @@ object ScreenCalls {
                 val place = map["place"] as? String ?: "bottom"
                 if (id == null) return done(ApiResult.invalid("\"id\" is 1 to 64 characters."))
                 if (place !in PLACES) return done(ApiResult.invalid("\"place\" is one of ${PLACES.joinToString()}."))
+                if ("*" !in alters && screen !in alters) return done(ApiResult.invalid("List \"$screen\" under \"alters\" in plugin.json."))
                 val parsed = UiParser.parse(map["body"])
                 val document = parsed.document ?: return done(ApiResult.invalid(parsed.error ?: "\"body\" is not valid."))
                 surface.draw(Drawing(plugin, id, screen, place, document) { a, item, values -> onAction(id, a, item, values) }, done)

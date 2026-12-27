@@ -14,7 +14,7 @@
 
 ## ✨ Newly added
 
-- Plugins can **read, press and draw over screens**, under a new **Change every screen** permission
+- Plugins can **read, press and draw over screens**, under a new **Change every screen** permission; two that change the same screen cannot both be on unless one names the other as a prerequisite
 - Plugins can **play audio files and record the microphone**
 - An **Agent** that plans, edits and tests across your project ([`8f960f1`](https://github.com/theforgottenmanofwild/WhatCode/commit/8f960f11f65d3b34d1ce371440529eead8a68d82))
 - The assistant can add color themes, scroll lists and pages, and press and hold

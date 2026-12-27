@@ -48,6 +48,8 @@ A manifest comes from outside the app, so nothing in it is trusted: sizes are ca
 | `contributes` | No | Themes, snippets, tasks and language servers, as data. See [What a plugin can declare](#what-a-plugin-can-declare). |
 | `settings` | No | Settings the app draws a page for. See [Settings](#settings). |
 | `autoUpdate` | No | `true` (the default) lets a version that asks for nothing more install by itself. `false` makes every update wait for you. |
+| `alters` | No | The screens it draws on, such as `["editor", "explorer"]`; `"*"` is every screen, and the default with `ui.screens`. Two plugins that change the same screen cannot both be on. |
+| `prerequisites` | No | Ids of plugins it may run beside, although they change the same screens. |
 | `source` | No | `{ "kind": "release" }` (the default) takes the plugin from a release's zip file. `{ "kind": "build", "build": "<command>" }` builds it from the repository on the person's phone. |
 
 Text that people read (names, titles, reasons) cannot hold a line break or a control character.

@@ -246,7 +246,10 @@ class PluginsActivity : SettingsHubPage("Plugins") {
             thumbTintList = AppTheme.switchTint(palette)
             trackTintList = AppTheme.switchTint(palette)
             setOnCheckedChangeListener { _, checked ->
-                store.setEnabled(m.id, checked)
+                if (!store.setEnabled(m.id, checked) && checked) {
+                    isChecked = false
+                    com.whatcode.plugins.PluginConflict.show(this@PluginsActivity, m, store.conflicts(m))
+                }
                 PluginHub.runner(this@PluginsActivity).sync()
             }
         }

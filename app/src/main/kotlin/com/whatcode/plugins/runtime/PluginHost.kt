@@ -505,7 +505,7 @@ class PluginHost(
             }, refuse("audio.record"))
             "screens.read", "screens.press", "screens.type", "screens.set", "screens.remove" ->
                 need(ScreenCalls.PERMISSION, {
-                    ScreenCalls.run(call.method, call.args, id, app.screens(), { drawn, a, item, values -> action("screen", drawn, a, item, values) }) { result ->
+                    ScreenCalls.run(call.method, call.args, id, app.screens(), plugin.manifest.alters, { drawn, a, item, values -> action("screen", drawn, a, item, values) }) { result ->
                         post { answer(call.id, result) }
                     }
                 }, refuse(ScreenCalls.PERMISSION))

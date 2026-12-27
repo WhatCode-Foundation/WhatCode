@@ -67,7 +67,7 @@ class PluginActivity : SettingsPage("Plugin") {
 
         content.addView(sectionTitle("STATE"))
         switchRow("On", plugin.state.enabled, "A plugin that is off does not start and cannot use any permission.") { on ->
-            store.setEnabled(m.id, on)
+            if (!store.setEnabled(m.id, on) && on) PluginConflict.show(this, m, store.conflicts(m))
             PluginHub.runner(this).sync()
             render()
         }
