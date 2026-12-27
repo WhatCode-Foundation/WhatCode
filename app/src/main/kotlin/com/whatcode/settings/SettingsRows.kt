@@ -369,6 +369,7 @@ object SettingsRows {
             AssistantActivity::class.java,
             "Use the assistant" to "Explains code and writes commit messages",
             "Most text sent" to "Limit on what is sent to the service",
+            "Send screenshots to model (vision)" to "Attaches web tester screenshots for vision-capable models",
             "Inline suggestions" to "Suggests code from a small model when you pause typing",
             "Use a server on this phone" to "Local models with llama-server or Ollama",
         )
