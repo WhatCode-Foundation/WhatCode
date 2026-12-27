@@ -64,7 +64,9 @@ Some calls are asked about **every** time, whatever you answered before: running
 | `git.write` | `commit` (default), `push` | Stage and commit, and with `push` also push; the repository's hooks may run | Always, stronger with `push` |
 | `secrets` | none | Keep passwords and tokens of its own, encrypted on the device | No |
 | `notifications.post` | none | Show notifications under the plugin's name | No |
-| `audio.play` | none | Play short sounds and read text aloud | No |
+| `audio.play` | none | Play short sounds, read text aloud and, with `fs.read`, play audio files of the project | No |
+| `audio.record` | none | Record the microphone into files of the project, with `fs.write`, while WhatCode is open | Always |
+| `ui.screens` | none | Read what a screen shows, press buttons, type into text fields and draw over screens; settings, plugin, account and update screens are closed to it | Always |
 | `assistant.extend` | none | Add skills and tools to the assistant | Always |
 | `ui.commands` | none | Add commands to the command palette | No |
 | `ui.panels` | none | Add panels and screens drawn by the app, and show messages and questions | No |

@@ -2,6 +2,12 @@
 
 All notable changes to `whatcode-plugin-sdk`, the TypeScript definitions and starter template for [WhatCode](https://github.com/theforgottenmanofwild/WhatCode) plugins. Every release describes API version 1.
 
+## Unreleased
+
+- **Screens**: `whatcode.screens.read`, `press`, `type`, `set` and `remove`, under the new `ui.screens` permission
+- **Audio**: `whatcode.audio.play`, `record` and `stopRecording`; recording needs the new `audio.record` permission
+- **plugin.json**: `alters` lists the screens a plugin draws on, and `prerequisites` the plugins it needs
+
 ## 0.6.0 (2026-12-27)
 
 - **Assistant**: `whatcode.assistant.addTool`, `addSkill` and `remove`, under the new `assistant.extend` permission
