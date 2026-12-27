@@ -76,6 +76,9 @@ interface SidebarHost {
     /** Opens the Remote files screen: the saved FTP, FTPS, SFTP and SSH connections. */
     fun showRemoteFiles()
 
+    /** Opens the API tester, over whichever screen is showing. */
+    fun showApiTester()
+
     /** Opens the Plugins screen. Plugins are for the whole app, so it has its own button on the strip. */
     fun showPlugins()
 
@@ -517,6 +520,11 @@ class Sidebar(
             host.showPlugins()
         }
         (plugins.first.tag as View).visibility = View.INVISIBLE
+        val api = option(Icon.API, "API tester", "API") {
+            close()
+            host.showApiTester()
+        }
+        (api.first.tag as View).visibility = View.INVISIBLE
 
         // Plugins can add more icons than a short screen holds, so the editor's strip scrolls.
         val editorScroll = ScrollView(activity).apply {

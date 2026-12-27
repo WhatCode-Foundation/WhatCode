@@ -35,6 +35,9 @@ enum class Icon {
     // plugins
     PLUGINS,
 
+    // the API tester
+    API,
+
     // file explorer: the add button, the layouts, hidden files and the orders
     PLUS, VIEW_DETAILED, VIEW_COMPACT, VIEW_GRID, HIDDEN, SORT_NAME, SORT_SIZE, SORT_DATE, SORT_DESC,
 
@@ -86,6 +89,7 @@ class VectorIcon(private val icon: Icon, private val sizePx: Int) : Drawable() {
         canvas.scale(s, s)
         when (icon) {
             Icon.PLUGINS -> plug(canvas)
+            Icon.API -> exchange(canvas)
             Icon.PREVIOUS -> arrow(canvas, 180f)
             Icon.TERMINAL -> terminal(canvas)
             Icon.RUN -> run(canvas)
@@ -298,6 +302,16 @@ class VectorIcon(private val icon: Icon, private val sizePx: Int) : Drawable() {
         c.drawLine(9f, 8f, 9f, 3.5f, line)
         c.drawLine(15f, 8f, 15f, 3.5f, line)
         c.drawLine(12f, 17f, 12f, 21f, line)
+    }
+
+    /** An arrow going out and one coming back. */
+    private fun exchange(c: Canvas) {
+        c.drawLine(4f, 8.5f, 19f, 8.5f, line)
+        c.drawLine(15f, 4.5f, 19f, 8.5f, line)
+        c.drawLine(15f, 12.5f, 19f, 8.5f, line)
+        c.drawLine(20f, 16f, 5f, 16f, line)
+        c.drawLine(9f, 12f, 5f, 16f, line)
+        c.drawLine(9f, 20f, 5f, 16f, line)
     }
 
     /** A folder with a tab. */

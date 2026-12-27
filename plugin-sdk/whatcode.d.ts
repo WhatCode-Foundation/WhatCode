@@ -376,6 +376,7 @@ declare namespace WhatCode {
     | "git"
     | "commands"
     | "plugins"
+    | "api"
     | "plus"
     | "view_detailed"
     | "view_compact"

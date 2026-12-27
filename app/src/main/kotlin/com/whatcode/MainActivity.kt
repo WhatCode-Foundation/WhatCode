@@ -1,5 +1,6 @@
 package com.whatcode
 
+import com.whatcode.api.ApiTesterActivity
 import com.whatcode.settings.TweakSettings
 import com.whatcode.lsp.LspTuning
 import com.whatcode.adaptive.savedWidths
@@ -1389,6 +1390,10 @@ class MainActivity : Activity(), AssistantApp {
 
         override fun showRemoteFiles() {
             startActivityForResult(Intent(this@MainActivity, RemoteFilesActivity::class.java), REQ_REMOTE)
+        }
+
+        override fun showApiTester() {
+            ApiTesterActivity.open(this@MainActivity, (workspace.folderSource as? FolderSource.Phone)?.path)
         }
 
         override fun showPlugins() {

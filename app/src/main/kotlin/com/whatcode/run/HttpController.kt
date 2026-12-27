@@ -1,5 +1,6 @@
 package com.whatcode.run
 
+import com.whatcode.api.ApiRequest
 import android.app.Activity
 import android.os.Handler
 import android.widget.Toast
@@ -95,7 +96,12 @@ internal class HttpController(
                 if (filled.missing.isNotEmpty()) {
                     throw HttpFailure("No value for " + filled.missing.joinToString(", ") { "{{$it}}" } + " in .env or http-client.env.json")
                 }
-                result = current.run(filled.request)
+                // A request that says it is GraphQL is sent as GraphQL.
+                result = current.run(try {
+                    ApiRequest.prepared(filled.request)
+                } catch (e: IllegalArgumentException) {
+                    throw HttpFailure(e.message ?: "The request is not complete")
+                })
             } catch (e: HttpFailure) {
                 failure = e.message
             } catch (e: Exception) {
