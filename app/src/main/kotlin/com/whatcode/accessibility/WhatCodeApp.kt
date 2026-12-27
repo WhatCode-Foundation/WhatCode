@@ -1,5 +1,6 @@
 package com.whatcode.accessibility
 
+import com.whatcode.git.GitSshSetup
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -18,6 +19,7 @@ class WhatCodeApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        GitSshSetup.install(this)
         // The process that shows a report has a colon in its name; only the app's own process looks for one.
         if (Build.VERSION.SDK_INT < 28 || getProcessName() == packageName) CrashReport.showLastExit(this)
         Assistant.install(this)

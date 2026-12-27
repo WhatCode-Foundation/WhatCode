@@ -2,6 +2,11 @@ package com.whatcode.settings
 
 import android.content.Context
 import com.whatcode.git.GitPrefs
+import com.whatcode.git.GitSshSetup
+import com.whatcode.git.GitUi
+import com.whatcode.remote.SshKeys
+import com.whatcode.remote.remoteStore
+import java.util.UUID
 import com.whatcode.ui.SettingsPage
 
 /** Settings > Tools > Git: how Pull works, how a diff is shown and the change bars of the editor. */
@@ -35,6 +40,8 @@ class GitSettingsActivity : SettingsPage("Git") {
             prefs.edit().putInt(GitPrefs.LAYOUT, it).apply()
         }
 
+        sshSection()
+
         content.addView(sectionTitle("EDITOR"))
         switchRow(
             "Change bars", prefs.getBoolean(GitPrefs.CHANGE_BARS, GitPrefs.DEFAULT_CHANGE_BARS),
@@ -46,5 +53,38 @@ class GitSettingsActivity : SettingsPage("Git") {
             GitPrefs.KEYS.forEach { edit.remove(it) }
             edit.apply()
         }
+    }
+
+    private fun sshSection() {
+        content.addView(sectionTitle("SSH KEY"))
+        val store = remoteStore(this)
+        val keys = store.keys().filter { store.hasPrivateKey(it.id) }
+        val selected = keys.firstOrNull { it.id == GitSshSetup.selected(this) }
+        choices(listOf(null) + keys, selected, { it?.name ?: "No key" }) { GitSshSetup.select(this, it?.id) }
+        content.addView(
+            muted(
+                "For remotes with SSH addresses, in folders WhatCode opens itself. Folders only Termux can open use Termux's own keys. " +
+                    "Keys are shared with Remote connections, where you can also import one.",
+            ),
+        )
+        val actions = arrayListOf(
+            ActionRow("Make a new Ed25519 key") {
+                val id = UUID.randomUUID().toString()
+                runCatching { store.addKey(id, "Git key", SshKeys.generate(SshKeys.Type.ED25519, "whatcode")) }
+                    .onSuccess { GitSshSetup.select(this, id) }
+                    .onFailure { GitUi.toast(this, it.message ?: "The key could not be made") }
+                render()
+            },
+        )
+        if (selected != null) {
+            actions.add(ActionRow("Copy the public key") { GitUi.copy(this, "SSH public key", selected.publicLine) })
+        }
+        actions.add(
+            ActionRow("Forget saved servers") {
+                GitSshSetup.forgetServers(this)
+                GitUi.toast(this, "Servers will be trusted again the next time you connect")
+            },
+        )
+        actionGroup(actions)
     }
 }

@@ -101,6 +101,12 @@ class RemoteStore(private val store: ValueStore, private val private: ValueStore
     fun usersOfKey(id: String): List<RemoteConnection> =
         connections().filter { it.auth == RemoteConnection.Auth.KEY && it.keyId == id }
 
+    /** The saved key [id] ready to log in with, or null when it is not on this phone or cannot be opened. */
+    fun keyCredentials(id: String): Credentials? {
+        val open = (private.get("key.$id") as? String)?.let { lock.open(it) } ?: return null
+        return Credentials(privateKey = open, passphrase = openText("passphrase.$id"))
+    }
+
     /**
      * What is needed to log in to [connection]. [typed] is a password just typed, for a connection that asks each time.
      * Throws [RemoteException] when something has to be typed or picked first.
