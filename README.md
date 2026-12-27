@@ -4,6 +4,7 @@ A lightweight dev tool app for Android with a file explorer, a code editor and a
 
 - **File explorer**: browse your phone's folders; bookmarks, recent files, instant Trash with Undo, progress boxes with Hide, archives (zip, 7z, tar and more) you can make with levels, passwords and volumes and open with a password, extract that asks only when a name clashes, file templates, per-folder sorting, and customizable settings.
 - **Code editor**: tabs, split view, syntax highlighting for more than 70 languages, code folding, multi-cursor, word completion, language servers that the app installs and runs itself, or connects to (errors, suggestions, hover, semantic colors, inlay hints, code lens, go to definition, a search for symbols in the whole project, call and type hierarchy, smarter expand selection, folding blocks, breadcrumbs, links in the text, format and rename), snippets, Emmet abbreviations (nesting, grouping, numbering, lorem, JSX, CSS shortcuts), encoding switcher, crash recovery, diff view, live Markdown/HTML/SVG preview, customizable key rows, command palette (`Ctrl+Shift+P` or top-bar icon), search and replace in files (include/exclude globs, per-file and per-line preview checkboxes, single-step undo), debugging via Debug Adapter Protocol for Python and Node.js (line breakpoints, step bar, call stack, variables and watches), project tasks (`whatcode.tasks.json` with built-in and custom problem matchers feeding into the Problems list), optional assistant in a floating button (circle something to have it explained, or ask it to act in the app, with a permission prompt first; it can look things up in the built-in help pages, and propose changes to several files that you review hunk by hunk), wide-screen docked sidebar, hardware keyboard shortcuts, advanced settings for its waits and limits, and accessibility support (48dp touch targets and screen reader support for the editor, gutter actions, tabs and terminal).
+- **New files and projects**: make a file, folder or project from the code editor's sidebar, or ask the assistant to create folders and projects.
 - **Editing extras**: dictation as prose or code, right-click menus in the editor, file explorer and tabs, a two-finger swipe to indent and a quick jump list of tabs and symbols.
 - **HTTP and databases**: send the requests in `.http` and `.rest` files with variables, and look into SQLite databases, read-only unless you turn writing on.
 - **Assistant on your phone**: the optional assistant can use a local model server such as llama-server or Ollama with no key, and is given the problems and symbols of the code you ask about.
@@ -155,6 +156,7 @@ app/src/main/kotlin/com/whatcode/
     SearchResultRow.kt   a file or match row in the sidebar's search results
     ExplorerRows.kt      the rows of the explorer's list
     GitPanel.kt          the sidebar's Git panel: connecting, installing git, the changes and committing
+    NewProject.kt        asking for a name, then making and opening a new project
     RunPanel.kt          the sidebar's Run, Tasks and Debug panel
     RegistryPanel.kt     the sidebar's Find plugins panel
     PluginPanelView.kt   the sidebar's view of a plugin's panel
@@ -179,6 +181,7 @@ app/src/main/kotlin/com/whatcode/
   files/               files, folders and what was open
     Workspace.kt         the open folder, on the phone, in Termux or on a server, and its file list
     FolderSource.kt      where the open folder is and how it is written down, and the addresses of the files in it (plain logic, unit tested)
+    Projects.kt          making a new project folder (plain logic, unit tested)
     FileOps.kt           new file and folder, rename, delete, copy and move, and the rules for names (plain logic, unit tested)
     JobProgress.kt, JobSpeed.kt   how far a copy, move, delete, Trash, compress or extract has got and its speed (plain logic, unit tested)
     IoPlan.kt            when opening or saving runs off the main thread, and how its progress is worded (plain logic)

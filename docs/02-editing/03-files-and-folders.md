@@ -28,6 +28,8 @@ The files that are open when you leave the app are opened again the next time yo
 
 Files opened this way can be saved back with **Save**.
 
+**+ New** at the top of **Files** makes a **New file** or **New folder** in the opened folder; long press a folder to make one inside it. These two are for folders of this phone. **New project** makes a folder with a `README.md` in **WhatCodeProjects** on the phone's storage and opens it. It needs access to all files.
+
 ### A folder on a server or in Termux
 
 The editor's folder can also be a folder of Termux or on a server, not only one on the phone. Choose **Open in code editor** in the row menu of a folder in the [file explorer](../01-basics/03-file-explorer.md#working-with-files-and-folders) or in [Termux files](../01-basics/06-termux-files.md), or **Open folder** or **Open in code editor** in [Remote files](../01-basics/08-remote-files.md#opening-a-folder-in-the-editor). The folder opens in the sidebar's **Files** tree and is remembered for the next start.
@@ -45,7 +47,7 @@ On screens 840 dp or wider by default (such as tablets, unfolded foldables or wi
 
 A narrow strip of icons on the sidebar's left edge switches between five built-in panels — **Files** (**Ctrl+Alt+E**), **Search in files** (**Ctrl+Alt+F**), **Run and terminal**, **Git** (**Ctrl+Alt+G**, see [Git](../01-basics/07-git.md)) and **Find plugins** — plus any panels added by active plugins. The **<** at the top of the strip brings in four other options — **File explorer**, **Code editor**, **Terminal** (when enabled) and **Plugins** — that switch between the explorer, the editor, the [terminal](../01-basics/05-terminal.md) and [plugins](../06-plugins/01-using-plugins.md). The **×** at the top of these options goes back to the editor's panels. See [File explorer](../01-basics/03-file-explorer.md#going-to-the-editor-and-back).
 
-**Files** shows the opened folder as a tree. Folders have a folder icon, text files a page with lines of text, and other files their own icon, such as **GO**, **JS**, **PY**, `<>` for HTML or `{}` for JSON. Tap a folder to open or close it, or a file to open it. The file that is open now is highlighted. **Refresh** reads the folder again. With no folder open, the panel has an **Open folder** button.
+**Files** shows the opened folder as a tree. Folders have a folder icon, text files a page with lines of text, and other files their own icon, such as **GO**, **JS**, **PY**, `<>` for HTML or `{}` for JSON. Tap a folder to open or close it, or a file to open it. The file that is open now is highlighted. **Refresh** reads the folder again. With no folder open, the panel has **Open folder** and **New project** buttons.
 
 **Search in files** searches file names and text across the opened local folder in the background, with **aA** (match case), **a-z** (whole word) and **.\*** (regular expression) toggles, **Stop** to halt and keep partial results, and a collapsible **Replace and filters** section for include/exclude globs, **Preview replace** and **Undo last replace**. See [Searching and replacing in a folder](./02-find-and-replace.md#searching-and-replacing-in-a-folder).
 
