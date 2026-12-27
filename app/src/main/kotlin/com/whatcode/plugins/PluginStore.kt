@@ -254,13 +254,14 @@ class PluginStore(private val root: File, private val now: () -> Long = System::
             }.toSet()
         }.orEmpty()
         val state = PluginState(
-            manifest.version, (old?.state?.enabled ?: true) && conflicts(manifest).isEmpty(), slack, kept, old?.state?.limits ?: LimitChoices(), old?.state?.installedAt ?: now(),
+            manifest.version, (old?.state?.enabled ?: true) && conflicts(manifest).isEmpty() && missing(manifest).isEmpty(), slack, kept, old?.state?.limits ?: LimitChoices(), old?.state?.installedAt ?: now(),
             origin = staged.origin, pinned = staged.pin, revision = (old?.state?.revision ?: 0) + 1,
         )
         writeState(pluginDir, state)
         sidecar(staged.dir).delete()
         dropPending(manifest.id)
         if (old == null) adopt(manifest)
+        dropUnmet()
         return InstalledPlugin(manifest, state, target)
     }
 
@@ -396,10 +397,30 @@ class PluginStore(private val root: File, private val now: () -> Long = System::
     fun conflicts(manifest: PluginManifest): List<InstalledPlugin> =
         list().filter { it.state.enabled && manifest.conflictsWith(it.manifest) }
 
-    /** False when there is no such plugin, or another that is on changes the same screens. */
+    /** The prerequisites of [manifest] that are not installed and on. Two that name each other do not wait for one another. */
+    fun missing(manifest: PluginManifest): List<String> = manifest.prerequisites.filter { id ->
+        val other = get(id)
+        (other == null || !other.state.enabled) && other?.manifest?.prerequisites?.contains(manifest.id) != true
+    }
+
+    /** The plugins that are on and need [manifest] to be. */
+    fun dependents(manifest: PluginManifest): List<InstalledPlugin> = list().filter {
+        it.state.enabled && manifest.id in it.manifest.prerequisites && it.manifest.id !in manifest.prerequisites
+    }
+
+    /** Turns off every plugin whose prerequisites are no longer met. */
+    private fun dropUnmet() {
+        do {
+            val unmet = list().filter { it.state.enabled && missing(it.manifest).isNotEmpty() }
+            unmet.forEach { plugin -> change(plugin.manifest.id) { it.copy(enabled = false) } }
+        } while (unmet.isNotEmpty())
+    }
+
+    /** False when there is no such plugin, or when a clash or a prerequisite stands in the way. */
     fun setEnabled(id: String, enabled: Boolean): Boolean = synchronized(LOCK) {
         val plugin = get(id) ?: return false
-        if (enabled && conflicts(plugin.manifest).isNotEmpty()) return false
+        if (enabled && (conflicts(plugin.manifest).isNotEmpty() || missing(plugin.manifest).isNotEmpty())) return false
+        if (!enabled && dependents(plugin.manifest).isNotEmpty()) return false
         change(id) { it.copy(enabled = enabled) }
     }
 
@@ -427,7 +448,9 @@ class PluginStore(private val root: File, private val now: () -> Long = System::
         PluginData.forget(parked(id))
         parked(id).deleteRecursively()
         dropPending(id)
-        return dir.isDirectory && dir.deleteRecursively()
+        val removed = dir.isDirectory && dir.deleteRecursively()
+        synchronized(LOCK) { dropUnmet() }
+        return removed
     }
 
     /** One change at a time, in every store: the screens and the running plugins both write here. */

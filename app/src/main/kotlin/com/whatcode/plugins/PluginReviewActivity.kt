@@ -299,8 +299,7 @@ class PluginReviewActivity : SettingsPage("Review plugin") {
         } else {
             Toast.makeText(this, "${s.manifest.name} ${s.manifest.version} installed", Toast.LENGTH_SHORT).show()
         }
-        val others = if (installed != null && !installed.state.enabled) store.conflicts(installed.manifest) else emptyList()
-        if (installed != null && others.isNotEmpty()) PluginConflict.show(this, installed.manifest, others, ::finish) else finish()
+        if (installed != null && !installed.state.enabled) PluginConflict.show(this, store, installed.manifest, true, ::finish) else finish()
     }
 
     companion object {
