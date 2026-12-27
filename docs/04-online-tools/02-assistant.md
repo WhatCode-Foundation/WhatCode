@@ -36,6 +36,12 @@ The orb is for quick help and getting around the app. The **Agent** is for longe
 - The **⋮** menu has new and earlier sessions and **Project memory**, notes you can edit that it reads with every request.
 - **Voice** lets you talk to it hands-free. Approvals are never taken by voice.
 
+### Project, helpers and website testing
+
+The line under **Agent** names the folder it works on; tap it to open another. It needs a folder of this phone: Termux and server folders are not supported yet.
+
+The agent can start helpers, on the main model or the small one. A helper can read, analyse and edit files, and its changes are asked about and undone like the agent's own. A website tester also opens pages in a hidden browser, clicks and types, reads the console, measures loading and takes screenshots. Each helper shows as one line; tap it for its report.
+
 ## Models on this phone
 
 The assistant can use an OpenAI-compatible server that runs on the phone itself, such as `llama-server` or Ollama, in the [built-in terminal](../03-running-code/01-terminal.md)'s Linux or in Termux. WhatCode does not install or start the server or a model. Start it first, for example with `llama-server -m model.gguf --port 8080` or `ollama serve`.

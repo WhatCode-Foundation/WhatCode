@@ -99,6 +99,11 @@ object Protocol {
                 "delete_file {path}\npropose_edit {path, content}: only for a file with unsaved changes\n" +
                 "run_command {command}: shell command in a Linux sandbox, started in the project folder\n" +
                 "run_code {code}: JavaScript with no files or network\n" +
+                "run_subagent {kind, task, model}: start a helper and get its report. kind is web (tests a website in a hidden " +
+                "browser: it opens project files or addresses, clicks, types, reads the console, measures and takes " +
+                "screenshots) or general (reads files and runs commands to look into something). Helpers can also edit files, " +
+                "and see only the task, so put everything they need in it. model is fast for routine checks, strong for " +
+                "hard or unexplained problems. After fixing what a tester found, test it again\n" +
                 "remember {note}: keep one short lasting fact about this project, such as how to build it\n" +
                 "ask_user {questions: [{question, options}]}: at most ${Questions.MAX}, each with 2 to ${Questions.MAX_OPTIONS} " +
                 "options. Put it last\nread_help {page, part}: a help page of the app\n" +

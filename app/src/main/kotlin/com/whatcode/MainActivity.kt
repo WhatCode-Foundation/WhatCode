@@ -355,6 +355,14 @@ class MainActivity : Activity(), AssistantApp {
         return ContextCollector.collect(source, max)
     }
 
+    override fun assistantPickFolder() = workspace.pickFolder()
+
+    override fun assistantFolderProblem(): String? = when (workspace.folderSource) {
+        is FolderSource.Termux -> "The agent cannot work in Termux folders yet."
+        is FolderSource.Remote -> "The agent cannot work in folders on a server."
+        else -> null
+    }
+
     override fun assistantShowAgent(task: String) {
         openAgentScreen()
         agentScreen.offer(task)
@@ -1356,7 +1364,10 @@ class MainActivity : Activity(), AssistantApp {
         fitInsets(terminalScreen)
         termuxFiles = TermuxFilesScreen(this, palette, appearance.font.typeface(), termuxHost)
         fitInsets(termuxFiles.view)
-        workspace.onFolderChanged = { sidebar.onFolderChanged() }
+        workspace.onFolderChanged = {
+            sidebar.onFolderChanged()
+            if (agentShowing) agentScreen.show()
+        }
         val frame = FrameLayout(this)
         frame.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         frame.addView(explorer.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))

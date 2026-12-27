@@ -1,0 +1,258 @@
+package com.whatcode.assistant
+
+import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.ConsoleMessage
+import android.webkit.JsResult
+import android.webkit.MimeTypeMap
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import java.io.File
+import java.net.URI
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import org.json.JSONObject
+import org.json.JSONTokener
+
+/**
+ * A web view kept off screen that a tester drives. Files of the project are served from an address of its own, and the
+ * page cannot move to another host than the one that was opened. Tools are called from the agent's thread.
+ */
+class WebTester(private val activity: Activity, private val root: File) {
+
+    private val ui = Handler(Looper.getMainLooper())
+    private val log = ArrayList<String>()
+    private var web: WebView? = null
+    private var host = ""
+    @Volatile private var loaded = CountDownLatch(0)
+
+    /** The pictures taken, oldest first. */
+    val shots = ArrayList<File>()
+
+    /** Whether the open page is of this project or served by this phone. */
+    val local: Boolean get() = isLocal(host)
+
+    fun plan(call: ToolCall): Step = when (call.tool) {
+        "web_open" -> open(call.arg("url").trim())
+        "web_read" -> page("Read the page") { script(READ) }
+        "web_click" -> number(call).let { n ->
+            page("Click element $n") { script("(function(){var e=document.querySelector('[data-wc=\"$n\"]');if(!e)return 'No such element. Read the page again.';e.click();return 'Clicked.'})()").also { Thread.sleep(SETTLE_MS) } }
+        }
+        "web_type" -> number(call).let { n ->
+            val text = JSONObject.quote(call.arg("text"))
+            page("Type into element $n", call.arg("text")) {
+                // The setter of the prototype is used so that frameworks notice the change.
+                script("(function(){var e=document.querySelector('[data-wc=\"$n\"]');if(!e||!('value' in e))return 'That is not a field.';var d=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e),'value');if(d&&d.set)d.set.call(e,$text);else e.value=$text;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return 'Typed.'})()")
+            }
+        }
+        "web_console" -> page("Read the console") { synchronized(log) { log.joinToString("\n").ifEmpty { "No messages or failed requests." } } }
+        "web_stats" -> page("Measure the page") { stats(call.arg("metrics")) }
+        "web_screenshot" -> page("Take a screenshot") { screenshot(call.arg("name")) }
+        else -> throw ToolError("There is no tool called ${call.tool}.")
+    }
+
+    fun close() = ui.post {
+        web?.let {
+            (it.parent as? ViewGroup)?.removeView(it)
+            it.destroy()
+        }
+        web = null
+    }
+
+    private fun number(call: ToolCall) = call.arg("element").toIntOrNull() ?: throw ToolError("element is a number from web_read.")
+
+    private fun page(title: String, detail: String = "", run: () -> String): Step {
+        if (web == null) throw ToolError("Open a page with web_open first.")
+        return Step(if (local) ActionKind.TEST_LOCAL else ActionKind.TEST_WEB, title, detail.ifEmpty { "On $host" }, run = run)
+    }
+
+    private fun open(address: String): Step {
+        if (address.isEmpty()) throw ToolError("web_open needs a url.")
+        val remote = address.startsWith("http://") || address.startsWith("https://")
+        val url = if (remote) {
+            address
+        } else {
+            val file = ProjectFiles(root).resolve(address)
+            if (!file.isFile) throw ToolError("There is no file $address in the project.")
+            "https://$PROJECT/" + android.net.Uri.encode(file.relativeTo(root.canonicalFile).path, "/")
+        }
+        val target = runCatching { URI(url).host }.getOrNull() ?: throw ToolError("That is not a web address.")
+        return Step(if (isLocal(target)) ActionKind.TEST_LOCAL else ActionKind.TEST_WEB, "Open a page to test", address) {
+            val done = CountDownLatch(1)
+            onMain {
+                host = target
+                loaded = done
+                synchronized(log) { log.clear() }
+                view().loadUrl(url)
+            }
+            if (done.await(LOAD_S, TimeUnit.SECONDS)) {
+                Thread.sleep(SETTLE_MS)
+                "Opened."
+            } else {
+                "The page did not finish loading in $LOAD_S seconds."
+            }
+        }
+    }
+
+    @Suppress("SetJavaScriptEnabled")
+    private fun view(): WebView = web ?: WebView(activity).also { view ->
+        view.settings.javaScriptEnabled = true
+        view.settings.domStorageEnabled = true
+        view.settings.allowFileAccess = false
+        view.settings.allowContentAccess = false
+        view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        view.tag = AgentScreen.TAG
+        view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+        view.webViewClient = client
+        view.webChromeClient = chrome
+        val density = activity.resources.displayMetrics.density
+        view.translationX = 100_000f
+        (activity.window.decorView as ViewGroup).addView(view, ViewGroup.LayoutParams((412 * density).toInt(), (800 * density).toInt()))
+        web = view
+    }
+
+    private val client = object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val blocked = request.url.host != host
+            if (blocked) note("Blocked a move to ${request.url}")
+            return blocked
+        }
+
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            if (request.url.host != PROJECT) return null
+            val path = request.url.path.orEmpty().trimStart('/')
+            // Hidden files can hold keys, and a script from elsewhere on the page could read them.
+            val file = if (path.split('/').any { it.startsWith(".") }) null else runCatching { ProjectFiles(root).resolve(path) }.getOrNull()
+            if (file == null || !file.isFile) {
+                note("404 $path")
+                return WebResourceResponse("text/plain", "utf-8", 404, "Not found", emptyMap(), "".byteInputStream())
+            }
+            val type = when (file.extension.lowercase()) {
+                "js", "mjs" -> "text/javascript"
+                "json" -> "application/json"
+                "wasm" -> "application/wasm"
+                else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
+            }
+            return WebResourceResponse(type, "utf-8", file.inputStream())
+        }
+
+        override fun onPageFinished(view: WebView, url: String) = loaded.countDown()
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) =
+            note("Failed: ${request.url} (${error.description})")
+
+        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) =
+            note("HTTP ${response.statusCode}: ${request.url}")
+    }
+
+    private val chrome = object : WebChromeClient() {
+        override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+            note("${message.messageLevel()}: ${message.message()} (${message.sourceId().substringAfterLast('/')}:${message.lineNumber()})")
+            return true
+        }
+
+        // A dialog would hold the page with nobody to close it.
+        override fun onJsAlert(view: WebView, url: String, message: String, result: JsResult): Boolean {
+            note("alert: $message")
+            result.confirm()
+            return true
+        }
+
+        override fun onJsConfirm(view: WebView, url: String, message: String, result: JsResult): Boolean {
+            note("confirm, answered no: $message")
+            result.cancel()
+            return true
+        }
+    }
+
+    private fun note(line: String) {
+        synchronized(log) {
+            log.add(line.take(500))
+            if (log.size > MAX_LOG) log.removeAt(0)
+        }
+    }
+
+    private fun script(source: String): String {
+        val done = CountDownLatch(1)
+        var raw: String? = null
+        onMain {
+            web?.evaluateJavascript(source) {
+                raw = it
+                done.countDown()
+            } ?: done.countDown()
+        }
+        if (!done.await(SCRIPT_S, TimeUnit.SECONDS)) throw ToolError("The page is not answering.")
+        return raw?.let { JSONTokener(it).nextValue().toString() } ?: "No answer."
+    }
+
+    private fun stats(asked: String): String {
+        val wanted = asked.split(',').map { it.trim().lowercase() }.filter { it in STATS.keys }.ifEmpty { listOf("load") }
+        return wanted.joinToString("\n") { "$it: " + script(STATS.getValue(it)) }
+    }
+
+    private fun screenshot(name: String): String {
+        if (shots.size >= MAX_SHOTS) throw ToolError("No more than $MAX_SHOTS screenshots.")
+        val clean = name.replace(Regex("[^A-Za-z0-9_-]"), "-").take(40).ifEmpty { "page" }
+        val folder = File(activity.cacheDir, "agent-shots").apply { mkdirs() }
+        val file = File(folder, "${System.currentTimeMillis()}-$clean.png")
+        val bitmap = onMain {
+            val view = web ?: throw ToolError("No page is open.")
+            Bitmap.createBitmap(view.width.coerceAtLeast(1), view.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888).also {
+                val canvas = Canvas(it)
+                canvas.translate(-view.scrollX.toFloat(), -view.scrollY.toFloat())
+                view.draw(canvas)
+            }
+        }
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        shots.add(file)
+        return "Saved $clean."
+    }
+
+    private fun <T> onMain(work: () -> T): T {
+        if (Looper.myLooper() == Looper.getMainLooper()) return work()
+        val done = CountDownLatch(1)
+        var result: Result<T>? = null
+        ui.post {
+            result = runCatching(work)
+            done.countDown()
+        }
+        done.await()
+        return result!!.getOrThrow()
+    }
+
+    private companion object {
+        const val PROJECT = "project.whatcode.invalid"
+        const val LOAD_S = 30L
+        const val SCRIPT_S = 10L
+        const val SETTLE_MS = 600L
+        const val MAX_LOG = 200
+        const val MAX_SHOTS = 10
+
+        fun isLocal(host: String) = host == PROJECT || host == "localhost" || host == "127.0.0.1"
+
+        const val READ = "(function(){var out=[],n=0;document.querySelectorAll('[data-wc]').forEach(function(e){e.removeAttribute('data-wc')});" +
+            "document.querySelectorAll('a,button,input,textarea,select,summary,[role=button],[onclick]').forEach(function(e){" +
+            "var r=e.getBoundingClientRect();if(!r.width||!r.height||n>=150)return;e.setAttribute('data-wc',++n);" +
+            "var label=(e.getAttribute('aria-label')||e.innerText||e.placeholder||e.name||e.value||'').trim().slice(0,80);" +
+            "out.push(n+' '+e.tagName.toLowerCase()+(e.type?':'+e.type:'')+' '+label)});" +
+            "return 'Title: '+document.title+'\\n\\nText:\\n'+(document.body?document.body.innerText.slice(0,4000):'')+'\\n\\nControls:\\n'+out.join('\\n')})()"
+
+        val STATS = mapOf(
+            "load" to "(function(){var t=performance.getEntriesByType('navigation')[0];return t?'DOM ready '+Math.round(t.domContentLoadedEventEnd)+' ms, loaded '+Math.round(t.loadEventEnd)+' ms':'not known'})()",
+            "paint" to "(function(){return performance.getEntriesByType('paint').map(function(p){return p.name+' '+Math.round(p.startTime)+' ms'}).join(', ')||'not known'})()",
+            "resources" to "(function(){var r=performance.getEntriesByType('resource');var s=r.slice().sort(function(a,b){return b.duration-a.duration}).slice(0,3);return r.length+' requests, '+Math.round(r.reduce(function(n,e){return n+(e.transferSize||0)},0)/1024)+' KB reported; slowest: '+s.map(function(e){return e.name.split('/').pop()+' '+Math.round(e.duration)+' ms'}).join(', ')})()",
+            "memory" to "(function(){return performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576)+' MB of script memory':'not known'})()",
+            "dom" to "(function(){return document.getElementsByTagName('*').length+' elements'+(document.documentElement.scrollWidth>innerWidth?', wider than the screen':'')})()",
+        )
+    }
+}

@@ -145,7 +145,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions, pri
     companion object {
         const val HELP_TOOL = "read_help"
         const val MAX_ROUNDS = 8
-        private val READING_TOOLS = setOf(HELP_TOOL, AppTools.SKILL_TOOL, AgentPlan.TOOL, "read_screen", "read_file", "list_files", "run_command", "run_code")
+        private val READING_TOOLS = setOf(HELP_TOOL, AppTools.SKILL_TOOL, AgentPlan.TOOL, "read_screen", "read_file", "list_files", "run_command", "run_code", SubAgent.TOOL) + WEB_TOOLS
         const val MAX_RESULT = 8_000
     }
 }

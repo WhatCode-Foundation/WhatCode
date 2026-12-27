@@ -62,6 +62,12 @@ interface AssistantApp {
 
     /** Shows the agent's screen with [task] in its box, not yet sent. */
     fun assistantShowAgent(task: String)
+
+    /** Lets the person choose a folder of this phone. */
+    fun assistantPickFolder()
+
+    /** Why the open folder cannot be used by the agent, or null when it can or none is open. */
+    fun assistantFolderProblem(): String?
 }
 
 /** Runs [block] on the main thread and waits for its result. */

@@ -31,6 +31,9 @@ object AgentRun {
         private set
 
     private var folder: String? = null
+
+    /** The folder the agent works on, or null when none it can use is open. */
+    val project: String? get() = folder
     private var opened = false
     private var engine: Engine? = null
     private var sandbox: Sandbox? = null
@@ -118,6 +121,7 @@ object AgentRun {
         if (working == null) return
         run++
         engine?.stop()
+        helper?.stop()
         sandbox?.stop()
         http?.cancel()
         asking?.cancel()
@@ -150,6 +154,9 @@ object AgentRun {
         add(context, "step", if (failed == 0) "Put $count files back." else "$failed of $count files could not be put back.")
     }
 
+    /** The engine of the helper that is running, so that Stop reaches it. */
+    @Volatile private var helper: Engine? = null
+
     fun ask(context: Context, request: String): String? {
         if (working != null) return "The agent is still working."
         val app = context.applicationContext
@@ -171,7 +178,7 @@ object AgentRun {
         changed()
         val help = assistantHelp(app)
         val tools = AppTools(box, help, commandTimeoutMs = 600_000, keepEnd = true)
-        val stage = AgentStage(app, id, tools, AssistantClient(settings, wire))
+        val stage = AgentStage(app, id, tools, AssistantClient(settings, wire), settings)
         val notes = memory(app)
         val permissions = assistantPermissions(app)
         Thread {
@@ -203,7 +210,9 @@ object AgentRun {
         private val id: Int,
         private val tools: AppTools,
         private val client: AssistantClient,
+        private val settings: AssistantSettings,
     ) : Stage {
+        private var helpers = 0
         private var plan: AgentPlan? = null
         private var planFolder: String? = null
         private var planFiles = emptySet<String>()
@@ -213,11 +222,78 @@ object AgentRun {
         override fun plan(call: ToolCall): Step = when (call.tool) {
             AgentPlan.TOOL -> approval(AgentPlan.from(call))
             "remember" -> remember(call.arg("note"))
+            SubAgent.TOOL -> delegate(SubAgent.from(call))
             else -> {
                 if (call.tool !in TOOLS && !call.tool.startsWith(AppTools.PLUGIN_PREFIX)) {
                     throw ToolError("The agent has no tool called ${call.tool}. Moving around the app is the orb's work.")
                 }
                 covered(call, tools.plan(call))
+            }
+        }
+
+        private fun delegate(sub: SubAgent): Step {
+            if (helpers >= SubAgent.MAX_PER_TASK) throw ToolError("No more than ${SubAgent.MAX_PER_TASK} helpers for one task.")
+            val model = if (sub.strong) settings.model else settings.smallModel.ifEmpty { settings.model }
+            val host = (if (sub.strong) settings.endpoint else settings.smallEndpoint)?.host
+            val destination = "$host ($model)"
+            return Step(ActionKind.SUBAGENT, "Start a ${sub.title}", "To $destination\n\n${sub.task}") {
+                helpers++
+                val root = project()
+                val web = if (sub.kind == SubAgent.Kind.WEB) {
+                    WebTester(Assistant.activity() ?: throw ToolError("The app is not on screen."), root)
+                } else {
+                    null
+                }
+                val stage = HelperStage(sub, web)
+                val engine = Engine(stage, assistantPermissions(context), SubAgent.ROUNDS)
+                helper = engine
+                try {
+                    if (id != run) engine.stop()
+                    // The request was approved with this step, so it is not asked about twice.
+                    engine.run(sub.system(), sub.task, destination)
+                } finally {
+                    helper = null
+                    web?.close()
+                }
+                val report = stage.report.ifEmpty { "The helper gave no report." }
+                val shots = web?.shots?.map { it.path }.orEmpty()
+                onMain {
+                    if (id == run) add(context, "sub", (listOf("${sub.title}: ${stage.steps} steps", report) + shots.map { SHOT + it }).joinToString("\n"))
+                }
+                report
+            }
+        }
+
+        /** The same questions and screen as the agent, with the tools of one kind of helper. */
+        private inner class HelperStage(private val sub: SubAgent, private val web: WebTester?) : Stage {
+            var report = ""
+                private set
+            var steps = 0
+                private set
+
+            override fun plan(call: ToolCall): Step {
+                if (call.tool !in sub.kind.tools) throw ToolError("This helper has no tool called ${call.tool}.")
+                steps++
+                // File changes and commands go the agent's way, so they are reviewed and can be undone.
+                return if (call.tool in WEB_TOOLS) web!!.plan(call) else this@AgentStage.plan(call)
+            }
+
+            override fun ask(step: Step): Decision =
+                if (step.kind == ActionKind.SEND) Decision.ACCEPT else this@AgentStage.ask(step)
+
+            override fun questions(questions: List<UserQuestion>): List<String>? = null
+
+            override fun model(messages: List<ChatMessage>): Answer = client.ask(Prepared("", messages), small = !sub.strong)
+
+            override fun say(text: String) {
+                report = text
+            }
+
+            override fun working(title: String) = onMain {
+                if (id == run) {
+                    working = "${sub.kind.label}: $title"
+                    changed()
+                }
             }
         }
 
@@ -326,6 +402,7 @@ object AgentRun {
         Engine.HELP_TOOL, AppTools.SKILL_TOOL, "list_files", "read_file", "write_file", "create_folder", "delete_file",
         "propose_edit", "run_command", "run_code",
     )
+    const val SHOT = "screenshot: "
     private const val ROUNDS = 40
     private const val HISTORY = 6_000
     private const val MAX_MEMORY = 6_000

@@ -3,8 +3,11 @@ package com.whatcode.assistant
 import android.app.Activity
 import android.graphics.Typeface
 import android.text.InputType
+import android.text.TextUtils
 import android.view.Gravity
+import android.graphics.BitmapFactory
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -23,6 +26,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private lateinit var scroll: ScrollView
     private lateinit var card: LinearLayout
     private lateinit var input: EditText
+    private lateinit var folderLine: TextView
     private lateinit var send: TextView
     private lateinit var talk: TextView
     private var shown = false
@@ -77,7 +81,16 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             setPadding(dp(4), dp(4), dp(8), dp(4))
         }
         bar.addView(Icons.button(activity, Icon.MENU, "Sidebar", palette.text) { openMenu() }, LinearLayout.LayoutParams(dp(42), dp(42)))
-        bar.addView(words("Agent", 16f).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) }, LinearLayout.LayoutParams(0, -2, 1f))
+        val heading = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        heading.addView(words("Agent", 16f).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) })
+        folderLine = words("", 12f).apply {
+            setTextColor(palette.muted)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        heading.addView(folderLine)
+        heading.setOnClickListener { if (AgentRun.working == null) Assistant.app()?.assistantPickFolder() }
+        bar.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
         bar.addView(Icons.button(activity, Icon.MORE_VERT, "Sessions and memory", palette.text) { menu() }, LinearLayout.LayoutParams(dp(42), dp(42)))
         root.addView(bar)
 
@@ -130,10 +143,15 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     }
 
     private fun draw() {
+        folderLine.text = AgentRun.project?.let { "${it.trimEnd('/').substringAfterLast('/')} · change" }
+            ?: Assistant.app()?.assistantFolderProblem()?.let { "$it Tap to open a phone folder." }
+            ?: "Tap to open a folder"
+        folderLine.maxLines = 2
         log.removeAllViews()
         for (line in AgentRun.session.lines) {
-            val view = words(line.text).apply {
-                setTextIsSelectable(true)
+            val helper = line.who == "sub"
+            val view = words(if (helper) "▸ " + line.text.substringBefore('\n') else line.text).apply {
+                if (helper) setOnClickListener { report(line.text) } else setTextIsSelectable(true)
                 setPadding(dp(8), dp(4), dp(8), dp(4))
                 when (line.who) {
                     "you" -> background = AppTheme.rounded(activity, palette.surface, 10f, palette.outline)
@@ -166,6 +184,28 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         voice.update(AgentRun.working != null, AgentRun.pending != null, asking?.current?.text,
             AgentRun.session.lines.lastOrNull { it.who == "agent" }?.text)
         scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+    }
+
+    /** A helper's report and its screenshots, kept out of the conversation until asked for. */
+    private fun report(text: String) {
+        val box = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+        }
+        val (shots, lines) = text.lines().drop(1).partition { it.startsWith(AgentRun.SHOT) }
+        box.addView(words(lines.joinToString("\n"), 13f).apply { setTextIsSelectable(true) })
+        for (shot in shots) {
+            // Pictures are in the cache, so an old session may have lost them.
+            val bitmap = BitmapFactory.decodeFile(shot.removePrefix(AgentRun.SHOT), BitmapFactory.Options().apply { inSampleSize = 2 }) ?: continue
+            box.addView(ImageView(activity).apply {
+                setImageBitmap(bitmap)
+                adjustViewBounds = true
+                contentDescription = "Screenshot"
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        }
+        val dialog = AppTheme.dialogBuilder(activity).setTitle(text.substringBefore('\n'))
+            .setView(ScrollView(activity).apply { addView(box) }).setPositiveButton("Close", null).show()
+        AppTheme.styleDialog(dialog, activity)
     }
 
     private fun approval(pending: Pending) {
