@@ -119,6 +119,8 @@ object Protocol {
                 "propose_ui {title, ui}: propose a native themed UI screen to the user for interactive preview. " +
                 "ui is JSON matching WhatCode's UI schema with type in [column, row, card, text, icon, button, input, switch, choice, list, tree, progress, divider, spacer], " +
                 "tone in [default, muted, accent, danger, success], text style in [body, title, heading, caption, code], button kind in [normal, primary, danger]. " +
+                "column, row and card take children; text takes text; button takes label and action; input, switch and choice take a " +
+                "unique id and label; choice takes options; list takes items with a title; progress value is from 0 to 1. " +
                 "Example: {\"type\":\"card\",\"children\":[{\"type\":\"text\",\"text\":\"Hello\",\"style\":\"title\"},{\"type\":\"button\",\"label\":\"Run\",\"action\":\"run\",\"kind\":\"primary\"}]}\n" +
                 "ask_user {questions: [{question, options}]}: at most ${Questions.MAX}, each with 2 to ${Questions.MAX_OPTIONS} " +
                 "options. Put it last\nread_help {page, part}: a help page of the app\n" +

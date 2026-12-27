@@ -406,11 +406,9 @@ object AgentRun {
             val title = call.arg("title").trim().ifEmpty { "Proposed UI" }
             val raw = call.arg("ui").trim()
             if (raw.isEmpty()) throw ToolError("ui JSON is required.")
-            val parsedObj = try {
-                Json.parse(raw)
-            } catch (e: Exception) {
-                throw ToolError("ui is not valid JSON: ${e.message}")
-            }
+            // Slips in the JSON and in the layout are corrected here, so that they do not fail the tool.
+            val read = (listOf(raw) + Mend.json(raw)).firstNotNullOfOrNull { runCatching { Json.parse(it) }.getOrNull() }
+            val parsedObj = UiFix.fix(read ?: throw ToolError("ui is not valid JSON."))
             val checked = UiParser.parse(parsedObj)
             if (checked.document == null) {
                 throw ToolError("Invalid UI schema: ${checked.error ?: "unknown error"}")
