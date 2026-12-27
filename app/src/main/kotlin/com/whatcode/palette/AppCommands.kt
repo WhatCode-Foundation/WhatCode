@@ -27,6 +27,7 @@ class AppCommands(
             add(Command("app.terminalpanel", "Show or hide the terminal panel", "Ctrl+`", true, "View", toggleTerminalPanel))
             add(Command("app.newterminal", "New terminal tab", needsEditor = !host.terminalShowing()) { host.newTerminalTab() })
         }
+        add(Command("app.agent", "Open the agent") { host.showAgent() })
         add(Command("app.remote", "Remote files") { host.showRemoteFiles() })
         add(Command("app.sharelan", "Share on LAN") { LanShareActivity.open(activity) })
         folder()?.let { cwd -> add(Command("app.pulls", "Pull requests and CI") { PullRequestsActivity.open(activity, cwd) }) }

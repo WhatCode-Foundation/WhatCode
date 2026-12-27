@@ -78,6 +78,7 @@ interface SidebarHost {
 
     /** Opens the API tester, over whichever screen is showing. */
     fun showApiTester()
+    fun showAgent()
 
     /** Opens the SQL schema editor. */
     fun showSchemaEditor()
@@ -528,6 +529,11 @@ class Sidebar(
             host.showApiTester()
         }
         (api.first.tag as View).visibility = View.INVISIBLE
+        val agent = option(Icon.COMMANDS, "Agent", "Agent") {
+            close()
+            host.showAgent()
+        }
+        (agent.first.tag as View).visibility = View.INVISIBLE
         val tables = option(Icon.SCHEMA, "SQL schema editor", "SQL") {
             close()
             host.showSchemaEditor()

@@ -75,7 +75,12 @@ internal fun <T> onMain(block: () -> T): T {
 }
 
 /** The only things the assistant can do. Each becomes a [Step] that says what will happen before it does. */
-class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
+class AppTools(
+    private val sandbox: Sandbox,
+    private val help: HelpPages,
+    private val commandTimeoutMs: Long = 60_000,
+    private val keepEnd: Boolean = false,
+) {
 
     private var seen: List<Element> = emptyList()
 
@@ -87,7 +92,7 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
         Assistant.app()?.assistantCommands().orEmpty().filter { allowedCommand(it.id) }.map { it.id to it.title }
     }
 
-    private fun allowedCommand(id: String) = !id.startsWith("assistant.") && !id.endsWith("AssistantActivity")
+    private fun allowedCommand(id: String) = id != "app.agent" && !id.startsWith("assistant.") && !id.endsWith("AssistantActivity")
 
     fun helpIndex(): String = help.index()
 
@@ -317,6 +322,7 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
 
     private fun here(element: Element): View {
         if (activity() is AssistantActivity) throw ToolError("The assistant cannot change its own settings.")
+        if (activity() is AgentActivity) throw ToolError("Only the person answers on the agent's screen.")
         val view = element.view
         var above: Any? = view
         while (above is View) {
@@ -382,7 +388,7 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
                     while (v != null && !scrolls(v, sideways, forward)) v = v.parent as? View
                     v
                 } else {
-                    if (activity() is AssistantActivity) throw ToolError("The assistant cannot change its own settings.")
+                    if (activity() is AssistantActivity || activity() is AgentActivity) throw ToolError("That screen is the person's.")
                     findScrolling(Screen.windows(activity(), Assistant.layer()?.root).last(), sideways, forward)
                 } ?: throw ToolError("Nothing there scrolls further that way.")
                 val by = (if (sideways) view.width else view.height) * 3 / 4 * if (forward) 1 else -1
@@ -495,7 +501,7 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
             val launch = BuiltinEnv.proot(context).launch(
                 listOf("/bin/sh", "-c", command), cwd = folder, hostEnv = BuiltinEnv.hostEnv(), binds = listOf(folder),
             )
-            sandbox.process(launch.argv, launch.env)
+            sandbox.process(launch.argv, launch.env, commandTimeoutMs, keepEnd)
         }
     }
 

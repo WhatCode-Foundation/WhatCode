@@ -1393,6 +1393,8 @@ class MainActivity : Activity(), AssistantApp {
             startActivityForResult(Intent(this@MainActivity, RemoteFilesActivity::class.java), REQ_REMOTE)
         }
 
+        override fun showAgent() = com.whatcode.assistant.AgentActivity.open(this@MainActivity)
+
         override fun showApiTester() {
             ApiTesterActivity.open(this@MainActivity, (workspace.folderSource as? FolderSource.Phone)?.path)
         }

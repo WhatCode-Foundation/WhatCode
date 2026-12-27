@@ -42,7 +42,7 @@ class Sandbox(private val engines: JsEngineFactory) {
     }
 
     /** Runs [argv] with only [env], and gives back what it printed, cut to a limit. */
-    fun process(argv: List<String>, env: Map<String, String>, timeoutMs: Long = 60_000): String {
+    fun process(argv: List<String>, env: Map<String, String>, timeoutMs: Long = 60_000, keepEnd: Boolean = false): String {
         if (stopped) return "Stopped."
         val builder = ProcessBuilder(argv).redirectErrorStream(true)
         builder.environment().clear()
@@ -62,7 +62,14 @@ class Sandbox(private val engines: JsEngineFactory) {
                 while (true) {
                     val n = process.inputStream.read(buffer)
                     if (n < 0) break
-                    synchronized(out) { if (out.size() < MAX_OUTPUT) out.write(buffer, 0, n) }
+                    synchronized(out) {
+                        if (keepEnd || out.size() < MAX_OUTPUT) out.write(buffer, 0, n)
+                        if (keepEnd && out.size() > 2 * MAX_OUTPUT) {
+                            val last = out.toByteArray()
+                            out.reset()
+                            out.write(last, last.size - MAX_OUTPUT, MAX_OUTPUT)
+                        }
+                    }
                 }
             }
         }.apply { isDaemon = true; start() }

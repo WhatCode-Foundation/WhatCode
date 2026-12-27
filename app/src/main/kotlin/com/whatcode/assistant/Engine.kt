@@ -34,7 +34,7 @@ interface Stage {
  * run it, and give the result back. Nothing runs without a yes, and nothing runs after [stop]. No Android here
  * (unit tested).
  */
-class Engine(private val stage: Stage, private val permissions: Permissions) {
+class Engine(private val stage: Stage, private val permissions: Permissions, private val rounds: Int = MAX_ROUNDS) {
 
     @Volatile var stopped = false
         private set
@@ -67,7 +67,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
             return
         }
         val denied = HashSet<ToolCall>()
-        for (round in 1..MAX_ROUNDS) {
+        for (round in 1..rounds) {
             if (stopped) return
             stage.working("Thinking")
             val answer = stage.model(messages)
@@ -119,7 +119,8 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
                     finished = false
                     "Failed: ${e.message ?: e.javaClass.simpleName}"
                 }
-                val kept = result.take(MAX_RESULT)
+                // A command says what went wrong at its end.
+                val kept = if (call.tool == "run_command") result.takeLast(MAX_RESULT) else result.take(MAX_RESULT)
                 results.append(if (opened) Protocol.skill(kept) else Protocol.data("Result of ${call.tool}", kept)).append('\n')
                 // The actions after a refused one were planned as if it had happened, so they are dropped.
                 if (refused) {
@@ -130,7 +131,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
             if (finished) return
             messages.add(ChatMessage("user", results.toString()))
         }
-        if (!stopped) stage.say("I stopped after $MAX_ROUNDS steps. Ask me again to go on.")
+        if (!stopped) stage.say("I stopped after $rounds steps. Ask me again to go on.")
     }
 
     /** The person's own words, so they are not marked as mere information. */
@@ -144,7 +145,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
     companion object {
         const val HELP_TOOL = "read_help"
         const val MAX_ROUNDS = 8
-        private val READING_TOOLS = setOf(HELP_TOOL, AppTools.SKILL_TOOL, "read_screen", "read_file", "list_files", "run_command", "run_code")
+        private val READING_TOOLS = setOf(HELP_TOOL, AppTools.SKILL_TOOL, AgentPlan.TOOL, "read_screen", "read_file", "list_files", "run_command", "run_code")
         const val MAX_RESULT = 8_000
     }
 }

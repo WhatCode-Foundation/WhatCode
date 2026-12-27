@@ -27,7 +27,9 @@ fun assistantSettings(context: Context): AssistantSettings =
     AssistantSettings(savedValues(context, AssistantSettings.FILE), savedValues(context, RemoteStore.PRIVATE_FILE), KeystoreLock())
 
 /** The pages of the app's help, from the assets. */
-private fun helpPages(context: Context): HelpPages {
+private fun helpPages(context: Context): HelpPages = assistantHelp(context)
+
+fun assistantHelp(context: Context): HelpPages {
     val names by lazy {
         val assets = context.assets
         assets.list(HelpPages.FOLDER).orEmpty().flatMap { folder ->
@@ -125,8 +127,9 @@ object Assistant {
     fun refresh() {
         val activity = current.get() ?: return
         if (activity.isFinishing || activity.isDestroyed) return
-        if (!enabled(activity)) {
-            if (busy()) stop()
+        // The agent's screen has its own box to type in, and the orb must not press its buttons.
+        if (!enabled(activity) || activity is AgentActivity) {
+            if (busy() && activity !is AgentActivity) stop()
             active = false
             overlay?.remove()
             overlay = null
