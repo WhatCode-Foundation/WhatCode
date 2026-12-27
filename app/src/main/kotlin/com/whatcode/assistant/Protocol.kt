@@ -122,7 +122,9 @@ object Protocol {
                 "Example: {\"type\":\"card\",\"children\":[{\"type\":\"text\",\"text\":\"Hello\",\"style\":\"title\"},{\"type\":\"button\",\"label\":\"Run\",\"action\":\"run\",\"kind\":\"primary\"}]}\n" +
                 "ask_user {questions: [{question, options}]}: at most ${Questions.MAX}, each with 2 to ${Questions.MAX_OPTIONS} " +
                 "options. Put it last\nread_help {page, part}: a help page of the app\n" +
-                "Paths are relative to the project folder.\n",
+                "Paths are relative to the project folder. In the request, @name means the file at that path. Always put a tool's " +
+                "arguments inside \"args\", with exactly the names above.\n" +
+                "Write \"say\" as Markdown when that helps: short paragraphs, lists and fenced code blocks.\n",
         )
         if (help.isNotEmpty()) append("\nHelp pages:\n").append(help).append('\n')
         if (plugins.isNotEmpty()) {
@@ -171,23 +173,27 @@ object Protocol {
             }
         }
         val meant = "\"actions\"" in candidate
-        val map = runCatching { Json.parse(candidate) }.getOrNull() as? Map<*, *>
+        val read = runCatching { Json.parse(candidate) }.getOrElse { runCatching { Json.parse(Replies.repair(candidate)) }.getOrNull() } as? Map<*, *>
+        // One action sent on its own, without the list around it.
+        val map = if (read != null && "tool" in read && "actions" !in read) mapOf("say" to read["say"], "actions" to listOf(read - "say")) else read
         if (map == null || ("say" !in map && "actions" !in map)) {
             return ModelReply(clean, emptyList(), broken = map == null && meant, thinking = thinking)
         }
         val calls = (map["actions"] as? List<*>).orEmpty().mapNotNull { entry ->
             val action = entry as? Map<*, *> ?: return@mapNotNull null
-            val tool = action["tool"] as? String ?: return@mapNotNull null
-            val args = (action["args"] as? Map<*, *>).orEmpty().entries.associate { (k, v) ->
+            val tool = Replies.tool(action) ?: return@mapNotNull null
+            val held = Replies.args(action)
+            val args = held.entries.associate { (k, v) ->
                 k.toString() to when (v) {
                     is Double -> if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
                     null -> ""
                     is List<*> -> v.joinToString("\n")
+                    is Map<*, *> -> Json.write(v)
                     else -> v.toString()
                 }
             }
-            val questions = if (tool == Questions.TOOL) Questions.parse((action["args"] as? Map<*, *>)?.get("questions")) else emptyList()
-            ToolCall(tool, args, questions)
+            val questions = if (tool == Questions.TOOL) Questions.parse(held["questions"]) else emptyList()
+            ToolCall(tool, Replies.named(tool, args), questions)
         }
         return ModelReply((map["say"] as? String).orEmpty().trim(), calls, map["done"] == true, thinking = thinking)
     }

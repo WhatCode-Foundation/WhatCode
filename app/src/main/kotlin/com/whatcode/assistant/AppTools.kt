@@ -160,7 +160,18 @@ class AppTools(
         return Step(ActionKind.READ_FILES, "Read the help", page) { text }.apply { free = true }
     }
 
-    fun plan(call: ToolCall): Step = when (call.tool) {
+    /** Says which argument is missing, so that the model can send it, and not that a file is missing. */
+    private fun required(call: ToolCall) {
+        val name = REQUIRED[call.tool] ?: return
+        if (call.arg(name).isBlank()) {
+            val got = call.args.keys.joinToString().ifEmpty { "none" }
+            throw ToolError("${call.tool} needs \"$name\" inside \"args\". Arguments received: $got.")
+        }
+    }
+
+    fun plan(call: ToolCall): Step = required(call).let { build(call) }
+
+    private fun build(call: ToolCall): Step = when (call.tool) {
         Engine.HELP_TOOL -> readHelp(call.arg("page"), call.arg("part").toIntOrNull() ?: 1)
         "open_screen" -> openScreen(call.arg("name"))
         "app_command" -> command(call.arg("id"))
@@ -549,6 +560,10 @@ class AppTools(
     companion object {
         const val SKILL_TOOL = "use_skill"
         const val PLUGIN_PREFIX = "plugin:"
+        private val REQUIRED = mapOf(
+            "read_file" to "path", "write_file" to "path", "delete_file" to "path", "propose_edit" to "path",
+            "open_file" to "path", "create_folder" to "path", "run_command" to "command", "run_code" to "code",
+        )
         private const val TOOL_WAITS = 150
         private const val OWN_PAGE = ".settings.AssistantActivity"
         private const val SETTLE_MS = 450L
