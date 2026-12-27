@@ -14,7 +14,7 @@
 
 ## ✨ Newly added
 
-- Drag branch heads and HEAD on the Git history graph ([`cb63274`](https://github.com/theforgottenmanofwild/WhatCode/commit/cb63274dc50db694b0df8f9fab24108e6adfbbe5))
+- Drag branch and HEAD chips on the Git history graph ([`cb63274`](https://github.com/theforgottenmanofwild/WhatCode/commit/cb63274dc50db694b0df8f9fab24108e6adfbbe5))
 - Reorder, reword, squash and drop commits visually ([`cb63274`](https://github.com/theforgottenmanofwild/WhatCode/commit/cb63274dc50db694b0df8f9fab24108e6adfbbe5))
 - Write your own text for a merge conflict block ([`cb63274`](https://github.com/theforgottenmanofwild/WhatCode/commit/cb63274dc50db694b0df8f9fab24108e6adfbbe5))
 - A separate small model for commit messages and other quick jobs ([`e016583`](https://github.com/theforgottenmanofwild/WhatCode/commit/e0165832c9adcd92fe5e21161b614e244cf1cb2e))
@@ -42,6 +42,8 @@
 
 ## 🚀 Improved
 
+- A simpler Git panel with one button to fetch, pull or push ([`68934cc`](https://github.com/theforgottenmanofwild/WhatCode/commit/68934cca590df06b656646724343cd0d4a2e0d4d))
+- Git screen in three tabs, with a shorter commit menu ([`68934cc`](https://github.com/theforgottenmanofwild/WhatCode/commit/68934cca590df06b656646724343cd0d4a2e0d4d))
 - The assistant waits for fewer replies, so its actions finish sooner ([`4f7eef2`](https://github.com/theforgottenmanofwild/WhatCode/commit/4f7eef2c035c2144557afed49b44fbb1377ddef6))
 - Plugin themes can also set screen colors ([`6aa0656`](https://github.com/theforgottenmanofwild/WhatCode/commit/6aa0656fdb6c8ef69bd68dbb96a03c49350d137c))
 - Your themes are kept in settings export and sync ([`6aa0656`](https://github.com/theforgottenmanofwild/WhatCode/commit/6aa0656fdb6c8ef69bd68dbb96a03c49350d137c))
