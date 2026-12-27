@@ -28,6 +28,7 @@
 - Dictate into the editor as prose or code, with spoken names, symbols and arrows ([`f902054`](https://github.com/theforgottenmanofwild/WhatCode/commit/f9020540bb32a40885333fb8fe64cbb271ebbb16))
 - Right-click menus in the editor, the file explorer and on tabs ([`8fc4381`](https://github.com/theforgottenmanofwild/WhatCode/commit/8fc4381277661b1204217ea31bbfc456336e499e))
 - Swipe with two fingers to indent, and long-press the status bar to jump to a tab or symbol ([`aaeae3d`](https://github.com/theforgottenmanofwild/WhatCode/commit/aaeae3d07d2dffb84ab144f0e5492406983845d1))
+- Send the requests in `.http` and `.rest` files with a tap on **Run**, with variables from `.env` ([`e413e1f`](https://github.com/theforgottenmanofwild/WhatCode/commit/e413e1fcf79d03e8c774efd4cc8e2cf3fbc3ce80))
 
 ## 🚀 Improved
 
