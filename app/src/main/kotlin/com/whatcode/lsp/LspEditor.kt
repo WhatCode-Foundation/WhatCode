@@ -1014,6 +1014,24 @@ internal class LspEditor(
 
     // ------------------------------------------------------------------ the menu
 
+    /** What the file's server can do for the right-click menu. */
+    class ContextSupport(val definition: Boolean, val rename: Boolean, val format: Boolean, val formatSelection: Boolean)
+
+    fun contextSupport(): ContextSupport? {
+        val cur = current ?: return null
+        if (!watching) return null
+        val state = stateOf(cur)
+        val caps = state.capabilities.takeIf { state.phase == LspManager.Phase.READY } ?: return null
+        val writes = !host.readOnly()
+        return ContextSupport(caps.definition, caps.rename && writes, caps.formatting && writes, caps.rangeFormatting && writes)
+    }
+
+    fun contextDefinition() = goToDefinition(editor.selectionStart)
+
+    fun contextRename() = rename()
+
+    fun contextFormat(selectionOnly: Boolean) = if (selectionOnly) formatSelection() else format(quiet = false)
+
     /** What the ⋮ menu offers for the file on screen: nothing when its language has no server switched on. */
     fun menuEntries(): List<Entry> {
         val cur = current

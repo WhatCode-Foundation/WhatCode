@@ -1044,7 +1044,18 @@ class CodeEditText(context: Context) : EditText(context) {
         return if (foldStateAtLine(lineStart) >= 0) lineStart else -1
     }
 
+    /** Set by the screen; opens its menu for a right click at this place in the view. */
+    var onRightClick: ((x: Float, y: Float) -> Unit)? = null
+
+    private val rightClick = com.whatcode.ui.RightClick { x, y -> onRightClick?.invoke(x, y) }
+
+    override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        if (onRightClick != null && rightClick.onButton(event)) return true
+        return super.onGenericMotionEvent(event)
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (onRightClick != null && rightClick.onTouch(event)) return true
         val onNumber = showLineNumbers && breakpoints.touch(event, gutter.numbersRight(super.getCompoundPaddingLeft())) {
             val cancel = MotionEvent.obtain(it).apply { action = MotionEvent.ACTION_CANCEL }
             super.onTouchEvent(cancel)

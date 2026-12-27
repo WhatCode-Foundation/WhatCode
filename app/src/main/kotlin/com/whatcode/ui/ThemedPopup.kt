@@ -47,6 +47,14 @@ class ThemedPopup(
         this.listener = listener
     }
 
+    private var at: Pair<Int, Int>? = null
+
+    /** Shows the menu with its corner at ([x], [y]) of the anchor, as a right click wants. */
+    fun showAt(x: Int, y: Int) {
+        at = x to y
+        show()
+    }
+
     fun show() {
         val items = (0 until menu.size()).map { menu.getItem(it) }.filter { it.isVisible }
         if (items.isEmpty()) return
@@ -120,6 +128,10 @@ class ThemedPopup(
         window.width = width
         window.isModal = true
         if (gravity != Gravity.NO_GRAVITY) window.setDropDownGravity(gravity)
+        at?.let { (x, y) ->
+            window.horizontalOffset = x
+            window.verticalOffset = y - anchor.height
+        }
         window.setBackgroundDrawable(AppTheme.rounded(context, palette.surface, 12f, palette.outline))
         window.setAdapter(object : BaseAdapter() {
             override fun getCount() = items.size

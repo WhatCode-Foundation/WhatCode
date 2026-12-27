@@ -183,3 +183,6 @@ If you would rather leave Ctrl and a letter to Android, turn off **Settings > To
 ## Appearance
 
 The theme, accent color, font, font size, spacing, line numbers and whitespace marks are changed in **Settings > Appearance** (see [Appearance](../05-the-app/03-appearance.md)).
+
+## Mouse and touchpad
+A right click in the editor opens a menu with **Cut**, **Copy**, **Paste**, **Go to definition**, **Rename symbol** and **Format**, showing only what can be done at that place. A click inside a selection keeps it; a click anywhere else moves the cursor there first. A right click on a file in the file explorer opens its row menu, and on a tab opens the tab menu. Resting the pointer on a name shows what its language server says about it; how long it waits is set in **Settings > Tools > Language servers > Mouse or pen rest**.

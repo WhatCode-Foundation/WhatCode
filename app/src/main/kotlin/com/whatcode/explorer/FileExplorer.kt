@@ -56,6 +56,7 @@ import com.whatcode.files.TextFile
 import com.whatcode.files.StorageAccess
 import com.whatcode.plugins.dev.PluginDevHost
 import com.whatcode.settings.ApkSettings
+import com.whatcode.ui.RightClick
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.BusyDialog
 import com.whatcode.ui.Icon
@@ -288,7 +289,15 @@ class FileExplorer(
                 }
                 entry != null
             }
+            val rightClick = RightClick { x, y ->
+                val position = list.pointToPosition(x.toInt(), y.toInt())
+                val row = list.getChildAt(position - list.firstVisiblePosition)
+                val entry = items.getOrNull(position)?.entry
+                if (row != null && entry != null) rowMenu(entry, row)
+            }
+            list.setOnGenericMotionListener { _, event -> rightClick.onButton(event) }
             list.setOnTouchListener { _, event ->
+                if (rightClick.onTouch(event)) return@setOnTouchListener true
                 if (settings.pullToRefresh) pull.onTouch(list, event)
                 false
             }

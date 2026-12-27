@@ -101,6 +101,10 @@ internal class TabStrip(
                 onMenu(index, this)
                 true
             }
+            setOnContextClickListener {
+                onMenu(index, this)
+                true
+            }
         }
         line.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val close = Icons.button(context, Icon.CLOSE, "Close", colorMuted) { onClose(index) }

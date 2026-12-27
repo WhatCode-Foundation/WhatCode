@@ -62,6 +62,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.editor.EditorContextMenu
 import com.whatcode.editor.BackgroundEdit
 import com.whatcode.editor.CodeEditText
 import com.whatcode.editor.EditorColouring
@@ -1237,6 +1238,7 @@ class MainActivity : Activity(), AssistantApp {
             editor.completion.remote = it
             it.assist = assistant.problems
         }
+        editor.onRightClick = { x, y -> EditorContextMenu.show(editor, lsp, x, y) }
         colouring.onLongLines = { long ->
             editor.longLines = long
             status.longLines = long
