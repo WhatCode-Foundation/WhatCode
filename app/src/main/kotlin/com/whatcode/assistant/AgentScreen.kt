@@ -17,7 +17,6 @@ import android.text.TextUtils
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
-import android.text.style.TypefaceSpan
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
@@ -68,6 +67,9 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private lateinit var send: TextView
     private lateinit var talk: TextView
     private var liveTimerView: TextView? = null
+    private var liveDetail: TextView? = null
+    private var liveReply: LinearLayout? = null
+    private val markdown = MarkdownView(activity, palette)
     private var shown = false
     private var asked: String? = null
     private val voice = AgentVoice(activity, ::heard) { if (::talk.isInitialized) talk.text = it }
@@ -85,6 +87,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     fun show() {
         shown = true
         AgentRun.changed = { if (shown) draw() }
+        AgentRun.streamed = { if (shown) drawStream() }
         AgentRun.open(activity.applicationContext)
         draw()
         offerGit()
@@ -164,6 +167,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         setTextColor(ink)
         background = rounded(fill, 999f, stroke)
+        gravity = Gravity.CENTER
         setPadding(dp(8), dp(2), dp(8), dp(2))
     }
 
@@ -276,7 +280,8 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
-        chipRow.addView(metaBar, LinearLayout.LayoutParams(0, -2, 1f))
+        // The row scrolls sideways, so the counter takes the width it needs.
+        chipRow.addView(metaBar, LinearLayout.LayoutParams(-2, -2))
         root.addView(HorizontalScrollView(activity).apply {
             isHorizontalScrollBarEnabled = false
             setBackgroundColor(palette.surface)
@@ -337,6 +342,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             textSize = 12f
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
             setTextColor(palette.accent)
+            gravity = Gravity.CENTER
             background = rounded(palette.accentSoft, 10f, withAlpha(palette.accent, 0x40))
             setPadding(dp(10), dp(6), dp(10), dp(6))
             setOnClickListener { pickContextFile() }
@@ -349,6 +355,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             textSize = 12f
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
             setTextColor(palette.text)
+            gravity = Gravity.CENTER
             background = rounded(palette.key, 10f, palette.outline)
             setPadding(dp(10), dp(6), dp(10), dp(6))
             setOnClickListener { voice.toggle() }
@@ -434,7 +441,10 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         planDock.removeAllViews()
         AgentRun.activePlan?.let { planDock.addView(activePlanCard(it)) }
 
-        // Message stream with consecutive tool/think grouping
+        // Message stream with consecutive tool/think grouping. A person reading further up is left there.
+        val atEnd = atEnd()
+        liveReply = null
+        liveDetail = null
         log.removeAllViews()
         val lines = AgentRun.session.lines
         if (lines.isEmpty()) {
@@ -451,7 +461,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                         group.add(visible[i])
                         i++
                     }
-                    if (group.size >= 3) {
+                    if (group.size >= 2) {
                         log.addView(stepGroupCard(group), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
                     } else {
                         for (g in group) {
@@ -463,6 +473,13 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                     i++
                 }
             }
+        }
+
+        // The reply that is arriving, as words.
+        if (working != null) {
+            val live = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+            liveReply = live
+            log.addView(live, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
         }
 
         // Active dock
@@ -503,13 +520,33 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             asking?.current?.text,
             lines.lastOrNull { it.who == "agent" }?.text,
         )
-        if (follow) scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+        drawStream()
+        if (follow && (atEnd || lines.lastOrNull()?.who == "you")) toEnd()
+    }
+
+    private fun atEnd() = log.height - scroll.height - scroll.scrollY <= dp(96)
+
+    /** Not fullScroll, which would take the focus from the box. */
+    private fun toEnd() = scroll.post { scroll.scrollTo(0, log.height) }
+
+    private fun drawStream() {
+        val follow = atEnd()
+        val detail = AgentRun.streamingWriting.ifEmpty {
+            AgentRun.streamingThinking.replace('\n', ' ').takeLast(140)
+        }
+        liveDetail?.text = detail
+        liveDetail?.visibility = if (detail.isBlank()) View.GONE else View.VISIBLE
+        val live = liveReply ?: return
+        live.removeAllViews()
+        if (AgentRun.streamingText.isNotBlank()) markdown.render(live, AgentRun.streamingText)
+        if (follow) toEnd()
     }
 
     private fun isGroupable(line: AgentLine) = line.who == "tool" || line.who == "fail" || line.who == "think"
 
     private fun stepGroupCard(group: List<AgentLine>): View {
-        val key = "${group.first().hashCode()}_${group.size}"
+        // Keyed by its first line alone, so that it stays open while steps are added.
+        val key = "${group.first().hashCode()}"
         val expanded = key in openGroups
         val toolCount = group.count { it.who == "tool" || it.who == "fail" }
         val failCount = group.count { it.who == "fail" }
@@ -844,37 +881,31 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
+            setPadding(0, dp(8), 0, dp(4))
         }
-        val bubble = words(line.text, 14f, palette.text).apply {
+        val bubble = words(line.text, 15f).apply {
             setTextIsSelectable(true)
-            background = rounded(palette.accentSoft, 14f, withAlpha(palette.accent, 0x50))
-            setPadding(dp(12), dp(9), dp(12), dp(9))
+            background = rounded(palette.key, 18f)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            maxWidth = (activity.resources.displayMetrics.widthPixels * 0.82f).toInt()
         }
-        val maxW = (activity.resources.displayMetrics.widthPixels * 0.84f).toInt()
-        row.addView(bubble, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(32) })
-        bubble.maxWidth = maxW
+        row.addView(bubble, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(40) })
         return row
     }
 
+    /** A reply is plain text across the screen, as in a chat, with Copy under it. */
     private fun agentMessage(line: AgentLine): View {
-        val card = LinearLayout(activity).apply {
+        val message = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(palette.surface, 14f, palette.outline)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(4), dp(6), dp(4), 0)
         }
-        val head = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
+        markdown.render(message, line.text)
+        message.addView(words(str(R.string.common_copy), 12f, palette.muted).apply {
             gravity = Gravity.CENTER_VERTICAL
-        }
-        head.addView(pill(str(R.string.agent_badge_agent), palette.accentSoft, palette.accent, size = 10f))
-        head.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
-        head.addView(words(str(R.string.common_copy), 11f, palette.muted).apply {
-            setPadding(dp(6), dp(2), dp(2), dp(2))
+            setPadding(0, dp(4), dp(16), dp(4))
             setOnClickListener { copyText("Agent reply", line.text) }
-        })
-        card.addView(head, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
-        renderMarkdownInto(card, line.text)
-        return card
+        }, LinearLayout.LayoutParams(-2, -2))
+        return message
     }
 
     private fun thinkingCard(line: AgentLine): View {
@@ -1238,24 +1269,13 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         row.addView(timer, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
         box.addView(row)
 
-        if (AgentRun.streamingThinking.isNotBlank()) {
-            box.addView(
-                words(str(R.string.agent_thinking_prefix, AgentRun.streamingThinking.replace('\n', ' ').takeLast(140)), 11.5f, palette.muted).apply {
-                    maxLines = 2
-                    ellipsize = TextUtils.TruncateAt.START
-                },
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); marginStart = dp(26) },
-            )
+        val detail = mono("", 11f, palette.muted).apply {
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            visibility = View.GONE
         }
-        if (AgentRun.streamingText.isNotBlank()) {
-            box.addView(
-                mono(AgentRun.streamingText.takeLast(160), 11f, palette.text).apply {
-                    maxLines = 3
-                    ellipsize = TextUtils.TruncateAt.START
-                },
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4); marginStart = dp(26) },
-            )
-        }
+        liveDetail = detail
+        box.addView(detail, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4); marginStart = dp(26) })
         if (AgentRun.live.isNotEmpty()) {
             box.addView(
                 mono(AgentRun.live.joinToString("\n"), 11f, palette.muted),
@@ -1322,114 +1342,6 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         buttons.addView(button(str(R.string.common_accept), true) { AgentRun.answer(Decision.ACCEPT) })
         box.addView(buttons)
         return box
-    }
-
-    /** Renders prose with fenced code blocks, headings, bullets, numbered lists, rules, inline `code`, and **bold**. */
-    private fun renderMarkdownInto(container: LinearLayout, text: String) {
-        val parts = text.split("```")
-        for (i in parts.indices) {
-            val chunk = parts[i]
-            if (i % 2 == 1) {
-                val lang = chunk.substringBefore('\n', "").trim().takeIf { it.length in 1..20 && !it.contains(' ') }
-                val code = if (lang != null) chunk.substringAfter('\n', "") else chunk
-                val codeBox = LinearLayout(activity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    background = rounded(palette.code, 10f, palette.outline)
-                    setPadding(dp(10), dp(7), dp(10), dp(8))
-                }
-                val top = LinearLayout(activity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                }
-                top.addView(words(lang ?: "code", 10.5f, palette.muted), LinearLayout.LayoutParams(0, -2, 1f))
-                top.addView(words(str(R.string.common_copy), 10.5f, palette.accent).apply {
-                    setOnClickListener { copyText("Code", code.trimEnd()) }
-                })
-                codeBox.addView(top)
-                codeBox.addView(mono(code.trimEnd(), 12f, palette.text).apply { setTextIsSelectable(true) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
-                container.addView(codeBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(4) })
-            } else {
-                val prose = chunk.trim()
-                if (prose.isEmpty()) continue
-                val formatted = SpannableStringBuilder()
-                val rawLines = prose.lines()
-                rawLines.forEachIndexed { idx, raw ->
-                    val trimmed = raw.trim()
-                    val start = formatted.length
-                    when {
-                        trimmed == "---" || trimmed == "***" -> {
-                            formatted.append("────────────────")
-                            formatted.setSpan(ForegroundColorSpan(palette.outline), start, formatted.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        }
-                        trimmed.startsWith("### ") -> {
-                            formatted.append(formatInline(trimmed.removePrefix("### ")))
-                            formatted.setSpan(StyleSpan(Typeface.BOLD), start, formatted.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        }
-                        trimmed.startsWith("## ") -> {
-                            formatted.append(formatInline(trimmed.removePrefix("## ")))
-                            formatted.setSpan(StyleSpan(Typeface.BOLD), start, formatted.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                            formatted.setSpan(ForegroundColorSpan(palette.accent), start, formatted.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        }
-                        trimmed.startsWith("# ") -> {
-                            formatted.append(formatInline(trimmed.removePrefix("# ")))
-                            formatted.setSpan(StyleSpan(Typeface.BOLD), start, formatted.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        }
-                        trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
-                            formatted.append("  • ")
-                            formatted.append(formatInline(trimmed.drop(2)))
-                        }
-                        else -> formatted.append(formatInline(raw))
-                    }
-                    if (idx < rawLines.lastIndex) formatted.append('\n')
-                }
-                container.addView(
-                    words(formatted, 14f, palette.text).apply {
-                        setTextIsSelectable(true)
-                        setLineSpacing(0f, 1.3f)
-                    },
-                    LinearLayout.LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(4) },
-                )
-            }
-        }
-    }
-
-    private fun formatInline(text: String): CharSequence {
-        val out = SpannableStringBuilder()
-        var i = 0
-        while (i < text.length) {
-            when {
-                text.startsWith("**", i) -> {
-                    val end = text.indexOf("**", i + 2)
-                    if (end > i + 2) {
-                        val s = out.length
-                        out.append(text.substring(i + 2, end))
-                        out.setSpan(StyleSpan(Typeface.BOLD), s, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        i = end + 2
-                    } else {
-                        out.append('*')
-                        i++
-                    }
-                }
-                text[i] == '`' -> {
-                    val end = text.indexOf('`', i + 1)
-                    if (end > i + 1 && '\n' !in text.substring(i + 1, end)) {
-                        val s = out.length
-                        out.append(text.substring(i + 1, end))
-                        out.setSpan(TypefaceSpan("monospace"), s, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        out.setSpan(BackgroundColorSpan(palette.code), s, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        i = end + 1
-                    } else {
-                        out.append('`')
-                        i++
-                    }
-                }
-                else -> {
-                    out.append(text[i])
-                    i++
-                }
-            }
-        }
-        return out
     }
 
     private fun pickContextFile() {

@@ -25,6 +25,13 @@ object AgentRun {
     /** The screen, told to draw again after any change. */
     var changed: () -> Unit = {}
 
+    /** The screen, told that more of the reply arrived. Only the live part is drawn again. */
+    var streamed: () -> Unit = {}
+
+    /** The action the model is writing now, or empty. */
+    var streamingWriting = ""
+        private set
+
     var session = AgentSession(System.currentTimeMillis())
         private set
     var working: String? = null
@@ -283,6 +290,7 @@ object AgentRun {
         currentRound = 0
         streamingThinking = ""
         streamingText = ""
+        streamingWriting = ""
         turnStartedAt = System.currentTimeMillis()
         modelLabel = settings.model
         add(app, "you", request)
@@ -630,6 +638,7 @@ object AgentRun {
                     turnStartedAt = System.currentTimeMillis()
                     streamingThinking = ""
                     streamingText = ""
+                    streamingWriting = ""
                     changed()
                 }
             }
@@ -639,11 +648,14 @@ object AgentRun {
                     val now = System.currentTimeMillis()
                     if (now - lastStreamEmit >= 120L) {
                         lastStreamEmit = now
+                        val words = Replies.preview(text)
+                        val writing = Replies.writing(text)
                         ui.post {
-                            if (id == run) {
-                                streamingText = text.takeLast(600)
+                            if (id == run && working != null) {
+                                streamingText = words
+                                streamingWriting = writing
                                 streamingThinking = thinking.takeLast(800)
-                                changed()
+                                streamed()
                             }
                         }
                     }
@@ -659,7 +671,12 @@ object AgentRun {
             )
         }
 
-        override fun say(text: String) = onMain { if (id == run) add(context, "agent", text) }
+        override fun say(text: String) = onMain {
+            if (id == run) {
+                streamingText = ""
+                add(context, "agent", text)
+            }
+        }
 
         override fun working(title: String) = onMain {
             if (id == run) {
