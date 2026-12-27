@@ -2,8 +2,10 @@ package com.whatcode.assistant
 
 import android.content.Context
 import android.graphics.Typeface
+import android.text.Editable
 import android.text.InputType
 import android.text.TextUtils
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -212,6 +214,85 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
             scroll.requestLayout()
             always.visibility = if (step.kind.automatable) View.VISIBLE else View.GONE
             note.text = if (step.kind.automatable) "Always accept covers: ${step.kind.label}" else "You are asked every time for this."
+        }
+    }
+
+    /** The assistant's questions, one at a time: tap an option, or write an answer. */
+    inner class Quiz(private val reply: (String) -> Unit, back: () -> Unit, stop: () -> Unit) {
+        private var shown: Asking? = null
+        private var at = -1
+        private val count = text(12f, palette.muted)
+        private val title = text(17f).apply { typeface = Typeface.DEFAULT_BOLD }
+        private val options = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val field = EditText(context).apply {
+            hint = "Or write your own answer"
+            setTextColor(palette.text)
+            setHintTextColor(palette.muted)
+            textSize = 16f
+            background = AppTheme.rounded(context, palette.key, 12f, palette.outline)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            setRawInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+            maxLines = 3
+        }
+        private val scroll = object : ScrollView(context) {
+            var limit = dp(260)
+            override fun onMeasure(widthSpec: Int, heightSpec: Int) =
+                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST))
+        }
+        private val previous = button("Back", run = back)
+        private val next = button("Skip", true) { reply(field.text.toString()) }
+        val panel: Panel
+
+        init {
+            field.setOnEditorActionListener { _, _, _ ->
+                if (field.text.isNotBlank()) reply(field.text.toString())
+                true
+            }
+            field.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    shown?.draft = s?.toString().orEmpty()
+                    next.text = if (s.isNullOrBlank()) "Skip" else "Next"
+                }
+            })
+            val choices = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(title)
+                addView(options, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            }
+            scroll.addView(choices)
+            val body = card()
+            body.addView(count)
+            body.addView(scroll, LinearLayout.LayoutParams(-1, -2))
+            body.addView(field, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            val bar = LinearLayout(context)
+            for (b in listOf(button("Stop task", run = stop), previous, next)) {
+                bar.addView(b, LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = dp(6) })
+            }
+            body.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            panel = Panel(context, body)
+            panel.accessibilityPaneTitle = "Question from the assistant"
+        }
+
+        /** Draws the question [asking] is at, in a screen [height] high. Drawing the same one again changes nothing. */
+        fun show(asking: Asking, height: Int) {
+            scroll.limit = maxOf(dp(40), minOf(dp(320), height - dp(190)))
+            if (asking === shown && asking.index == at) return
+            shown = asking
+            at = asking.index
+            val question = asking.current
+            count.text = "Question ${asking.index + 1} of ${asking.questions.size}"
+            title.text = question.text
+            options.removeAllViews()
+            for (option in question.options) {
+                options.addView(button(option) { reply(option) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+            }
+            field.setText(asking.draft)
+            next.text = if (asking.draft.isBlank()) "Skip" else "Next"
+            previous.visibility = if (asking.index > 0) View.VISIBLE else View.GONE
+            scroll.scrollTo(0, 0)
         }
     }
 

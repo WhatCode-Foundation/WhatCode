@@ -55,6 +55,7 @@ class Overlay(val activity: Activity) {
     private val bubble = cards.Bubble(::advance, Assistant::dismissWords, Assistant::stop)
     private val box = cards.Ask(::send, ::closeAsk)
     private val question = cards.Question(Assistant::answer, Assistant::stop)
+    private val quiz = cards.Quiz(Assistant::reply, Assistant::previousQuestion, Assistant::stop)
     private val orb = OrbView(activity).apply { colors(palette) }
     private val size = dp(64)
 
@@ -72,6 +73,7 @@ class Overlay(val activity: Activity) {
     private var asked: Step? = null
     private var sentence: String? = null
     private var ownWindow = false
+    private var ownTyping = false
     private var removed = false
     private var nextPosted = false
 
@@ -119,7 +121,7 @@ class Overlay(val activity: Activity) {
         root.addView(scrim, -1, -1)
         root.addView(ink, -1, -1)
         root.addView(touch, -1, -1)
-        for (panel in listOf(box.panel, bubble.panel, question.panel)) {
+        for (panel in listOf(box.panel, bubble.panel, question.panel, quiz.panel)) {
             root.addView(panel, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT))
         }
         root.addView(orb, FrameLayout.LayoutParams(size, size, Gravity.TOP or Gravity.LEFT))
@@ -164,14 +166,16 @@ class Overlay(val activity: Activity) {
     }
 
     /** A dialog is a window of its own over the screen; a question must lie over it, so the layer gets a window too. */
-    private fun host(top: Boolean) {
-        if (top == ownWindow) return
+    private fun host(top: Boolean, typing: Boolean) {
+        // A window of its own takes no keyboard unless it may be focused, which an answer to write needs.
+        if (top == ownWindow && (!top || typing == ownTyping)) return
+        ownTyping = typing
         detach()
         ownWindow = top
         if (!top) return decor.addView(root, ViewGroup.LayoutParams(-1, -1))
         val params = WindowManager.LayoutParams(
             -1, -1, WindowManager.LayoutParams.TYPE_APPLICATION,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            (if (typing) 0 else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         )
         activity.windowManager.addView(root, params)
@@ -221,7 +225,8 @@ class Overlay(val activity: Activity) {
             askAt = null
         }
         // Over a dialog too, so that a question can be answered and a task stopped.
-        host((pending != null || busy) && Screen.windows(activity, root).size > 1)
+        val asking = Assistant.asking
+        host((pending != null || busy) && Screen.windows(activity, root).size > 1, asking != null)
 
         if (pending?.step !== asked) {
             val before = asked?.target
@@ -245,16 +250,27 @@ class Overlay(val activity: Activity) {
         val at = askAt
         if (at != null && pending == null) placeBeside(box.panel, Box(at.x, at.y, at.x, at.y)) else box.panel.dismiss()
 
-        renderBubble(pending == null && at == null, busy)
+        if (asking != null && pending == null) {
+            quiz.show(asking, area.height())
+            placeQuiz()
+        } else {
+            if (quiz.field.hasFocus()) {
+                keyboard().hideSoftInputFromWindow(quiz.field.windowToken, 0)
+                quiz.field.clearFocus()
+            }
+            quiz.panel.dismiss()
+        }
+
+        renderBubble(pending == null && at == null && asking == null, busy)
 
         // The screen stays clear while the assistant works, so that the person sees where it goes.
         dim.target = when {
-            pending != null -> 0.24f
+            pending != null || asking != null -> 0.24f
             open -> 0.16f
             else -> 0f
         }
         blur.target = if (open) 1f else 0f
-        touch.visibility = if (open || pending != null) View.VISIBLE else View.GONE
+        touch.visibility = if (open || pending != null || asking != null) View.VISIBLE else View.GONE
 
         orb.mood = when {
             busy -> OrbMood.THINKING
@@ -352,13 +368,21 @@ class Overlay(val activity: Activity) {
         panel.present(x, maxOf(area.top.toFloat(), y), orbX.value, orbY.value)
     }
 
+    /** At the bottom of what the keyboard leaves free. */
+    private fun placeQuiz() {
+        val panel = quiz.panel
+        cards.measure(panel, minOf(dp(420), area.width()), area.height())
+        val x = area.exactCenterX() - panel.measuredWidth / 2f
+        panel.present(x, maxOf(area.top.toFloat(), (area.bottom - panel.measuredHeight).toFloat()), orbX.value, orbY.value)
+    }
+
     private fun location() = IntArray(2).also { root.getLocationOnScreen(it) }
 
     // ---------------------------------------------------------------- touches
 
     private fun onScreenTouch(event: MotionEvent): Boolean {
         // While a question waits, the screen under it must not change.
-        if (Assistant.pending != null) return true
+        if (Assistant.pending != null || Assistant.asking != null) return true
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 touch.requestUnbufferedDispatch(event)
@@ -544,6 +568,7 @@ class Overlay(val activity: Activity) {
         moving = box.panel.step(seconds, motion) || moving
         moving = bubble.panel.step(seconds, motion) || moving
         moving = question.panel.step(seconds, motion) || moving
+        moving = quiz.panel.step(seconds, motion) || moving
         moving = ink.step(seconds, motion) || moving
         moving = orb.step(seconds, motion) || moving
         if (moving) {

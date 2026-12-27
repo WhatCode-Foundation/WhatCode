@@ -24,6 +24,9 @@ interface Stage {
     fun model(messages: List<ChatMessage>): Answer
     fun say(text: String)
     fun working(title: String)
+
+    /** One answer per question, empty for a skipped one; null when they could not be asked or the task was stopped. */
+    fun questions(questions: List<UserQuestion>): List<String>? = null
 }
 
 /**
@@ -80,6 +83,22 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
             var finished = reply.done && calls.none { it.tool in READING_TOOLS }
             for (call in calls) {
                 if (stopped) return
+                // Asking the person needs no permission card: answering is their say.
+                if (call.tool == Questions.TOOL) {
+                    finished = false
+                    val asked = try {
+                        Questions.check(call.questions)
+                        stage.working("Waiting for your answers")
+                        val answers = stage.questions(call.questions)
+                        if (stopped) return
+                        answered(call.questions, answers)
+                    } catch (e: ToolError) {
+                        "Not done: ${e.message}"
+                    }
+                    results.append(asked.take(MAX_RESULT)).append('\n')
+                    // What follows was planned without knowing the answers.
+                    break
+                }
                 var refused = false
                 val result = try {
                     val step = stage.plan(call)
@@ -110,6 +129,14 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
             messages.add(ChatMessage("user", results.toString()))
         }
         if (!stopped) stage.say("I stopped after $MAX_ROUNDS steps. Ask me again to go on.")
+    }
+
+    /** The person's own words, so they are not marked as mere information. */
+    private fun answered(questions: List<UserQuestion>, answers: List<String>?): String {
+        if (answers == null) return "The questions were not answered."
+        return "The person's answers:\n" + questions.indices.joinToString("\n") { i ->
+            "${i + 1}. ${questions[i].text}\nAnswer: ${answers.getOrNull(i).orEmpty().ifEmpty { "(skipped)" }}"
+        }
     }
 
     companion object {

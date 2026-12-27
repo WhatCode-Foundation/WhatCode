@@ -72,6 +72,10 @@ object Assistant {
     var pending: Pending? = null
         private set
 
+    /** The assistant's own questions, while the person answers them. */
+    var asking: Asking? = null
+        private set
+
     /** A button under the words: its label and what it does. */
     var offer: Pair<String, () -> Unit>? = null
         private set
@@ -172,6 +176,18 @@ object Assistant {
         refresh()
     }
 
+    fun reply(words: String) {
+        val open = asking ?: return
+        open.answer(words)
+        if (open.finished) asking = null
+        refresh()
+    }
+
+    fun previousQuestion() {
+        asking?.back()
+        refresh()
+    }
+
     /** Ends the task at once: nothing more runs, the request is dropped and running code or commands are killed. */
     fun stop() {
         if (!busy()) return
@@ -179,6 +195,8 @@ object Assistant {
         engine?.stop()
         sandbox?.stop()
         http?.cancel()
+        asking?.cancel()
+        asking = null
         answer(Decision.DENY)
         engine = null
         working = null
@@ -338,6 +356,20 @@ object Assistant {
             if (!shown) return Decision.DENY
             asked.answered.await()
             return asked.decision
+        }
+
+        override fun questions(questions: List<UserQuestion>): List<String>? {
+            val open = Asking(questions)
+            val shown = onMain {
+                if (id == run) {
+                    asking = open
+                    refresh()
+                }
+                id == run
+            }
+            if (!shown) return null
+            open.done.await()
+            return if (open.finished) open.answers() else null
         }
 
         override fun model(messages: List<ChatMessage>): Answer = client.ask(Prepared("", messages))

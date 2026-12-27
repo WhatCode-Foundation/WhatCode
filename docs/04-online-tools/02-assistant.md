@@ -37,6 +37,10 @@ Plain `http` is accepted only for `127.0.0.1` and `localhost`, and no key is nee
 
 The first answer can take minutes while the model loads; **Stop** ends the wait. A small model may follow the assistant's instructions poorly, and a server set to a short context can cut the request. If answers are confused, raise the server's context size (`-c` for `llama-server`).
 
+## Questions from the assistant
+
+When something is yours to decide, the assistant can ask you. A card shows one question at a time: tap one of its options, or write your own answer and tap **Next**. **Skip** passes over a question, **Back** returns to the one before and **Stop task** ends the task. One call asks at most five questions. No permission prompt comes first, and your answers are sent to the service.
+
 ## Reviewing changes
 
 The assistant can propose changes to several files of the open folder instead of writing them. Nothing changes until you decide. The editor shows the lines that would go in red and the lines that would come in green, with these buttons under it:

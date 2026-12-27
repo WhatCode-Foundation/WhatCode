@@ -3,7 +3,12 @@ package com.whatcode.assistant
 import com.whatcode.lsp.Json
 
 /** A tool the model asks for, with its arguments as text. */
-data class ToolCall(val tool: String, val args: Map<String, String> = emptyMap()) {
+data class ToolCall(
+    val tool: String,
+    val args: Map<String, String> = emptyMap(),
+    /** Only for [Questions.TOOL], whose argument is a list and not text. */
+    val questions: List<UserQuestion> = emptyList(),
+) {
     fun arg(name: String): String = args[name] ?: ""
 }
 
@@ -40,6 +45,9 @@ object Protocol {
                 "use one per file, and prefer it to write_file for changing files\ndelete_file {path}\n" +
                 "run_command {command}: shell command in a Linux sandbox, started in the project folder\n" +
                 "run_code {code}: JavaScript with no files or network; print with console.log\n" +
+                "ask_user {questions: [{question, options}]}: ask the person to decide something you cannot work out. At most " +
+                "${Questions.MAX} questions, each with 2 to ${Questions.MAX_OPTIONS} short options; they can also type their own " +
+                "answer, so give no 'other' option. Put it last in the list, then wait for the answers\n" +
                 "Paths are relative to the project folder.\n\nScreens:\nback\n",
         )
         for ((name, title) in screens) append(name).append(": ").append(title).append('\n')
@@ -71,7 +79,8 @@ object Protocol {
                     else -> v.toString()
                 }
             }
-            ToolCall(tool, args)
+            val questions = if (tool == Questions.TOOL) Questions.parse((action["args"] as? Map<*, *>)?.get("questions")) else emptyList()
+            ToolCall(tool, args, questions)
         }
         return ModelReply((map["say"] as? String).orEmpty().trim(), calls, map["done"] == true)
     }

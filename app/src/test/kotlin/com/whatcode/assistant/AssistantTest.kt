@@ -349,6 +349,58 @@ class AssistantTest {
     }
 
     @Test
+    fun theAssistantsQuestionsAreAnsweredAndSentBack() {
+        val sent = ArrayList<String>()
+        var asked: List<UserQuestion> = emptyList()
+        var replies = 0
+        val stage = object : Stage {
+            override fun plan(call: ToolCall): Step = throw AssertionError("nothing to plan")
+            override fun ask(step: Step) = Decision.ACCEPT
+            override fun model(messages: List<ChatMessage>): Answer {
+                sent.add(messages.last().content)
+                return Answer(
+                    if (replies++ == 0) {
+                        """{"say":"","done":true,"actions":[{"tool":"ask_user","args":{"questions":[{"question":"Which?","options":["A","B"]}]}},{"tool":"tap"}]}"""
+                    } else {
+                        """{"say":"ok","actions":[]}"""
+                    },
+                    false,
+                )
+            }
+            override fun say(text: String) {}
+            override fun working(title: String) {}
+            override fun questions(questions: List<UserQuestion>): List<String> {
+                asked = questions
+                return listOf("my own")
+            }
+        }
+        Engine(stage, Permissions(Values())).run("system", "request", "host")
+        assertEquals(listOf(UserQuestion("Which?", listOf("A", "B"))), asked)
+        assertEquals("The person's answers:\n1. Which?\nAnswer: my own\n", sent[1])
+    }
+
+    @Test
+    fun oneCallAsksAtMostFiveQuestions() {
+        val five = List(5) { UserQuestion("q$it", emptyList()) }
+        Questions.check(five)
+        assertThrows(ToolError::class.java) { Questions.check(five + UserQuestion("q5", emptyList())) }
+        assertThrows(ToolError::class.java) { Questions.check(emptyList()) }
+    }
+
+    @Test
+    fun questionsAreGoneThroughOneAtATime() {
+        val asking = Asking(listOf(UserQuestion("one", listOf("A")), UserQuestion("two", emptyList())))
+        asking.answer("typed")
+        asking.back()
+        assertEquals("typed", asking.draft)
+        asking.answer("A")
+        assertFalse(asking.finished)
+        asking.answer(" ")
+        assertTrue(asking.finished)
+        assertEquals(listOf("A", ""), asking.answers())
+    }
+
+    @Test
     fun aDoneReplyAsksTheModelOnlyOnce() {
         fun rounds(reply: String): Int {
             var asked = 0
