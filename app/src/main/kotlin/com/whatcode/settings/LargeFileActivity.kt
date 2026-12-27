@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.R
 import com.whatcode.bigfile.LargeFileConfig
 import com.whatcode.bigfile.Saving
 import com.whatcode.bigfile.SparseLineIndex
@@ -20,89 +21,84 @@ class LargeFileActivity : SettingsPage("Large files") {
     override fun render() {
         content.removeAllViews()
 
-        content.addView(sectionTitle("LARGE FILE MODE"))
+        content.addView(sectionTitle(getString(R.string.set_a_lf_section_mode)))
         switchRow(
-            "Large file mode", settings.largeFileMode,
-            note = "A big text turns off some things so that it stays quick to edit. The status bar says Large file mode, " +
-                "and tapping it shows what is off.",
+            getString(R.string.set_a_lf_mode), settings.largeFileMode,
+            note = getString(R.string.set_a_lf_mode_note),
         ) { settings.largeFileMode = it; render() }
         numberRow(
-            "Large files start at", settings.largeAbove, LargeFileSettings.LARGE_PRESETS,
+            getString(R.string.set_a_lf_start_at), settings.largeAbove, LargeFileSettings.LARGE_PRESETS,
             LargeFileConfig.MIN_SIZE, LargeFileConfig.MAX_SIZE, ::characters,
-            note = "A text with more characters than this is a large file. A file of plain English is about one byte " +
-                "for each character.",
-            enabled = settings.largeFileMode, why = "Turn on Large file mode first.",
+            note = getString(R.string.set_a_lf_start_at_note),
+            enabled = settings.largeFileMode, why = getString(R.string.set_a_lf_mode_why),
         ) { settings.largeAbove = it }
         numberRow(
-            "Very large files start at", settings.veryLargeAbove, LargeFileSettings.VERY_LARGE_PRESETS,
+            getString(R.string.set_a_lf_very_start_at), settings.veryLargeAbove, LargeFileSettings.VERY_LARGE_PRESETS,
             LargeFileConfig.MIN_SIZE, LargeFileConfig.MAX_SIZE, ::characters,
-            note = "A text with more characters than this turns off the next list as well. A number below the first " +
-                "is read as the same size.",
-            enabled = settings.largeFileMode, why = "Turn on Large file mode first.",
+            note = getString(R.string.set_a_lf_very_start_at_note),
+            enabled = settings.largeFileMode, why = getString(R.string.set_a_lf_mode_why),
         ) { settings.veryLargeAbove = it }
 
-        content.addView(sectionTitle("TURNED OFF IN A LARGE FILE"))
+        content.addView(sectionTitle(getString(R.string.set_a_lf_section_off_large)))
         for (s in listOf(Saving.WRAP, Saving.MATCHING)) savingRow(s, very = false)
-        content.addView(sectionTitle("ALSO TURNED OFF IN A VERY LARGE FILE"))
+        content.addView(sectionTitle(getString(R.string.set_a_lf_section_off_very)))
         for (s in listOf(Saving.WHITESPACE, Saving.UNDO)) savingRow(s, very = true)
         numberRow(
-            "Undo steps kept", settings.undoSteps, LargeFileSettings.UNDO_PRESETS,
+            getString(R.string.set_a_lf_undo_steps), settings.undoSteps, LargeFileSettings.UNDO_PRESETS,
             LargeFileConfig.MIN_UNDO_STEPS, LargeFileConfig.NORMAL_UNDO_STEPS, ::steps,
-            note = "How many steps of undo a big text keeps when fewer are kept. An ordinary file keeps ${LargeFileConfig.NORMAL_UNDO_STEPS}.",
-            enabled = settings.largeFileMode, why = "Turn on Large file mode first.",
+            note = getString(R.string.set_a_lf_undo_steps_note, LargeFileConfig.NORMAL_UNDO_STEPS),
+            enabled = settings.largeFileMode, why = getString(R.string.set_a_lf_mode_why),
         ) { settings.undoSteps = it }
 
-        content.addView(sectionTitle("VERY LONG LINES"))
+        content.addView(sectionTitle(getString(R.string.set_a_lf_section_long_lines)))
         numberRow(
-            "Longest line", settings.longLineLimit, LargeFileSettings.LONG_LINE_PRESETS,
+            getString(R.string.set_a_lf_longest_line), settings.longLineLimit, LargeFileSettings.LONG_LINE_PRESETS,
             LargeFileSettings.MIN_LONG_LINE, LargeFileSettings.MAX_LONG_LINE, ::characters,
-            note = "A line with more characters than this is not colored and not wrapped, so a minified script or a one-line " +
-                "JSON file stays quick to edit. The status bar says when a file has one.",
+            note = getString(R.string.set_a_lf_longest_line_note),
         ) { settings.longLineLimit = it }
 
-        content.addView(sectionTitle("COLORS IN A LONG TEXT"))
+        content.addView(sectionTitle(getString(R.string.set_a_lf_section_colors)))
         numberRow(
-            "Wait after typing", settings.highlightDelayMs, LargeFileSettings.DELAY_PRESETS,
+            getString(R.string.set_a_lf_delay), settings.highlightDelayMs, LargeFileSettings.DELAY_PRESETS,
             LargeFileSettings.MIN_DELAY, LargeFileSettings.MAX_DELAY, ::milliseconds,
-            note = "The colors are worked out again when you stop typing for this long.",
+            note = getString(R.string.set_a_lf_delay_note),
         ) { settings.highlightDelayMs = it }
         numberRow(
-            "Lines colored around the screen", settings.highlightMargin, LargeFileSettings.MARGIN_PRESETS,
+            getString(R.string.set_a_lf_margin), settings.highlightMargin, LargeFileSettings.MARGIN_PRESETS,
             LargeFileSettings.MIN_MARGIN, LargeFileSettings.MAX_MARGIN, ::lines,
-            note = "A text longer than 20,000 characters is colored only where you see it, and this many lines above and " +
-                "below. A bigger number colors more before you scroll to it, and costs more at each pause.",
+            note = getString(R.string.set_a_lf_margin_note),
         ) { settings.highlightMargin = it }
 
-        content.addView(sectionTitle("LARGE-FILE VIEWER (TIER 3)"))
+        content.addView(sectionTitle(getString(R.string.set_a_lf_section_viewer)))
         numberRow(
-            "Open in viewer above", settings.viewerAbove, LargeFileSettings.VIEWER_PRESETS,
+            getString(R.string.set_a_lf_viewer_above), settings.viewerAbove, LargeFileSettings.VIEWER_PRESETS,
             LargeFileConfig.MIN_SIZE, LargeFileConfig.MAX_SIZE, ::bytesOrChars,
-            note = "Files larger than this use the dedicated read-only viewer instead of loading the entire text into the editor.",
+            note = getString(R.string.set_a_lf_viewer_above_note),
         ) { settings.viewerAbove = it }
-        content.addView(muted("When opening a file this large:"))
+        content.addView(muted(getString(R.string.set_a_lf_viewer_open_label)))
         choices(ViewerOpen.values().toList(), settings.viewerOpen, { it.label }) { settings.viewerOpen = it }
-        switchRow("Word wrap in the viewer", settings.viewerWrap) { settings.viewerWrap = it }
+        switchRow(getString(R.string.set_a_lf_viewer_wrap), settings.viewerWrap) { settings.viewerWrap = it }
         switchRow(
-            "Follow the end of the file (tail)", settings.viewerFollowEnd,
-            note = "Watches growing files such as live logs and scrolls to new lines automatically.",
+            getString(R.string.set_a_lf_viewer_follow), settings.viewerFollowEnd,
+            note = getString(R.string.set_a_lf_viewer_follow_note),
         ) { settings.viewerFollowEnd = it }
         numberRow(
-            "Line index checkpoint interval", settings.viewerChunkLines, LargeFileSettings.CHUNK_PRESETS,
+            getString(R.string.set_a_lf_viewer_chunk), settings.viewerChunkLines, LargeFileSettings.CHUNK_PRESETS,
             SparseLineIndex.MIN_CHUNK_LINES, SparseLineIndex.MAX_CHUNK_LINES, ::lines,
-            note = "Smaller numbers seek slightly faster at the cost of a slightly larger index.",
+            note = getString(R.string.set_a_lf_viewer_chunk_note),
         ) { settings.viewerChunkLines = it }
         numberRow(
-            "Search match cap", settings.viewerSearchCap, LargeFileSettings.SEARCH_CAP_PRESETS,
+            getString(R.string.set_a_lf_viewer_search_cap), settings.viewerSearchCap, LargeFileSettings.SEARCH_CAP_PRESETS,
             ViewerSearch.MIN_CAP, ViewerSearch.MAX_CAP, ::matches,
         ) { settings.viewerSearchCap = it }
 
-        content.addView(sectionTitle("ADVANCED: VIEWER"))
-        content.addView(muted("These apply the next time a file is opened in the viewer. Pinch zoom there keeps to the limits set in Appearance."))
+        content.addView(sectionTitle(getString(R.string.set_a_lf_section_adv_viewer)))
+        content.addView(muted(getString(R.string.set_a_lf_adv_viewer_note)))
         tweakRows(Tweaks.Group.VIEWER)
 
         defaultsSection(
-            question = "Put every choice on this page back to its default?",
-            done = "Large files returned to default",
+            question = getString(R.string.set_a_reset_all_default_question),
+            done = getString(R.string.set_a_lf_reset_done),
         ) {
             settings.resetToDefault()
             TweakSettings(this).reset(Tweaks.Group.VIEWER)
@@ -112,13 +108,13 @@ class LargeFileActivity : SettingsPage("Large files") {
     /** One switch of the lists of what a big text turns off; on means that it is turned off. */
     private fun savingRow(saving: Saving, very: Boolean) {
         val on = (if (very) settings.veryLargeOff else settings.largeOff) and saving.bit != 0
-        switchRow(saving.label, on, enabled = settings.largeFileMode, why = "Turn on Large file mode first.") { settings.setSaving(very, saving, it) }
+        switchRow(saving.label, on, enabled = settings.largeFileMode, why = getString(R.string.set_a_lf_mode_why)) { settings.setSaving(very, saving, it) }
     }
 
-    private fun steps(n: Int) = "$n steps"
-    private fun characters(n: Int) = "%,d characters".format(n)
-    private fun bytesOrChars(n: Int) = "%,d bytes".format(n)
-    private fun matches(n: Int) = "%,d matches".format(n)
-    private fun milliseconds(n: Int) = if (n % 1000 == 0) "${n / 1000} s" else "$n ms"
-    private fun lines(n: Int) = "$n lines"
+    private fun steps(n: Int) = getString(R.string.set_a_lf_fmt_steps, n)
+    private fun characters(n: Int) = getString(R.string.set_a_fmt_chars, n)
+    private fun bytesOrChars(n: Int) = getString(R.string.set_a_lf_fmt_bytes, n)
+    private fun matches(n: Int) = getString(R.string.set_a_lf_fmt_matches, n)
+    private fun milliseconds(n: Int) = if (n % 1000 == 0) getString(R.string.set_a_fmt_s, n / 1000) else getString(R.string.set_a_fmt_ms, n)
+    private fun lines(n: Int) = getString(R.string.set_a_fmt_lines, n)
 }

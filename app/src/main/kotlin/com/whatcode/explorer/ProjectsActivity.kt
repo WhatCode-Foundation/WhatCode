@@ -18,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.assistant.Assistant
 import com.whatcode.files.FileOps
 import com.whatcode.files.ProjectInfo
@@ -61,24 +62,24 @@ class ProjectsActivity : Activity() {
             setPadding(dp(6), dp(8), dp(10), dp(8))
         }
         bar.addView(
-            Icons.button(this, Icon.BACK, "Back", palette.text) { finish() },
+            Icons.button(this, Icon.BACK, getString(R.string.common_back), palette.text) { finish() },
             LinearLayout.LayoutParams(dp(40), dp(40)),
         )
         val heading = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(4), 0, dp(8), 0)
         }
-        heading.addView(words("Projects", 17f, palette.text).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) })
+        heading.addView(words(getString(R.string.projects_title), 17f, palette.text).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) })
         locationText = words(friendlyPath(projectsHome()), 11.5f, palette.muted).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.MIDDLE
         }
         heading.addView(locationText)
-        heading.setOnClickListener { copy("Projects folder", projectsHome().absolutePath) }
+        heading.setOnClickListener { copy(getString(R.string.projects_copy_path), projectsHome().absolutePath) }
         bar.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
 
         val addBtn = TextView(this).apply {
-            text = "+ New"
+            text = getString(R.string.projects_new_button)
             textSize = 12.5f
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
             setTextColor(palette.onAccent)
@@ -135,13 +136,13 @@ class ProjectsActivity : Activity() {
     private fun copy(label: String, text: String) {
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         cm.setPrimaryClip(ClipData.newPlainText(label, text))
-        Toast.makeText(this, "Copied path", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.common_copied_path), Toast.LENGTH_SHORT).show()
     }
 
     private fun friendlyPath(file: File): String {
         val ext = Environment.getExternalStorageDirectory().absolutePath
         return if (file.absolutePath.startsWith(ext)) {
-            "Internal storage" + file.absolutePath.removePrefix(ext)
+            getString(R.string.projects_internal_storage) + file.absolutePath.removePrefix(ext)
         } else {
             file.absolutePath
         }
@@ -155,9 +156,9 @@ class ProjectsActivity : Activity() {
                 background = rounded(palette.surface, 16f, palette.outline)
                 setPadding(dp(16), dp(16), dp(16), dp(16))
             }
-            box.addView(words("Storage access needed", 16f, palette.text).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) })
-            box.addView(words("Turn on access to all files to view, create, and export projects in ${Projects.HOME}.", 13f, palette.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
-            box.addView(GitUi.smallButton(this, palette, "Grant access", true) {
+            box.addView(words(getString(R.string.projects_access_needed), 16f, palette.text).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) })
+            box.addView(words(getString(R.string.projects_access_body, Projects.HOME), 13f, palette.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+            box.addView(GitUi.smallButton(this, palette, getString(R.string.projects_grant_access), true) {
                 StorageAccess.openSettings(this)
             }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
             list.addView(box)
@@ -173,9 +174,9 @@ class ProjectsActivity : Activity() {
                 background = rounded(palette.surface, 16f, palette.outline)
                 setPadding(dp(18), dp(20), dp(18), dp(20))
             }
-            box.addView(words("No projects yet", 16f, palette.text).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) })
-            box.addView(words("New projects are saved to:\n${friendlyPath(home)}", 13f, palette.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
-            box.addView(GitUi.smallButton(this, palette, "Create your first project", true) {
+            box.addView(words(getString(R.string.projects_empty_title), 16f, palette.text).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) })
+            box.addView(words(getString(R.string.projects_empty_body, friendlyPath(home)), 13f, palette.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+            box.addView(GitUi.smallButton(this, palette, getString(R.string.projects_create_first), true) {
                 createProject()
             }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(14) })
             list.addView(box)
@@ -184,7 +185,7 @@ class ProjectsActivity : Activity() {
 
         // Info strip
         list.addView(
-            words("${projects.size} project${if (projects.size == 1) "" else "s"} in ${friendlyPath(home)}", 12f, palette.muted)
+            words(resources.getQuantityString(R.plurals.projects_count_in, projects.size, projects.size, friendlyPath(home)), 12f, palette.muted)
                 .apply { setPadding(dp(4), 0, dp(4), dp(8)) },
         )
 
@@ -223,12 +224,13 @@ class ProjectsActivity : Activity() {
             ellipsize = TextUtils.TruncateAt.END
         })
         if (project.hasGit) {
-            titleRow.addView(pill("Git", palette.accentSoft, palette.accent), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+            titleRow.addView(pill(getString(R.string.projects_git_badge), palette.accentSoft, palette.accent), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
         }
         info.addView(titleRow)
+        val fileLabel = resources.getQuantityString(R.plurals.projects_file_count, project.fileCount, project.fileCount)
         info.addView(
             words(
-                "${project.fileCount} file${if (project.fileCount == 1) "" else "s"} · ${Projects.formatSize(project.sizeBytes)} · ${dateFormat.format(Date(project.lastModified))}",
+                "$fileLabel · ${Projects.formatSize(project.sizeBytes)} · ${dateFormat.format(Date(project.lastModified))}",
                 11.5f,
                 palette.muted,
             ),
@@ -250,10 +252,10 @@ class ProjectsActivity : Activity() {
             gravity = Gravity.END
             setPadding(0, dp(10), 0, 0)
         }
-        actions.addView(GitUi.smallButton(this, palette, "Open", true) { openProject(project) })
-        actions.addView(GitUi.smallButton(this, palette, "Export ZIP") { startExport(project) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
-        actions.addView(GitUi.smallButton(this, palette, "Share") { shareZip(project) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
-        actions.addView(Icons.button(this, Icon.MORE_VERT, "More actions", palette.muted) { moreMenu(project) }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginStart = dp(4) })
+        actions.addView(GitUi.smallButton(this, palette, getString(R.string.common_open), true) { openProject(project) })
+        actions.addView(GitUi.smallButton(this, palette, getString(R.string.projects_export_zip)) { startExport(project) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
+        actions.addView(GitUi.smallButton(this, palette, getString(R.string.common_share)) { shareZip(project) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
+        actions.addView(Icons.button(this, Icon.MORE_VERT, getString(R.string.common_more_actions), palette.muted) { moreMenu(project) }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginStart = dp(4) })
         card.addView(actions)
         return card
     }
@@ -270,16 +272,16 @@ class ProjectsActivity : Activity() {
 
     private fun createProject() {
         if (!StorageAccess.granted(this)) {
-            Toast.makeText(this, "Turn on access to all files first.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.projects_access_first), Toast.LENGTH_LONG).show()
             StorageAccess.openSettings(this)
             return
         }
-        askName(this, Typeface.DEFAULT, "New project", "", "Create") { name ->
+        askName(this, Typeface.DEFAULT, getString(R.string.projects_new_dialog_title), "", getString(R.string.common_create)) { name ->
             try {
                 Projects.create(projectsHome(), name)
                 refresh()
             } catch (e: Exception) {
-                Toast.makeText(this, e.message ?: "Couldn't create the project.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, e.message ?: getString(R.string.projects_create_failed), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -310,14 +312,14 @@ class ProjectsActivity : Activity() {
                 } ?: throw IllegalStateException("Could not open destination file.")
             }
             runOnUiThread {
-                if (done.isSuccess) Toast.makeText(this, "Exported ${project.name}.zip", Toast.LENGTH_LONG).show()
-                else Toast.makeText(this, "Export failed: ${done.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                if (done.isSuccess) Toast.makeText(this, getString(R.string.projects_exported, project.name), Toast.LENGTH_LONG).show()
+                else Toast.makeText(this, getString(R.string.projects_export_failed, done.exceptionOrNull()?.message.orEmpty()), Toast.LENGTH_LONG).show()
             }
         }.start()
     }
 
     private fun shareZip(project: ProjectInfo) {
-        Toast.makeText(this, "Preparing ${project.name}.zip…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.projects_preparing_zip, project.name), Toast.LENGTH_SHORT).show()
         Thread {
             val dir = File(cacheDir, "exports").apply { mkdirs() }
             val out = File(dir, "${project.name}.zip")
@@ -325,43 +327,43 @@ class ProjectsActivity : Activity() {
             runOnUiThread {
                 if (done.isSuccess) {
                     if (!SharedFiles.share(this, listOf(out))) {
-                        Toast.makeText(this, "No app available to share this ZIP.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, getString(R.string.projects_no_share_app), Toast.LENGTH_LONG).show()
                     }
                 } else {
-                    Toast.makeText(this, "Could not zip project: ${done.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.projects_zip_failed, done.exceptionOrNull()?.message.orEmpty()), Toast.LENGTH_LONG).show()
                 }
             }
         }.start()
     }
 
     private fun moreMenu(project: ProjectInfo) {
-        GitUi.choose(this, project.name, listOf("Copy path", "Rename", "Delete project")) { i ->
+        GitUi.choose(this, project.name, listOf(getString(R.string.projects_copy_path), getString(R.string.common_rename), getString(R.string.projects_delete_menu))) { i ->
             when (i) {
-                0 -> copy("Project path", project.folder.absolutePath)
-                1 -> askName(this, Typeface.DEFAULT, "Rename project", project.name, "Rename") { newName ->
+                0 -> copy(getString(R.string.projects_copy_path), project.folder.absolutePath)
+                1 -> askName(this, Typeface.DEFAULT, getString(R.string.projects_rename_dialog_title), project.name, getString(R.string.common_rename)) { newName ->
                     val target = File(project.folder.parentFile, newName.trim())
                     if (target.exists()) {
-                        Toast.makeText(this, "A project named $newName already exists.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, getString(R.string.projects_rename_exists, newName), Toast.LENGTH_LONG).show()
                     } else if (project.folder.renameTo(target)) {
                         refresh()
                     } else {
-                        Toast.makeText(this, "Could not rename project.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, getString(R.string.projects_rename_failed), Toast.LENGTH_LONG).show()
                     }
                 }
                 2 -> {
                     val d = AppTheme.dialogBuilder(this)
-                        .setTitle("Delete ${project.name}?")
-                        .setMessage("This permanently removes the folder and all ${project.fileCount} files inside it.")
-                        .setPositiveButton("Delete") { _, _ ->
+                        .setTitle(getString(R.string.projects_delete_title, project.name))
+                        .setMessage(getString(R.string.projects_delete_message, project.name, project.fileCount))
+                        .setPositiveButton(getString(R.string.common_delete)) { _, _ ->
                             Thread {
                                 val ok = runCatching { FileOps.delete(project.folder) }.isSuccess
                                 runOnUiThread {
                                     if (ok) refresh()
-                                    else Toast.makeText(this, "Could not delete project.", Toast.LENGTH_LONG).show()
+                                    else Toast.makeText(this, getString(R.string.projects_delete_failed), Toast.LENGTH_LONG).show()
                                 }
                             }.start()
                         }
-                        .setNegativeButton("Cancel", null)
+                        .setNegativeButton(getString(R.string.common_cancel), null)
                         .show()
                     AppTheme.styleDialog(d, this)
                 }

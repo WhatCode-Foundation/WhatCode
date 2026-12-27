@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.R
 import com.whatcode.editor.TextTools
 import com.whatcode.ui.SettingsPage
 
@@ -15,41 +16,39 @@ class TextToolsActivity : SettingsPage("Text tools") {
         content.removeAllViews()
 
         switchRow(
-            "Text tools", settings.textTools,
-            note = "The Txt key (Ctrl+P) lists the tools: sort, reverse and remove duplicate lines, change case, swap " +
-                "characters, convert indentation and line endings, and format or minify JSON. Tapping the line ending in the status bar converts " +
-                "it too. Each use is one undo step.",
+            getString(R.string.set_b_txt_title), settings.textTools,
+            note = getString(R.string.set_b_txt_note),
         ) {
             settings.textTools = it
             render()
         }
 
         val on = settings.textTools
-        content.addView(sectionTitle("SORTING LINES"))
-        switchRow("Ignore capitals when sorting", settings.sortIgnoreCase, enabled = on, why = "Turn on Text tools first.") { settings.sortIgnoreCase = it }
-        switchRow("Sort numbers by value", settings.sortNatural, note = "So item2 comes before item10.", enabled = on, why = "Turn on Text tools first.") {
+        content.addView(sectionTitle(getString(R.string.set_b_txt_section_sort)))
+        switchRow(getString(R.string.set_b_txt_sort_ignore_case), settings.sortIgnoreCase, enabled = on, why = getString(R.string.set_b_txt_why_enable)) { settings.sortIgnoreCase = it }
+        switchRow(getString(R.string.set_b_txt_sort_natural), settings.sortNatural, note = getString(R.string.set_b_txt_sort_natural_note), enabled = on, why = getString(R.string.set_b_txt_why_enable)) {
             settings.sortNatural = it
         }
 
-        content.addView(sectionTitle("DUPLICATE LINES"))
-        switchRow("Ignore capitals when comparing", settings.uniqueIgnoreCase, enabled = on, why = "Turn on Text tools first.") { settings.uniqueIgnoreCase = it }
+        content.addView(sectionTitle(getString(R.string.set_b_txt_section_dup)))
+        switchRow(getString(R.string.set_b_txt_dup_ignore_case), settings.uniqueIgnoreCase, enabled = on, why = getString(R.string.set_b_txt_why_enable)) { settings.uniqueIgnoreCase = it }
 
-        content.addView(sectionTitle("INDENTATION"))
+        content.addView(sectionTitle(getString(R.string.set_b_txt_section_indent)))
         numberRow(
-            "Tab width", settings.tabWidth, listOf(2, 4, 8), EditorSettings.MIN_TAB_WIDTH, EditorSettings.MAX_TAB_WIDTH,
-            show = { if (it == 1) "1 column" else "$it columns" },
-            note = "How many spaces one tab stands for in Indent with tabs and Indent with spaces.",
-            enabled = on, why = "Turn on Text tools first.",
+            getString(R.string.set_b_txt_tab_width), settings.tabWidth, listOf(2, 4, 8), EditorSettings.MIN_TAB_WIDTH, EditorSettings.MAX_TAB_WIDTH,
+            show = { resources.getQuantityString(R.plurals.set_b_txt_columns, it, it) },
+            note = getString(R.string.set_b_txt_tab_width_note),
+            enabled = on, why = getString(R.string.set_b_txt_why_enable),
         ) { settings.tabWidth = it }
 
-        content.addView(sectionTitle("JSON"))
+        content.addView(sectionTitle(getString(R.string.set_b_txt_section_json)))
         numberRow(
-            "JSON indentation", settings.jsonIndent, listOf(0, 2, 4, 8), 0, TextTools.MAX_JSON_INDENT,
-            show = { if (it == 0) "A tab" else if (it == 1) "1 space" else "$it spaces" },
-            note = "One level of Format JSON. Minify JSON takes all the white space out.",
-            enabled = on, why = "Turn on Text tools first.",
+            getString(R.string.set_b_txt_json_indent), settings.jsonIndent, listOf(0, 2, 4, 8), 0, TextTools.MAX_JSON_INDENT,
+            show = { if (it == 0) getString(R.string.set_b_txt_a_tab) else resources.getQuantityString(R.plurals.set_b_txt_spaces, it, it) },
+            note = getString(R.string.set_b_txt_json_indent_note),
+            enabled = on, why = getString(R.string.set_b_txt_why_enable),
         ) { settings.jsonIndent = it }
 
-        defaultsSection("Put the Text tools choices back to their defaults?", "Text tools returned to default") { settings.resetTextTools() }
+        defaultsSection(getString(R.string.set_b_txt_reset_question), getString(R.string.set_b_txt_reset_done)) { settings.resetTextTools() }
     }
 }

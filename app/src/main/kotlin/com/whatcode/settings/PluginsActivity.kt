@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.ErrorLog
 import com.whatcode.plugins.InstalledPlugin
 import com.whatcode.plugins.PluginActivity
@@ -90,7 +91,8 @@ class PluginsActivity : SettingsHubPage("Plugins") {
         background = AppTheme.rounded(this@PluginsActivity, palette.key, 16f, palette.outline)
         setPadding(dp(4), dp(4), dp(4), dp(4))
         val count = store.list().size
-        listOf((if (count == 0) "Installed" else "Installed ($count)") to false, "Explore" to true).forEach { (label, explore) ->
+        val installedLabel = if (count == 0) getString(R.string.set_a_plg_tab_installed) else getString(R.string.set_a_plg_tab_installed_count, count)
+        listOf(installedLabel to false, getString(R.string.set_a_plg_tab_explore) to true).forEach { (label, explore) ->
             val chosen = exploring == explore
             val tab = TextView(this@PluginsActivity).apply {
                 text = label
@@ -102,7 +104,7 @@ class PluginsActivity : SettingsHubPage("Plugins") {
                 isClickable = true
                 isFocusable = true
                 isSelected = chosen
-                contentDescription = if (chosen) "$label, showing" else label
+                contentDescription = if (chosen) getString(R.string.set_a_plg_tab_showing, label) else label
                 setOnClickListener {
                     if (!chosen) {
                         exploring = explore
@@ -132,12 +134,12 @@ class PluginsActivity : SettingsHubPage("Plugins") {
 
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(
-            button(if (busy) "Reading the file…" else "Add plugin", true) { if (!busy) addPlugin() },
+            button(getString(if (busy) R.string.set_a_plg_reading_file else R.string.set_a_plg_add_plugin), true) { if (!busy) addPlugin() },
             LinearLayout.LayoutParams(0, dp(52), 1f),
         )
         if (plugins.any { it.state.origin?.repo != null }) {
             actions.addView(
-                button("Check for updates") { PluginUpdates.check(this, asked = true) { if (!isDestroyed) render() } },
+                button(getString(R.string.set_a_plg_check_updates)) { PluginUpdates.check(this, asked = true) { if (!isDestroyed) render() } },
                 LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(8) },
             )
         }
@@ -145,20 +147,20 @@ class PluginsActivity : SettingsHubPage("Plugins") {
 
         val stepping = Hook.values().filter { it.before }.map { it to HookOrder.of(plugins, it) }.filter { it.second.size > 1 }
         if (stepping.isNotEmpty()) {
-            content.addView(groupTitle("ORDER BEFORE ACTIONS"))
+            content.addView(groupTitle(getString(R.string.set_a_plg_section_order)))
             val order = stepping.joinToString("\n\n") { (hook, list) ->
-                "Before ${hook.label}:\n" + list.mapIndexed { i, p -> "${i + 1}. ${p.manifest.name}" }.joinToString("\n")
+                getString(R.string.set_a_plg_before_action, hook.label, list.mapIndexed { i, p -> "${i + 1}. ${p.manifest.name}" }.joinToString("\n"))
             }
-            content.addView(group(muted("Plugins that step into the same action are asked in this order, so the last has the final word.").apply { setPadding(dp(16), dp(14), dp(16), dp(4)) }, muted(order).apply { setPadding(dp(16), dp(4), dp(16), dp(14)) }))
+            content.addView(group(muted(getString(R.string.set_a_plg_order_note)).apply { setPadding(dp(16), dp(14), dp(16), dp(4)) }, muted(order).apply { setPadding(dp(16), dp(4), dp(16), dp(14)) }))
         }
     }
 
     private fun advanced() {
-        content.addView(groupTitle("ADVANCED"))
+        content.addView(groupTitle(getString(R.string.set_a_plg_section_advanced)))
         tweakRows(Tweaks.Group.PLUGINS)
         defaultsSection(
-            "Put the script stack size and the highest limits back to how they were? Installed plugins stay.",
-            "Plugin choices returned to default",
+            getString(R.string.set_a_plg_reset_question),
+            getString(R.string.set_a_plg_reset_done),
         ) { TweakSettings(this).reset(Tweaks.Group.PLUGINS) }
     }
 
@@ -170,7 +172,7 @@ class PluginsActivity : SettingsHubPage("Plugins") {
         addView(SettingsGlyphView(this@PluginsActivity, SettingsGlyph.PLUGINS, palette.accent, palette.accentSoft), LinearLayout.LayoutParams(dp(56), dp(56)))
         addView(
             TextView(this@PluginsActivity).apply {
-                text = "No plugins yet"
+                text = getString(R.string.set_a_plg_empty_title)
                 textSize = 18f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(colorText)
@@ -178,7 +180,7 @@ class PluginsActivity : SettingsHubPage("Plugins") {
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) },
         )
         addView(
-            muted("Plugins are small programs that add to WhatCode. Each one lists what it may do before it is installed, and runs only with what you allow.").apply {
+            muted(getString(R.string.set_a_plg_empty_note)).apply {
                 gravity = Gravity.CENTER
                 textSize = 14f
                 setPadding(0, dp(6), 0, dp(18))
@@ -186,7 +188,7 @@ class PluginsActivity : SettingsHubPage("Plugins") {
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
         )
         addView(
-            button("Explore plugins", true) {
+            button(getString(R.string.set_a_plg_explore_plugins), true) {
                 exploring = true
                 render()
             },
@@ -217,7 +219,7 @@ class PluginsActivity : SettingsHubPage("Plugins") {
 
         val labels = LinearLayout(this@PluginsActivity).apply { orientation = LinearLayout.VERTICAL }
         labels.addView(line(m.name, 16f, colorText).apply { typeface = Typeface.DEFAULT_BOLD })
-        val about = listOfNotNull("v${m.version}", m.author.ifEmpty { null }, "from a folder".takeIf { p.state.origin?.dev != null })
+        val about = listOfNotNull("v${m.version}", m.author.ifEmpty { null }, getString(R.string.set_a_plg_from_folder).takeIf { p.state.origin?.dev != null })
         labels.addView(line(about.joinToString(" · "), 12f, colorMuted).apply { setPadding(0, dp(1), 0, 0) })
         if (m.description.isNotEmpty()) {
             labels.addView(line(m.description, 13f, colorText).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(6), 0, 0) })
@@ -226,11 +228,11 @@ class PluginsActivity : SettingsHubPage("Plugins") {
         val strong = PluginReview.of(m).strong.size
         val notes = listOfNotNull(
             when {
-                store.pending(m.id) != null -> "Update waits for you"
-                p.state.available != null -> "Update available"
+                store.pending(m.id) != null -> getString(R.string.set_a_plg_update_waiting)
+                p.state.available != null -> getString(R.string.set_a_update_available)
                 else -> null
             },
-            if (strong == 0) null else if (strong == 1) "1 strong warning" else "$strong strong warnings",
+            if (strong == 0) null else if (strong == 1) getString(R.string.set_a_plg_one_warning) else getString(R.string.set_a_plg_warnings_fmt, strong),
         )
         if (notes.isNotEmpty()) labels.addView(line(notes.joinToString(" · "), 12f, colorAccent).apply { setPadding(0, dp(6), 0, 0) })
         open.addView(labels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -242,7 +244,7 @@ class PluginsActivity : SettingsHubPage("Plugins") {
 
         val on = Switch(this@PluginsActivity).apply {
             isChecked = p.state.enabled
-            contentDescription = "${m.name} on"
+            contentDescription = getString(R.string.set_a_plg_switch_desc, m.name)
             thumbTintList = AppTheme.switchTint(palette)
             trackTintList = AppTheme.switchTint(palette)
             setOnCheckedChangeListener { _, checked ->
@@ -267,9 +269,13 @@ class PluginsActivity : SettingsHubPage("Plugins") {
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(bottom) }
 
     private fun addPlugin() {
-        val ways = arrayOf("From a zip file", "From GitHub or a link", "Write your own")
+        val ways = arrayOf(
+            getString(R.string.set_a_plg_way_zip),
+            getString(R.string.set_a_plg_way_link),
+            getString(R.string.set_a_plg_way_write),
+        )
         AppTheme.dialogBuilder(this)
-            .setTitle("Add plugin")
+            .setTitle(R.string.set_a_plg_add_plugin)
             .setItems(ways) { _, which ->
                 when (which) {
                     0 -> pickZip()
@@ -282,12 +288,9 @@ class PluginsActivity : SettingsHubPage("Plugins") {
 
     private fun explainWriting() {
         AppTheme.dialogBuilder(this)
-            .setTitle("Write your own")
-            .setMessage(
-                "In Files, open the menu of a folder and choose Load as plugin. A folder without a plugin.json can be given " +
-                    "a small template to start from. The plugin is read again each time you save a file in that folder.",
-            )
-            .setPositiveButton("OK", null)
+            .setTitle(R.string.set_a_plg_way_write)
+            .setMessage(R.string.set_a_plg_write_message)
+            .setPositiveButton(R.string.set_a_ok, null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -302,18 +305,18 @@ class PluginsActivity : SettingsHubPage("Plugins") {
             addView(input, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val dialog = AppTheme.dialogBuilder(this)
-            .setTitle("Install a plugin")
-            .setMessage("The address of a GitHub repository, or of a zip file.")
+            .setTitle(R.string.set_a_plg_install_title)
+            .setMessage(R.string.set_a_plg_install_message)
             .setView(box)
-            .setPositiveButton("Continue", null)
-            .setNegativeButton("Cancel", null)
+            .setPositiveButton(R.string.common_continue, null)
+            .setNegativeButton(R.string.common_cancel, null)
             .create()
         dialog.show()
         AppTheme.styleDialog(dialog, this)
         dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val typed = input.text.toString().trim()
             if (PluginLinks.typed(typed) == null) {
-                input.error = "A GitHub repository, or an https address that ends in .zip."
+                input.error = getString(R.string.set_a_plg_link_invalid)
             } else {
                 dialog.dismiss()
                 startActivity(PluginAddActivity.intentFor(this, typed))
@@ -330,7 +333,7 @@ class PluginsActivity : SettingsHubPage("Plugins") {
         try {
             startActivityForResult(i, REQ_ZIP)
         } catch (e: Exception) {
-            Toast.makeText(this, "No app can open a file here", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.set_a_no_app_open_file), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -343,19 +346,19 @@ class PluginsActivity : SettingsHubPage("Plugins") {
             var error: String? = null
             var token: String? = null
             try {
-                val input = contentResolver.openInputStream(uri) ?: throw java.io.IOException("The file could not be opened")
+                val input = contentResolver.openInputStream(uri) ?: throw java.io.IOException(getString(R.string.set_a_file_not_opened))
                 val result = input.use { store.stage(it) }
                 token = result.staged?.token
                 error = result.error
             } catch (e: Exception) {
                 ErrorLog.log(applicationContext, "Read a plugin zip", e)
-                error = "The file could not be read: ${e.message ?: e.javaClass.simpleName}"
+                error = getString(R.string.set_a_plg_read_error, e.message ?: e.javaClass.simpleName)
             }
             runOnUiThread {
                 busy = false
                 if (isDestroyed) return@runOnUiThread
                 if (token != null) startActivity(PluginReviewActivity.intentFor(this, token))
-                else problem = error ?: "This is not a plugin."
+                else problem = error ?: getString(R.string.set_a_plg_not_plugin)
                 render()
             }
         }, "plugins-install").apply { isDaemon = true }.start()

@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.editor.PreviewActivity
 import com.whatcode.settings.ValueStore
 import com.whatcode.terminal.TerminalSession
@@ -105,7 +106,7 @@ class RunController(private val activity: Activity, private val host: Host) {
                 RunPlanner.plan(name, path, if (path != null) DiskFiles else null, workspace)
             } catch (_: Exception) {
                 val dir = path?.substringBeforeLast('/', "")?.ifEmpty { "/" }
-                if (dir != null) RunPlan.Ask(dir, "I cannot tell how to run this file.", dir, emptyList()) else RunPlan.NeedsSave
+                if (dir != null) RunPlan.Ask(dir, activity.getString(R.string.run_cannot_tell), dir, emptyList()) else RunPlan.NeedsSave
             }
             ui.post { if (alive()) done(plan) }
         }.start()
@@ -127,12 +128,11 @@ class RunController(private val activity: Activity, private val host: Host) {
                 is RunPlan.Ask -> {
                     val saved = store.get(p.key)
                     if (saved != null && !change) start(p.dir, saved)
-                    else ask(p.dir, saved.orEmpty(), p.why + " Type the command that runs it.", p.key, p.tasks, single = false)
+                    else ask(p.dir, saved.orEmpty(), activity.getString(R.string.run_type_command_suffix, p.why), p.key, p.tasks, single = false)
                 }
                 RunPlan.NeedsSave -> toast(
-                    if (host.hasFile()) "This file is not in a folder on the phone's storage, so it cannot be run. " +
-                        "Open it from the file explorer or an opened folder."
-                    else "Save the file first, so it can be run.",
+                    if (host.hasFile()) activity.getString(R.string.run_not_on_storage)
+                    else activity.getString(R.string.run_save_first_toast),
                 )
             }
         }
@@ -143,11 +143,11 @@ class RunController(private val activity: Activity, private val host: Host) {
         plan { p ->
             done(
                 when (p) {
-                    is RunPlan.Preview -> Tools("Show the preview", null, emptyList())
-                    is RunPlan.Site -> Tools("Open in the web view", null, emptyList())
+                    is RunPlan.Preview -> Tools(activity.getString(R.string.run_show_preview), null, emptyList())
+                    is RunPlan.Site -> Tools(activity.getString(R.string.run_open_web_view), null, emptyList())
                     is RunPlan.Command -> Tools(store.get(p.key) ?: p.command, p.dir, p.tasks)
-                    is RunPlan.Ask -> Tools(store.get(p.key) ?: "Choose a command", p.dir, p.tasks)
-                    RunPlan.NeedsSave -> Tools("Save the file first", null, emptyList())
+                    is RunPlan.Ask -> Tools(store.get(p.key) ?: activity.getString(R.string.run_choose_command), p.dir, p.tasks)
+                    RunPlan.NeedsSave -> Tools(activity.getString(R.string.run_save_first), null, emptyList())
                 },
             )
         }
@@ -166,10 +166,10 @@ class RunController(private val activity: Activity, private val host: Host) {
     fun whenReady(then: () -> Unit) {
         if (!host.terminalOn()) {
             AppTheme.dialogBuilder(activity)
-                .setTitle("The terminal is off")
-                .setMessage("Run starts programs in the terminal, which is turned off in Settings > Tools > Terminal.")
-                .setPositiveButton("Open settings") { _, _ -> host.openTerminalSettings() }
-                .setNegativeButton("Cancel", null)
+                .setTitle(activity.getString(R.string.run_terminal_off_title))
+                .setMessage(activity.getString(R.string.run_terminal_off_message))
+                .setPositiveButton(activity.getString(R.string.run_open_settings)) { _, _ -> host.openTerminalSettings() }
+                .setNegativeButton(activity.getString(R.string.common_cancel), null)
                 .show().also { AppTheme.styleDialog(it, activity) }
             return
         }
@@ -190,7 +190,7 @@ class RunController(private val activity: Activity, private val host: Host) {
             textSize = 14f
         })
         column.addView(TextView(activity).apply {
-            text = "In ${shortPath(dir)}"
+            text = activity.getString(R.string.run_in_dir, shortPath(dir))
             setTextColor(palette.muted)
             textSize = 12f
             typeface = Typeface.MONOSPACE
@@ -198,7 +198,7 @@ class RunController(private val activity: Activity, private val host: Host) {
         })
         val input = EditText(activity).apply {
             setText(command)
-            hint = "A command, e.g. npm run dev"
+            hint = activity.getString(R.string.run_command_hint)
             typeface = Typeface.MONOSPACE
             textSize = 14f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -207,14 +207,14 @@ class RunController(private val activity: Activity, private val host: Host) {
         }
         column.addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val remember = CheckBox(activity).apply {
-            text = if (single) "Don't ask again for this file" else "Don't ask again for this project"
+            text = activity.getString(if (single) R.string.run_dont_ask_file else R.string.run_dont_ask_project)
             setTextColor(palette.text)
             isChecked = true
             buttonTintList = AppTheme.switchTint(palette)
         }
         column.addView(remember)
         column.addView(TextView(activity).apply {
-            text = "Long-press Run to change it later."
+            text = activity.getString(R.string.run_long_press_hint)
             setTextColor(palette.muted)
             textSize = 12f
         })
@@ -222,7 +222,7 @@ class RunController(private val activity: Activity, private val host: Host) {
         var dialog: AlertDialog? = null
         if (tasks.isNotEmpty()) {
             column.addView(TextView(activity).apply {
-                text = "Or run a tool once"
+                text = activity.getString(R.string.run_or_tool_once)
                 setTextColor(palette.muted)
                 textSize = 12f
                 setPadding(0, dp(14), 0, dp(6))
@@ -254,11 +254,11 @@ class RunController(private val activity: Activity, private val host: Host) {
 
         val scroll = ScrollView(activity).apply { addView(column) }
         val d = AppTheme.dialogBuilder(activity)
-            .setTitle("Run ${host.fileName()}")
+            .setTitle(activity.getString(R.string.run_dialog_title, host.fileName()))
             .setView(scroll)
-            .setPositiveButton("Run", null)
-            .setNegativeButton("Cancel", null)
-            .apply { if (store.get(key) != null) setNeutralButton("Forget", null) }
+            .setPositiveButton(activity.getString(R.string.run_action), null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
+            .apply { if (store.get(key) != null) setNeutralButton(activity.getString(R.string.run_forget), null) }
             .create()
         dialog = d
         d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -268,7 +268,7 @@ class RunController(private val activity: Activity, private val host: Host) {
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val line = ShellQuote.oneLine(input.text.toString())
             if (line.isEmpty()) {
-                input.error = "Type a command"
+                input.error = activity.getString(R.string.run_type_command_error)
                 return@setOnClickListener
             }
             d.dismiss()
@@ -278,12 +278,12 @@ class RunController(private val activity: Activity, private val host: Host) {
         d.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
             store.forget(key)
             d.dismiss()
-            toast("Run will ask again next time")
+            toast(activity.getString(R.string.run_will_ask_again))
         }
     }
 
     private fun shortPath(path: String): String = path.removePrefix("/storage/emulated/0").ifEmpty { "/" }.let {
-        if (path.startsWith("/storage/emulated/0")) "Internal storage$it" else it
+        if (path.startsWith("/storage/emulated/0")) activity.getString(R.string.run_internal_storage, it) else it
     }
 
     private fun toast(msg: String) = Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()

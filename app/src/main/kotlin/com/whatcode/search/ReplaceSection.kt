@@ -10,6 +10,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /**
@@ -36,17 +37,17 @@ internal class ReplaceSection(
         orientation = LinearLayout.VERTICAL
         setPadding(dp(10), 0, dp(10), 0)
     }
-    private val replacement = field("Replace with", "search_replace")
-    private val include = field("Files to include, such as *.kt, src/", "search_include")
-    private val exclude = field("Files to leave out", "search_exclude")
-    private val undo = button("Undo last replace") { onUndo() }
+    private val replacement = field(activity.getString(R.string.srch_replace_with_hint), "search_replace")
+    private val include = field(activity.getString(R.string.srch_include_hint), "search_include")
+    private val exclude = field(activity.getString(R.string.srch_exclude_hint), "search_exclude")
+    private val undo = button(activity.getString(R.string.srch_undo_last_replace)) { onUndo() }
 
     init {
         body.addView(include, row())
         body.addView(exclude, row())
         body.addView(replacement, row())
         val buttons = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-        buttons.addView(button("Preview replace") { onPreview() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        buttons.addView(button(activity.getString(R.string.srch_preview_replace)) { onPreview() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         buttons.addView(undo, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
         body.addView(buttons, row())
         header.setOnClickListener { setOpen(body.visibility != View.VISIBLE) }
@@ -82,7 +83,7 @@ internal class ReplaceSection(
 
     private fun setOpen(open: Boolean) {
         body.visibility = if (open) View.VISIBLE else View.GONE
-        header.text = if (open) "▾ Replace and filters" else "▸ Replace and filters"
+        header.text = activity.getString(if (open) R.string.srch_header_open else R.string.srch_header_closed)
         prefs.edit().putBoolean(KEY_OPEN, open).apply()
     }
 

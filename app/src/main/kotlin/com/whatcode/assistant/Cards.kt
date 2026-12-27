@@ -17,6 +17,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /**
@@ -125,8 +126,8 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
         val place = text(12f, palette.muted)
         var run: (() -> Unit)? = null
         val offer = button("", true) { run?.invoke() }
-        val stopButton = button("Stop", run = stop)
-        val close = button("Close", run = dismiss)
+        val stopButton = button(context.getString(R.string.common_stop), run = stop)
+        val close = button(context.getString(R.string.common_close), run = dismiss)
         val panel: Panel
 
         init {
@@ -143,7 +144,7 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
 
     inner class Ask(send: (String) -> Unit, cancel: () -> Unit) {
         val field = EditText(context).apply {
-            hint = "Ask, or say what to do"
+            hint = context.getString(R.string.asst_card_ask_hint)
             setTextColor(palette.text)
             setHintTextColor(palette.muted)
             textSize = 16f
@@ -164,7 +165,7 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
             field.setOnEditorActionListener { _, _, _ -> submit(); true }
             val body = card()
             body.addView(field, LinearLayout.LayoutParams(dp(260), -2))
-            body.addView(row(button("Cancel", run = cancel), button("Send", true, ::submit)), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            body.addView(row(button(context.getString(R.string.common_cancel), run = cancel), button(context.getString(R.string.common_send), true, ::submit)), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
             panel = Panel(context, body)
         }
     }
@@ -185,7 +186,7 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
             override fun onMeasure(widthSpec: Int, heightSpec: Int) =
                 super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST))
         }
-        private val always = button("Always accept") { answer(Decision.ALWAYS) }
+        private val always = button(context.getString(R.string.asst_card_always_accept)) { answer(Decision.ALWAYS) }
         val panel: Panel
 
         init {
@@ -196,13 +197,13 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
             body.addView(note)
             // Shared widths, so that large text wraps inside a button and never pushes one off the card.
             val answers = LinearLayout(context)
-            for (choice in listOf(button("Deny") { answer(Decision.DENY) }, always, button("Accept", true) { answer(Decision.ACCEPT) })) {
+            for (choice in listOf(button(context.getString(R.string.common_deny)) { answer(Decision.DENY) }, always, button(context.getString(R.string.common_accept), true) { answer(Decision.ACCEPT) })) {
                 answers.addView(choice, LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = dp(6) })
             }
             body.addView(answers, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-            body.addView(row(button("Stop task", run = stop)), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+            body.addView(row(button(context.getString(R.string.asst_card_stop_task), run = stop)), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
             panel = Panel(context, body)
-            panel.accessibilityPaneTitle = "Permission needed"
+            panel.accessibilityPaneTitle = context.getString(R.string.asst_card_perm_needed)
         }
 
         fun show(step: Step, height: Int) {
@@ -213,7 +214,7 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
             scroll.scrollTo(0, 0)
             scroll.requestLayout()
             always.visibility = if (step.kind.automatable) View.VISIBLE else View.GONE
-            note.text = if (step.kind.automatable) "Always accept covers: ${step.kind.label}" else "You are asked every time for this."
+            note.text = if (step.kind.automatable) context.getString(R.string.asst_card_always_covers, step.kind.label) else context.getString(R.string.asst_card_asked_every_time)
         }
     }
 
@@ -225,7 +226,7 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
         private val title = text(17f).apply { typeface = Typeface.DEFAULT_BOLD }
         private val options = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val field = EditText(context).apply {
-            hint = "Or write your own answer"
+            hint = context.getString(R.string.asst_card_own_answer_hint)
             setTextColor(palette.text)
             setHintTextColor(palette.muted)
             textSize = 16f
@@ -240,8 +241,8 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
             override fun onMeasure(widthSpec: Int, heightSpec: Int) =
                 super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST))
         }
-        private val previous = button("Back", run = back)
-        private val next = button("Skip", true) { reply(field.text.toString()) }
+        private val previous = button(context.getString(R.string.common_back), run = back)
+        private val next = button(context.getString(R.string.asst_card_skip), true) { reply(field.text.toString()) }
         val panel: Panel
 
         init {
@@ -254,7 +255,7 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                 override fun afterTextChanged(s: Editable?) {
                     shown?.draft = s?.toString().orEmpty()
-                    next.text = if (s.isNullOrBlank()) "Skip" else "Next"
+                    next.text = context.getString(if (s.isNullOrBlank()) R.string.asst_card_skip else R.string.asst_card_next)
                 }
             })
             val choices = LinearLayout(context).apply {
@@ -268,12 +269,12 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
             body.addView(scroll, LinearLayout.LayoutParams(-1, -2))
             body.addView(field, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
             val bar = LinearLayout(context)
-            for (b in listOf(button("Stop task", run = stop), previous, next)) {
+            for (b in listOf(button(context.getString(R.string.asst_card_stop_task), run = stop), previous, next)) {
                 bar.addView(b, LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = dp(6) })
             }
             body.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
             panel = Panel(context, body)
-            panel.accessibilityPaneTitle = "Question from the assistant"
+            panel.accessibilityPaneTitle = context.getString(R.string.asst_card_question_title)
         }
 
         /** Draws the question [asking] is at, in a screen [height] high. Drawing the same one again changes nothing. */
@@ -283,14 +284,14 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
             shown = asking
             at = asking.index
             val question = asking.current
-            count.text = "Question ${asking.index + 1} of ${asking.questions.size}"
+            count.text = context.getString(R.string.asst_card_question_count, asking.index + 1, asking.questions.size)
             title.text = question.text
             options.removeAllViews()
             for (option in question.options) {
                 options.addView(button(option) { reply(option) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
             }
             field.setText(asking.draft)
-            next.text = if (asking.draft.isBlank()) "Skip" else "Next"
+            next.text = context.getString(if (asking.draft.isBlank()) R.string.asst_card_skip else R.string.asst_card_next)
             previous.visibility = if (asking.index > 0) View.VISIBLE else View.GONE
             scroll.scrollTo(0, 0)
         }

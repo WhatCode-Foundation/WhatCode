@@ -10,6 +10,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.SettingsPage
 
@@ -28,7 +29,7 @@ class PluginSettingsActivity : SettingsPage("Plugin settings") {
         val store = PluginHub.store(this)
         val plugin = store.get(id)
         if (plugin == null) {
-            content.addView(muted("This plugin is not installed."))
+            content.addView(muted(getString(R.string.plg_not_installed)))
             return
         }
         val data = store.data(plugin.manifest.id)
@@ -41,7 +42,7 @@ class PluginSettingsActivity : SettingsPage("Plugin settings") {
             typeface = Typeface.DEFAULT_BOLD
         })
         if (config.declared.isEmpty()) {
-            content.addView(muted("This plugin has no settings."))
+            content.addView(muted(getString(R.string.plg_settings_empty)))
             return
         }
 
@@ -67,7 +68,7 @@ class PluginSettingsActivity : SettingsPage("Plugin settings") {
                 }
                 SettingType.NUMBER, SettingType.TEXT -> {
                     content.addView(
-                        wide("${setting.title}   ·   $value") {
+                        wide(getString(R.string.plg_settings_item_row, setting.title, value.toString())) {
                             ask(setting, value.toString()) { save(setting.key, it); render() }
                         },
                         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)).apply { setMargins(0, dp(4), 0, dp(4)) },
@@ -77,7 +78,7 @@ class PluginSettingsActivity : SettingsPage("Plugin settings") {
             }
         }
 
-        defaultsSection("Put every setting of this plugin back to its default?", "Returned to the defaults") {
+        defaultsSection(getString(R.string.plg_settings_reset_confirm), getString(R.string.plg_settings_reset_done)) {
             config.reset()
             changed()
         }
@@ -98,13 +99,13 @@ class PluginSettingsActivity : SettingsPage("Plugin settings") {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(input, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        val wanted = if (number) "From ${setting.min} to ${setting.max}." else "Up to ${setting.maxLength} characters."
+        val wanted = if (number) getString(R.string.plg_settings_range, setting.min, setting.max) else getString(R.string.plg_settings_max_length, setting.maxLength)
         val dialog = AppTheme.dialogBuilder(this)
             .setTitle(setting.title)
             .setMessage(wanted)
             .setView(box)
-            .setPositiveButton("Set", null)
-            .setNegativeButton("Cancel", null)
+            .setPositiveButton(R.string.plg_settings_set, null)
+            .setNegativeButton(R.string.common_cancel, null)
             .create()
         dialog.show()
         AppTheme.styleDialog(dialog, this)

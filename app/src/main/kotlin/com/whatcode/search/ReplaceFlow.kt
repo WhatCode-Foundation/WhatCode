@@ -4,6 +4,7 @@ import android.app.Activity
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.BusyDialog
 import java.io.File
@@ -41,7 +42,7 @@ internal class ReplaceFlow(
         lateinit var dialog: ReplacePreviewDialog
         dialog = ReplacePreviewDialog(
             activity,
-            "Replace “${short(run.query)}” with “${short(replacement)}”",
+            activity.getString(R.string.srch_replace_preview_title, short(run.query), short(replacement)),
             run.partial,
             onReplace = { apply(it, run, template) },
             onCancel = { planner.cancel() },
@@ -61,7 +62,7 @@ internal class ReplaceFlow(
                 override fun onError(message: String) {
                     if (!alive()) return
                     dialog.dismiss()
-                    say("Could not replace", message)
+                    say(activity.getString(R.string.srch_could_not_replace), message)
                 }
             },
         )
@@ -71,7 +72,7 @@ internal class ReplaceFlow(
         if (writing) return
         writing = true
         val runner = ReplaceRunner(activity, store)
-        val box = BusyDialog(activity, handler, "Replacing") { runner.cancel() }
+        val box = BusyDialog(activity, handler, activity.getString(R.string.srch_replacing)) { runner.cancel() }
         box.start()
         val unsavedIds = items.filter { unsaved(it.plan.uri) }.map { it.plan.id }.toSet()
         fun finish() {
@@ -87,12 +88,12 @@ internal class ReplaceFlow(
 
                 override fun onDone(result: ApplyResult) {
                     finish()
-                    if (alive()) say("Replace in files", ReplaceMessages.replaced(result))
+                    if (alive()) say(activity.getString(R.string.srch_replace_in_files), ReplaceMessages.replaced(result))
                 }
 
                 override fun onError(message: String) {
                     finish()
-                    if (alive()) say("Could not replace", message)
+                    if (alive()) say(activity.getString(R.string.srch_could_not_replace), message)
                 }
             },
         )
@@ -103,14 +104,14 @@ internal class ReplaceFlow(
         if (writing) return
         val session = store.session()
         if (session == null || session.entries.isEmpty()) {
-            say("Replace in files", "There is nothing to undo.")
+            say(activity.getString(R.string.srch_replace_in_files), activity.getString(R.string.srch_nothing_to_undo))
             return
         }
         AppTheme.dialogBuilder(activity)
-            .setTitle("Undo the last replace?")
-            .setMessage("Puts back ${ReplaceMessages.files(session.entries.size)} changed by replacing “${short(session.label)}”.")
-            .setPositiveButton("Undo") { _, _ -> restore(session.entries.map { Uri.parse(it.uri) }) }
-            .setNegativeButton("Cancel", null)
+            .setTitle(activity.getString(R.string.srch_undo_replace_title))
+            .setMessage(activity.getString(R.string.srch_undo_replace_message, ReplaceMessages.files(session.entries.size), short(session.label)))
+            .setPositiveButton(activity.getString(R.string.srch_undo)) { _, _ -> restore(session.entries.map { Uri.parse(it.uri) }) }
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -118,7 +119,7 @@ internal class ReplaceFlow(
         if (writing) return
         writing = true
         val runner = ReplaceRunner(activity, store)
-        val box = BusyDialog(activity, handler, "Putting files back") { runner.cancel() }
+        val box = BusyDialog(activity, handler, activity.getString(R.string.srch_putting_files_back)) { runner.cancel() }
         box.start()
         fun finish() {
             writing = false
@@ -133,19 +134,19 @@ internal class ReplaceFlow(
 
                 override fun onDone(result: UndoResult) {
                     finish()
-                    if (alive()) say("Undo replace", ReplaceMessages.undone(result))
+                    if (alive()) say(activity.getString(R.string.srch_undo_replace), ReplaceMessages.undone(result))
                 }
 
                 override fun onError(message: String) {
                     finish()
-                    if (alive()) say("Undo replace", message)
+                    if (alive()) say(activity.getString(R.string.srch_undo_replace), message)
                 }
             },
         )
     }
 
     private fun say(title: String, message: String) {
-        AppTheme.dialogBuilder(activity).setTitle(title).setMessage(message).setPositiveButton("OK", null)
+        AppTheme.dialogBuilder(activity).setTitle(title).setMessage(message).setPositiveButton(activity.getString(R.string.srch_ok), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 

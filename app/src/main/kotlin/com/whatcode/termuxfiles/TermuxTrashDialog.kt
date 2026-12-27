@@ -11,6 +11,7 @@ import android.widget.BaseAdapter
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.explorer.logic.ExplorerFormat
 import com.whatcode.terminal.FsClash
 import com.whatcode.terminal.FsClient
@@ -93,10 +94,10 @@ internal class TermuxTrashDialog(
         box.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(320)))
         box.addView(empty, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(320)))
         val d = AppTheme.dialogBuilder(activity)
-            .setTitle("Trash")
+            .setTitle(activity.getString(R.string.termux_trash))
             .setView(box)
-            .setPositiveButton("Close", null)
-            .setNeutralButton("Empty Trash", null)
+            .setPositiveButton(activity.getString(R.string.common_close), null)
+            .setNeutralButton(activity.getString(R.string.termux_empty_trash), null)
             .create()
         d.show()
         AppTheme.styleDialog(d, activity)
@@ -113,9 +114,9 @@ internal class TermuxTrashDialog(
         list.visibility = if (showList) View.VISIBLE else View.GONE
         empty.visibility = if (showList) View.GONE else View.VISIBLE
         empty.text = when {
-            loading -> "Reading the Trash\u2026"
+            loading -> activity.getString(R.string.termux_reading_trash)
             problem != null -> problem
-            else -> "The Trash is empty."
+            else -> activity.getString(R.string.termux_trash_empty)
         }
         d.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled = showList
         adapter.notifyDataSetChanged()
@@ -140,8 +141,8 @@ internal class TermuxTrashDialog(
 
     private fun menu(item: FsTrashItem, anchor: View) {
         val popup = AppTheme.popup(activity, anchor, Gravity.END)
-        popup.menu.add(0, 1, 0, "Restore")
-        popup.menu.add(0, 2, 1, "Delete for good")
+        popup.menu.add(0, 1, 0, activity.getString(R.string.termux_restore))
+        popup.menu.add(0, 2, 1, activity.getString(R.string.termux_delete_for_good))
         popup.setOnMenuItemClickListener { picked ->
             if (picked.itemId == 1) restore(item) else askDelete(item)
             true
@@ -152,7 +153,7 @@ internal class TermuxTrashDialog(
     private fun restore(item: FsTrashItem) {
         client.restore(item.id, "", FsClash.KEEP_BOTH) { result ->
             post {
-                if (result is FsResult.Failed) say("Not put back", result.failure) else changed()
+                if (result is FsResult.Failed) say(activity.getString(R.string.termux_not_put_back), result.failure) else changed()
                 load()
             }
         }
@@ -160,20 +161,20 @@ internal class TermuxTrashDialog(
 
     private fun askDelete(item: FsTrashItem) {
         AppTheme.dialogBuilder(activity)
-            .setTitle("Delete ${item.name} for good?")
-            .setMessage("It cannot be put back.")
-            .setPositiveButton("Delete") { _, _ -> remove(item.id) }
-            .setNegativeButton("Cancel", null)
+            .setTitle(activity.getString(R.string.termux_delete_forever_title, item.name))
+            .setMessage(activity.getString(R.string.termux_cannot_be_put_back))
+            .setPositiveButton(activity.getString(R.string.common_delete)) { _, _ -> remove(item.id) }
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
     private fun askEmpty() {
         if (items.isEmpty()) return
         AppTheme.dialogBuilder(activity)
-            .setTitle("Empty the Trash?")
-            .setMessage(TermuxTrash.emptyQuestion(items.size) + " It cannot be put back.")
-            .setPositiveButton("Empty Trash") { _, _ -> remove("") }
-            .setNegativeButton("Cancel", null)
+            .setTitle(activity.getString(R.string.termux_empty_trash_title))
+            .setMessage(activity.getString(R.string.termux_empty_trash_message, TermuxTrash.emptyQuestion(items.size)))
+            .setPositiveButton(activity.getString(R.string.termux_empty_trash)) { _, _ -> remove("") }
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -181,7 +182,7 @@ internal class TermuxTrashDialog(
     private fun remove(id: String) {
         client.trashDelete(id) { result ->
             post {
-                if (result is FsResult.Failed) say("Not deleted", result.failure)
+                if (result is FsResult.Failed) say(activity.getString(R.string.termux_not_deleted), result.failure)
                 load()
             }
         }
@@ -192,7 +193,7 @@ internal class TermuxTrashDialog(
         AppTheme.dialogBuilder(activity)
             .setTitle(title)
             .setMessage(failure.words())
-            .setPositiveButton("OK", null)
+            .setPositiveButton(activity.getString(R.string.termux_ok), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 }

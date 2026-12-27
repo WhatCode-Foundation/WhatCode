@@ -1,6 +1,7 @@
 package com.whatcode.plugins
 
 import android.app.Activity
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /** Tells the person what to do before a plugin can be turned on or off. */
@@ -10,18 +11,18 @@ object PluginConflict {
         val lines = ArrayList<String>()
         if (on) {
             val clash = store.conflicts(manifest).joinToString(", ") { it.manifest.name }
-            if (clash.isNotEmpty()) lines.add("$clash changes the same screens. Turn off $clash first.")
+            if (clash.isNotEmpty()) lines.add(activity.getString(R.string.plg_conflict_clash, clash))
             val needed = store.missing(manifest).joinToString(", ") { store.get(it)?.manifest?.name ?: it }
-            if (needed.isNotEmpty()) lines.add("$name needs $needed installed and on.")
+            if (needed.isNotEmpty()) lines.add(activity.getString(R.string.plg_conflict_needs, name, needed))
         } else {
             val users = store.dependents(manifest).joinToString(", ") { it.manifest.name }
-            if (users.isNotEmpty()) lines.add("$users needs $name. Turn off $users first.")
+            if (users.isNotEmpty()) lines.add(activity.getString(R.string.plg_conflict_dependents, users, name))
         }
         if (lines.isEmpty()) return closed()
         AppTheme.dialogBuilder(activity)
-            .setTitle(if (on) "$name is off" else "$name is still on")
+            .setTitle(activity.getString(if (on) R.string.plg_conflict_title_off else R.string.plg_conflict_title_on, name))
             .setMessage(lines.joinToString("\n\n"))
-            .setPositiveButton("OK", null)
+            .setPositiveButton(R.string.plg_ok, null)
             .setOnDismissListener { closed() }
             .show()
     }

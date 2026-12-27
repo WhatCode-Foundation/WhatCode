@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.files.Workspace
 import com.whatcode.search.FileHits
 import com.whatcode.ui.AppTheme
@@ -57,8 +58,8 @@ internal fun searchResultView(
     )
     header.addView(TextView(activity).apply {
         text = when {
-            hit.matches.isEmpty() -> "name"
-            hit.nameMatch -> "name · ${hit.matches.size}"
+            hit.matches.isEmpty() -> activity.getString(R.string.exp_search_name_badge)
+            hit.nameMatch -> activity.getString(R.string.exp_search_name_badge_count, hit.matches.size)
             else -> hit.matches.size.toString()
         }
         setTextColor(palette.accent)
@@ -74,7 +75,7 @@ internal fun searchResultView(
         // The name matched: a row that opens the file from its start.
         lines.addView(
             TextView(activity).apply {
-                text = "File name matches"
+                text = activity.getString(R.string.exp_search_name_matches)
                 setTextColor(palette.muted)
                 textSize = 13f
                 setPadding(dp(14), dp(7), dp(12), dp(7))

@@ -2,6 +2,7 @@ package com.whatcode.assistant
 
 import android.app.Activity
 import android.view.View
+import com.whatcode.R
 import com.whatcode.editor.CodeEditText
 import com.whatcode.files.TextEncoding
 import com.whatcode.git.GitUi
@@ -42,13 +43,13 @@ class ReviewController(private val activity: Activity, private val host: Host) {
     private val bar = ReviewBar(
         activity,
         listOf(
-            "Previous" to { step(-1) },
-            "Next" to { step(1) },
-            "Accept hunk" to ::accept,
-            "Reject hunk" to ::reject,
-            "Accept all" to ::acceptAll,
-            "Revert" to ::revert,
-            "Close" to ::close,
+            activity.getString(R.string.asst_review_prev) to { step(-1) },
+            activity.getString(R.string.asst_review_next) to { step(1) },
+            activity.getString(R.string.asst_review_accept_hunk) to ::accept,
+            activity.getString(R.string.asst_review_reject_hunk) to ::reject,
+            activity.getString(R.string.asst_review_accept_all) to ::acceptAll,
+            activity.getString(R.string.asst_review_revert) to ::revert,
+            activity.getString(R.string.common_close) to ::close,
         ),
     )
     val view: View get() = bar.view
@@ -57,7 +58,7 @@ class ReviewController(private val activity: Activity, private val host: Host) {
 
     /** Shows the bar and the first change that waits. */
     fun open() {
-        if (!hasChanges()) return GitUi.toast(activity, "There are no proposed changes")
+        if (!hasChanges()) return GitUi.toast(activity, activity.getString(R.string.asst_review_none))
         shown = true
         val first = changes.files.firstOrNull { it.pending } ?: changes.files.first()
         go(first, 0)
@@ -89,11 +90,11 @@ class ReviewController(private val activity: Activity, private val host: Host) {
         val name = File(current?.path ?: "").name
         val others = changes.files.count { it.pending }
         bar.title.text = when {
-            current == null -> "No proposed changes"
-            stale -> "$name changed since this was proposed, so it cannot be applied"
-            waiting.isEmpty() -> "$name: done. $others file(s) still waiting"
-            current.original == null -> "New file $name. $others file(s) waiting"
-            else -> "$name: change ${index + 1} of ${waiting.size}. $others file(s) waiting"
+            current == null -> activity.getString(R.string.asst_review_none_short)
+            stale -> activity.getString(R.string.asst_review_stale, name)
+            waiting.isEmpty() -> activity.getString(R.string.asst_review_done, name, others)
+            current.original == null -> activity.getString(R.string.asst_review_new_file, name, others)
+            else -> activity.getString(R.string.asst_review_change_of, name, index + 1, waiting.size, others)
         }
     }
 
@@ -122,11 +123,11 @@ class ReviewController(private val activity: Activity, private val host: Host) {
 
     private fun preview(f: PendingFile, hunk: Hunk) {
         AppTheme.dialogBuilder(activity)
-            .setTitle("Create ${File(f.path).name}?")
+            .setTitle(activity.getString(R.string.asst_review_create_title, File(f.path).name))
             .setMessage(f.path + "\n\n" + hunk.added.joinToString("\n"))
-            .setPositiveButton("Create") { _, _ -> accept() }
-            .setNegativeButton("Reject") { _, _ -> reject() }
-            .setNeutralButton("Later", null)
+            .setPositiveButton(R.string.common_create) { _, _ -> accept() }
+            .setNegativeButton(R.string.asst_review_reject) { _, _ -> reject() }
+            .setNeutralButton(R.string.asst_review_later, null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -164,13 +165,13 @@ class ReviewController(private val activity: Activity, private val host: Host) {
 
     private fun acceptAll() {
         val refused = changes.files.filter { it.pending }.filterNot { f -> apply(f, quiet = true) { f.acceptAll(it) } }
-        if (refused.isNotEmpty()) GitUi.toast(activity, "Not applied, the file changed or cannot be edited: " + names(refused))
+        if (refused.isNotEmpty()) GitUi.toast(activity, activity.getString(R.string.asst_review_not_applied_list, names(refused)))
         refresh()
     }
 
     private fun revert() {
         val done = changes.files.filter { it.accepted }
-        if (done.isEmpty()) return GitUi.toast(activity, "Nothing has been accepted")
+        if (done.isEmpty()) return GitUi.toast(activity, activity.getString(R.string.asst_review_nothing_accepted))
         val refused = done.filterNot { f ->
             if (f.original != null) return@filterNot apply(f, quiet = true) { f.revert(it) }
             // A file this review made is removed again, only while it holds exactly what was put in it.
@@ -179,7 +180,7 @@ class ReviewController(private val activity: Activity, private val host: Host) {
             host.close(f.path)
             File(f.path).delete()
         }
-        if (refused.isNotEmpty()) GitUi.toast(activity, "Not reverted, the file changed since: " + names(refused))
+        if (refused.isNotEmpty()) GitUi.toast(activity, activity.getString(R.string.asst_review_not_reverted_list, names(refused)))
         refresh()
     }
 
@@ -194,7 +195,7 @@ class ReviewController(private val activity: Activity, private val host: Host) {
             if (!made) f.hunks.forEachIndexed { i, h -> h.state = states[i] }
             made
         }
-        if (!ok && !quiet) GitUi.toast(activity, "Not applied: the file changed since this was proposed, or cannot be edited")
+        if (!ok && !quiet) GitUi.toast(activity, activity.getString(R.string.asst_review_not_applied))
         return ok
     }
 
@@ -217,10 +218,10 @@ class ReviewController(private val activity: Activity, private val host: Host) {
         val waiting = changes.files.count { it.pending }
         if (waiting == 0) return discard()
         AppTheme.dialogBuilder(activity)
-            .setTitle("Discard the changes not accepted?")
-            .setMessage("$waiting file(s) still have changes waiting.")
-            .setPositiveButton("Discard") { _, _ -> discard() }
-            .setNegativeButton("Keep reviewing", null)
+            .setTitle(R.string.asst_review_discard_title)
+            .setMessage(activity.getString(R.string.asst_review_discard_msg, waiting))
+            .setPositiveButton(R.string.asst_review_discard) { _, _ -> discard() }
+            .setNegativeButton(R.string.asst_review_keep_reviewing, null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 

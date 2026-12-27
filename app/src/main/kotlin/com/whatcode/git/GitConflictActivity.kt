@@ -13,6 +13,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.Icon
 import com.whatcode.ui.Icons
@@ -61,10 +62,10 @@ class GitConflictActivity : Activity() {
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
-        bar.addView(Icons.button(this, Icon.CLOSE, "Close", palette.text) { finish() }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        bar.addView(Icons.button(this, Icon.CLOSE, getString(R.string.common_close), palette.text) { finish() }, LinearLayout.LayoutParams(dp(42), dp(42)))
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(TextView(this).apply {
-            text = "Resolve conflicts"
+            text = getString(R.string.git_resolve_conflicts)
             setTextColor(palette.text)
             textSize = 15f
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
@@ -83,7 +84,7 @@ class GitConflictActivity : Activity() {
                 textSize = 22f
                 gravity = Gravity.CENTER
                 setTextColor(palette.text)
-                contentDescription = "Menu"
+                contentDescription = getString(R.string.git_menu)
                 background = AppTheme.pressable(this@GitConflictActivity, palette.surface, palette.ripple, 12f)
                 setOnClickListener { menu() }
             },
@@ -126,11 +127,11 @@ class GitConflictActivity : Activity() {
             if (!alive()) return@exec
             if (r is GitResult.Failed) return@exec show(null, r.failure.words())
             val out = (r as GitResult.Ok).value
-            if (out.truncated) return@exec show(null, "This file is too large to settle here. Open it in the editor.")
-            if (out.exit > 1) return@exec show(null, "The file is not in the working tree: one side deleted it.")
+            if (out.truncated) return@exec show(null, getString(R.string.git_conflict_file_too_large))
+            if (out.exit > 1) return@exec show(null, getString(R.string.git_conflict_file_deleted))
             val files = GitDiff.parse(out.out)
             val read = if (files.isEmpty()) "" else GitConflicts.textOf(files[0])
-            show(read, if (read == null) "This is not a text file. Keep one side." else null)
+            show(read, if (read == null) getString(R.string.git_conflict_not_text) else null)
         }
     }
 
@@ -157,11 +158,11 @@ class GitConflictActivity : Activity() {
         bottom.removeAllViews()
         if (read == null) {
             note(problem.orEmpty())
-            bottomButton("Keep ours") { side("ours") }
-            bottomButton("Keep theirs") { side("theirs") }
-            bottomButton("Delete it") {
-                GitUi.confirm(this, "Delete the file?", "The conflict is settled by removing the file.", "Delete", danger = true) {
-                    finishWith("Delete", listOf(GitCommands.removeFile(path)))
+            bottomButton(getString(R.string.git_keep_ours)) { side("ours") }
+            bottomButton(getString(R.string.git_keep_theirs)) { side("theirs") }
+            bottomButton(getString(R.string.git_delete_it)) {
+                GitUi.confirm(this, getString(R.string.git_delete_file_title), getString(R.string.git_delete_file_message), getString(R.string.common_delete), danger = true) {
+                    finishWith(getString(R.string.common_delete), listOf(GitCommands.removeFile(path)))
                 }
             }
             return
@@ -169,17 +170,17 @@ class GitConflictActivity : Activity() {
         val parts = GitConflicts.parse(read)
         val count = GitConflicts.conflictCount(parts)
         if (count == 0) {
-            note("No conflict blocks are left in this file.", palette.text)
-            note("Mark it as resolved to stage it, then continue the merge or rebase from the Git panel.")
-            bottomButton("Mark as resolved", true) { finishWith("Stage", listOf(GitCommands.stage(listOf(path)))) }
-            bottomButton("Delete it") {
-                GitUi.confirm(this, "Delete the file?", "The conflict is settled by removing the file.", "Delete", danger = true) {
-                    finishWith("Delete", listOf(GitCommands.removeFile(path)))
+            note(getString(R.string.git_no_conflicts_left), palette.text)
+            note(getString(R.string.git_mark_resolved_hint))
+            bottomButton(getString(R.string.git_mark_resolved), true) { finishWith(getString(R.string.git_stage), listOf(GitCommands.stage(listOf(path)))) }
+            bottomButton(getString(R.string.git_delete_it)) {
+                GitUi.confirm(this, getString(R.string.git_delete_file_title), getString(R.string.git_delete_file_message), getString(R.string.common_delete), danger = true) {
+                    finishWith(getString(R.string.common_delete), listOf(GitCommands.removeFile(path)))
                 }
             }
             return
         }
-        note(if (count == 1) "1 conflict to settle." else "$count conflicts to settle.", palette.text)
+        note(resources.getQuantityString(R.plurals.git_conflicts_to_settle, count, count), palette.text)
         var index = 0
         for ((p, part) in parts.withIndex()) {
             if (part !is ConflictPart.Conflict) continue
@@ -188,14 +189,14 @@ class GitConflictActivity : Activity() {
             block(index, part, before, after)
             index++
         }
-        bottomButton("All ours") { all(ConflictChoice.OURS) }
-        bottomButton("All theirs") { all(ConflictChoice.THEIRS) }
+        bottomButton(getString(R.string.git_all_ours)) { all(ConflictChoice.OURS) }
+        bottomButton(getString(R.string.git_all_theirs)) { all(ConflictChoice.THEIRS) }
         scroll.post { scroll.scrollTo(0, keep) }
     }
 
     private fun code(lines: List<String>, background: Int, color: Int = palette.code): View = TextView(this).apply {
         val shown = lines.take(MAX_LINES).joinToString("\n") { it.removeSuffix("\r") }
-        text = if (lines.size > MAX_LINES) "$shown\n\u2026 ${lines.size - MAX_LINES} more lines" else shown.ifEmpty { "(nothing)" }
+        text = if (lines.size > MAX_LINES) getString(R.string.git_more_lines, shown, lines.size - MAX_LINES) else shown.ifEmpty { getString(R.string.git_nothing) }
         setTextColor(color)
         setBackgroundColor(background)
         textSize = 11.5f
@@ -215,11 +216,11 @@ class GitConflictActivity : Activity() {
     private fun block(index: Int, c: ConflictPart.Conflict, before: List<String>, after: List<String>) {
         val ours = if (palette.isLight) 0xFFDFF5E1.toInt() else 0xFF123D22.toInt()
         val theirs = if (palette.isLight) 0xFFDCEBFB.toInt() else 0xFF14304D.toInt()
-        content.addView(label("CONFLICT ${index + 1}", palette.accent))
+        content.addView(label(getString(R.string.git_conflict_header, index + 1), palette.accent))
         if (before.isNotEmpty()) content.addView(code(before, palette.editor, palette.muted))
-        content.addView(label("OURS  ${c.oursLabel}", GitUi.ADDED))
+        content.addView(label(getString(R.string.git_ours_header, c.oursLabel), GitUi.ADDED))
         content.addView(code(c.ours, ours))
-        content.addView(label("THEIRS  ${c.theirsLabel}", GitUi.RENAMED))
+        content.addView(label(getString(R.string.git_theirs_header, c.theirsLabel), GitUi.RENAMED))
         content.addView(code(c.theirs, theirs))
         if (after.isNotEmpty()) content.addView(code(after, palette.editor, palette.muted))
         val row = LinearLayout(this).apply {
@@ -232,19 +233,19 @@ class GitConflictActivity : Activity() {
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (row.childCount > 0) marginStart = dp(6) },
             )
         }
-        add("Ours") { one(index, ConflictChoice.OURS) }
-        add("Theirs") { one(index, ConflictChoice.THEIRS) }
-        add("Both") { one(index, ConflictChoice.BOTH) }
-        add("More") {
-            val labels = arrayListOf("Write it yourself", "Both, theirs first")
+        add(getString(R.string.git_ours)) { one(index, ConflictChoice.OURS) }
+        add(getString(R.string.git_theirs)) { one(index, ConflictChoice.THEIRS) }
+        add(getString(R.string.git_both)) { one(index, ConflictChoice.BOTH) }
+        add(getString(R.string.git_more)) {
+            val labels = arrayListOf(getString(R.string.git_write_yourself), getString(R.string.git_both_theirs_first))
             val choices = arrayListOf(ConflictChoice.BOTH_REVERSED)
             if (c.base != null) {
-                labels.add("The common ancestor")
+                labels.add(getString(R.string.git_common_ancestor))
                 choices.add(ConflictChoice.BASE)
             }
-            GitUi.choose(this, "Conflict ${index + 1}", labels) { i ->
+            GitUi.choose(this, getString(R.string.git_conflict_title, index + 1), labels) { i ->
                 if (i == 0) {
-                    GitUi.editText(this, "Conflict ${index + 1}", (c.ours + c.theirs).joinToString("\n"), "Use this") { own -> ownWords(index, own) }
+                    GitUi.editText(this, getString(R.string.git_conflict_title, index + 1), (c.ours + c.theirs).joinToString("\n"), getString(R.string.git_use_this)) { own -> ownWords(index, own) }
                 } else {
                     one(index, choices[i - 1])
                 }
@@ -273,25 +274,25 @@ class GitConflictActivity : Activity() {
         busy = true
         repo.change(GitCommands.applyToWorkTree(), GitRunOptions(stdin = GitConflicts.rewritePatch(path, old, new))) { err ->
             if (!alive()) return@change
-            if (err != null) GitUi.showMessage(this, "Could not write the file", err)
+            if (err != null) GitUi.showMessage(this, getString(R.string.git_could_not_write_file), err)
             load()
         }
     }
 
     private fun side(name: String) =
-        finishWith("Keep $name", listOf(GitCommands.takeSide(name, path), GitCommands.stage(listOf(path))))
+        finishWith(getString(R.string.git_keep_side, name), listOf(GitCommands.takeSide(name, path), GitCommands.stage(listOf(path))))
 
     private fun finishWith(title: String, steps: List<List<String>>) {
         actions.runAll(title, steps) { finish() }
     }
 
     private fun menu() {
-        GitUi.choose(this, null, listOf("Open the file in the editor", "Start over: bring the conflict blocks back")) { i ->
+        GitUi.choose(this, null, listOf(getString(R.string.git_open_in_editor), getString(R.string.git_start_over_menu))) { i ->
             if (i == 0) {
                 GitUi.openInEditor(this, "${repo.cwd}/$path", 0)
             } else {
-                GitUi.confirm(this, "Start over?", "Your choices and edits in this file are replaced by the conflict again.", "Start over", danger = true) {
-                    actions.run("Start over", listOf("checkout", "--merge", "--", path))
+                GitUi.confirm(this, getString(R.string.git_start_over_title), getString(R.string.git_start_over_message), getString(R.string.git_start_over), danger = true) {
+                    actions.run(getString(R.string.git_start_over), listOf("checkout", "--merge", "--", path))
                 }
             }
         }

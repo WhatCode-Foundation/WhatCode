@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.files.FileNames
 import com.whatcode.files.FileOps
 import com.whatcode.files.JobProgress
@@ -155,7 +156,7 @@ object ArchiveDialogs {
         }
 
         // The name, and where the archive goes.
-        root.addView(caption("Archive:"), wide())
+        root.addView(caption(activity.getString(R.string.apk_arch_label)), wide())
         val nameRow = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
         val nameInput = EditText(activity).apply {
             setText(
@@ -177,7 +178,7 @@ object ArchiveDialogs {
             setPadding(dp(activity, 2), dp(activity, 2), 0, 0)
         }
         fun showWhere() {
-            where.text = "In ${destination.absolutePath}"
+            where.text = activity.getString(R.string.apk_arch_in, destination.absolutePath)
         }
         showWhere()
         val browse = TextView(activity).apply {
@@ -227,10 +228,10 @@ object ArchiveDialogs {
 
         val pair = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
         val left = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        left.addView(caption("Archive format:"))
+        left.addView(caption(activity.getString(R.string.apk_arch_format)))
         left.addView(formatField.view, wide())
         val right = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        right.addView(caption("Compression level:"))
+        right.addView(caption(activity.getString(R.string.apk_arch_level)))
         right.addView(levelField.view, wide())
         pair.addView(left, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(activity, 6) })
         pair.addView(right, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(activity, 6) })
@@ -238,19 +239,19 @@ object ArchiveDialogs {
 
         // Encryption (zip only) and the password (zip and 7z).
         val encryptionField = Dropdown(activity, palette, ZipEncryption.values().toList(), { it.label }, encryption) { encryption = it }
-        encryptionBox.addView(caption("Encryption:"))
+        encryptionBox.addView(caption(activity.getString(R.string.apk_arch_encryption)))
         encryptionBox.addView(encryptionField.view, wide())
         root.addView(encryptionBox, wide(14))
 
         val passwordInput = EditText(activity).apply {
-            hint = "Enter password"
+            hint = activity.getString(R.string.apk_arch_password_hint)
             typeface = Typeface.MONOSPACE
             setSingleLine()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             transformationMethod = PasswordTransformationMethod.getInstance()
         }
         val show = TextView(activity).apply {
-            text = "Show"
+            text = activity.getString(R.string.apk_arch_show)
             textSize = 13f
             setTextColor(palette.accent)
             setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 4), dp(activity, 10))
@@ -258,19 +259,19 @@ object ArchiveDialogs {
                 val hidden = passwordInput.transformationMethod is PasswordTransformationMethod
                 passwordInput.transformationMethod = if (hidden) HideReturnsTransformationMethod.getInstance() else PasswordTransformationMethod.getInstance()
                 passwordInput.setSelection(passwordInput.text.length)
-                text = if (hidden) "Hide" else "Show"
+                text = activity.getString(if (hidden) R.string.apk_arch_hide else R.string.apk_arch_show)
             }
         }
         val passwordRow = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
         passwordRow.addView(passwordInput, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         passwordRow.addView(show)
-        passwordBox.addView(caption("Password:"))
+        passwordBox.addView(caption(activity.getString(R.string.apk_arch_password_label)))
         passwordBox.addView(passwordRow, wide())
         root.addView(passwordBox, wide(14))
 
         // Pieces.
         val volumeField = Dropdown(activity, palette, ArchiveVolume.values().toList(), { it.label }, volume) { volume = it }
-        root.addView(caption("Split into volumes:"), wide(14))
+        root.addView(caption(activity.getString(R.string.apk_arch_split)), wide(14))
         root.addView(volumeField.view, wide())
 
         // Delete the sources, and one archive for each.
@@ -280,9 +281,9 @@ object ArchiveDialogs {
             buttonTintList = android.content.res.ColorStateList.valueOf(palette.accent)
             textSize = 15f
         }
-        val deleteSources = check(CheckBox(activity), "Delete source files after compression")
+        val deleteSources = check(CheckBox(activity), activity.getString(R.string.apk_arch_delete_sources))
         root.addView(deleteSources, wide(10))
-        check(separate, "Create separate archive")
+        check(separate, activity.getString(R.string.apk_arch_separate))
         separate.isEnabled = sources.size > 1
         separate.alpha = if (separate.isEnabled) 1f else 0.4f
         root.addView(separate, wide(0))
@@ -290,10 +291,10 @@ object ArchiveDialogs {
         refreshRows()
 
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Create archive")
+            .setTitle(activity.getString(R.string.apk_arch_create_title))
             .setView(ScrollView(activity).apply { addView(root) })
-            .setPositiveButton("OK", null)
-            .setNegativeButton("Cancel", null)
+            .setPositiveButton(activity.getString(R.string.apk_ok), null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .create()
         dialog.show()
         AppTheme.styleDialog(dialog, activity)
@@ -341,10 +342,10 @@ object ArchiveDialogs {
             addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Save the archive in")
+            .setTitle(activity.getString(R.string.apk_arch_save_in))
             .setView(box)
-            .setPositiveButton("OK", null)
-            .setNegativeButton("Cancel", null)
+            .setPositiveButton(activity.getString(R.string.apk_ok), null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dialog.show()
@@ -352,8 +353,8 @@ object ArchiveDialogs {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val typed = input.text.toString().trim()
             when {
-                !typed.startsWith("/") -> input.error = "Type the full path of a folder, starting with /."
-                File(typed).exists() && !File(typed).isDirectory -> input.error = "That is a file, not a folder."
+                !typed.startsWith("/") -> input.error = activity.getString(R.string.apk_arch_path_error)
+                File(typed).exists() && !File(typed).isDirectory -> input.error = activity.getString(R.string.apk_arch_not_folder)
                 else -> {
                     dialog.dismiss()
                     onFolder(File(typed))
@@ -375,21 +376,21 @@ object ArchiveDialogs {
     ) {
         val stop = AtomicBoolean(false)
         val progress = JobProgress()
-        val release = com.whatcode.processes.AppProcesses.task("Compressing $name", folder.path) { stop.set(true) }
-        val busy = BusyDialog(activity, ui, "Compressing $name\u2026") { stop.set(true) }.withHide()
+        val release = com.whatcode.processes.AppProcesses.task(activity.getString(R.string.apk_arch_compressing_task, name), folder.path) { stop.set(true) }
+        val busy = BusyDialog(activity, ui, activity.getString(R.string.apk_arch_compressing_ellipsis, name)) { stop.set(true) }.withHide()
         busy.watch(progress)
         busy.start()
         Thread {
             var summary: ArchiveWriter.Summary? = null
             var error: String? = null
             try {
-                progress.current = "Preparing\u2026"
+                progress.current = activity.getString(R.string.apk_arch_preparing)
                 var total = 0L
                 for (f in sources) total += FileOps.measure(f, cancelled = { stop.get() })?.bytes ?: 0L
                 progress.setTotal(total)
                 summary = ArchiveWriter.createInFolder(sources, folder, name, options, { stop.get() }, progress)
             } catch (e: Exception) {
-                error = e.message ?: "Compression failed."
+                error = e.message ?: activity.getString(R.string.apk_arch_compression_failed)
             } finally {
                 release()
             }
@@ -399,14 +400,14 @@ object ArchiveDialogs {
                 val done = summary
                 when {
                     error != null -> toast(activity, error!!)
-                    stop.get() -> toast(activity, "Compression cancelled")
-                    done == null || done.archives.isEmpty() -> toast(activity, "Nothing was archived.")
+                    stop.get() -> toast(activity, activity.getString(R.string.apk_arch_compression_cancelled))
+                    done == null || done.archives.isEmpty() -> toast(activity, activity.getString(R.string.apk_arch_nothing_archived))
                     else -> {
-                        val split = if (options.volume.bytes > 0) ", split into volumes" else ""
-                        val what = if (done.archives.size == 1) "Created ${done.archives[0].name}" else "Created ${done.archives.size} archives"
+                        val split = if (options.volume.bytes > 0) activity.getString(R.string.apk_arch_split_suffix) else ""
+                        val what = if (done.archives.size == 1) activity.getString(R.string.apk_arch_created_one, done.archives[0].name) else activity.getString(R.string.apk_arch_created_many, done.archives.size)
                         val speed = JobSpeed.suffix(done.files, done.elapsedMs)
-                        val gone = if (done.sourcesDeleted) ". The source files were deleted" else ""
-                        toast(activity, "$what (${done.files} files$split)$speed$gone")
+                        val gone = if (done.sourcesDeleted) activity.getString(R.string.apk_arch_sources_deleted) else ""
+                        toast(activity, activity.getString(R.string.apk_arch_created_summary, what, done.files, split, speed, gone))
                         if (done.sourcesDeleted) sources.filter { !it.exists() }.forEach(onSourceDeleted)
                     }
                 }
@@ -470,21 +471,21 @@ object ArchiveDialogs {
         }
         box.addView(
             TextView(activity).apply {
-                text = if (wrong) "That password did not open $name. Try again." else "$name is locked with a password."
+                text = if (wrong) activity.getString(R.string.apk_arch_wrong_password, name) else activity.getString(R.string.apk_arch_locked_msg, name)
                 textSize = 14f
                 setTextColor(if (wrong) palette.accent else palette.text)
                 setPadding(0, 0, 0, dp(activity, 8))
             },
         )
         val input = EditText(activity).apply {
-            hint = "Password"
+            hint = activity.getString(R.string.apk_arch_password)
             typeface = Typeface.MONOSPACE
             setSingleLine()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             transformationMethod = PasswordTransformationMethod.getInstance()
         }
         val show = TextView(activity).apply {
-            text = "Show"
+            text = activity.getString(R.string.apk_arch_show)
             textSize = 13f
             setTextColor(palette.accent)
             setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 4), dp(activity, 10))
@@ -492,7 +493,7 @@ object ArchiveDialogs {
                 val hidden = input.transformationMethod is PasswordTransformationMethod
                 input.transformationMethod = if (hidden) HideReturnsTransformationMethod.getInstance() else PasswordTransformationMethod.getInstance()
                 input.setSelection(input.text.length)
-                text = if (hidden) "Hide" else "Show"
+                text = activity.getString(if (hidden) R.string.apk_arch_hide else R.string.apk_arch_show)
             }
         }
         val row = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -502,10 +503,10 @@ object ArchiveDialogs {
 
         var finished = false
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Password")
+            .setTitle(activity.getString(R.string.apk_arch_password))
             .setView(box)
-            .setPositiveButton("OK", null)
-            .setNegativeButton("Cancel", null)
+            .setPositiveButton(activity.getString(R.string.apk_ok), null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .setCancelable(true)
             .create()
         dialog.setCanceledOnTouchOutside(false)
@@ -521,7 +522,7 @@ object ArchiveDialogs {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val typed = input.text.toString()
             if (typed.isEmpty()) {
-                input.error = "Type the password."
+                input.error = activity.getString(R.string.apk_arch_type_password)
                 return@setOnClickListener
             }
             if (!finished) {

@@ -10,6 +10,7 @@ import android.text.Layout
 import android.view.KeyEvent
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.InputMethodManager
+import com.whatcode.R
 import com.whatcode.editor.CodeEditText
 import com.whatcode.editor.EditOps
 import com.whatcode.settings.EditorSettings
@@ -109,11 +110,11 @@ class MultiCursor(private val view: CodeEditText) {
      * nothing selected it selects the word at the cursor first. Returns a message when nothing was done, or null.
      */
     fun addNext(): String? {
-        if (!enabled) return "Multiple cursors are off. Turn them on in Settings > Tools > Code editor > Multiple cursors."
+        if (!enabled) return view.context.getString(R.string.ed_multi_off)
         val t = view.text
         val p = primarySel()
         if (p.empty) {
-            val w = MultiSelect.wordAt(t, p.start) ?: return "Put the cursor in a word, or select some text, first."
+            val w = MultiSelect.wordAt(t, p.start) ?: return view.context.getString(R.string.ed_multi_select_first)
             applying = true
             try {
                 view.setSelection(w.start, w.end)
@@ -122,12 +123,12 @@ class MultiCursor(private val view: CodeEditText) {
             }
             return null
         }
-        if (p.end - p.start > MultiSelect.MAX_NEEDLE) return "That is too much text to look for."
-        if (count >= max) return "That is the most cursors there can be ($max). Change it in Settings > Tools > Code editor > Multiple cursors."
+        if (p.end - p.start > MultiSelect.MAX_NEEDLE) return view.context.getString(R.string.ed_multi_too_much)
+        if (count >= max) return view.context.getString(R.string.ed_multi_max_reached, max)
         val (all, _) = all()
         val text = t.subSequence(p.start, p.end).toString()
         val next = MultiSelect.nextOccurrence(t, text, p.end, all, matchCase, wholeWord)
-            ?: return "No more of that text to add."
+            ?: return view.context.getString(R.string.ed_multi_no_more)
         resetKeyboard()
         val keep = extras + p
         extras = keep.sortedBy { it.start }
@@ -143,13 +144,13 @@ class MultiCursor(private val view: CodeEditText) {
 
     /** Puts a cursor at every place that holds the selected text, or the word at the cursor. Returns a message when nothing was done. */
     fun addAll(): String? {
-        if (!enabled) return "Multiple cursors are off. Turn them on in Settings > Tools > Code editor > Multiple cursors."
-        val n = needle() ?: return "Put the cursor in a word, or select some text, first."
+        if (!enabled) return view.context.getString(R.string.ed_multi_off)
+        val n = needle() ?: return view.context.getString(R.string.ed_multi_select_first)
         val t = view.text
-        if (n.end - n.start > MultiSelect.MAX_NEEDLE) return "That is too much text to look for."
+        if (n.end - n.start > MultiSelect.MAX_NEEDLE) return view.context.getString(R.string.ed_multi_too_much)
         val text = t.subSequence(n.start, n.end).toString()
         val found = MultiSelect.allOccurrences(t, text, matchCase, wholeWord, max + 1)
-        if (found.size > max) return "More than $max places hold that text. Change the most cursors in Settings > Tools > Code editor > Multiple cursors."
+        if (found.size > max) return view.context.getString(R.string.ed_multi_too_many_places, max)
         if (found.size < 2) {
             applying = true
             try {
@@ -157,7 +158,7 @@ class MultiCursor(private val view: CodeEditText) {
             } finally {
                 applying = false
             }
-            return "That text is only in one place."
+            return view.context.getString(R.string.ed_multi_only_one)
         }
         resetKeyboard()
         val primary = found.firstOrNull { it.start >= primarySel().start } ?: found.first()
@@ -197,7 +198,7 @@ class MultiCursor(private val view: CodeEditText) {
     private fun run(change: (List<Sel>, Int) -> Applied?): Boolean {
         val (all, p) = all()
         if (tooWide(all)) {
-            say("The cursors are too far apart to change them all at once.")
+            say(view.context.getString(R.string.ed_multi_too_far))
             return true
         }
         apply(change(all, p))
@@ -221,7 +222,7 @@ class MultiCursor(private val view: CodeEditText) {
     private fun replaceComposing(text: String, keep: Boolean): Boolean {
         val (all, p) = all()
         if (tooWide(all)) {
-            say("The cursors are too far apart to change them all at once.")
+            say(view.context.getString(R.string.ed_multi_too_far))
             return true
         }
         val len = composing.length

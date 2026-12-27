@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import com.whatcode.ErrorLog
+import com.whatcode.R
 import com.whatcode.lsp.BuiltinJobEnvironment
 import com.whatcode.lsp.TermuxJobEnvironment
 import com.whatcode.lsp.ensureTerminalServer
@@ -292,7 +293,7 @@ object PluginUpdates {
                 running.set(false)
                 if (outcomes.any { it.kind == UpdateOutcome.Kind.UPDATED }) PluginHub.runner(app).sync()
                 if (waiting.isNotEmpty()) scheduleRetry(app, dueAt - System.currentTimeMillis())
-                val words = words(outcomes, asked)
+                val words = words(app, outcomes, asked)
                 if (words != null) Toast.makeText(app, words, Toast.LENGTH_LONG).show()
                 done()
             }
@@ -301,16 +302,16 @@ object PluginUpdates {
     }
 
     /** A failure is only told when the person asked. */
-    private fun words(outcomes: List<UpdateOutcome>, asked: Boolean): String? {
+    private fun words(context: Context, outcomes: List<UpdateOutcome>, asked: Boolean): String? {
         val lines = outcomes.mapNotNull {
             when (it.kind) {
-                UpdateOutcome.Kind.UPDATED -> "${it.name} updated to ${it.detail}"
-                UpdateOutcome.Kind.WAITING -> "${it.name} ${it.detail} asks for more: review it under Plugins"
-                UpdateOutcome.Kind.AVAILABLE -> "${it.name} ${it.detail} is available under Plugins"
+                UpdateOutcome.Kind.UPDATED -> context.getString(R.string.plg_update_updated, it.name, it.detail)
+                UpdateOutcome.Kind.WAITING -> context.getString(R.string.plg_update_waiting, it.name, it.detail)
+                UpdateOutcome.Kind.AVAILABLE -> context.getString(R.string.plg_update_available, it.name, it.detail)
                 UpdateOutcome.Kind.FAILED -> if (asked) "${it.name}: ${it.detail}" else null
             }
         }
         if (lines.isNotEmpty()) return lines.joinToString("\n")
-        return if (asked) "No new plugin updates" else null
+        return if (asked) context.getString(R.string.plg_update_none) else null
     }
 }

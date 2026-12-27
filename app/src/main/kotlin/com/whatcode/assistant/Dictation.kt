@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.editor.CodeEditText
 import com.whatcode.git.GitUi
 import com.whatcode.palette.Command
@@ -54,7 +55,7 @@ internal class Dictation(private val activity: Activity, private val host: Host)
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
 
-    private val speak = button("Speak", "Start listening") { if (listening) recognizer?.stopListening() else listen() }
+    private val speak = button(activity.getString(R.string.asst_dict_speak), activity.getString(R.string.asst_dict_start_desc)) { if (listening) recognizer?.stopListening() else listen() }
     private val mode = button("", "") { switchMode() }
 
     val view = LinearLayout(activity).apply {
@@ -66,7 +67,7 @@ internal class Dictation(private val activity: Activity, private val host: Host)
             LinearLayout(activity).apply {
                 addView(speak)
                 addView(mode)
-                addView(button("Close", "Close dictation") { close() })
+                addView(button(activity.getString(R.string.common_close), activity.getString(R.string.asst_dict_close_desc)) { close() })
             },
         )
     }
@@ -86,16 +87,16 @@ internal class Dictation(private val activity: Activity, private val host: Host)
     }
 
     fun commands(): List<Command> = listOf(
-        Command("dictation.mode", "Dictation: switch between natural prose and code", needsEditor = true) {
+        Command("dictation.mode", activity.getString(R.string.asst_dict_cmd_mode), needsEditor = true) {
             switchMode()
-            GitUi.toast(activity, "Dictation: " + modeName())
+            GitUi.toast(activity, activity.getString(R.string.asst_dict_toast_mode, modeName()))
         },
     )
 
     /** Shows the bar and starts listening. */
     fun open() {
         if (!SpeechRecognizer.isRecognitionAvailable(activity) && !onDevice()) {
-            return GitUi.toast(activity, "This phone has no speech recognition service")
+            return GitUi.toast(activity, activity.getString(R.string.asst_voice_no_service))
         }
         view.visibility = View.VISIBLE
         showMode()
@@ -111,16 +112,16 @@ internal class Dictation(private val activity: Activity, private val host: Host)
     fun stop() {
         recognizer?.destroy()
         recognizer = null
-        rest("Tap Speak and talk.")
+        rest(activity.getString(R.string.asst_dict_tap_speak))
     }
 
     fun onPermissionResult(requestCode: Int, grantResults: IntArray) {
         if (requestCode != REQUEST || view.visibility != View.VISIBLE) return
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) listen()
-        else status.text = "The microphone is not allowed. You can allow it in Android's settings for WhatCode."
+        else status.text = activity.getString(R.string.asst_dict_mic_denied)
     }
 
-    private fun modeName() = if (settings.codeDictation) "code" else "natural prose"
+    private fun modeName() = activity.getString(if (settings.codeDictation) R.string.asst_dict_mode_code else R.string.asst_dict_mode_prose)
 
     private fun switchMode() {
         settings.codeDictation = !settings.codeDictation
@@ -128,16 +129,16 @@ internal class Dictation(private val activity: Activity, private val host: Host)
     }
 
     private fun showMode() {
-        mode.text = if (settings.codeDictation) "Code" else "Prose"
-        mode.contentDescription = "Dictating ${modeName()}. Tap to switch"
+        mode.text = activity.getString(if (settings.codeDictation) R.string.asst_dict_label_code else R.string.asst_dict_label_prose)
+        mode.contentDescription = activity.getString(R.string.asst_dict_mode_desc, modeName())
     }
 
     private fun onDevice() = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)
 
     private fun rest(words: String) {
         listening = false
-        speak.text = "Speak"
-        speak.contentDescription = "Start listening"
+        speak.text = activity.getString(R.string.asst_dict_speak)
+        speak.contentDescription = activity.getString(R.string.asst_dict_start_desc)
         status.text = words
     }
 
@@ -146,8 +147,8 @@ internal class Dictation(private val activity: Activity, private val host: Host)
             activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST)
             return
         }
-        target = host.target() ?: return rest("Open a file first.")
-        if (host.editor().readOnly) return rest("This file is read-only.")
+        target = host.target() ?: return rest(activity.getString(R.string.asst_dict_open_file_first))
+        if (host.editor().readOnly) return rest(activity.getString(R.string.asst_dict_read_only))
         recognizer?.destroy()
         val local = !general && onDevice()
         val made = if (local && Build.VERSION.SDK_INT >= 31) SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
@@ -165,9 +166,9 @@ internal class Dictation(private val activity: Activity, private val host: Host)
         }
         made.startListening(intent)
         listening = true
-        speak.text = "Stop"
-        speak.contentDescription = "Stop listening"
-        status.text = if (local) "Listening on this phone" else "Listening. The phone's speech service may use the network."
+        speak.text = activity.getString(R.string.common_stop)
+        speak.contentDescription = activity.getString(R.string.asst_dict_stop_desc)
+        status.text = activity.getString(if (local) R.string.asst_dict_listening_local else R.string.asst_dict_listening_net)
     }
 
     private fun listener(local: Boolean) = object : RecognitionListener {
@@ -179,11 +180,11 @@ internal class Dictation(private val activity: Activity, private val host: Host)
         override fun onEvent(eventType: Int, params: Bundle?) {}
 
         override fun onPartialResults(partialResults: Bundle?) {
-            heard(partialResults)?.let { status.text = "Heard: $it" }
+            heard(partialResults)?.let { status.text = activity.getString(R.string.asst_dict_heard, it) }
         }
 
         override fun onResults(results: Bundle?) {
-            val words = heard(results) ?: return rest("Nothing was heard. Tap Speak to try again.")
+            val words = heard(results) ?: return rest(activity.getString(R.string.asst_dict_nothing_heard))
             type(words)
         }
 
@@ -195,12 +196,12 @@ internal class Dictation(private val activity: Activity, private val host: Host)
             }
             rest(
                 when (error) {
-                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Nothing was heard. Tap Speak to try again."
+                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> activity.getString(R.string.asst_dict_nothing_heard)
                     SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
-                        "Speech recognition needs the network here. An offline language can be downloaded in Android's voice settings."
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "The speech service may not use the microphone."
-                    SpeechRecognizer.ERROR_AUDIO -> "The microphone could not be read."
-                    else -> "Speech recognition did not work (error $error). Tap Speak to try again."
+                        activity.getString(R.string.asst_dict_needs_net)
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> activity.getString(R.string.asst_dict_no_mic_perm)
+                    SpeechRecognizer.ERROR_AUDIO -> activity.getString(R.string.asst_dict_audio_err)
+                    else -> activity.getString(R.string.asst_dict_err, error)
                 },
             )
         }
@@ -211,12 +212,12 @@ internal class Dictation(private val activity: Activity, private val host: Host)
 
     private fun type(words: String) {
         val editor = host.editor()
-        if (host.target() !== target || editor.readOnly) return rest("The file changed, so nothing was typed: $words")
+        if (host.target() !== target || editor.readOnly) return rest(activity.getString(R.string.asst_dict_file_changed, words))
         val at = minOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
         val start = editor.text.lastIndexOf('\n', at - 1) + 1
         val line = editor.text.subSequence(if (at == 0) 0 else start, at)
         editor.insertTyped(CodeSpeechFormatter.format(words, settings.codeDictation, editor.lang, line))
-        rest("Heard: $words")
+        rest(activity.getString(R.string.asst_dict_heard, words))
     }
 
     private companion object {

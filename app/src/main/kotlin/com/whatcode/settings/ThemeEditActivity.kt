@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.editor.SyntaxRole
 import com.whatcode.plugins.PluginTheme
 import com.whatcode.plugins.toAccent
@@ -43,7 +44,7 @@ class ThemeEditActivity : SettingsPage("Edit theme") {
         val wanted = intent.getStringExtra(EXTRA_ID)
         val existing = UserThemes.load(this).firstOrNull { it.id == wanted }
         id = existing?.id
-        draft = existing ?: PluginTheme("new", "My theme", null, null, emptyMap(), emptyMap())
+        draft = existing ?: PluginTheme("new", getString(R.string.set_b_tedit_default_name), null, null, emptyMap(), emptyMap())
         saved = ThemeFile.writeOne(draft)
     }
 
@@ -59,12 +60,12 @@ class ThemeEditActivity : SettingsPage("Edit theme") {
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         )
 
-        content.addView(sectionTitle("NAME"))
+        content.addView(sectionTitle(getString(R.string.set_b_tedit_section_name)))
         content.addView(nameField())
 
-        content.addView(sectionTitle("THEME"))
+        content.addView(sectionTitle(getString(R.string.set_b_syntax_section_theme)))
         val sides = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for ((label, forLight) in listOf("Light" to true, "Dark" to false)) {
+        for ((label, forLight) in listOf(getString(R.string.set_b_syntax_light) to true, getString(R.string.set_b_syntax_dark) to false)) {
             sides.addView(button(label, light == forLight) {
                 editingLight = forLight
                 open = null
@@ -74,26 +75,26 @@ class ThemeEditActivity : SettingsPage("Edit theme") {
         content.addView(sides)
 
         val own = if (light) draft.accentLight else draft.accentDark
-        content.addView(sectionTitle("ACCENT"))
-        colorRow("accent", "Accent", own, palette.accent, palette.editor) { set(light, accent = true, color = it) }
+        content.addView(sectionTitle(getString(R.string.set_b_tedit_section_accent)))
+        colorRow("accent", getString(R.string.set_b_tedit_accent), own, palette.accent, palette.editor) { set(light, accent = true, color = it) }
 
-        content.addView(sectionTitle("SCREEN COLORS"))
-        content.addView(muted("A color that would make text hard to read is shown in the nearest one that does not."))
+        content.addView(sectionTitle(getString(R.string.set_b_tedit_section_screen)))
+        content.addView(muted(getString(R.string.set_b_tedit_screen_note)))
         val colors = if (light) draft.colorsLight else draft.colorsDark
         for (role in ThemeColor.values()) {
             colorRow(role.key, role.label, colors[role], shown(palette, role), palette.editor) { set(light, screen = role, color = it) }
         }
 
-        content.addView(sectionTitle("SYNTAX COLORS"))
+        content.addView(sectionTitle(getString(R.string.set_b_tedit_section_syntax)))
         val code = if (light) draft.syntaxLight else draft.syntaxDark
         for (role in SyntaxRole.values()) {
             colorRow("code.${role.key}", role.label, code[role], code[role] ?: role.defaultColor(light), palette.editor) { set(light, syntax = role, color = it) }
         }
 
-        content.addView(sectionTitle("THEME FILE"))
-        content.addView(wide("Edit as JSON") { editJson() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
+        content.addView(sectionTitle(getString(R.string.set_b_tedit_section_file)))
+        content.addView(wide(getString(R.string.set_b_tedit_edit_json)) { editJson() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
         content.addView(
-            button("Save theme", true) { save() },
+            button(getString(R.string.set_b_tedit_save), true) { save() },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(12), 0, 0) }
         )
         scroll.post { scroll.scrollTo(0, y) }
@@ -123,7 +124,7 @@ class ThemeEditActivity : SettingsPage("Edit theme") {
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         setPadding(dp(14), dp(12), dp(14), dp(12))
         background = AppTheme.rounded(this@ThemeEditActivity, palette.surface, 12f, palette.outline)
-        contentDescription = "Theme name"
+        contentDescription = getString(R.string.set_b_tedit_name_desc)
         addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -135,7 +136,7 @@ class ThemeEditActivity : SettingsPage("Edit theme") {
 
     /** One colour: its name, what it is now, and under it the colour editor when it is open. */
     private fun colorRow(key: String, label: String, chosen: Int?, now: Int, back: Int, save: (Int?) -> Unit) {
-        val row = wide("●  $label   ·   ${chosen?.let { Hex.format(it) } ?: "Default"}") {
+        val row = wide("●  $label   ·   ${chosen?.let { Hex.format(it) } ?: getString(R.string.set_b_syntax_default)}") {
             open = if (open == key) null else key
             render()
         }
@@ -177,14 +178,14 @@ class ThemeEditActivity : SettingsPage("Edit theme") {
             gravity = Gravity.TOP
             maxLines = 16
         }
-        val dialog = AppTheme.dialogBuilder(this).setTitle("Theme JSON").setView(input)
-            .setPositiveButton("Apply", null).setNegativeButton("Cancel", null).create()
+        val dialog = AppTheme.dialogBuilder(this).setTitle(getString(R.string.set_b_tedit_json_title)).setView(input)
+            .setPositiveButton(getString(R.string.set_b_tedit_apply), null).setNegativeButton(getString(R.string.common_cancel), null).create()
         dialog.show()
         AppTheme.styleDialog(dialog, this)
         dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val read = ThemeFile.read(input.text.toString())
             val theme = read.themes.singleOrNull()
-            if (theme == null) input.error = read.error ?: "Give one theme here." else {
+            if (theme == null) input.error = read.error ?: getString(R.string.set_b_tedit_json_one_error) else {
                 // The id stays, so a theme in use stays in use.
                 draft = ThemeFile.copy(theme, id = draft.id)
                 open = null
@@ -196,19 +197,19 @@ class ThemeEditActivity : SettingsPage("Edit theme") {
 
     private fun save() {
         val mine = UserThemes.load(this)
-        if (id == null && mine.size >= ThemeFile.MAX_THEMES) return toast("You can have up to ${ThemeFile.MAX_THEMES} themes.")
+        if (id == null && mine.size >= ThemeFile.MAX_THEMES) return toast(getString(R.string.set_b_tedit_limit_reached, ThemeFile.MAX_THEMES))
         val name = draft.name.trim()
         val theme = ThemeFile.copy(draft, id ?: ThemeFile.freeId(name, mine.map { it.id }), name)
         val check = ThemeFile.read(ThemeFile.writeOne(theme))
         if (check.error != null) {
-            return toast(if (name.isEmpty()) "Give the theme a name." else "Choose at least one color first.")
+            return toast(if (name.isEmpty()) getString(R.string.set_b_tedit_need_name) else getString(R.string.set_b_tedit_need_color))
         }
         UserThemes.save(this, ThemeFile.merge(mine, check.themes).list)
         // A theme in use shows its new colours at once.
         val key = ThemeFile.keyOf(theme.id)
         if (settings.accent.key == key) settings.accent = AccentRegistry.from(key)
         saved = ThemeFile.writeOne(draft)
-        toast("Saved $name")
+        toast(getString(R.string.set_b_tedit_saved, name))
         finish()
     }
 
@@ -217,12 +218,12 @@ class ThemeEditActivity : SettingsPage("Edit theme") {
     /** Leaving with changes that are not saved asks first. */
     override fun finish() {
         if (!::draft.isInitialized || ThemeFile.writeOne(draft) == saved) return super.finish()
-        AppTheme.dialogBuilder(this).setTitle("Discard your changes?")
-            .setPositiveButton("Discard") { _, _ ->
+        AppTheme.dialogBuilder(this).setTitle(getString(R.string.set_b_tedit_discard_title))
+            .setPositiveButton(getString(R.string.set_b_tedit_discard)) { _, _ ->
                 saved = ThemeFile.writeOne(draft)
                 finish()
             }
-            .setNegativeButton("Keep editing", null)
+            .setNegativeButton(getString(R.string.set_b_tedit_keep_editing), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 

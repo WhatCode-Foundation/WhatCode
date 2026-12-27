@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.TabStrip
 import com.whatcode.run.LocalUrls
 import com.whatcode.ui.AppTheme
@@ -70,7 +71,7 @@ class TerminalPane(
     private var lastLook = 0L
     private val look = Runnable { lookForAddress() }
     private val empty = TextView(activity).apply {
-        text = "No terminal is open.\nTap here to open one."
+        text = activity.getString(R.string.term_empty)
         gravity = Gravity.CENTER
         textSize = 14f
         setTextColor(palette.muted)
@@ -92,7 +93,7 @@ class TerminalPane(
         }
         top.addView(tabs.view, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         top.addView(
-            Icons.button(activity, Icon.PLUS, "New terminal tab", palette.text) { onNewTab() },
+            Icons.button(activity, Icon.PLUS, activity.getString(R.string.term_new_tab), palette.text) { onNewTab() },
             LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT),
         )
         view.addView(top, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)))
@@ -100,7 +101,7 @@ class TerminalPane(
         bar.addView(barText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(
             TextView(activity).apply {
-                text = "Reconnect"
+                text = activity.getString(R.string.term_reconnect)
                 setTextColor(palette.accent)
                 textSize = 13f
                 gravity = Gravity.CENTER
@@ -123,7 +124,7 @@ class TerminalPane(
         serving.addView(servingText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         serving.addView(
             TextView(activity).apply {
-                text = "Open in web view"
+                text = activity.getString(R.string.term_open_web_view)
                 setTextColor(palette.accent)
                 textSize = 13f
                 gravity = Gravity.CENTER
@@ -133,7 +134,7 @@ class TerminalPane(
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)),
         )
         serving.addView(
-            Icons.button(activity, Icon.CLOSE, "Hide", palette.muted) {
+            Icons.button(activity, Icon.CLOSE, activity.getString(R.string.term_hide), palette.muted) {
                 dismissedUrl = servingUrl
                 serving.visibility = View.GONE
             },
@@ -175,7 +176,7 @@ class TerminalPane(
         empty.visibility = if (current == null) View.VISIBLE else View.GONE
         val lost = current?.state == SessionState.DISCONNECTED
         bar.visibility = if (lost) View.VISIBLE else View.GONE
-        if (lost) barText.text = "Disconnected"
+        if (lost) barText.text = activity.getString(R.string.term_disconnected)
         lookForAddress()
     }
 

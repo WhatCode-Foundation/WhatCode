@@ -14,6 +14,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /**
@@ -44,13 +45,13 @@ class GitRebaseActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(palette.background)
         }
-        root.addView(line("Edit commits", 18f, palette.text).apply { setPadding(dp(14), dp(12), dp(14), 0) })
-        root.addView(line("Oldest first. Hold a commit and drag it, or use the arrows. Tap its action to change it.", 12f, palette.muted).apply {
+        root.addView(line(getString(R.string.git_rebase_edit_commits), 18f, palette.text).apply { setPadding(dp(14), dp(12), dp(14), 0) })
+        root.addView(line(getString(R.string.git_rebase_instructions), 12f, palette.muted).apply {
             setPadding(dp(14), dp(2), dp(14), dp(8))
         })
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(ScrollView(this).apply { addView(list) }, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(GitUi.smallButton(this, palette, "Apply", true) { apply() }, LinearLayout.LayoutParams(-1, -2).apply {
+        root.addView(GitUi.smallButton(this, palette, getString(R.string.git_rebase_apply), true) { apply() }, LinearLayout.LayoutParams(-1, -2).apply {
             setMargins(dp(12), dp(6), dp(12), dp(12))
         })
         AppTheme.fitSystemBars(root)
@@ -87,7 +88,7 @@ class GitRebaseActivity : Activity() {
             draw()
         }.onFailure {
             list.removeAllViews()
-            list.addView(line(it.message ?: "The commits could not be read.", 14f, palette.muted).apply { setPadding(dp(14), dp(14), dp(14), dp(14)) })
+            list.addView(line(it.message ?: getString(R.string.git_rebase_read_failed), 14f, palette.muted).apply { setPadding(dp(14), dp(14), dp(14), dp(14)) })
         }
     }
 
@@ -97,10 +98,10 @@ class GitRebaseActivity : Activity() {
         fun fail(words: String) = loaded(Result.failure(IllegalStateException(words)))
         repo.state { s ->
             if (s is GitResult.Failed) return@state fail(s.failure.words())
-            if ((s as GitResult.Ok).value.any) return@state fail("Finish what is in progress first.")
+            if ((s as GitResult.Ok).value.any) return@state fail(getString(R.string.git_rebase_finish_first))
             repo.status { st ->
                 if (st is GitResult.Failed) return@status fail(st.failure.words())
-                if ((st as GitResult.Ok).value.changes.any { !it.untracked }) return@status fail("Commit or stash your changes first.")
+                if ((st as GitResult.Ok).value.changes.any { !it.untracked }) return@status fail(getString(R.string.git_rebase_commit_or_stash))
                 repo.query(TermuxRebase.log(base), parse = { it }) { r ->
                     when (r) {
                         is GitResult.Failed -> fail(r.failure.words())
@@ -116,7 +117,7 @@ class GitRebaseActivity : Activity() {
         if (GitAccess.appCanReach(cwd)) {
             Thread {
                 val result = runCatching { NativeRebase.run(cwd, base, plan) }
-                runOnUiThread { done(result.getOrElse { it.message ?: "The rebase failed." }) }
+                runOnUiThread { done(result.getOrElse { it.message ?: getString(R.string.git_rebase_failed) }) }
             }.start()
             return
         }
@@ -124,7 +125,7 @@ class GitRebaseActivity : Activity() {
             done(
                 when {
                     r is GitResult.Failed -> r.failure.words()
-                    !(r as GitResult.Ok).value.followedTodo -> "The server in Termux is older than this app. Restart it, then try again."
+                    !(r as GitResult.Ok).value.followedTodo -> getString(R.string.git_rebase_server_old)
                     r.value.ok -> null
                     else -> r.value.message()
                 },
@@ -159,14 +160,14 @@ class GitRebaseActivity : Activity() {
             contentDescription = says
             setOnClickListener { tap() }
         }
-        row.addView(button(step.action.label, "Action for ${step.subject}: ${step.action.label}") { choose(step) }, LinearLayout.LayoutParams(dp(70), -2))
+        row.addView(button(step.action.label, getString(R.string.git_rebase_action_desc, step.subject, step.action.label)) { choose(step) }, LinearLayout.LayoutParams(dp(70), -2))
         val words = line(step.subject, 14f, if (step.action == RebaseAction.DROP) palette.muted else palette.text).apply {
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         }
         row.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(button("\u2191", "Move ${step.subject} up") { move(index, index - 1) })
-        row.addView(button("\u2193", "Move ${step.subject} down") { move(index, index + 1) })
+        row.addView(button("\u2191", getString(R.string.git_rebase_move_up_desc, step.subject)) { move(index, index - 1) })
+        row.addView(button("\u2193", getString(R.string.git_rebase_move_down_desc, step.subject)) { move(index, index + 1) })
         row.setOnLongClickListener {
             val data = ClipData.newPlainText("commit", step.hash)
             val shadow = View.DragShadowBuilder(row)
@@ -189,11 +190,17 @@ class GitRebaseActivity : Activity() {
 
     private fun choose(step: RebaseStep) {
         val actions = RebaseAction.values()
-        val labels = listOf("Pick: keep it", "Reword: change its message", "Squash: join the one above, keep both messages", "Fixup: join the one above, drop this message", "Drop: remove it")
+        val labels = listOf(
+            getString(R.string.git_rebase_pick),
+            getString(R.string.git_rebase_reword),
+            getString(R.string.git_rebase_squash),
+            getString(R.string.git_rebase_fixup),
+            getString(R.string.git_rebase_drop),
+        )
         GitUi.choose(this, step.subject.take(40), labels) { i ->
             val action = actions[i]
             if (action == RebaseAction.REWORD) {
-                GitUi.editText(this, "Commit message", step.newMessage.trimEnd(), "Done") { text ->
+                GitUi.editText(this, getString(R.string.git_rebase_commit_message), step.newMessage.trimEnd(), getString(R.string.git_rebase_done)) { text ->
                     step.newMessage = text.trim() + "\n"
                     step.action = action
                     draw()
@@ -208,8 +215,8 @@ class GitRebaseActivity : Activity() {
 
     private fun apply() {
         if (busy || steps.isEmpty()) return
-        RebasePlan.problem(steps)?.let { return GitUi.showMessage(this, "Cannot apply", it) }
-        GitUi.confirm(this, "Rewrite history?", "These commits are made again. If they were already pushed, a force push is needed. The reflog keeps the old ones.", "Apply", danger = true) {
+        RebasePlan.problem(steps)?.let { return GitUi.showMessage(this, getString(R.string.git_rebase_cannot_apply), it) }
+        GitUi.confirm(this, getString(R.string.git_rebase_rewrite_title), getString(R.string.git_rebase_rewrite_message), getString(R.string.git_rebase_apply), danger = true) {
             busy = true
             val plan = ArrayList(steps)
             val before = original
@@ -220,7 +227,7 @@ class GitRebaseActivity : Activity() {
                 if (problem == null) {
                     offerUndo(before)
                 } else {
-                    GitUi.showMessage(this, "Rebase stopped", "$problem\n\nIf a rebase is in progress, continue or abort it in the Git panel.")
+                    GitUi.showMessage(this, getString(R.string.git_rebase_stopped), getString(R.string.git_rebase_stopped_message, problem))
                 }
             }
         }
@@ -233,10 +240,10 @@ class GitRebaseActivity : Activity() {
             val after = (head as? GitResult.Ok)?.value?.out?.trim().orEmpty()
             if (isFinishing || isDestroyed) return@exec
             val dialog = AppTheme.dialogBuilder(this)
-                .setTitle("Commits edited")
-                .setMessage("Undo puts the branch back as it was before.")
-                .setPositiveButton("Keep") { _, _ -> finish() }
-                .setNegativeButton("Undo") { _, _ -> undo(repo, before, after) }
+                .setTitle(getString(R.string.git_rebase_edited_title))
+                .setMessage(getString(R.string.git_rebase_edited_message))
+                .setPositiveButton(getString(R.string.git_rebase_keep)) { _, _ -> finish() }
+                .setNegativeButton(getString(R.string.git_undo)) { _, _ -> undo(repo, before, after) }
                 .setOnCancelListener { finish() }
                 .show()
             AppTheme.styleDialog(dialog, this)
@@ -246,17 +253,17 @@ class GitRebaseActivity : Activity() {
     /** Goes back to [before], but only while the branch is still at [after] with nothing new in the folder. */
     private fun undo(repo: GitRepo, before: String, after: String) {
         fun refuse(words: String) {
-            GitUi.showMessage(this, "Could not undo", "$words\n\nThe old commits are still in the reflog.")
+            GitUi.showMessage(this, getString(R.string.git_rebase_could_not_undo), getString(R.string.git_rebase_reflog_note, words))
         }
         repo.exec(GitCommands.hasCommits()) { head ->
             repo.status { s ->
                 val clean = (s as? GitResult.Ok)?.value?.changes?.none { it.staged || it.unstaged && !it.untracked } == true
                 if ((head as? GitResult.Ok)?.value?.out?.trim() != after || !clean) {
-                    refuse("The branch or its files changed since the edit.")
+                    refuse(getString(R.string.git_rebase_changed_since))
                 } else {
                     repo.change(GitCommands.reset("hard", before)) { err ->
                         if (err != null) refuse(err) else {
-                            GitUi.toast(this, "Put back")
+                            GitUi.toast(this, getString(R.string.git_rebase_put_back))
                             finish()
                         }
                     }

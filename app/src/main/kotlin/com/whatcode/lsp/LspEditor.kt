@@ -16,6 +16,7 @@ import android.text.style.TypefaceSpan
 import android.text.style.UnderlineSpan
 import android.widget.EditText
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.editor.CodeEditText
 import com.whatcode.editor.EditorDecorations
 import com.whatcode.editor.EditorHooks
@@ -172,7 +173,7 @@ internal class LspEditor(
             work: (LspClient) -> T, done: (T?, String?) -> Unit,
         ) {
             val cur = current
-            if (cur == null) done(null, "No file") else this@LspEditor.ask(cur, feature, supports, work, done, firstOnly = true)
+            if (cur == null) done(null, context.getString(R.string.lsp_no_file)) else this@LspEditor.ask(cur, feature, supports, work, done, firstOnly = true)
         }
 
         override fun <T> askAll(
@@ -181,7 +182,7 @@ internal class LspEditor(
         ) {
             val cur = current
             // Every server's list is kept: the default would take only the first one that has something.
-            if (cur == null) done(null, "No file") else this@LspEditor.ask(cur, feature, supports, work, done, combine = { it.flatten() })
+            if (cur == null) done(null, context.getString(R.string.lsp_no_file)) else this@LspEditor.ask(cur, feature, supports, work, done, combine = { it.flatten() })
         }
     }
 
@@ -295,13 +296,13 @@ internal class LspEditor(
             if (screen != null && (screen.isFinishing || screen.isDestroyed)) return@postDelayed
             if (current?.language != cur.language || !ui.offerSetup) return@postDelayed
             AppTheme.dialogBuilder(context)
-                .setTitle("Errors and suggestions for ${cur.language}")
+                .setTitle(context.getString(R.string.lsp_setup_title, cur.language))
                 .setMessage(h.detail)
-                .setPositiveButton("Set up") { _, _ -> openServer(id) }
-                .setNegativeButton("Later", null)
-                .setNeutralButton("Never ask") { _, _ ->
+                .setPositiveButton(context.getString(R.string.lsp_setup_now)) { _, _ -> openServer(id) }
+                .setNegativeButton(context.getString(R.string.lsp_setup_later), null)
+                .setNeutralButton(context.getString(R.string.lsp_setup_never)) { _, _ ->
                     ui.offerSetup = false
-                    toast("You can switch this on again in Settings > Language servers")
+                    toast(context.getString(R.string.lsp_setup_reenable))
                 }
                 .show().also { AppTheme.styleDialog(it, context) }
         }, OFFER_DELAY_MS)
@@ -440,7 +441,7 @@ internal class LspEditor(
                 val key = "${s.address}|${s.message}"
                 if (key != lastFailure) {
                     lastFailure = key
-                    toast("Language server ${s.address ?: ""}: ${s.message ?: "could not connect"}")
+                    toast(context.getString(R.string.lsp_server_failed_toast, s.address ?: "", s.message ?: context.getString(R.string.lsp_could_not_connect)))
                 }
             }
             LspManager.Phase.READY -> lastFailure = null
@@ -493,26 +494,26 @@ internal class LspEditor(
         val h = health()
         if (h.kind == LspHealth.Kind.NONE) return
         val dialog = AppTheme.dialogBuilder(context)
-            .setTitle("Language server")
+            .setTitle(context.getString(R.string.lsp_server_title))
             .setMessage(h.detail)
-            .setNegativeButton("Close", null)
-            .setNeutralButton(if (h.kind == LspHealth.Kind.FAILED) "Log" else "Settings") { _, _ ->
+            .setNegativeButton(context.getString(R.string.common_close), null)
+            .setNeutralButton(context.getString(if (h.kind == LspHealth.Kind.FAILED) R.string.lsp_log else R.string.lsp_settings)) { _, _ ->
                 // What a server that does not start printed is on the Processes page, which lists everything the app runs.
                 open(if (h.kind == LspHealth.Kind.FAILED) ProcessesActivity::class.java else LspActivity::class.java)
             }
         val id = h.serverId
         when (h.kind) {
-            LspHealth.Kind.SETUP -> if (id != null) dialog.setPositiveButton("Install") { _, _ -> openServer(id) }
-            LspHealth.Kind.OFF -> if (id != null) dialog.setPositiveButton("Switch on") { _, _ ->
+            LspHealth.Kind.SETUP -> if (id != null) dialog.setPositiveButton(context.getString(R.string.lsp_install)) { _, _ -> openServer(id) }
+            LspHealth.Kind.OFF -> if (id != null) dialog.setPositiveButton(context.getString(R.string.lsp_switch_on)) { _, _ ->
                 LspServerSettings(lspStore(context)).setEnabled(id, true)
                 refresh(force = true)
             }
-            LspHealth.Kind.TERMINAL -> dialog.setPositiveButton("Terminal settings") { _, _ -> open(TerminalActivity::class.java) }
-            LspHealth.Kind.FAILED -> dialog.setPositiveButton("Try again") { _, _ ->
+            LspHealth.Kind.TERMINAL -> dialog.setPositiveButton(context.getString(R.string.lsp_terminal_settings)) { _, _ -> open(TerminalActivity::class.java) }
+            LspHealth.Kind.FAILED -> dialog.setPositiveButton(context.getString(R.string.lsp_try_again)) { _, _ ->
                 lastFailure = null
                 if (remote(cur.language)) manager.retry(cur.language) else managed.retry(cur.uri)
             }
-            LspHealth.Kind.READY -> if (editor.problemMarks.isNotEmpty()) dialog.setPositiveButton("Problems") { _, _ -> showProblemList() }
+            LspHealth.Kind.READY -> if (editor.problemMarks.isNotEmpty()) dialog.setPositiveButton(context.getString(R.string.lsp_problems)) { _, _ -> showProblemList() }
             else -> {}
         }
         dialog.show().also { AppTheme.styleDialog(it, context) }
@@ -651,7 +652,7 @@ internal class LspEditor(
         if (chip.rest.isNotEmpty()) {
             val shown = chip.rest.take(LspTuning.current.listed)
             val text = editor.text
-            choose("Hints on this line", shown.map { InlayHints.chipText(text, it.offset, it.hint) }) { showHint(shown[it]) }
+            choose(context.getString(R.string.lsp_hints_on_line), shown.map { InlayHints.chipText(text, it.offset, it.hint) }) { showHint(shown[it]) }
             return
         }
         showHint(chip.placed)
@@ -679,13 +680,13 @@ internal class LspEditor(
         val extra = hint.tooltip?.let { LspPopup.styled(Markdown.parse(it), editor) }
         val actions = ArrayList<LspPopup.Action>()
         hint.place?.let { place ->
-            actions.add(LspPopup.Action(if (hint.kind == InlayHints.TYPE) "Go to type" else "Go to", primary = true) {
+            actions.add(LspPopup.Action(context.getString(if (hint.kind == InlayHints.TYPE) R.string.lsp_go_to_type else R.string.lsp_go_to), primary = true) {
                 popup.dismiss()
                 openPlace(place)
             })
         }
-        if (hint.edits.isNotEmpty() && !host.readOnly()) actions.add(LspPopup.Action("Write into text") { insertHint(hint) })
-        actions.add(LspPopup.Action("Copy") { copy(hint.label.trim()) })
+        if (hint.edits.isNotEmpty() && !host.readOnly()) actions.add(LspPopup.Action(context.getString(R.string.lsp_write_into_text)) { insertHint(hint) })
+        actions.add(LspPopup.Action(context.getString(R.string.common_copy)) { copy(hint.label.trim()) })
         // The tap put the cursor at the end of the line, so the popup counts that whole line as where it belongs.
         val text = editor.text
         popup.show(
@@ -699,11 +700,11 @@ internal class LspEditor(
         val cur = current ?: return
         popup.dismiss()
         if (!inlay.current()) {
-            toast("The text changed. Try again in a moment.")
+            toast(context.getString(R.string.lsp_text_changed_retry))
             return
         }
         applyChanges(cur, editor.text.toString(), mapOf(cur.uri to hint.edits))
-        toast("Written into the text")
+        toast(context.getString(R.string.lsp_written_into_text))
     }
 
     /**
@@ -737,8 +738,8 @@ internal class LspEditor(
         body.setSpan(TypefaceSpan("monospace"), 0, body.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         val extra = link.tooltip?.takeIf { it != words }?.let { LspPopup.styled(Markdown.parse(it), editor) }
         val actions = ArrayList<LspPopup.Action>()
-        if (DocumentLinks.opens(target)) actions.add(LspPopup.Action("Open", primary = true) { followLink(target) })
-        actions.add(LspPopup.Action("Copy") { copy(DocumentLinks.copied(target).ifEmpty { words }) })
+        if (DocumentLinks.opens(target)) actions.add(LspPopup.Action(context.getString(R.string.common_open), primary = true) { followLink(target) })
+        actions.add(LspPopup.Action(context.getString(R.string.common_copy)) { copy(DocumentLinks.copied(target).ifEmpty { words }) })
         popup.show(placed.start, placed.start, placed.end, listOf(LspPopup.Card(p.accent, DocumentLinks.heading(target), body, extra)), actions)
     }
 
@@ -746,7 +747,7 @@ internal class LspEditor(
     private fun followLink(target: DocumentLinks.Target) {
         popup.dismiss()
         when (target) {
-            is DocumentLinks.Target.File -> if (!host.open(target.uri, target.line, target.character)) toast("Cannot open ${label(target.uri)}")
+            is DocumentLinks.Target.File -> if (!host.open(target.uri, target.line, target.character)) toast(context.getString(R.string.lsp_cannot_open, label(target.uri)))
             is DocumentLinks.Target.Web -> browse(target.url)
             else -> {}
         }
@@ -757,7 +758,7 @@ internal class LspEditor(
         if (current == null || !watching) return
         if (chip.rest.isNotEmpty()) {
             val shown = chip.rest.take(LspTuning.current.listed)
-            choose("Code lens on this line", shown.map { CodeLenses.title(it.lens) }) { runLens(shown[it].lens) }
+            choose(context.getString(R.string.lsp_code_lens_on_line), shown.map { CodeLenses.title(it.lens) }) { runLens(shown[it].lens) }
             return
         }
         runLens(chip.placed.lens)
@@ -767,9 +768,9 @@ internal class LspEditor(
         val command = lens.command ?: return
         when (val action = CodeLenses.actionOf(command)) {
             is CodeLenses.Action.ShowReferences -> when (action.places.size) {
-                0 -> toast("Nothing to show")
+                0 -> toast(context.getString(R.string.lsp_nothing_to_show))
                 1 -> openPlace(action.places[0])
-                else -> choosePlace(CodeLenses.title(lens).ifEmpty { "Places" }, action.places)
+                else -> choosePlace(CodeLenses.title(lens).ifEmpty { context.getString(R.string.lsp_places) }, action.places)
             }
             is CodeLenses.Action.Run -> runLensCommand(lens, action.command)
             CodeLenses.Action.None -> {}
@@ -781,9 +782,9 @@ internal class LspEditor(
         val cur = current ?: return
         flush()
         val words = CodeLenses.title(lens).ifEmpty { command.command }
-        toast("Running: $words".take(80))
+        toast(context.getString(R.string.lsp_running_cmd, words).take(80))
         ask(cur, LspServerSettings.Feature.CODE_LENS, { it.codeLens }, { c -> (lens.owner ?: c).executeCommand(command) }, { _, problem ->
-            toast(problem ?: "Done: $words".take(80))
+            toast(problem ?: context.getString(R.string.lsp_done_cmd, words).take(80))
             // A command may change what the lenses say (a test that ran, a count).
             this.lens.serverRefresh()
         }, firstOnly = true)
@@ -911,18 +912,18 @@ internal class LspEditor(
 
     private fun problemActions(found: List<ProblemMark>): List<LspPopup.Action> {
         val out = ArrayList<LspPopup.Action>()
-        out.add(LspPopup.Action("Copy") { copy(found.joinToString("\n") { it.title }) })
+        out.add(LspPopup.Action(context.getString(R.string.common_copy)) { copy(found.joinToString("\n") { it.title }) })
         found.firstNotNullOfOrNull { it.diagnostic?.docUrl }?.takeIf { it.startsWith("http://") || it.startsWith("https://") }?.let { url ->
-            out.add(LspPopup.Action("Docs") { browse(url) })
+            out.add(LspPopup.Action(context.getString(R.string.lsp_docs)) { browse(url) })
         }
-        if (editor.problemMarks.size > found.size) out.add(LspPopup.Action("All problems") { showProblemList() })
+        if (editor.problemMarks.size > found.size) out.add(LspPopup.Action(context.getString(R.string.lsp_all_problems)) { showProblemList() })
         val helper = assist?.takeIf { it.ready }
         val uri = current?.uri
         if (helper != null && uri != null) {
             val m = found[0]
             val (line, character) = Lsp.position(editor.text, m.start)
             val asked = Problems.Listed(uri, line, character, m.severity, m.message, m.origin)
-            out.add(LspPopup.Action("Ask the assistant") {
+            out.add(LspPopup.Action(context.getString(R.string.lsp_ask_assistant)) {
                 popup.dismiss()
                 helper.fix(asked, true)
             })
@@ -933,7 +934,7 @@ internal class LspEditor(
     private fun fixActions(fixes: List<CodeAction>): List<LspPopup.Action> {
         val out = ArrayList<LspPopup.Action>()
         out.add(LspPopup.Action(fixes[0].title, primary = true) { applyAction(fixes[0]) })
-        if (fixes.size > 1) out.add(LspPopup.Action("More fixes (${fixes.size - 1})") { chooseAction("Fixes", fixes) })
+        if (fixes.size > 1) out.add(LspPopup.Action(context.getString(R.string.lsp_more_fixes, fixes.size - 1)) { chooseAction(context.getString(R.string.lsp_fixes), fixes) })
         return out
     }
 
@@ -957,9 +958,9 @@ internal class LspEditor(
         val body: CharSequence = if (ui.markdown) LspPopup.styled(doc, editor) else doc.text
         val words = wordBounds(editor.text, offset)
         val actions = ArrayList<LspPopup.Action>()
-        if (caps.definition) actions.add(LspPopup.Action("Definition", primary = true) { popup.dismiss(); goToDefinition(offset) })
-        if (caps.references) actions.add(LspPopup.Action("References") { popup.dismiss(); findReferences(offset) })
-        actions.add(LspPopup.Action("Copy") { copy(doc.text) })
+        if (caps.definition) actions.add(LspPopup.Action(context.getString(R.string.lsp_definition), primary = true) { popup.dismiss(); goToDefinition(offset) })
+        if (caps.references) actions.add(LspPopup.Action(context.getString(R.string.lsp_references)) { popup.dismiss(); findReferences(offset) })
+        actions.add(LspPopup.Action(context.getString(R.string.common_copy)) { copy(doc.text) })
         popup.show(offset, words.first, words.second, listOf(LspPopup.Card(AppTheme.palette(context).accent, null, body)), actions)
     }
 
@@ -1007,7 +1008,7 @@ internal class LspEditor(
         }
         val docs = listOfNotNull(sig.parameterDocs.getOrNull(active), sig.documentation).joinToString("\n\n").trim()
         val extra = docs.takeIf { it.isNotEmpty() }?.let { LspPopup.styled(Markdown.parse(it), editor) }
-        val heading = if (help.signatures.size > 1) "${help.activeSignature + 1} of ${help.signatures.size}" else null
+        val heading = if (help.signatures.size > 1) context.getString(R.string.lsp_sig_of, help.activeSignature + 1, help.signatures.size) else null
         val at = editor.selectionStart
         signaturePopup.show(at, at, at, listOf(LspPopup.Card(p.accent, heading, body, extra)), emptyList())
     }
@@ -1039,30 +1040,30 @@ internal class LspEditor(
         if (cur == null || !watching) return out.also { problemsEntry(it) }
         val state = stateOf(cur)
         when (state.phase) {
-            LspManager.Phase.FAILED -> out.add(Entry("Reconnect language server") {
+            LspManager.Phase.FAILED -> out.add(Entry(context.getString(R.string.lsp_reconnect_server)) {
                 lastFailure = null
                 if (remote(cur.language)) manager.retry(cur.language) else managed.retry(cur.uri)
-                toast("Connecting to ${state.address ?: "the language server"}")
+                toast(context.getString(R.string.lsp_connecting_to, state.address ?: context.getString(R.string.lsp_the_language_server)))
             })
             LspManager.Phase.READY -> {
                 val caps = state.capabilities
                 val here = Problems.at(editor.problemMarks, editor.selectionStart)
-                if (caps?.definition == true) out.add(Entry("Go to definition") { goToDefinition(editor.selectionStart) })
-                if (caps?.references == true) out.add(Entry("Find references") { findReferences(editor.selectionStart) })
-                if (caps?.codeAction == true) out.add(Entry("Quick fix\u2026") { quickFix() })
-                if (caps?.hover == true || here.isNotEmpty()) out.add(Entry("Show information") { showInformation() })
-                if (caps?.rename == true && !host.readOnly()) out.add(Entry("Rename symbol") { rename() })
-                if (caps?.formatting == true && !host.readOnly()) out.add(Entry("Format document") { format(quiet = false) })
-                if (caps?.documentSymbol == true) out.add(Entry("Symbols in this file") { showSymbols() })
+                if (caps?.definition == true) out.add(Entry(context.getString(R.string.lsp_go_to_definition)) { goToDefinition(editor.selectionStart) })
+                if (caps?.references == true) out.add(Entry(context.getString(R.string.lsp_find_references)) { findReferences(editor.selectionStart) })
+                if (caps?.codeAction == true) out.add(Entry(context.getString(R.string.lsp_quick_fix_ellipsis)) { quickFix() })
+                if (caps?.hover == true || here.isNotEmpty()) out.add(Entry(context.getString(R.string.lsp_show_info)) { showInformation() })
+                if (caps?.rename == true && !host.readOnly()) out.add(Entry(context.getString(R.string.lsp_rename_symbol)) { rename() })
+                if (caps?.formatting == true && !host.readOnly()) out.add(Entry(context.getString(R.string.lsp_format_document)) { format(quiet = false) })
+                if (caps?.documentSymbol == true) out.add(Entry(context.getString(R.string.lsp_symbols_in_file)) { showSymbols() })
                 if (caps?.documentSymbol == true && ui.breadcrumbs && !scopeNames(editor.selectionStart).isNullOrEmpty()) {
-                    out.add(Entry("Breadcrumbs\u2026") { showBreadcrumbs() })
+                    out.add(Entry(context.getString(R.string.lsp_breadcrumbs_ellipsis)) { showBreadcrumbs() })
                 }
-                if (caps?.workspaceSymbol == true) out.add(Entry("Symbols in the project\u2026") { showProjectSymbols() })
-                if (caps != null) out.add(Entry("More language server actions\u2026") { showMore(caps) })
+                if (caps?.workspaceSymbol == true) out.add(Entry(context.getString(R.string.lsp_symbols_in_project_ellipsis)) { showProjectSymbols() })
+                if (caps != null) out.add(Entry(context.getString(R.string.lsp_more_actions_ellipsis)) { showMore(caps) })
             }
             else -> {}
         }
-        if (editor.problemMarks.isNotEmpty()) out.add(Entry("Next problem") { gotoProblem(backwards = false) })
+        if (editor.problemMarks.isNotEmpty()) out.add(Entry(context.getString(R.string.lsp_next_problem)) { gotoProblem(backwards = false) })
         problemsEntry(out)
         return out
     }
@@ -1106,7 +1107,7 @@ internal class LspEditor(
             return true
         }
         val labels = chain.mapIndexed { level, i -> crumbRow(tree.crumbs[i], "  ".repeat(minOf(level, 4))) }
-        choose("Where you are", labels) { showLevel(tree, chain, it) }
+        choose(context.getString(R.string.lsp_where_you_are), labels) { showLevel(tree, chain, it) }
         return true
     }
 
@@ -1116,7 +1117,7 @@ internal class LspEditor(
         val parent = tree.parents[here]
         val ids = tree.children(parent)
         val labels = ids.map { crumbRow(tree.crumbs[it], if (it == here) "\u25B8 " else "") }
-        val title = if (parent < 0) "Top of the file" else "In " + Breadcrumbs.shown(tree.crumbs[parent].name)
+        val title = if (parent < 0) context.getString(R.string.lsp_top_of_file) else context.getString(R.string.lsp_in_parent, Breadcrumbs.shown(tree.crumbs[parent].name))
         choose(title, labels) { which ->
             editor.requestFocus()
             editor.jumpTo(tree.crumbs[ids[which]].nameAt)
@@ -1127,42 +1128,42 @@ internal class LspEditor(
 
     private fun showMore(caps: LspClient.Capabilities) {
         val items = ArrayList<Pair<String, () -> Unit>>()
-        if (caps.typeDefinition) items.add("Go to type definition" to { goToPlaces("Type definitions", NavKind.TYPE) })
-        if (caps.implementation) items.add("Go to implementation" to { goToPlaces("Implementations", NavKind.IMPLEMENTATION) })
+        if (caps.typeDefinition) items.add(context.getString(R.string.lsp_go_to_type_def) to { goToPlaces(context.getString(R.string.lsp_type_defs), NavKind.TYPE) })
+        if (caps.implementation) items.add(context.getString(R.string.lsp_go_to_impl) to { goToPlaces(context.getString(R.string.lsp_impls), NavKind.IMPLEMENTATION) })
         if (caps.codeAction && !host.readOnly()) {
-            items.add("Organize imports" to { sourceAction("source.organizeImports", "Nothing to organize") })
-            items.add("Fix all problems" to { sourceAction("source.fixAll", "Nothing to fix") })
+            items.add(context.getString(R.string.lsp_organize_imports) to { sourceAction("source.organizeImports", context.getString(R.string.lsp_nothing_to_organize)) })
+            items.add(context.getString(R.string.lsp_fix_all_problems) to { sourceAction("source.fixAll", context.getString(R.string.lsp_nothing_to_fix)) })
         }
-        if (caps.rangeFormatting && !host.readOnly() && editor.selectionStart != editor.selectionEnd) items.add("Format selection" to { formatSelection() })
+        if (caps.rangeFormatting && !host.readOnly() && editor.selectionStart != editor.selectionEnd) items.add(context.getString(R.string.lsp_format_selection) to { formatSelection() })
         if (ui.hierarchy) {
-            if (caps.callHierarchy) items.add("Call hierarchy" to { showHierarchy(types = false) })
-            if (caps.typeHierarchy) items.add("Type hierarchy" to { showHierarchy(types = true) })
+            if (caps.callHierarchy) items.add(context.getString(R.string.lsp_call_hierarchy) to { showHierarchy(types = false) })
+            if (caps.typeHierarchy) items.add(context.getString(R.string.lsp_type_hierarchy) to { showHierarchy(types = true) })
         }
         if (caps.inlayHint) {
-            items.add((if (ui.inlayHints) "Hide inlay hints" else "Show inlay hints") to {
+            items.add(context.getString(if (ui.inlayHints) R.string.lsp_hide_inlay_hints else R.string.lsp_show_inlay_hints) to {
                 ui.inlayHints = !ui.inlayHints
                 inlay.settingsChanged()
-                toast(if (ui.inlayHints) "Inlay hints on" else "Inlay hints off (Settings > Language servers > Editing)")
+                toast(context.getString(if (ui.inlayHints) R.string.lsp_inlay_hints_on else R.string.lsp_inlay_hints_off))
             })
         }
         if (caps.codeLens) {
-            items.add((if (ui.codeLens) "Hide code lens" else "Show code lens") to {
+            items.add(context.getString(if (ui.codeLens) R.string.lsp_hide_code_lens else R.string.lsp_show_code_lens) to {
                 ui.codeLens = !ui.codeLens
                 lens.settingsChanged()
-                toast(if (ui.codeLens) "Code lens on" else "Code lens off (Settings > Language servers > Editing)")
+                toast(context.getString(if (ui.codeLens) R.string.lsp_code_lens_on else R.string.lsp_code_lens_off))
             })
         }
-        if (editor.problemMarks.isNotEmpty()) items.add("Previous problem" to { gotoProblem(backwards = true) })
-        items.add("Servers of this file" to { showServers() })
-        items.add("Restart language server" to {
+        if (editor.problemMarks.isNotEmpty()) items.add(context.getString(R.string.lsp_prev_problem) to { gotoProblem(backwards = true) })
+        items.add(context.getString(R.string.lsp_servers_of_file) to { showServers() })
+        items.add(context.getString(R.string.lsp_restart_server) to {
             val cur = current
             if (cur != null) {
                 lastFailure = null
                 if (remote(cur.language)) manager.retry(cur.language) else managed.retry(cur.uri)
-                toast("Restarting the language server")
+                toast(context.getString(R.string.lsp_restarting_server))
             }
         })
-        choose("Language server", items.map { it.first }) { items[it].second() }
+        choose(context.getString(R.string.lsp_server_title), items.map { it.first }) { items[it].second() }
     }
 
     /**
@@ -1172,10 +1173,10 @@ internal class LspEditor(
     private fun showServers() {
         val cur = current ?: return
         AppTheme.dialogBuilder(context)
-            .setTitle("Servers of this file")
+            .setTitle(context.getString(R.string.lsp_servers_of_file))
             .setMessage(ServerOverview.text(serverEntries(cur)))
-            .setNegativeButton("Close", null)
-            .setNeutralButton("Settings") { _, _ -> open(LspActivity::class.java) }
+            .setNegativeButton(context.getString(R.string.common_close), null)
+            .setNeutralButton(context.getString(R.string.lsp_settings)) { _, _ -> open(LspActivity::class.java) }
             .show().also { AppTheme.styleDialog(it, context) }
     }
 
@@ -1190,7 +1191,7 @@ internal class LspEditor(
             else -> return emptyList()
         }
         // A remote server has no switches of its own, so every ability it declared is on.
-        val name = state.capabilities?.serverName ?: state.address ?: "Remote server"
+        val name = state.capabilities?.serverName ?: state.address ?: context.getString(R.string.lsp_remote_server)
         return listOf(ServerOverview.entry(name, phase, state.message, state.capabilities) { true })
     }
 
@@ -1206,10 +1207,10 @@ internal class LspEditor(
             cur, null, { it.definition }, { c -> c.definition(cur.uri, line, character) },
             combine = { lists -> LspMerge.union(lists) { Triple(it.uri, it.line, it.character) } }, done = { places, why ->
             when {
-                places == null -> toast(why ?: "The server did not answer")
-                places.isEmpty() -> toast("No definition found")
+                places == null -> toast(why ?: context.getString(R.string.lsp_server_no_answer))
+                places.isEmpty() -> toast(context.getString(R.string.lsp_no_definition_found))
                 places.size == 1 -> openPlace(places[0])
-                else -> choosePlace("Definitions", places)
+                else -> choosePlace(context.getString(R.string.lsp_definitions), places)
             }
         })
     }
@@ -1223,8 +1224,8 @@ internal class LspEditor(
             { c -> if (kind == NavKind.TYPE) c.typeDefinition(cur.uri, line, character) else c.implementation(cur.uri, line, character) },
             combine = { lists -> LspMerge.union(lists) { Triple(it.uri, it.line, it.character) } }, done = { places, why ->
             when {
-                places == null -> toast(why ?: "The server did not answer")
-                places.isEmpty() -> toast("Nothing found")
+                places == null -> toast(why ?: context.getString(R.string.lsp_server_no_answer))
+                places.isEmpty() -> toast(context.getString(R.string.lsp_nothing_found))
                 places.size == 1 -> openPlace(places[0])
                 else -> choosePlace(title, places)
             }
@@ -1235,14 +1236,14 @@ internal class LspEditor(
         val cur = current ?: return
         flush()
         val (line, character) = Lsp.position(editor.text, at)
-        toast("Looking for references\u2026")
+        toast(context.getString(R.string.lsp_looking_for_refs))
         ask(
             cur, LspServerSettings.Feature.NAVIGATION, { it.references }, { c -> c.references(cur.uri, line, character) },
             combine = { lists -> LspMerge.union(lists) { Triple(it.uri, it.line, it.character) } }, done = { places, why ->
             when {
-                places == null -> toast(why ?: "The server did not answer")
-                places.isEmpty() -> toast("No references found")
-                else -> choosePlace("References (${places.size})", places)
+                places == null -> toast(why ?: context.getString(R.string.lsp_server_no_answer))
+                places.isEmpty() -> toast(context.getString(R.string.lsp_no_refs_found))
+                else -> choosePlace(context.getString(R.string.lsp_refs_count, places.size), places)
             }
         })
     }
@@ -1252,14 +1253,14 @@ internal class LspEditor(
         flush()
         ask(cur, LspServerSettings.Feature.NAVIGATION, { it.documentSymbol }, { c -> c.documentSymbols(cur.uri) }, { symbols, why ->
             when {
-                symbols == null -> toast(why ?: "The server did not answer")
-                symbols.isEmpty() -> toast("No symbols found")
+                symbols == null -> toast(why ?: context.getString(R.string.lsp_server_no_answer))
+                symbols.isEmpty() -> toast(context.getString(R.string.lsp_no_symbols_found))
                 else -> {
                     val shown = symbols.take(LspTuning.current.listed)
                     val labels = shown.map { s ->
                         "  ".repeat(minOf(s.depth, 4)) + s.name + (kindName(s.kind)?.let { "  \u00B7  $it" } ?: "")
                     }
-                    choose("Symbols (${symbols.size})", labels) { i ->
+                    choose(context.getString(R.string.lsp_symbols_count, symbols.size), labels) { i ->
                         editor.requestFocus()
                         editor.jumpTo(Lsp.offset(editor.text, shown[i].line, shown[i].character))
                     }
@@ -1283,10 +1284,10 @@ internal class LspEditor(
             { c -> if (types) c.prepareTypeHierarchy(cur.uri, line, character) else c.prepareCallHierarchy(cur.uri, line, character) },
             done = { items, why ->
                 when {
-                    items == null -> toast(why ?: "The server did not answer")
+                    items == null -> toast(why ?: context.getString(R.string.lsp_server_no_answer))
                     items.isEmpty() -> toast(Hierarchies.nothingHere(types))
                     items.size == 1 -> openHierarchy(items[0], types)
-                    else -> choose(if (types) "Type hierarchy of" else "Call hierarchy of", items.map { Hierarchies.title(it) }) { openHierarchy(items[it], types) }
+                    else -> choose(context.getString(if (types) R.string.lsp_type_hierarchy_of else R.string.lsp_call_hierarchy_of), items.map { Hierarchies.title(it) }) { openHierarchy(items[it], types) }
                 }
             },
         )
@@ -1298,7 +1299,7 @@ internal class LspEditor(
         val view = HierarchyView(
             context, handler, ui, item, types, { host.workspacePath() },
             onOpen = { picked ->
-                if (!host.open(picked.uri, maxOf(0, picked.line), picked.character)) toast("Cannot open ${label(picked.uri)}")
+                if (!host.open(picked.uri, maxOf(0, picked.line), picked.character)) toast(context.getString(R.string.lsp_cannot_open, label(picked.uri)))
             },
             onAsk = helper?.let { { tree -> it.askHierarchy(tree) } },
         )
@@ -1319,30 +1320,30 @@ internal class LspEditor(
             )
         }
         val dialog = ProjectSymbols(context, handler, ui, search, { host.workspacePath() }, { current?.uri }) { symbol ->
-            if (!host.open(symbol.uri, maxOf(0, symbol.line), symbol.character)) toast("Cannot open ${label(symbol.uri)}")
+            if (!host.open(symbol.uri, maxOf(0, symbol.line), symbol.character)) toast(context.getString(R.string.lsp_cannot_open, label(symbol.uri)))
         }
         projectSymbols = dialog
         dialog.show()
     }
 
     private fun kindName(kind: Int): String? = when (kind) {
-        2 -> "module"
-        5 -> "class"
-        6 -> "method"
-        8 -> "field"
-        9 -> "constructor"
-        10 -> "enum"
-        11 -> "interface"
-        12 -> "function"
-        13 -> "variable"
-        14 -> "constant"
-        22 -> "enum member"
-        23 -> "struct"
+        2 -> context.getString(R.string.lsp_kind_module)
+        5 -> context.getString(R.string.lsp_kind_class)
+        6 -> context.getString(R.string.lsp_kind_method)
+        8 -> context.getString(R.string.lsp_kind_field)
+        9 -> context.getString(R.string.lsp_kind_constructor)
+        10 -> context.getString(R.string.lsp_kind_enum)
+        11 -> context.getString(R.string.lsp_kind_interface)
+        12 -> context.getString(R.string.lsp_kind_function)
+        13 -> context.getString(R.string.lsp_kind_variable)
+        14 -> context.getString(R.string.lsp_kind_constant)
+        22 -> context.getString(R.string.lsp_kind_enum_member)
+        23 -> context.getString(R.string.lsp_kind_struct)
         else -> null
     }
 
     private fun openPlace(p: Location) {
-        if (!host.open(p.uri, p.line, p.character)) toast("Cannot open ${label(p.uri)}")
+        if (!host.open(p.uri, p.line, p.character)) toast(context.getString(R.string.lsp_cannot_open, label(p.uri)))
     }
 
     private fun choosePlace(title: String, places: List<Location>) {
@@ -1374,7 +1375,7 @@ internal class LspEditor(
         val at = editor.selectionStart
         val here = Problems.at(editor.problemMarks, at)
         if (here.isNotEmpty()) showProblems(at, here) else showInfo(at)
-        if (here.isEmpty() && stateOf(current ?: return).capabilities?.hover != true) toast("No information here")
+        if (here.isEmpty() && stateOf(current ?: return).capabilities?.hover != true) toast(context.getString(R.string.lsp_no_info_here))
     }
 
     // ------------------------------------------------------------------ problems
@@ -1382,7 +1383,7 @@ internal class LspEditor(
     private fun gotoProblem(backwards: Boolean) {
         val m = Problems.neighbour(editor.problemMarks, editor.selectionStart, backwards, Diagnostic.WARNING)
         if (m == null) {
-            toast("No errors or warnings")
+            toast(context.getString(R.string.lsp_no_errors_warnings))
             return
         }
         editor.requestFocus()
@@ -1414,7 +1415,7 @@ internal class LspEditor(
         }
         for (o in otherProblems() + TaskProblemList.shared.listed()) rows.add(Row(o.uri, o.line, o.character, o.severity, o.message, o.origin))
         if (rows.isEmpty()) {
-            toast("No problems")
+            toast(context.getString(R.string.lsp_no_problems))
             return
         }
         val shown = rows.take(LspTuning.current.listed)
@@ -1425,10 +1426,10 @@ internal class LspEditor(
             "${Problems.glyph(r.severity)}  $file${r.line + 1}:${r.character + 1}$from\n${r.message.trim()}"
         }
         val title = when {
-            asking -> "Ask the assistant about"
-            rows.size > shown.size -> "Problems (first ${shown.size} of ${rows.size})"
-            files > 1 -> "Problems in $files files"
-            else -> "Problems"
+            asking -> context.getString(R.string.lsp_ask_assistant_about)
+            rows.size > shown.size -> context.getString(R.string.lsp_problems_first_of, shown.size, rows.size)
+            files > 1 -> context.getString(R.string.lsp_problems_in_files, files)
+            else -> context.getString(R.string.lsp_problems)
         }
         choose(title, labels) { i ->
             val r = shown[i]
@@ -1465,9 +1466,9 @@ internal class LspEditor(
                 val usable = actions.orEmpty().filter { it.disabled == null }
                     .sortedWith(compareByDescending<CodeAction> { it.isQuickFix }.thenByDescending { it.preferred })
                 when {
-                    actions == null -> toast(why ?: "The server did not answer")
-                    usable.isEmpty() -> toast("No fixes here")
-                    else -> chooseAction("Quick fix", usable)
+                    actions == null -> toast(why ?: context.getString(R.string.lsp_server_no_answer))
+                    usable.isEmpty() -> toast(context.getString(R.string.lsp_no_fixes_here))
+                    else -> chooseAction(context.getString(R.string.lsp_quick_fix), usable)
                 }
             },
             combine = { lists -> lists.flatten() },
@@ -1493,7 +1494,7 @@ internal class LspEditor(
                 val usable = actions.orEmpty().filter { it.disabled == null }
                     .sortedBy { if (it.edit != null) 0 else if (it.command != null) 1 else 2 }
                 when {
-                    actions == null -> toast(why ?: "The server did not answer")
+                    actions == null -> toast(why ?: context.getString(R.string.lsp_server_no_answer))
                     usable.isEmpty() -> toast(nothing)
                     else -> applyFirst(usable, 0, nothing)
                 }
@@ -1514,16 +1515,16 @@ internal class LspEditor(
         val cur = current ?: return
         popup.dismiss()
         if (action.disabled != null) {
-            toast(action.disabled.ifBlank { "Not available here" })
+            toast(action.disabled.ifBlank { context.getString(R.string.lsp_not_available_here) })
             return
         }
         flush()
         val before = editor.text.toString()
         ask(cur, LspServerSettings.Feature.CODE_ACTIONS, { it.codeAction }, { c -> (action.owner ?: c).resolveAction(action) }, { resolved, why ->
             when {
-                resolved == null -> toast(why ?: "The server did not answer")
+                resolved == null -> toast(why ?: context.getString(R.string.lsp_server_no_answer))
                 current?.uri != cur.uri || editor.text.toString() != before ->
-                    toast("The text changed while the server worked. Try again.")
+                    toast(context.getString(R.string.lsp_text_changed_while_working))
                 else -> {
                     val edit = resolved.edit
                     val applied = if (edit != null) applyChanges(cur, before, edit) else null
@@ -1535,9 +1536,9 @@ internal class LspEditor(
                     }
                     when {
                         applied != null && applied.skipped > 0 ->
-                            toast("Done, but ${applied.skipped} file${if (applied.skipped == 1) "" else "s"} that are not open were not changed")
-                        applied != null || command != null -> toast("Done: ${action.title}".take(80))
-                        else -> ifNothing?.invoke() ?: toast("The server had nothing to change")
+                            toast(context.getString(if (applied.skipped == 1) R.string.lsp_done_skipped_one else R.string.lsp_done_skipped_many, applied.skipped))
+                        applied != null || command != null -> toast(context.getString(R.string.lsp_done_cmd, action.title).take(80))
+                        else -> ifNothing?.invoke() ?: toast(context.getString(R.string.lsp_nothing_to_change))
                     }
                 }
             }
@@ -1562,11 +1563,11 @@ internal class LspEditor(
         val (size, spaces) = host.indent()
         ask(cur, LspServerSettings.Feature.FORMATTING, { it.formatting }, { c -> c.formatting(cur.uri, size, spaces) }, firstOnly = true, done = { edits, why ->
             when {
-                edits == null -> toast(why ?: "The server did not answer")
+                edits == null -> toast(why ?: context.getString(R.string.lsp_server_no_answer))
                 current?.uri != cur.uri || editor.text.toString() != before ->
-                    toast("The text changed while the server worked. Try again.")
-                edits.isEmpty() -> if (!quiet) toast("Nothing to format")
-                else -> toast(if (replaceText(Lsp.applyEdits(before, edits))) "Formatted" else "Already formatted")
+                    toast(context.getString(R.string.lsp_text_changed_while_working))
+                edits.isEmpty() -> if (!quiet) toast(context.getString(R.string.lsp_nothing_to_format))
+                else -> toast(context.getString(if (replaceText(Lsp.applyEdits(before, edits))) R.string.lsp_formatted else R.string.lsp_already_formatted))
             }
         })
     }
@@ -1584,11 +1585,11 @@ internal class LspEditor(
             cur, LspServerSettings.Feature.FORMATTING, { it.rangeFormatting },
             { c -> c.rangeFormatting(cur.uri, startLine, startChar, endLine, endChar, size, spaces) }, firstOnly = true, done = { edits, why ->
             when {
-                edits == null -> toast(why ?: "The server did not answer")
+                edits == null -> toast(why ?: context.getString(R.string.lsp_server_no_answer))
                 current?.uri != cur.uri || editor.text.toString() != before ->
-                    toast("The text changed while the server worked. Try again.")
-                edits.isEmpty() -> toast("Nothing to format")
-                else -> toast(if (replaceText(Lsp.applyEdits(before, edits))) "Formatted" else "Already formatted")
+                    toast(context.getString(R.string.lsp_text_changed_while_working))
+                edits.isEmpty() -> toast(context.getString(R.string.lsp_nothing_to_format))
+                else -> toast(context.getString(if (replaceText(Lsp.applyEdits(before, edits))) R.string.lsp_formatted else R.string.lsp_already_formatted))
             }
         })
     }
@@ -1634,7 +1635,7 @@ internal class LspEditor(
         val cur = current ?: return
         val word = wordAt(editor.text, editor.selectionStart)
         if (word.isEmpty()) {
-            toast("Put the cursor on a name first")
+            toast(context.getString(R.string.lsp_cursor_on_name_first))
             return
         }
         val input = EditText(context).apply {
@@ -1644,13 +1645,13 @@ internal class LspEditor(
             setSingleLine()
         }
         AppTheme.dialogBuilder(context)
-            .setTitle("Rename $word")
+            .setTitle(context.getString(R.string.lsp_rename_title, word))
             .setView(input)
-            .setPositiveButton("Rename") { _, _ ->
+            .setPositiveButton(context.getString(R.string.common_rename)) { _, _ ->
                 val name = input.text.toString().trim()
                 if (name.isNotEmpty() && name != word && name.none { it.isWhitespace() }) renameTo(cur, name)
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(context.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, context) }
     }
 
@@ -1660,15 +1661,15 @@ internal class LspEditor(
         val (line, character) = Lsp.position(before, editor.selectionStart)
         ask(cur, null, { it.rename }, { c -> c.rename(cur.uri, line, character, name) }, firstOnly = true, done = ask@{ changes, why ->
             if (changes == null) {
-                toast(why ?: "The server did not answer")
+                toast(why ?: context.getString(R.string.lsp_server_no_answer))
                 return@ask
             }
             if (changes.isEmpty()) {
-                toast("The server renamed nothing here")
+                toast(context.getString(R.string.lsp_renamed_nothing))
                 return@ask
             }
             if (current?.uri != cur.uri || editor.text.toString() != before) {
-                toast("The text changed while the server worked, so nothing was renamed. Try again.")
+                toast(context.getString(R.string.lsp_text_changed_no_rename))
                 return@ask
             }
             val r = applyChanges(cur, before, changes)
@@ -1708,21 +1709,21 @@ internal class LspEditor(
         AppTheme.dialogBuilder(context)
             .setTitle(title)
             .setItems(labels.toTypedArray()) { _, which -> onPick(which) }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(context.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, context) }
     }
 
     private fun copy(text: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-        clipboard.setPrimaryClip(ClipData.newPlainText("Language server", text))
-        toast("Copied")
+        clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.lsp_server_title), text))
+        toast(context.getString(R.string.common_copied))
     }
 
     private fun browse(url: String) {
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
-            toast("No app can open this link")
+            toast(context.getString(R.string.lsp_no_app_open_link))
         }
     }
 

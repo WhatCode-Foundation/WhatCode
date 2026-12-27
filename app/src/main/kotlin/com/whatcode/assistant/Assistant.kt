@@ -10,6 +10,7 @@ import android.os.Looper
 import android.widget.ScrollView
 import android.widget.TextView
 import com.whatcode.ErrorLog
+import com.whatcode.R
 import com.whatcode.git.GitUi
 import com.whatcode.hosting.HttpsHostHttp
 import com.whatcode.hosting.savedValues
@@ -202,7 +203,7 @@ object Assistant {
         answer(Decision.DENY)
         engine = null
         working = null
-        talk.say("Stopped.")
+        talk.say(current.get()?.getString(R.string.asst_stopped) ?: "Stopped.")
         refresh()
     }
 
@@ -248,13 +249,13 @@ object Assistant {
             val send = Step(prepared.kind, prepared.title, prepared.preview(endpoint, stage.model)) { "" }
             if (!permissions.automatic(send.kind)) {
                 val decision = stage.ask(send)
-                if (decision == Decision.DENY) return@start stage.say("Nothing was sent.")
+                if (decision == Decision.DENY) return@start stage.say(current.get()?.getString(R.string.asst_nothing_sent) ?: "Nothing was sent.")
                 if (decision == Decision.ALWAYS) permissions.set(send.kind, true)
             }
-            stage.working("Thinking")
+            stage.working(current.get()?.getString(R.string.asst_thinking) ?: "Thinking")
             val answer = stage.model(prepared.messages)
             stage.say(answer.text, keepWhole = true)
-            if (answer.cut) stage.say("The answer stopped early because the service ran out of room.")
+            if (answer.cut) stage.say(current.get()?.getString(R.string.asst_answer_cut) ?: "The answer stopped early because the service ran out of room.")
             if (use != null) onMain { if (id == run) use(answer.text) }
         }
     }
@@ -263,7 +264,7 @@ object Assistant {
         val activity = current.get() ?: return
         val app = activity.applicationContext
         if (busy()) {
-            talk.say("I'm still working. Stop that task first.")
+            talk.say(app.getString(R.string.asst_still_working))
             refresh()
             return
         }
@@ -273,7 +274,7 @@ object Assistant {
         val missing = settings.missing()
         if (missing != null) {
             talk.say(missing)
-            offer = "Open settings" to {
+            offer = app.getString(R.string.asst_open_settings) to {
                 current.get()?.let { it.startActivity(Intent(it, AssistantActivity::class.java)) }
                 Unit
             }
@@ -286,7 +287,7 @@ object Assistant {
         val wire = HttpsHostHttp(if (local) LOCAL_READ_MS else READ_MS, loopbackHttp = true)
         sandbox = box
         http = wire
-        working = thinking("Thinking", local)
+        working = thinking(app, app.getString(R.string.asst_thinking), local)
         refresh()
         val stage = AppStage(id, settings, AppTools(box, helpPages(app)), AssistantClient(settings, wire), small)
         val permissions = assistantPermissions(app)
@@ -295,7 +296,7 @@ object Assistant {
                 task(settings, stage, permissions, id)
             } catch (e: Exception) {
                 ErrorLog.log(app, "Running the assistant", e)
-                val words = (e as? IOException)?.message?.ifBlank { null } ?: "That did not work. The error log has the details."
+                val words = (e as? IOException)?.message?.ifBlank { null } ?: app.getString(R.string.asst_failed_log)
                 ui.post { if (id == run) talk.add(words) }
             }
             ui.post {
@@ -330,10 +331,10 @@ object Assistant {
             setPadding(pad, pad / 2, pad, pad / 2)
         }
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Full answer")
+            .setTitle(R.string.asst_full_answer)
             .setView(ScrollView(activity).apply { addView(words) })
-            .setNegativeButton("Close", null)
-            .setPositiveButton("Copy") { _, _ -> GitUi.copy(activity, "assistant", text) }
+            .setNegativeButton(R.string.common_close, null)
+            .setPositiveButton(R.string.common_copy) { _, _ -> GitUi.copy(activity, "assistant", text) }
             .show()
         AppTheme.styleDialog(dialog, activity)
     }
@@ -386,14 +387,16 @@ object Assistant {
         fun say(text: String, keepWhole: Boolean) = onMain {
             if (id == run) {
                 talk.add(text)
-                if (text.contains("```") || (keepWhole && talk.place.isNotEmpty())) offer = "Full answer" to { showWhole(text) }
+                if (text.contains("```") || (keepWhole && talk.place.isNotEmpty())) {
+                    offer = (current.get()?.getString(R.string.asst_full_answer) ?: "Full answer") to { showWhole(text) }
+                }
                 refresh()
             }
         }
 
         override fun working(title: String) = onMain {
             if (id == run) {
-                working = thinking(title, endpoint?.local == true)
+                working = current.get()?.let { thinking(it, title, endpoint?.local == true) } ?: title
                 refresh()
             }
         }
@@ -404,6 +407,6 @@ object Assistant {
     /** A model on the phone may first have to be read from storage, and then writes slowly. */
     private const val LOCAL_READ_MS = 600_000
 
-    private fun thinking(title: String, local: Boolean) =
-        if (local && title == "Thinking") "Thinking. A model on this phone can take minutes" else title
+    private fun thinking(context: Context, title: String, local: Boolean) =
+        if (local && title == context.getString(R.string.asst_thinking)) context.getString(R.string.asst_thinking_local) else title
 }

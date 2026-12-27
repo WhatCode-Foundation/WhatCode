@@ -1,5 +1,6 @@
 package com.whatcode.terminal
 
+import com.whatcode.R
 import com.whatcode.settings.EditorFont
 import com.whatcode.settings.AppearanceSettings
 import com.whatcode.settings.Tweaks
@@ -458,8 +459,8 @@ class TerminalView(context: Context) : View(context) {
         if (actionMode != null) return
         actionMode = startActionMode(object : ActionMode.Callback2() {
             override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
-                menu.add(0, 1, 0, "Copy")
-                menu.add(0, 2, 1, "Paste")
+                menu.add(0, 1, 0, context.getString(R.string.common_copy))
+                menu.add(0, 2, 1, context.getString(R.string.term_paste))
                 return true
             }
 

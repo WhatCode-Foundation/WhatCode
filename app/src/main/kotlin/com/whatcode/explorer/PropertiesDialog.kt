@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
+import com.whatcode.R
 import com.whatcode.explorer.logic.ExplorerFormat
 import com.whatcode.explorer.logic.ExplorerSort
 import com.whatcode.explorer.logic.FileFacts
@@ -23,9 +24,9 @@ internal object PropertiesDialog {
         val stopped = AtomicBoolean(false)
         val dialog = AppTheme.dialogBuilder(activity)
             .setTitle(file.name.ifEmpty { file.path })
-            .setMessage("Reading\u2026")
-            .setPositiveButton("Close", null)
-            .setNeutralButton("Copy path") { _, _ -> copyPath(file.absolutePath) }
+            .setMessage(activity.getString(R.string.exp_prop_reading))
+            .setPositiveButton(activity.getString(R.string.common_close), null)
+            .setNeutralButton(activity.getString(R.string.exp_copy_path)) { _, _ -> copyPath(file.absolutePath) }
             .create()
         dialog.setOnDismissListener { stopped.set(true) }
         dialog.show()
@@ -36,7 +37,7 @@ internal object PropertiesDialog {
             val facts = FileFacts.read(file)
             var size: FileOps.Size? = null
             fun post() {
-                val text = describe(facts, size, measuring = facts.isDir && !stopped.get(), decimalSizes, hour24)
+                val text = describe(activity, facts, size, measuring = facts.isDir && !stopped.get(), decimalSizes, hour24)
                 ui.post { if (dialog.isShowing) dialog.setMessage(text) }
             }
             post()
@@ -46,43 +47,70 @@ internal object PropertiesDialog {
                     post()
                 }
                 if (size != null) {
-                    val done = describe(facts, size, measuring = false, decimalSizes, hour24)
+                    val done = describe(activity, facts, size, measuring = false, decimalSizes, hour24)
                     ui.post { if (dialog.isShowing) dialog.setMessage(done) }
                 }
             }
         }.start()
     }
 
-    private fun describe(facts: FileFacts, size: FileOps.Size?, measuring: Boolean, decimal: Boolean, hour24: Boolean): String {
+    private fun describe(activity: Activity, facts: FileFacts, size: FileOps.Size?, measuring: Boolean, decimal: Boolean, hour24: Boolean): String {
         val lines = ArrayList<Pair<String, String>>()
-        lines.add("Path" to facts.path)
+        lines.add(activity.getString(R.string.exp_prop_path) to facts.path)
         lines.add(
-            "Type" to when {
-                facts.isLink -> "Link"
-                facts.isDir -> "Folder"
-                else -> ExplorerSort.extension(File(facts.path).name).let { if (it.isEmpty()) "File" else ".$it file" }
+            activity.getString(R.string.exp_prop_type) to when {
+                facts.isLink -> activity.getString(R.string.exp_prop_link)
+                facts.isDir -> activity.getString(R.string.exp_prop_folder)
+                else -> ExplorerSort.extension(File(facts.path).name).let {
+                    if (it.isEmpty()) activity.getString(R.string.exp_prop_file) else activity.getString(R.string.exp_prop_ext_file, it)
+                }
             }
         )
-        if (facts.isLink) lines.add("Points to" to (facts.linkTarget ?: "(can't be read)"))
+        if (facts.isLink) lines.add(activity.getString(R.string.exp_prop_points_to) to (facts.linkTarget ?: activity.getString(R.string.exp_prop_unreadable)))
         when {
             facts.isLink -> Unit
-            facts.isDir && size == null -> lines.add("Size" to "Adding up\u2026")
+            facts.isDir && size == null -> lines.add(activity.getString(R.string.exp_prop_size) to activity.getString(R.string.exp_prop_adding_up))
             facts.isDir -> {
-                val more = if (measuring) " so far\u2026" else ""
-                lines.add("Size" to ExplorerSort.sizeLabel(size!!.bytes, decimal) + "  (${"%,d".format(size.bytes)} bytes)" + more)
-                lines.add("Contains" to "${count(size.files, "file")}, ${count(size.folders, "folder")}$more")
+                val more = if (measuring) activity.getString(R.string.exp_prop_so_far) else ""
+                lines.add(
+                    activity.getString(R.string.exp_prop_size) to activity.getString(
+                        R.string.exp_prop_size_bytes,
+                        ExplorerSort.sizeLabel(size!!.bytes, decimal),
+                        "%,d".format(size.bytes),
+                        more,
+                    )
+                )
+                lines.add(
+                    activity.getString(R.string.exp_prop_contains) to activity.getString(
+                        R.string.exp_prop_contains_value,
+                        activity.resources.getQuantityString(R.plurals.exp_prop_file_count, size.files, size.files),
+                        activity.resources.getQuantityString(R.plurals.exp_prop_folder_count, size.folders, size.folders),
+                        more,
+                    )
+                )
             }
-            else -> lines.add("Size" to ExplorerSort.sizeLabel(facts.size, decimal) + "  (${"%,d".format(facts.size)} bytes)")
+            else -> lines.add(
+                activity.getString(R.string.exp_prop_size) to activity.getString(
+                    R.string.exp_prop_size_bytes,
+                    ExplorerSort.sizeLabel(facts.size, decimal),
+                    "%,d".format(facts.size),
+                    "",
+                )
+            )
         }
         val now = System.currentTimeMillis()
         fun date(at: Long) = ExplorerFormat.date(at, now, ExplorerFormat.DateStyle.ABSOLUTE, hour24)
-        lines.add("Modified" to date(facts.modified))
-        facts.created?.let { lines.add("Created" to date(it)) }
-        facts.accessed?.let { if (it != facts.modified) lines.add("Opened" to date(it)) }
-        facts.permissions?.let { lines.add("Permissions" to it) }
-        lines.add("This app can" to listOfNotNull("read".takeIf { facts.canRead }, "write".takeIf { facts.canWrite }).joinToString(" and ").ifEmpty { "neither read nor write" })
+        lines.add(activity.getString(R.string.exp_prop_modified) to date(facts.modified))
+        facts.created?.let { lines.add(activity.getString(R.string.exp_prop_created) to date(it)) }
+        facts.accessed?.let { if (it != facts.modified) lines.add(activity.getString(R.string.exp_prop_opened) to date(it)) }
+        facts.permissions?.let { lines.add(activity.getString(R.string.exp_prop_permissions) to it) }
+        val access = when {
+            facts.canRead && facts.canWrite -> activity.getString(R.string.exp_prop_read_and_write)
+            facts.canRead -> activity.getString(R.string.exp_prop_read)
+            facts.canWrite -> activity.getString(R.string.exp_prop_write)
+            else -> activity.getString(R.string.exp_prop_neither)
+        }
+        lines.add(activity.getString(R.string.exp_prop_app_can) to access)
         return lines.joinToString("\n\n") { (k, v) -> "$k\n$v" }
     }
-
-    private fun count(n: Int, word: String) = if (n == 1) "1 $word" else "$n ${word}s"
 }

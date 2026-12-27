@@ -11,6 +11,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.whatcode.ErrorLog
+import com.whatcode.R
 import com.whatcode.plugins.web.JobBuild
 import com.whatcode.plugins.web.SemVer
 import com.whatcode.plugins.web.UpdateRules
@@ -49,7 +50,7 @@ class PluginReviewActivity : SettingsPage("Review plugin") {
         val token = intent.getStringExtra(EXTRA_TOKEN).orEmpty()
         val s = store.staged(token)
         if (s == null) {
-            Toast.makeText(this, "This plugin is no longer waiting to be installed.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.plg_review_gone), Toast.LENGTH_LONG).show()
             done = true
             finish()
             return
@@ -87,22 +88,22 @@ class PluginReviewActivity : SettingsPage("Review plugin") {
             textSize = 22f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         })
-        content.addView(muted("Version ${m.version} · ${m.id}"))
+        content.addView(muted(getString(R.string.plg_version_id, m.version, m.id)))
         content.addView(muted(from(s.origin)))
         notice?.let { content.addView(muted(it).apply { setTextColor(PluginUi.danger(palette)) }) }
         if (s.replaces != null && s.replaces.state.origin?.place != s.origin?.place) {
             content.addView(
                 PluginUi.warningBanner(
-                    this, palette, "From somewhere else",
+                    this, palette, getString(R.string.plg_review_other_source_title),
                     listOf(
-                        "The installed version: " + from(s.replaces.state.origin),
-                        "This one comes from another place, so it may be by someone else. It would get everything the installed plugin saved.",
+                        getString(R.string.plg_review_other_source_installed, from(s.replaces.state.origin)),
+                        getString(R.string.plg_review_other_source_body),
                     ),
                 ),
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(8), 0, dp(8)) },
             )
         }
-        if (m.author.isNotEmpty()) content.addView(muted("By ${m.author}"))
+        if (m.author.isNotEmpty()) content.addView(muted(getString(R.string.plg_by_author, m.author)))
         if (m.description.isNotEmpty()) content.addView(TextView(this).apply {
             text = m.description
             setTextColor(colorText)
@@ -111,40 +112,40 @@ class PluginReviewActivity : SettingsPage("Review plugin") {
         })
         s.replaces?.let {
             val back = SemVer.newer(it.manifest.version, m.version)
-            val words = if (back) "Goes back from version ${it.manifest.version}" else "Replaces version ${it.manifest.version}"
-            content.addView(muted("$words, which stays on the device. The whole list is shown again, not only what is new.").apply { setPadding(0, dp(8), 0, 0) })
+            val words = getString(if (back) R.string.plg_review_goes_back else R.string.plg_review_replaces, it.manifest.version)
+            content.addView(muted(getString(R.string.plg_review_replace_note, words)).apply { setPadding(0, dp(8), 0, 0) })
         }
-        if (s.pin) content.addView(muted("The plugin stays on this version until you let it update again on its page."))
+        if (s.pin) content.addView(muted(getString(R.string.plg_review_pinned_note)))
 
         r.buildCommand?.let { command ->
             content.addView(
                 PluginUi.warningBanner(
-                    this, palette, "Runs this command to build the plugin",
-                    listOf(command, "It runs in the terminal environment, which can do whatever you can do there. The plugin is taken from the dist folder it leaves."),
+                    this, palette, getString(R.string.plg_review_build_banner_title),
+                    listOf(command, getString(R.string.plg_review_build_banner_body)),
                 ),
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(12), 0, 0) },
             )
         }
 
-        content.addView(sectionTitle("WHAT IT ASKS FOR"))
+        content.addView(sectionTitle(getString(R.string.plg_section_asks_for)))
         content.addView(muted(r.summary()))
         if (r.strong.isNotEmpty()) {
             content.addView(
-                PluginUi.warningBanner(this, palette, "Strong warnings", r.strongItems),
+                PluginUi.warningBanner(this, palette, getString(R.string.plg_strong_warnings), r.strongItems),
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(8), 0, dp(8)) },
             )
         }
 
         if (r.required.isNotEmpty()) {
-            content.addView(sectionTitle("REQUIRED"))
-            content.addView(muted("The plugin cannot run without these.").apply { setPadding(0, 0, 0, dp(8)) })
+            content.addView(sectionTitle(getString(R.string.plg_section_required)))
+            content.addView(muted(getString(R.string.plg_required_note)).apply { setPadding(0, 0, 0, dp(8)) })
             r.required.forEach { content.addView(PluginUi.permissionCard(this, palette, it, it.permission.risky, null)) }
         }
         if (r.optional.isNotEmpty()) {
-            content.addView(sectionTitle("OPTIONAL"))
-            content.addView(muted("Switch one off and the plugin still runs, without what that permission gives it. You can change this later.").apply { setPadding(0, 0, 0, dp(8)) })
+            content.addView(sectionTitle(getString(R.string.plg_section_optional)))
+            content.addView(muted(getString(R.string.plg_review_optional_note)).apply { setPadding(0, 0, 0, dp(8)) })
             r.optional.forEach { line ->
-                val sw = toggle("Allowed", line.name !in slackOff) { on -> if (on) slackOff.remove(line.name) else slackOff.add(line.name) }
+                val sw = toggle(getString(R.string.plg_allowed), line.name !in slackOff) { on -> if (on) slackOff.remove(line.name) else slackOff.add(line.name) }
                 sw.background = null
                 sw.setPadding(0, 0, 0, 0)
                 content.addView(PluginUi.permissionCard(this, palette, line, line.permission.risky, sw))
@@ -152,7 +153,7 @@ class PluginReviewActivity : SettingsPage("Review plugin") {
         }
 
         if (r.adds.isNotEmpty()) {
-            content.addView(sectionTitle("WHAT IT ADDS"))
+            content.addView(sectionTitle(getString(R.string.plg_section_what_adds)))
             for (line in r.adds) {
                 if (line.strong) {
                     content.addView(
@@ -161,25 +162,25 @@ class PluginReviewActivity : SettingsPage("Review plugin") {
                     )
                 } else {
                     content.addView(muted(line.title).apply { setTextColor(colorText) })
-                    line.details.forEach { content.addView(muted("• $it")) }
+                    line.details.forEach { content.addView(muted(getString(R.string.plg_bullet_item, it))) }
                 }
             }
         }
 
-        content.addView(sectionTitle("WHEN IT STARTS"))
-        m.whenItStarts().forEach { content.addView(muted("• $it")) }
-        if (m.autoUpdate) content.addView(muted("It may update itself. An update that asks for more is held back until you approve it.").apply { setPadding(0, dp(8), 0, 0) })
+        content.addView(sectionTitle(getString(R.string.plg_section_when_starts)))
+        m.whenItStarts().forEach { content.addView(muted(getString(R.string.plg_bullet_item, it))) }
+        if (m.autoUpdate) content.addView(muted(getString(R.string.plg_review_auto_update_note)).apply { setPadding(0, dp(8), 0, 0) })
 
         problem?.let { content.addView(muted(it).apply { setPadding(0, dp(16), 0, 0); setTextColor(PluginUi.danger(palette)) }) }
         printedView = null
         if (printed.isNotEmpty() || building != null) {
-            content.addView(sectionTitle(if (building != null) "BUILDING…" else "WHAT THE BUILD PRINTED"))
+            content.addView(sectionTitle(getString(if (building != null) R.string.plg_section_building else R.string.plg_section_build_output)))
             if (building != null) {
                 content.addView(
                     ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                         isIndeterminate = true
                         indeterminateTintList = ColorStateList.valueOf(colorAccent)
-                        contentDescription = "Building"
+                        contentDescription = getString(R.string.plg_review_building_desc)
                     },
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
                 )
@@ -200,21 +201,23 @@ class PluginReviewActivity : SettingsPage("Review plugin") {
             box.post { box.fullScroll(View.FOCUS_DOWN) }
         }
         if (building == null) {
-            val label = when {
-                s.build -> "Build and install"
-                s.isUpdate -> "Update"
-                else -> "Install"
-            }
+            val label = getString(
+                when {
+                    s.build -> R.string.plg_review_action_build
+                    s.isUpdate -> R.string.plg_review_action_update
+                    else -> R.string.plg_review_action_install
+                },
+            )
             val install = button(label, true) { if (s.build) build() else install() }
             content.addView(install, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(24), 0, dp(8)) })
         }
-        content.addView(button("Cancel") { finish() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { topMargin = dp(8) })
+        content.addView(button(getString(R.string.common_cancel)) { finish() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { topMargin = dp(8) })
     }
 
     private fun from(origin: PluginOrigin?): String = when {
-        origin?.repo != null -> "From github.com/${origin.repo}" + (origin.ref?.let { " at $it" } ?: "")
-        origin?.url != null -> "From ${origin.url}"
-        else -> "From a file"
+        origin?.repo != null -> origin.ref?.let { getString(R.string.plg_from_github_ref, origin.repo, it) } ?: getString(R.string.plg_from_github, origin.repo)
+        origin?.url != null -> getString(R.string.plg_from_url, origin.url)
+        else -> getString(R.string.plg_from_file)
     }
 
     private fun build() {
@@ -235,7 +238,7 @@ class PluginReviewActivity : SettingsPage("Review plugin") {
                 error = e.message ?: e.javaClass.simpleName
             } catch (e: Exception) {
                 ErrorLog.log(applicationContext, "Build a plugin", e)
-                error = "The build did not work (${e.javaClass.simpleName})."
+                error = getString(R.string.plg_review_build_failed, e.javaClass.simpleName)
             }
             runOnUiThread { built(job, s, zip, error) }
         }, "plugin-build").apply { isDaemon = true }.start()
@@ -257,14 +260,14 @@ class PluginReviewActivity : SettingsPage("Review plugin") {
         val result = zip?.let { store.stage(it.inputStream(), source.origin, source.pin) }
         val made = result?.staged
         if (made == null) {
-            problem = error ?: result?.error ?: "The build left nothing to install."
+            problem = error ?: result?.error ?: getString(R.string.plg_review_build_empty)
             render()
             return
         }
         val read = source.manifest
         if (made.manifest.id != read.id) {
             store.discard(made.token)
-            problem = "The build made ${made.manifest.id}, but the repository says it is ${read.id}."
+            problem = getString(R.string.plg_review_build_mismatch_id, made.manifest.id, read.id)
             render()
             return
         }
@@ -278,7 +281,7 @@ class PluginReviewActivity : SettingsPage("Review plugin") {
             val off = HashSet(slackOff)
             show(made)
             slackOff.addAll(off)
-            notice = "What was built does not match the source you read. This is what it asks for; read it again."
+            notice = getString(R.string.plg_review_build_changed)
             scroll.scrollTo(0, 0)
             render()
         }
@@ -295,9 +298,9 @@ class PluginReviewActivity : SettingsPage("Review plugin") {
         done = true
         if (installed != null) PluginHub.runner(this).sync()
         if (installed == null) {
-            Toast.makeText(this, "The plugin could not be installed.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.plg_review_install_failed), Toast.LENGTH_LONG).show()
         } else {
-            Toast.makeText(this, "${s.manifest.name} ${s.manifest.version} installed", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.plg_review_installed_toast, s.manifest.name, s.manifest.version), Toast.LENGTH_SHORT).show()
         }
         if (installed != null && !installed.state.enabled) PluginConflict.show(this, store, installed.manifest, true, ::finish) else finish()
     }

@@ -28,6 +28,7 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.editor.CodeEditText
 import com.whatcode.ui.AppTheme
 
@@ -243,8 +244,8 @@ internal class LspPopup(
             if (overflow) footer.addView(toggle, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             footer.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
             footer.addView(TextView(context).apply {
-                text = "Close"
-                contentDescription = "Close"
+                text = context.getString(R.string.common_close)
+                contentDescription = context.getString(R.string.common_close)
                 setTextColor(p.muted)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 gravity = Gravity.CENTER
@@ -276,7 +277,7 @@ internal class LspPopup(
             s.body.ellipsize = if (expanded) null else TextUtils.TruncateAt.END
             s.extra?.visibility = if (expanded) View.VISIBLE else View.GONE
         }
-        toggle.text = if (expanded) "Less \u25B4" else "More \u25BE"
+        toggle.text = context.getString(if (expanded) R.string.lsp_popup_less else R.string.lsp_popup_more)
     }
 
     private fun buildActions() {

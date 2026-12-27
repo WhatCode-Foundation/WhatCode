@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Handler
+import com.whatcode.R
 import com.whatcode.editor.CodeEditText
 import com.whatcode.editor.EditorHooks
 import com.whatcode.editor.completion.PluginWords
@@ -83,9 +84,9 @@ internal class PluginWordsUi(
             if (cards.isEmpty()) return@provide
             var start = offset.coerceIn(0, editor.text.length)
             while (start > 0 && Providers.isWordChar(editor.text[start - 1])) start--
-            val copy = LspPopup.Action("Copy") {
+            val copy = LspPopup.Action(editor.context.getString(R.string.common_copy)) {
                 val clip = editor.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clip.setPrimaryClip(ClipData.newPlainText("From a plugin", cards.joinToString("\n\n") { it.body.toString() }))
+                clip.setPrimaryClip(ClipData.newPlainText(editor.context.getString(R.string.plg_words_clip_label), cards.joinToString("\n\n") { it.body.toString() }))
             }
             popup.show(offset, start, start + word.length, cards, listOf(copy))
         }

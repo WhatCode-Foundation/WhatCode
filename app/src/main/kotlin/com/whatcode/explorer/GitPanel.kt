@@ -12,6 +12,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.assistant.Assistant
 import com.whatcode.assistant.CommitText
 import com.whatcode.assistant.Prompts
@@ -82,7 +83,7 @@ internal class GitPanel(
         }
         bar.addView(
             TextView(activity).apply {
-                text = "Git"
+                text = activity.getString(R.string.exp_git)
                 setTextColor(palette.text)
                 textSize = 16f
                 gravity = Gravity.CENTER_VERTICAL
@@ -95,7 +96,7 @@ internal class GitPanel(
                 textSize = 20f
                 gravity = Gravity.CENTER
                 setTextColor(palette.text)
-                contentDescription = "Refresh"
+                contentDescription = activity.getString(R.string.exp_refresh)
                 background = AppTheme.pressable(activity, palette.surface, palette.ripple, 12f)
                 setOnClickListener { render() }
             },
@@ -198,11 +199,11 @@ internal class GitPanel(
         if (path == null) {
             clear()
             if (host.folderOpen()) {
-                note("Git can't reach the opened folder: it isn't on the phone's storage or in Termux (a cloud drive, for example). Open a folder from one of those to use Git.")
-                button("Open another folder") { close(); host.explorerAction(ExplorerAction.OPEN_FOLDER) }
+                note(activity.getString(R.string.exp_git_unreachable))
+                button(activity.getString(R.string.exp_git_open_another)) { close(); host.explorerAction(ExplorerAction.OPEN_FOLDER) }
             } else {
-                note("Open a folder to use Git. Git works on the files in that folder.")
-                button("Open a folder") { close(); host.explorerAction(ExplorerAction.OPEN_FOLDER) }
+                note(activity.getString(R.string.exp_git_no_folder))
+                button(activity.getString(R.string.exp_git_open_a_folder)) { close(); host.explorerAction(ExplorerAction.OPEN_FOLDER) }
             }
             return
         }
@@ -214,8 +215,10 @@ internal class GitPanel(
             }
             if (!host.terminalEnabled() || TerminalHub.currentEndpoint() == null) {
                 connectCard(
-                    if (GitAccess.inTermux(path)) "This folder is in Termux's own storage, so Git runs there, through the same server as the terminal. It needs to be connected first."
-                    else "WhatCode can't open this folder itself (it needs All files access), so Git runs through Termux instead. It needs to be connected first.",
+                    activity.getString(
+                        if (GitAccess.inTermux(path)) R.string.exp_git_connect_termux_storage
+                        else R.string.exp_git_connect_all_files
+                    ),
                 )
                 return
             }
@@ -223,7 +226,7 @@ internal class GitPanel(
         // A repository that is already on screen stays while it is read again, so the list keeps its place.
         if (shown != path) {
             clear()
-            note("Looking at the folder…")
+            note(activity.getString(R.string.exp_git_looking))
         }
         GitHub.probe(path) { r ->
             if (mine != serial || !alive()) return@probe
@@ -248,7 +251,7 @@ internal class GitPanel(
             "old" -> updateCard(f.words())
             else -> {
                 note(f.words(), palette.text)
-                button("Try again") { render() }
+                button(activity.getString(R.string.exp_git_try_again)) { render() }
             }
         }
     }
@@ -256,7 +259,7 @@ internal class GitPanel(
     private fun connectCard(why: String) {
         clear()
         note(why)
-        button("Connect to Termux", primary = true) {
+        button(activity.getString(R.string.exp_git_connect_termux), primary = true) {
             host.gitConnect(restart = false) { if (alive()) render() }
         }
     }
@@ -264,23 +267,28 @@ internal class GitPanel(
     /** A folder in Termux's storage, while the terminal uses the built-in Alpine, which cannot open it. */
     private fun termuxBackendCard(path: String) {
         clear()
-        note("This folder is in Termux's own storage:", palette.text)
+        note(activity.getString(R.string.exp_git_in_termux), palette.text)
         note(path)
-        note("Only Termux can open it. Switch the terminal to Termux and Git runs there, or open the folder from the phone's storage instead.")
-        button("Use Termux for Git and the terminal", primary = true) {
+        note(activity.getString(R.string.exp_git_in_termux_body))
+        button(activity.getString(R.string.exp_git_use_termux), primary = true) {
             TerminalHub.switchBackend(TerminalSettings.Backend.TERMUX) {
                 host.gitConnect(restart = false) { if (alive()) render() }
             }
         }
-        button("Open another folder") { close(); host.explorerAction(ExplorerAction.OPEN_FOLDER) }
+        button(activity.getString(R.string.exp_git_open_another)) { close(); host.explorerAction(ExplorerAction.OPEN_FOLDER) }
     }
 
     /** A server that was started by an older app keeps running while terminals are open in it. */
     private fun updateCard(why: String) {
         clear()
         note(why)
-        button("Update the server", primary = true) {
-            GitUi.confirm(activity, "Update the server?", "The server in Termux is started again. Programs running in terminal tabs are stopped.", "Update") {
+        button(activity.getString(R.string.exp_git_update_server), primary = true) {
+            GitUi.confirm(
+                activity,
+                activity.getString(R.string.exp_git_update_server_title),
+                activity.getString(R.string.exp_git_update_server_msg),
+                activity.getString(R.string.exp_git_update),
+            ) {
                 host.gitConnect(restart = true) { if (alive()) render() }
             }
         }
@@ -289,13 +297,13 @@ internal class GitPanel(
     private fun installCard(canInstall: Boolean) {
         clear()
         content.removeAllViews()
-        note("Git is not installed in Termux yet.", palette.text)
+        note(activity.getString(R.string.exp_git_not_installed), palette.text)
         if (!canInstall) {
-            note("Termux's package manager was not found. In the terminal, run: pkg install git")
-            button("Check again") { render() }
+            note(activity.getString(R.string.exp_git_no_pkg))
+            button(activity.getString(R.string.exp_git_check_again)) { render() }
             return
         }
-        note("This runs pkg install git in Termux. It needs a connection to the internet and takes a minute or so.")
+        note(activity.getString(R.string.exp_git_install_desc))
         val log = TextView(activity).apply {
             setTextColor(palette.muted)
             textSize = 10.5f
@@ -309,7 +317,7 @@ internal class GitPanel(
             running = true
             installLog.clear()
             log.visibility = View.VISIBLE
-            log.text = "Starting…"
+            log.text = activity.getString(R.string.exp_git_starting)
             GitHub.install(
                 ssh = ssh,
                 onLog = { t ->
@@ -323,15 +331,15 @@ internal class GitPanel(
                         is GitResult.Ok -> render()
                         is GitResult.Failed -> {
                             log.text = log.text.toString() + "\n\n" + r.failure.words()
-                            GitUi.showMessage(activity, "Could not install git", installLog.toString().ifBlank { r.failure.words() })
+                            GitUi.showMessage(activity, activity.getString(R.string.exp_git_install_failed), installLog.toString().ifBlank { r.failure.words() })
                         }
                     }
                 },
             )
         }
-        button("Install git", primary = true) { install(ssh = false) }
-        button("Install git and OpenSSH") { install(ssh = true) }
-        note("OpenSSH is only needed for remotes whose address starts with git@ or ssh://.")
+        button(activity.getString(R.string.exp_git_install), primary = true) { install(ssh = false) }
+        button(activity.getString(R.string.exp_git_install_ssh)) { install(ssh = true) }
+        note(activity.getString(R.string.exp_git_ssh_note))
         content.addView(log)
     }
 
@@ -361,32 +369,40 @@ internal class GitPanel(
     }
 
     private fun storageHelp(path: String) {
-        note("Termux cannot open this folder:", palette.text)
+        note(activity.getString(R.string.exp_git_termux_denied), palette.text)
         note(path)
-        note("Termux needs permission to the phone's storage. In Termux run termux-setup-storage and allow it, or give Termux 'All files access' in Android's settings. Then try again.")
-        button("Copy the command") { GitUi.copy(activity, "command", "termux-setup-storage") }
-        button("Try again", primary = true) { render() }
+        note(activity.getString(R.string.exp_git_termux_denied_body))
+        button(activity.getString(R.string.exp_git_copy_command)) { GitUi.copy(activity, "command", "termux-setup-storage") }
+        button(activity.getString(R.string.exp_git_try_again), primary = true) { render() }
     }
 
     private fun noRepo(r: GitRepo) {
         clear()
         val actions = GitActions(activity, r) { changed() }
-        note("This folder is not a git repository yet.", palette.text)
-        button("Create a repository here", primary = true) {
-            GitUi.ask(activity, "New repository", listOf(Triple("Branch name", "main", false)), "Create") { v ->
+        note(activity.getString(R.string.exp_git_no_repo), palette.text)
+        button(activity.getString(R.string.exp_git_create_repo), primary = true) {
+            GitUi.ask(
+                activity,
+                activity.getString(R.string.exp_git_new_repo),
+                listOf(Triple(activity.getString(R.string.exp_git_branch_name), "main", false)),
+                activity.getString(R.string.common_create),
+            ) { v ->
                 val name = v[0].trim().ifEmpty { "main" }
-                if (!GitCommands.validRefName(name)) return@ask GitUi.toast(activity, "That is not a valid branch name")
-                actions.run("Create repository", GitCommands.init(name))
+                if (!GitCommands.validRefName(name)) return@ask GitUi.toast(activity, activity.getString(R.string.exp_git_invalid_branch))
+                actions.run(activity.getString(R.string.exp_git_create_repo_op), GitCommands.init(name))
             }
         }
-        button("Clone a repository into this folder") {
+        button(activity.getString(R.string.exp_git_clone_into)) {
             GitUi.ask(
-                activity, "Clone", listOf(Triple("Address, like https://github.com/user/project.git", "", false)), "Clone",
-                message = "The folder must be empty.",
+                activity,
+                activity.getString(R.string.exp_git_clone),
+                listOf(Triple(activity.getString(R.string.exp_git_clone_hint), "", false)),
+                activity.getString(R.string.exp_git_clone),
+                message = activity.getString(R.string.exp_git_clone_empty_msg),
             ) { v ->
                 val url = v[0].trim()
                 if (url.isEmpty()) return@ask
-                actions.network("Cloning", GitCommands.clone(url, "."))
+                actions.network(activity.getString(R.string.exp_git_cloning), GitCommands.clone(url, "."))
             }
         }
     }
@@ -408,7 +424,7 @@ internal class GitPanel(
             when (s) {
                 is GitResult.Failed -> {
                     note(s.failure.words(), palette.text)
-                    button("Try again") { render() }
+                    button(activity.getString(R.string.exp_git_try_again)) { render() }
                 }
                 is GitResult.Ok -> {
                     shown = host.gitFolder()
@@ -434,23 +450,29 @@ internal class GitPanel(
                 op.reverting -> "revert"
                 else -> null
             }
-            note(label + if (s.conflicts.isNotEmpty()) ": settle the conflicts below, then continue." else ".", GitUi.MODIFIED)
+            note(if (s.conflicts.isNotEmpty()) activity.getString(R.string.exp_git_op_conflicts, label) else "$label.", GitUi.MODIFIED)
             if (name != null) {
                 val bar = LinearLayout(activity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     setPadding(dp(14), dp(2), dp(14), dp(4))
                 }
-                bar.addView(GitUi.smallButton(activity, palette, "Continue", true) {
-                    actions.run("Continue", GitCommands.operation(name, "continue"), mayConflict = true)
+                bar.addView(GitUi.smallButton(activity, palette, activity.getString(R.string.common_continue), true) {
+                    actions.run(activity.getString(R.string.common_continue), GitCommands.operation(name, "continue"), mayConflict = true)
                 })
-                bar.addView(GitUi.smallButton(activity, palette, "Abort") {
-                    GitUi.confirm(activity, "Abort the $name?", "Everything the $name did so far is undone.", "Abort", danger = true) {
-                        actions.run("Abort", GitCommands.operation(name, "abort"))
+                bar.addView(GitUi.smallButton(activity, palette, activity.getString(R.string.exp_git_abort)) {
+                    GitUi.confirm(
+                        activity,
+                        activity.getString(R.string.exp_git_abort_title, name),
+                        activity.getString(R.string.exp_git_abort_msg, name),
+                        activity.getString(R.string.exp_git_abort),
+                        danger = true,
+                    ) {
+                        actions.run(activity.getString(R.string.exp_git_abort), GitCommands.operation(name, "abort"))
                     }
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
                 if (name == "rebase" || name == "cherry-pick") {
-                    bar.addView(GitUi.smallButton(activity, palette, "Skip") {
-                        actions.run("Skip", GitCommands.operation(name, "skip"), mayConflict = true)
+                    bar.addView(GitUi.smallButton(activity, palette, activity.getString(R.string.exp_git_skip)) {
+                        actions.run(activity.getString(R.string.exp_git_skip), GitCommands.operation(name, "skip"), mayConflict = true)
                     }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
                 }
                 content.addView(bar)
@@ -460,26 +482,29 @@ internal class GitPanel(
         commitBox(r, s, actions)
 
         if (s.conflicts.isNotEmpty()) {
-            section("CONFLICTS (${s.conflicts.size})")
+            section(activity.getString(R.string.exp_git_conflicts_section, s.conflicts.size))
             for (c in s.conflicts) fileRow(r, actions, c, kind = Kind.CONFLICT)
         }
         val staged = s.staged
         if (staged.isNotEmpty()) {
-            section("STAGED CHANGES (${staged.size})", "Unstage all" to { actions.run("Unstage", GitCommands.unstageAll()) })
+            section(
+                activity.getString(R.string.exp_git_staged_section, staged.size),
+                activity.getString(R.string.exp_git_unstage_all) to { actions.run(activity.getString(R.string.exp_git_unstage), GitCommands.unstageAll()) },
+            )
             for (c in staged) fileRow(r, actions, c, kind = Kind.STAGED)
         }
         val work = s.unstaged
         if (work.isNotEmpty()) {
             section(
-                "CHANGES (${work.size})",
-                "Stash" to { stash(actions) },
-                "Stage all" to { actions.run("Stage", GitCommands.stageAll()) },
+                activity.getString(R.string.exp_git_changes_section, work.size),
+                activity.getString(R.string.exp_git_stash) to { stash(actions) },
+                activity.getString(R.string.exp_git_stage_all) to { actions.run(activity.getString(R.string.exp_git_stage), GitCommands.stageAll()) },
             )
             for (c in work) fileRow(r, actions, c, kind = Kind.WORK)
         }
-        if (s.clean) note("No changes. The working tree is clean.")
+        if (s.clean) note(activity.getString(R.string.exp_git_clean))
 
-        row("History and branches", "Commits, branches, stashes, tags and more") {
+        row(activity.getString(R.string.exp_git_history_branches), activity.getString(R.string.exp_git_history_branches_sub)) {
             close()
             GitScreenActivity.open(activity, r.cwd, GitScreenActivity.Tab.HISTORY)
         }
@@ -488,7 +513,7 @@ internal class GitPanel(
     /** Kept at the top, so that a long list of changes never pushes the way to the graph off the screen. */
     private fun historyButton(r: GitRepo) {
         content.addView(
-            GitUi.smallButton(activity, palette, "History graph", false) {
+            GitUi.smallButton(activity, palette, activity.getString(R.string.exp_git_history_graph), false) {
                 close()
                 GitScreenActivity.open(activity, r.cwd, GitScreenActivity.Tab.HISTORY)
             },
@@ -517,7 +542,7 @@ internal class GitPanel(
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.MIDDLE
                 setPadding(dp(6), 0, dp(6), 0)
-                contentDescription = "Branch ${s.title()}, tap to change"
+                contentDescription = activity.getString(R.string.exp_git_branch_desc, s.title())
                 background = AppTheme.pressable(activity, palette.background, palette.ripple, 10f)
                 setOnClickListener { branchMenu(r, s, actions) }
             },
@@ -536,33 +561,33 @@ internal class GitPanel(
                 textSize = 22f
                 gravity = Gravity.CENTER
                 setTextColor(palette.text)
-                contentDescription = "More git actions"
+                contentDescription = activity.getString(R.string.exp_git_more_actions)
                 background = AppTheme.pressable(activity, palette.background, palette.ripple, 12f)
                 setOnClickListener { moreMenu(r, s, actions) }
             },
             LinearLayout.LayoutParams(dp(44), dp(48)),
         )
         content.addView(bar)
-        if (!s.detached) note(s.upstream?.let { "Follows $it" } ?: "Not on a remote yet")
+        if (!s.detached) note(s.upstream?.let { activity.getString(R.string.exp_git_follows, it) } ?: activity.getString(R.string.exp_git_no_remote))
     }
 
     private fun sync(r: GitRepo, s: GitStatus, actions: GitActions, kind: GitSync.Kind) {
         when (kind) {
             GitSync.Kind.PUBLISH, GitSync.Kind.PUSH -> push(r, s, actions, force = false)
-            GitSync.Kind.FETCH -> actions.network("Fetching", GitCommands.fetch())
+            GitSync.Kind.FETCH -> actions.network(activity.getString(R.string.exp_git_fetching), GitCommands.fetch())
             GitSync.Kind.PULL -> pull(actions, pullMode())
-            GitSync.Kind.BOTH -> actions.network("Pulling", GitCommands.pull(pullMode())) { push(r, s, actions, force = false) }
+            GitSync.Kind.BOTH -> actions.network(activity.getString(R.string.exp_git_pulling), GitCommands.pull(pullMode())) { push(r, s, actions, force = false) }
         }
     }
 
     private fun moreMenu(r: GitRepo, s: GitStatus, actions: GitActions) {
         val items = listOf<Pair<String, () -> Unit>>(
-            "Fetch" to { actions.network("Fetching", GitCommands.fetch()) },
-            "Pull\u2026" to { pickPullMode(actions) },
-            "Push\u2026" to { pushMenu(r, s, actions) },
-            "Stash changes\u2026" to { stash(actions) },
-            "Undo last commit" to { actions.undoLastCommit() },
-            "Git settings" to {
+            activity.getString(R.string.exp_git_fetch) to { actions.network(activity.getString(R.string.exp_git_fetching), GitCommands.fetch()) },
+            activity.getString(R.string.exp_git_pull_ellipsis) to { pickPullMode(actions) },
+            activity.getString(R.string.exp_git_push_ellipsis) to { pushMenu(r, s, actions) },
+            activity.getString(R.string.exp_git_stash_changes_ellipsis) to { stash(actions) },
+            activity.getString(R.string.exp_git_undo_last_commit) to { actions.undoLastCommit() },
+            activity.getString(R.string.exp_git_settings) to {
                 close()
                 GitScreenActivity.open(activity, r.cwd, GitScreenActivity.Tab.SETTINGS)
             },
@@ -572,33 +597,44 @@ internal class GitPanel(
 
     private fun pullMode(): String = prefs.getString(GitPrefs.PULL_MODE, GitPrefs.DEFAULT_PULL_MODE) ?: GitPrefs.DEFAULT_PULL_MODE
 
-    private fun pull(actions: GitActions, mode: String) = actions.network("Pulling", GitCommands.pull(mode))
+    private fun pull(actions: GitActions, mode: String) = actions.network(activity.getString(R.string.exp_git_pulling), GitCommands.pull(mode))
 
     private fun pickPullMode(actions: GitActions) {
         val modes = GitPrefs.PULL_CHOICES
-        GitUi.choose(activity, "Pull with", modes.map { it.second }) { i ->
+        GitUi.choose(activity, activity.getString(R.string.exp_git_pull_with), modes.map { it.second }) { i ->
             prefs.edit().putString(GitPrefs.PULL_MODE, modes[i].first).apply()
             pull(actions, modes[i].first)
         }
     }
 
     private fun pushMenu(r: GitRepo, s: GitStatus, actions: GitActions) {
-        GitUi.choose(activity, "Push", listOf("Push", "Push with tags", "Force push (safe: with lease)")) { i ->
+        GitUi.choose(
+            activity,
+            activity.getString(R.string.exp_git_push),
+            listOf(
+                activity.getString(R.string.exp_git_push),
+                activity.getString(R.string.exp_git_push_tags),
+                activity.getString(R.string.exp_git_force_push_option),
+            ),
+        ) { i ->
             when (i) {
                 0 -> push(r, s, actions, force = false)
-                1 -> actions.network("Pushing tags", GitCommands.push(tags = true))
+                1 -> actions.network(activity.getString(R.string.exp_git_pushing_tags), GitCommands.push(tags = true))
                 else -> GitUi.confirm(
-                    activity, "Force push?", "This replaces the branch on the remote with yours. It refuses if someone else pushed in the meantime.",
-                    "Force push", danger = true,
+                    activity,
+                    activity.getString(R.string.exp_git_force_push_title),
+                    activity.getString(R.string.exp_git_force_push_msg),
+                    activity.getString(R.string.exp_git_force_push),
+                    danger = true,
                 ) { push(r, s, actions, force = true) }
             }
         }
     }
 
     private fun push(r: GitRepo, s: GitStatus, actions: GitActions, force: Boolean) {
-        val branch = s.branch ?: return GitUi.toast(activity, "HEAD is detached: switch to a branch first")
+        val branch = s.branch ?: return GitUi.toast(activity, activity.getString(R.string.exp_git_detached))
         if (s.upstream != null) {
-            actions.network("Pushing", GitCommands.push(force = force))
+            actions.network(activity.getString(R.string.exp_git_pushing), GitCommands.push(force = force))
             return
         }
         // No upstream yet: push the branch and make it follow the remote one.
@@ -607,18 +643,20 @@ internal class GitPanel(
             val remotes = (res as? GitResult.Ok)?.value.orEmpty()
             when {
                 remotes.isEmpty() -> GitUi.ask(
-                    activity, "Add a remote first",
-                    listOf(Triple("Address of the remote repository", "", false)), "Add and push",
+                    activity,
+                    activity.getString(R.string.exp_git_add_remote_title),
+                    listOf(Triple(activity.getString(R.string.exp_git_add_remote_hint), "", false)),
+                    activity.getString(R.string.exp_git_add_and_push),
                 ) { v ->
                     val url = v[0].trim()
                     if (url.isEmpty()) return@ask
-                    actions.runAll("Add remote", listOf(GitCommands.addRemote("origin", url))) {
-                        actions.network("Pushing", GitCommands.push("origin", branch, setUpstream = true, force = force))
+                    actions.runAll(activity.getString(R.string.exp_git_add_remote_op), listOf(GitCommands.addRemote("origin", url))) {
+                        actions.network(activity.getString(R.string.exp_git_pushing), GitCommands.push("origin", branch, setUpstream = true, force = force))
                     }
                 }
-                remotes.size == 1 -> actions.network("Pushing", GitCommands.push(remotes[0].name, branch, setUpstream = true, force = force))
-                else -> GitUi.choose(activity, "Push to", remotes.map { it.name }) { i ->
-                    actions.network("Pushing", GitCommands.push(remotes[i].name, branch, setUpstream = true, force = force))
+                remotes.size == 1 -> actions.network(activity.getString(R.string.exp_git_pushing), GitCommands.push(remotes[0].name, branch, setUpstream = true, force = force))
+                else -> GitUi.choose(activity, activity.getString(R.string.exp_git_push_to), remotes.map { it.name }) { i ->
+                    actions.network(activity.getString(R.string.exp_git_pushing), GitCommands.push(remotes[i].name, branch, setUpstream = true, force = force))
                 }
             }
         }
@@ -630,11 +668,11 @@ internal class GitPanel(
         r.branches { res ->
             if (!alive()) return@branches
             val list = (res as? GitResult.Ok)?.value.orEmpty()
-            val labels = arrayListOf("+  New branch…")
+            val labels = arrayListOf(activity.getString(R.string.exp_git_new_branch))
             for (b in list) {
                 labels.add((if (b.current) "\u2713  " else "    ") + b.name + (if (b.ahead > 0) "  \u2191${b.ahead}" else "") + (if (b.behind > 0) "  \u2193${b.behind}" else ""))
             }
-            GitUi.choose(activity, "Branches", labels) { i ->
+            GitUi.choose(activity, activity.getString(R.string.exp_git_branches), labels) { i ->
                 if (i == 0) actions.newBranch() else actions.branchMenu(list[i - 1], s.title())
             }
         }
@@ -644,7 +682,7 @@ internal class GitPanel(
 
     private fun commitBox(r: GitRepo, s: GitStatus, actions: GitActions) {
         val edit = EditText(activity).apply {
-            hint = if (amend) "Message (empty keeps the old one)" else "Message"
+            hint = activity.getString(if (amend) R.string.exp_git_commit_hint_amend else R.string.exp_git_commit_hint)
             setText(message)
             setTextColor(palette.text)
             setHintTextColor(palette.muted)
@@ -673,34 +711,41 @@ internal class GitPanel(
             setPadding(dp(14), dp(2), dp(14), dp(4))
         }
         if (Assistant.enabled(activity)) {
-            bar.addView(GitUi.smallButton(activity, palette, "Write message", false) { writeMessage(r) })
+            bar.addView(GitUi.smallButton(activity, palette, activity.getString(R.string.exp_git_write_message), false) { writeMessage(r) })
         }
         bar.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
         val count = s.staged.size
         val label = when {
-            amend -> "Amend"
-            count == 1 -> "Commit 1 file"
-            count > 1 -> "Commit $count files"
-            else -> "Commit"
+            amend -> activity.getString(R.string.exp_git_amend)
+            count > 0 -> activity.resources.getQuantityString(R.plurals.exp_git_commit_count, count, count)
+            else -> activity.getString(R.string.exp_git_commit)
         }
         bar.addView(GitUi.smallButton(activity, palette, label, true) { doCommit(s, actions) })
         bar.addView(
-            GitUi.smallButton(activity, palette, "\u25BE", false) { commitOptions(r, actions) }.apply { contentDescription = "Commit options" },
+            GitUi.smallButton(activity, palette, "\u25BE", false) { commitOptions(r, actions) }.apply {
+                contentDescription = activity.getString(R.string.exp_git_commit_options)
+            },
             LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(4) },
         )
         content.addView(bar)
         if (amend || signoff) {
-            note(listOfNotNull("Amending the last commit".takeIf { amend }, "Sign-off on".takeIf { signoff }).joinToString(" \u00B7 "), GitUi.MODIFIED)
+            note(
+                listOfNotNull(
+                    activity.getString(R.string.exp_git_amending_badge).takeIf { amend },
+                    activity.getString(R.string.exp_git_signoff_badge).takeIf { signoff },
+                ).joinToString(" \u00B7 "),
+                GitUi.MODIFIED,
+            )
         }
     }
 
     private fun commitOptions(r: GitRepo, actions: GitActions) {
         val labels = listOf(
-            if (amend) "Stop amending" else "Amend the last commit",
-            if (signoff) "Turn sign-off off" else "Add a sign-off line",
-            "Undo last commit",
+            activity.getString(if (amend) R.string.exp_git_stop_amending else R.string.exp_git_amend_last),
+            activity.getString(if (signoff) R.string.exp_git_signoff_off else R.string.exp_git_signoff_add),
+            activity.getString(R.string.exp_git_undo_last_commit),
         )
-        GitUi.choose(activity, "Commit options", labels) { i ->
+        GitUi.choose(activity, activity.getString(R.string.exp_git_commit_options), labels) { i ->
             if (i == 2) {
                 actions.undoLastCommit()
                 return@choose
@@ -733,7 +778,7 @@ internal class GitPanel(
                 is GitResult.Ok -> {
                     val prepared = Prompts.commit(res.value, assistantSettings(activity).maxChars)
                     if (prepared == null) {
-                        GitUi.toast(activity, "Nothing is staged")
+                        GitUi.toast(activity, activity.getString(R.string.exp_git_nothing_staged))
                     } else {
                         Assistant.ask(prepared) { text ->
                             message = CommitText.clean(text)
@@ -753,18 +798,23 @@ internal class GitPanel(
         }
         if (amend) {
             if (text.isEmpty()) {
-                actions.run("Amend", GitCommands.amendKeepMessage(), then = ::done)
+                actions.run(activity.getString(R.string.exp_git_amend), GitCommands.amendKeepMessage(), then = ::done)
             } else {
                 actions.commit(text, amend = true, signoff = signoff, all = false, then = ::done)
             }
             return
         }
-        if (text.isEmpty()) return GitUi.toast(activity, "Write a message first")
-        if (s.conflicts.isNotEmpty()) return GitUi.toast(activity, "Settle the conflicts first, and stage those files")
+        if (text.isEmpty()) return GitUi.toast(activity, activity.getString(R.string.exp_git_write_msg_first))
+        if (s.conflicts.isNotEmpty()) return GitUi.toast(activity, activity.getString(R.string.exp_git_settle_conflicts_first))
         if (s.staged.isEmpty()) {
             val tracked = s.changes.any { it.unstaged }
-            if (!tracked) return GitUi.toast(activity, "Nothing to commit")
-            GitUi.confirm(activity, "Nothing is staged", "Commit every change to tracked files?", "Commit all") {
+            if (!tracked) return GitUi.toast(activity, activity.getString(R.string.exp_git_nothing_to_commit))
+            GitUi.confirm(
+                activity,
+                activity.getString(R.string.exp_git_nothing_staged),
+                activity.getString(R.string.exp_git_commit_all_msg),
+                activity.getString(R.string.exp_git_commit_all),
+            ) {
                 actions.commit(text, amend = false, signoff = signoff, all = true, then = ::done)
             }
             return
@@ -774,9 +824,12 @@ internal class GitPanel(
 
     private fun stash(actions: GitActions) {
         GitUi.ask(
-            activity, "Stash changes", listOf(Triple("Message (optional)", "", false)), "Stash",
-            message = "Puts the changes aside, including new files, and cleans the working tree.",
-        ) { v -> actions.run("Stash", GitCommands.stashPush(v[0].trim(), untracked = true)) }
+            activity,
+            activity.getString(R.string.exp_git_stash_changes),
+            listOf(Triple(activity.getString(R.string.exp_git_stash_msg_hint), "", false)),
+            activity.getString(R.string.exp_git_stash),
+            message = activity.getString(R.string.exp_git_stash_desc),
+        ) { v -> actions.run(activity.getString(R.string.exp_git_stash), GitCommands.stashPush(v[0].trim(), untracked = true)) }
     }
 
     // ------------------------------------------------------------------ file rows
@@ -844,9 +897,9 @@ internal class GitPanel(
             )
         }
         when (kind) {
-            Kind.STAGED -> glyph("\u2212", "Unstage") { actions.run("Unstage", GitCommands.unstage(listOf(c.path))) }
-            Kind.WORK -> glyph("+", "Stage") { actions.run("Stage", GitCommands.stage(listOf(c.path))) }
-            Kind.CONFLICT -> glyph("\u2713", "Mark as resolved") { actions.run("Stage", GitCommands.stage(listOf(c.path))) }
+            Kind.STAGED -> glyph("\u2212", activity.getString(R.string.exp_git_unstage)) { actions.run(activity.getString(R.string.exp_git_unstage), GitCommands.unstage(listOf(c.path))) }
+            Kind.WORK -> glyph("+", activity.getString(R.string.exp_git_stage)) { actions.run(activity.getString(R.string.exp_git_stage), GitCommands.stage(listOf(c.path))) }
+            Kind.CONFLICT -> glyph("\u2713", activity.getString(R.string.exp_git_mark_resolved)) { actions.run(activity.getString(R.string.exp_git_stage), GitCommands.stage(listOf(c.path))) }
         }
         row.setOnClickListener {
             close()
@@ -869,67 +922,72 @@ internal class GitPanel(
         val items = arrayListOf<String>()
         val acts = arrayListOf<() -> Unit>()
         if (c.workLetter != 'D' || kind == Kind.STAGED) {
-            items.add("Open the file")
+            items.add(activity.getString(R.string.exp_git_open_file))
             acts.add { close(); openInEditor(r, c.path) }
         }
         when (kind) {
             Kind.CONFLICT -> {
-                items.add("Resolve block by block")
+                items.add(activity.getString(R.string.exp_git_resolve_blocks))
                 acts.add { close(); GitConflictActivity.open(activity, r.cwd, c.path) }
-                items.add("Keep ours (current branch)")
-                acts.add { actions.runAll("Take ours", listOf(GitCommands.takeSide("ours", c.path), GitCommands.stage(listOf(c.path)))) }
-                items.add("Keep theirs (incoming)")
-                acts.add { actions.runAll("Take theirs", listOf(GitCommands.takeSide("theirs", c.path), GitCommands.stage(listOf(c.path)))) }
+                items.add(activity.getString(R.string.exp_git_keep_ours))
+                acts.add { actions.runAll(activity.getString(R.string.exp_git_take_ours), listOf(GitCommands.takeSide("ours", c.path), GitCommands.stage(listOf(c.path)))) }
+                items.add(activity.getString(R.string.exp_git_keep_theirs))
+                acts.add { actions.runAll(activity.getString(R.string.exp_git_take_theirs), listOf(GitCommands.takeSide("theirs", c.path), GitCommands.stage(listOf(c.path)))) }
             }
             Kind.STAGED -> {
-                items.add("Unstage")
-                acts.add { actions.run("Unstage", GitCommands.unstage(listOf(c.path))) }
+                items.add(activity.getString(R.string.exp_git_unstage))
+                acts.add { actions.run(activity.getString(R.string.exp_git_unstage), GitCommands.unstage(listOf(c.path))) }
             }
             Kind.WORK -> {
-                items.add("Stage")
-                acts.add { actions.run("Stage", GitCommands.stage(listOf(c.path))) }
-                items.add(if (c.untracked) "Delete the file" else "Discard changes")
+                items.add(activity.getString(R.string.exp_git_stage))
+                acts.add { actions.run(activity.getString(R.string.exp_git_stage), GitCommands.stage(listOf(c.path))) }
+                items.add(activity.getString(if (c.untracked) R.string.exp_git_delete_file else R.string.exp_git_discard_changes))
                 acts.add {
                     GitUi.confirm(
-                        activity, if (c.untracked) "Delete ${c.name}?" else "Discard changes to ${c.name}?",
-                        if (c.untracked) "The file is not in git, so it cannot be brought back." else "The changes cannot be brought back.",
-                        if (c.untracked) "Delete" else "Discard", danger = true,
+                        activity,
+                        if (c.untracked) activity.getString(R.string.exp_git_delete_title, c.name) else activity.getString(R.string.exp_git_discard_title, c.name),
+                        activity.getString(if (c.untracked) R.string.exp_git_delete_msg else R.string.exp_git_discard_msg),
+                        activity.getString(if (c.untracked) R.string.common_delete else R.string.exp_git_discard),
+                        danger = true,
                     ) {
-                        actions.run("Discard", if (c.untracked) GitCommands.removeUntracked(listOf(c.path)) else GitCommands.discard(listOf(c.path)))
+                        actions.run(activity.getString(R.string.exp_git_discard), if (c.untracked) GitCommands.removeUntracked(listOf(c.path)) else GitCommands.discard(listOf(c.path)))
                     }
                 }
                 if (c.untracked) {
-                    items.add("Add to .gitignore")
+                    items.add(activity.getString(R.string.exp_git_add_gitignore))
                     acts.add { ignore(actions, c.path) }
                 }
             }
         }
         if (kind != Kind.CONFLICT) {
-            items.add("History of this file")
+            items.add(activity.getString(R.string.exp_git_file_history))
             acts.add { close(); GitScreenActivity.open(activity, r.cwd, GitScreenActivity.Tab.HISTORY, path = c.path) }
         }
-        items.add("Copy the path")
+        items.add(activity.getString(R.string.exp_git_copy_path))
         acts.add { GitUi.copy(activity, "path", c.path) }
         GitUi.choose(activity, c.name, items) { i -> acts[i]() }
     }
 
     private fun ignore(actions: GitActions, fromTop: String) {
         // The line goes into the .gitignore of the opened folder, so the path is named from there.
-        val path = place?.fromFolder(fromTop) ?: return GitUi.toast(activity, "That file is outside the opened folder")
+        val path = place?.fromFolder(fromTop) ?: return GitUi.toast(activity, activity.getString(R.string.exp_git_outside_folder))
         GitUi.ask(
-            activity, "Add to .gitignore", listOf(Triple("Pattern", "/$path", false)), "Add",
-            message = "Written at the end of the .gitignore in the opened folder.",
+            activity,
+            activity.getString(R.string.exp_git_add_gitignore),
+            listOf(Triple(activity.getString(R.string.exp_git_pattern_hint), "/$path", false)),
+            activity.getString(R.string.exp_git_add_btn),
+            message = activity.getString(R.string.exp_git_gitignore_desc),
         ) { v ->
             val pattern = v[0].trim()
             if (pattern.isEmpty()) return@ask
             host.appendToGitignore(pattern) { ok ->
                 if (!alive()) return@appendToGitignore
-                if (ok) actions.repo.status { changed() } else GitUi.toast(activity, "Could not write .gitignore")
+                if (ok) actions.repo.status { changed() } else GitUi.toast(activity, activity.getString(R.string.exp_git_gitignore_failed))
             }
         }
     }
 
     private fun openInEditor(r: GitRepo, path: String) {
-        if (!host.openPath("${r.cwd}/$path", 0)) GitUi.toast(activity, "That file is outside the opened folder")
+        if (!host.openPath("${r.cwd}/$path", 0)) GitUi.toast(activity, activity.getString(R.string.exp_git_outside_folder))
     }
 }

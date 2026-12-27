@@ -3,6 +3,7 @@ package com.whatcode.settings.explorer
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.explorer.ExplorerSettings
 import com.whatcode.explorer.TrashRoots
 import com.whatcode.explorer.logic.ExplorerSort
@@ -23,43 +24,43 @@ class ExplorerSafetyActivity : SettingsPage("Safety") {
     override fun render() {
         content.removeAllViews()
 
-        content.addView(sectionTitle("DELETING AND TRASH"))
-        content.addView(muted("Move to Trash and Delete are separate actions in the row menu. Trash can be restored or undone; Delete is permanent."))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_safe_section_delete)))
+        content.addView(muted(getString(R.string.set_b_ex_safe_delete_note)))
         switchRow(
-            "Ask before deleting", settings.confirmDelete,
-            note = "Shows a confirmation before deleting or moving to Trash.",
+            getString(R.string.set_b_ex_safe_confirm_delete), settings.confirmDelete,
+            note = getString(R.string.set_b_ex_safe_confirm_delete_note),
         ) { settings.confirmDelete = it }
         val trashed = ExplorerTrash.listAll(trashRoots())
         val totalBytes = trashed.sumOf { it.size }
-        val trashNote = if (trashed.isEmpty()) "Trash is empty." else "${trashed.size} items (${ExplorerSort.sizeLabel(totalBytes, decimal = false)})"
+        val trashNote = if (trashed.isEmpty()) getString(R.string.set_b_ex_safe_trash_empty) else getString(R.string.set_b_ex_safe_trash_items, trashed.size, ExplorerSort.sizeLabel(totalBytes, decimal = false))
         content.addView(
-            wide("Empty Trash   ·   $trashNote") {
+            wide(getString(R.string.set_b_ex_safe_empty_trash_row, trashNote)) {
                 if (trashed.isEmpty()) return@wide
                 AppTheme.dialogBuilder(this)
-                    .setTitle("Empty Trash?")
-                    .setMessage("Permanently remove ${trashed.size} items from Trash? This can't be undone.")
-                    .setPositiveButton("Empty") { _, _ ->
+                    .setTitle(getString(R.string.set_b_ex_safe_empty_trash_title))
+                    .setMessage(getString(R.string.set_b_ex_safe_empty_trash_msg, trashed.size))
+                    .setPositiveButton(getString(R.string.set_b_ex_safe_empty_button)) { _, _ ->
                         val removed = ExplorerTrash.emptyAll(trashRoots())
-                        Toast.makeText(this, "Removed $removed items", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, getString(R.string.set_b_ex_safe_removed, removed), Toast.LENGTH_SHORT).show()
                         render()
                     }
-                    .setNegativeButton("Cancel", null)
+                    .setNegativeButton(getString(R.string.common_cancel), null)
                     .show().also { AppTheme.styleDialog(it, this) }
-            }.apply { if (trashed.isEmpty()) disableRow(this, "The Trash is already empty.") },
+            }.apply { if (trashed.isEmpty()) disableRow(this, getString(R.string.set_b_ex_safe_trash_already_empty)) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(4)) },
         )
 
-        content.addView(sectionTitle("ADVANCED: AUTOMATIC CLEAN-UP"))
-        content.addView(muted("Items removed by these limits are deleted for good. They are checked when the file explorer starts."))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_safe_section_cleanup)))
+        content.addView(muted(getString(R.string.set_b_ex_safe_cleanup_note)))
         tweakRows(Tweaks.Group.TRASH)
 
-        content.addView(sectionTitle("WHEN A NAME IS TAKEN"))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_safe_section_clash)))
         choices(ExplorerSettings.Clash.values().toList(), settings.clash, { it.label }) { settings.clash = it }
-        content.addView(muted("Used when a copy or a move is pasted into a folder that has the same name."))
+        content.addView(muted(getString(R.string.set_b_ex_safe_clash_note)))
 
         defaultsSection(
-            question = "Ask before deleting, ask what to do when a name is taken, and keep everything in Trash?",
-            done = "Safety returned to default",
+            question = getString(R.string.set_b_ex_safe_reset_question),
+            done = getString(R.string.set_b_ex_safe_reset_done),
         ) {
             settings.resetSafety()
             TweakSettings(this).reset(Tweaks.Group.TRASH)

@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import com.whatcode.R
 import com.whatcode.ErrorLog
 import com.whatcode.debug.DebugAdapter
 import com.whatcode.debug.DebugHost
@@ -36,49 +37,44 @@ class DebuggersActivity : SettingsPage("Debuggers") {
 
     override fun render() {
         content.removeAllViews()
-        content.addView(
-            muted(
-                "Set breakpoints by tapping a line number in a Python or JavaScript file, then choose " +
-                    "Debug this file. A debugger is downloaded only when you tap Install.",
-            ),
-        )
+        content.addView(muted(getString(R.string.set_a_dbg_intro)))
         if (!TerminalHub.settings.enabled) {
-            content.addView(muted("Debuggers run in the terminal's environment, which is switched off."))
-            action("Terminal settings") { startActivity(Intent(this, TerminalActivity::class.java)) }
+            content.addView(muted(getString(R.string.set_a_dbg_env_off)))
+            action(getString(R.string.set_a_terminal_settings)) { startActivity(Intent(this, TerminalActivity::class.java)) }
             advanced()
             return
         }
         for (adapter in DebugAdapter.values()) {
             content.addView(sectionTitle(adapter.label.uppercase()))
-            content.addView(muted("Downloads ${adapter.download}."))
+            content.addView(muted(getString(R.string.set_a_dbg_downloads, adapter.download)))
             val working = busy
             val there = installed[adapter]
             content.addView(
                 muted(
                     when {
                         working?.first == adapter -> working.second
-                        there == null -> "Looking for it…"
-                        there -> "Installed"
-                        else -> "Not installed"
+                        there == null -> getString(R.string.set_a_dbg_looking)
+                        there -> getString(R.string.set_a_installed)
+                        else -> getString(R.string.set_a_not_installed)
                     },
                 ),
             )
             if (working != null || there == null) continue
-            if (there) action("Uninstall") { change(adapter, "Uninstalling…", adapter.removeScript()) }
-            else action("Install") { change(adapter, "Installing… this can take a few minutes.", null) }
+            if (there) action(getString(R.string.set_a_uninstall)) { change(adapter, getString(R.string.set_a_dbg_uninstalling), adapter.removeScript()) }
+            else action(getString(R.string.set_a_install)) { change(adapter, getString(R.string.set_a_dbg_installing), null) }
         }
         problem?.let { content.addView(muted(it).apply { setTextIsSelectable(true) }) }
         advanced()
     }
 
     private fun advanced() {
-        content.addView(sectionTitle("ADVANCED DEBUGGING"))
+        content.addView(sectionTitle(getString(R.string.set_a_dbg_section_adv_debug)))
         tweakRows(Tweaks.Group.DEBUG)
-        content.addView(sectionTitle("ADVANCED TASKS"))
+        content.addView(sectionTitle(getString(R.string.set_a_dbg_section_adv_tasks)))
         tweakRows(Tweaks.Group.TASKS)
         defaultsSection(
-            "Put the advanced debugging and task choices back to how they were? Installed debuggers stay.",
-            "Debugging and task choices returned to default",
+            getString(R.string.set_a_dbg_reset_question),
+            getString(R.string.set_a_dbg_reset_done),
         ) { TweakSettings(this).reset(Tweaks.Group.DEBUG, Tweaks.Group.TASKS) }
     }
 
@@ -107,7 +103,7 @@ class DebuggersActivity : SettingsPage("Debuggers") {
             show {
                 busy = null
                 installed[adapter] = there
-                if (code != 0) problem = "It did not work.\n" + log.takeLast(1500)
+                if (code != 0) problem = getString(R.string.set_a_dbg_failed, log.takeLast(1500))
             }
         }
     }
@@ -126,7 +122,7 @@ class DebuggersActivity : SettingsPage("Debuggers") {
                 ErrorLog.log(applicationContext, what, e)
                 show {
                     busy = null
-                    problem = "$what failed: ${e.message}"
+                    problem = getString(R.string.set_a_dbg_task_failed, what, e.message)
                 }
             }
         }, "debuggers").apply { isDaemon = true }.start()

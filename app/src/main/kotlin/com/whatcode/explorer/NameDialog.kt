@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import com.whatcode.R
 import com.whatcode.files.FileNames
 import com.whatcode.ui.AppTheme
 
@@ -29,7 +30,7 @@ internal fun askName(activity: Activity, font: Typeface, title: String, initial:
         .setTitle(title)
         .setView(box)
         .setPositiveButton(okLabel, null)
-        .setNegativeButton("Cancel", null)
+        .setNegativeButton(activity.getString(R.string.common_cancel), null)
         .create()
     dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
     dialog.show()

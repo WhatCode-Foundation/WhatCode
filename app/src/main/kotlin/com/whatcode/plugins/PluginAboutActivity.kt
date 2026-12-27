@@ -12,6 +12,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.editor.PreviewLogic
 import com.whatcode.plugins.web.AboutPage
 import com.whatcode.plugins.web.HttpsWeb
@@ -44,10 +45,10 @@ class PluginAboutActivity : Activity() {
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(12), dp(4))
         }
-        bar.addView(Icons.button(this, Icon.PREVIOUS, "Back", palette.text) { finish() }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        bar.addView(Icons.button(this, Icon.PREVIOUS, getString(R.string.common_back), palette.text) { finish() }, LinearLayout.LayoutParams(dp(42), dp(42)))
         bar.addView(
             TextView(this).apply {
-                text = "${page.title} · $name"
+                text = getString(R.string.plg_about_title, page.title, name)
                 setTextColor(palette.text)
                 textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
@@ -82,12 +83,12 @@ class PluginAboutActivity : Activity() {
         val repo = intent.getStringExtra(EXTRA_REPO)?.let(PluginLinks::repo)
         val ref = intent.getStringExtra(EXTRA_REF)
         val dir = intent.getStringExtra(EXTRA_ID)?.let { PluginHub.store(this).get(it)?.dir }
-        show("Loading…")
+        show(getString(R.string.plg_about_loading))
         Thread({
             val text = try {
                 PluginAbout(RepoClient(HttpsWeb)).markdown(page, repo, ref, dir)
             } catch (e: IOException) {
-                e.message ?: "It could not be read."
+                e.message ?: getString(R.string.plg_about_read_failed)
             }
             runOnUiThread { if (!isDestroyed) show(text) }
         }, "plugin-about").apply { isDaemon = true }.start()

@@ -9,6 +9,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 
 /**
  * The report of a crash, with a button that copies it. Plain views and the system theme on purpose: nothing of the
@@ -25,14 +26,14 @@ class CrashActivity : Activity() {
             fitsSystemWindows = true
         }
         page.addView(TextView(this).apply {
-            text = "WhatCode stopped"
+            text = getString(R.string.crash_title)
             textSize = 20f
         })
         page.addView(Button(this).apply {
-            text = "Copy report"
+            text = getString(R.string.crash_copy_report)
             setOnClickListener {
-                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("WhatCode crash", report))
-                Toast.makeText(this@CrashActivity, "Copied", Toast.LENGTH_SHORT).show()
+                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(getString(R.string.crash_clip_label), report))
+                Toast.makeText(this@CrashActivity, getString(R.string.common_copied), Toast.LENGTH_SHORT).show()
             }
         })
         page.addView(ScrollView(this).apply {

@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.processes.AppProcesses
 import com.whatcode.processes.Kind
 import com.whatcode.processes.ProcessInfo
@@ -83,16 +84,16 @@ class ProcessesActivity : SettingsPage("Processes") {
 
     override fun render() {
         content.removeAllViews()
-        content.addView(muted("What WhatCode has started on this phone. Programs of other apps are never listed or stopped."))
+        content.addView(muted(getString(R.string.set_b_proc_intro)))
         val all = rows
         if (all == null) {
-            content.addView(muted("Reading\u2026"))
+            content.addView(muted(getString(R.string.set_b_proc_reading)))
             return
         }
-        val pick = wide("Show   \u00B7   ${filter?.label ?: "Everything"}  \u25BE") {}
+        val pick = wide(getString(R.string.set_b_proc_show_format, filter?.label ?: getString(R.string.set_b_proc_everything))) {}
         pick.setOnClickListener {
             val popup = ThemedPopup(this, pick)
-            popup.menu.add(0, 0, 0, "Everything")
+            popup.menu.add(0, 0, 0, getString(R.string.set_b_proc_everything))
             Kind.values().forEachIndexed { i, k -> popup.menu.add(0, i + 1, i + 1, k.label) }
             popup.setOnMenuItemClickListener { item ->
                 filter = if (item.itemId == 0) null else Kind.values()[item.itemId - 1]
@@ -102,9 +103,9 @@ class ProcessesActivity : SettingsPage("Processes") {
             popup.show()
         }
         add(pick)
-        if (all.any { alive(it) }) add(wide("Stop all") { confirmStopAll() })
+        if (all.any { alive(it) }) add(wide(getString(R.string.set_b_proc_stop_all)) { confirmStopAll() })
         val shown = all.filter { filter == null || it.kind == filter }
-        if (shown.isEmpty()) content.addView(muted("Nothing is running."))
+        if (shown.isEmpty()) content.addView(muted(getString(R.string.set_b_proc_nothing_running)))
         val now = System.currentTimeMillis()
         for (kind in Kind.values()) {
             val group = shown.filter { it.kind == kind }
@@ -133,11 +134,11 @@ class ProcessesActivity : SettingsPage("Processes") {
         addView(muted(ProcessText.details(p, now)))
         val buttons = ArrayList<Pair<String, () -> Unit>>()
         if (alive(p)) {
-            buttons.add("Stop" to { confirmStop(p, force = false) })
-            buttons.add("Force stop" to { confirmStop(p, force = true) })
+            buttons.add(getString(R.string.common_stop) to { confirmStop(p, force = false) })
+            buttons.add(getString(R.string.set_b_proc_force_stop) to { confirmStop(p, force = true) })
         }
-        if (p.canRestart) buttons.add("Restart" to { restart(p) })
-        if (p.hasLog) buttons.add("View log" to { showLog(p) })
+        if (p.canRestart) buttons.add(getString(R.string.set_b_proc_restart) to { restart(p) })
+        if (p.hasLog) buttons.add(getString(R.string.set_b_proc_view_log) to { showLog(p) })
         // Two buttons to a line, so that their names fit a narrow screen.
         for (pair in buttons.chunked(2)) {
             val line = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
@@ -151,9 +152,9 @@ class ProcessesActivity : SettingsPage("Processes") {
     private fun confirmStop(p: ProcessInfo, force: Boolean) {
         val busy = p.kind == Kind.TERMINAL && p.busy || p.kind == Kind.TERMINAL_SERVER && anySessionBusy()
         if (busy) {
-            ask("A command is still running", "Stopping ${p.name} ends the command, and what it has not saved is lost.", "Stop it anyway") { stop(p, force) }
+            ask(getString(R.string.set_b_proc_busy_title), getString(R.string.set_b_proc_busy_message, p.name), getString(R.string.set_b_proc_stop_anyway)) { stop(p, force) }
         } else if (p.kind == Kind.TERMINAL_SERVER) {
-            ask("Stop the terminal server?", "Every terminal session, language server and install ends with it.", "Stop") { stop(p, force) }
+            ask(getString(R.string.set_b_proc_stop_server_title), getString(R.string.set_b_proc_stop_server_message), getString(R.string.common_stop)) { stop(p, force) }
         } else {
             stop(p, force)
         }
@@ -164,42 +165,42 @@ class ProcessesActivity : SettingsPage("Processes") {
     private fun stop(p: ProcessInfo, force: Boolean) = run {
         val result = if (force) AppProcesses.registry.forceStop(p.id) else AppProcesses.registry.stop(p.id)
         when (result) {
-            StopResult.GONE -> "${p.name} had already ended."
-            StopResult.NOT_MANAGED -> "${p.name} is no longer listed."
-            else -> "Stopped ${p.name}."
+            StopResult.GONE -> getString(R.string.set_b_proc_already_ended, p.name)
+            StopResult.NOT_MANAGED -> getString(R.string.set_b_proc_not_listed, p.name)
+            else -> getString(R.string.set_b_proc_stopped_name, p.name)
         }
     }
 
     private fun restart(p: ProcessInfo) = run {
-        if (AppProcesses.registry.restart(p.id)) "Restarting ${p.name}." else "${p.name} cannot be restarted from here."
+        if (AppProcesses.registry.restart(p.id)) getString(R.string.set_b_proc_restarting, p.name) else getString(R.string.set_b_proc_cannot_restart, p.name)
     }
 
     private fun confirmStopAll() {
         val targets = rows.orEmpty().filter { alive(it) }
         val busy = targets.any { it.kind == Kind.TERMINAL && it.busy }
         ask(
-            if (busy) "Commands are still running" else "Stop everything?",
-            if (busy) "A terminal session has a command running. Stopping all ends it, and what it has not saved is lost."
-            else "All ${targets.size} processes in the list are stopped, whatever is chosen under Show.",
-            if (busy) "Stop all anyway" else "Stop all",
+            if (busy) getString(R.string.set_b_proc_stop_all_busy_title) else getString(R.string.set_b_proc_stop_all_title),
+            if (busy) getString(R.string.set_b_proc_stop_all_busy_message)
+            else getString(R.string.set_b_proc_stop_all_message, targets.size),
+            if (busy) getString(R.string.set_b_proc_stop_all_anyway) else getString(R.string.set_b_proc_stop_all),
         ) {
             run {
                 AppProcesses.registry.stopAll()
-                "Stopped."
+                getString(R.string.set_b_proc_stopped)
             }
         }
     }
 
     private fun ask(title: String, message: String, yes: String, onYes: () -> Unit) {
         val dialog = AppTheme.dialogBuilder(this).setTitle(title).setMessage(message)
-            .setPositiveButton(yes) { _, _ -> onYes() }.setNegativeButton("Cancel", null).show()
+            .setPositiveButton(yes) { _, _ -> onYes() }.setNegativeButton(getString(R.string.common_cancel), null).show()
         AppTheme.styleDialog(dialog, this)
     }
 
     /** Does [work] away from the main thread, then says what came of it and reads the list again. */
     private fun run(work: () -> String) {
         actions.execute {
-            val said = runCatching(work).getOrElse { it.message ?: "It did not work." }
+            val said = runCatching(work).getOrElse { it.message ?: getString(R.string.set_b_proc_did_not_work) }
             ui.post {
                 if (!isDestroyed) {
                     Toast.makeText(this, said, Toast.LENGTH_SHORT).show()
@@ -214,7 +215,7 @@ class ProcessesActivity : SettingsPage("Processes") {
             val log = AppProcesses.registry.log(p.id)
             ui.post {
                 if (isDestroyed) return@post
-                val text = log?.takeLast(MAX_LOG)?.ifEmpty { "The log is empty." } ?: "The log could not be read."
+                val text = log?.takeLast(MAX_LOG)?.ifEmpty { getString(R.string.set_b_proc_log_empty) } ?: getString(R.string.set_b_proc_log_unreadable)
                 val view = ScrollView(this).apply {
                     addView(TextView(this@ProcessesActivity).apply {
                         this.text = text
@@ -226,10 +227,10 @@ class ProcessesActivity : SettingsPage("Processes") {
                     })
                 }
                 val dialog = AppTheme.dialogBuilder(this).setTitle(p.name).setView(view)
-                    .setPositiveButton("Close", null)
-                    .setNeutralButton("Copy") { _, _ ->
+                    .setPositiveButton(getString(R.string.common_close), null)
+                    .setNeutralButton(getString(R.string.common_copy)) { _, _ ->
                         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("Log", text))
+                        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.set_b_proc_log_label), text))
                     }.show()
                 AppTheme.styleDialog(dialog, this)
             }

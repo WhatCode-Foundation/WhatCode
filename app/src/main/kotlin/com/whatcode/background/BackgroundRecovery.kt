@@ -3,6 +3,7 @@ package com.whatcode.background
 import android.app.Activity
 import android.content.Context
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.ErrorLog
 import com.whatcode.terminal.TerminalHub
 import com.whatcode.ui.AppTheme
@@ -48,22 +49,22 @@ object BackgroundRecovery {
     private fun show(activity: Activity, lost: Load, plan: RestartPlan) {
         val words = BackgroundLogic.restartWords(plan)
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Was stopped")
+            .setTitle(activity.getString(R.string.bg_stopped_title))
             .setMessage(BackgroundLogic.stoppedMessage(lost) + if (words.isEmpty()) "" else "\n\n$words")
-            .setNegativeButton("Dismiss", null)
-        if (words.isNotEmpty()) dialog.setPositiveButton("Restart") { _, _ -> restart(activity, plan) }
+            .setNegativeButton(activity.getString(R.string.common_dismiss), null)
+        if (words.isNotEmpty()) dialog.setPositiveButton(activity.getString(R.string.bg_restart)) { _, _ -> restart(activity, plan) }
         dialog.show()
     }
 
     private fun restart(context: Context, plan: RestartPlan) {
         TerminalHub.ensureServer { failed ->
             if (failed != null) {
-                Toast.makeText(context, "Could not restart: ${failed.problem.explanation}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(R.string.bg_restart_failed, failed.problem.explanation), Toast.LENGTH_LONG).show()
                 return@ensureServer
             }
             val run = plan.rerun
             if (run != null) TerminalHub.runIn(run.dir, run.command)
-            Toast.makeText(context, "Restarted", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.bg_restarted), Toast.LENGTH_SHORT).show()
         }
     }
 }

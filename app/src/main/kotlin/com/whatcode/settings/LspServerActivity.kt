@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.lsp.InstallOp
 import com.whatcode.lsp.InstallState
 import com.whatcode.lsp.LspCatalog
@@ -65,28 +66,28 @@ class LspServerActivity : SettingsPage("Language server") {
         shown = describe()
         content.removeAllViews()
         content.addView(sectionTitle(d.spec.name.uppercase()))
-        content.addView(muted("${d.description}\nLanguages: ${d.spec.languages.joinToString()}"))
-        switchRow("Enabled", settings.enabled(d.id, d.defaultEnabled), "Allowed to run. It starts only when a file needs it.") {
+        content.addView(muted(getString(R.string.set_a_lsps_languages_fmt, d.description, d.spec.languages.joinToString())))
+        switchRow(getString(R.string.set_a_lsps_enabled), settings.enabled(d.id, d.defaultEnabled), getString(R.string.set_a_lsps_enabled_note)) {
             settings.setEnabled(d.id, it)
             render()
         }
-        val off = "Turn on Enabled first.".takeUnless { settings.enabled(d.id, d.defaultEnabled) }
+        val off = getString(R.string.set_a_lsps_enabled_why).takeUnless { settings.enabled(d.id, d.defaultEnabled) }
         lockedBecause = off
         numberRow(
-            "Startup timeout", settings.startTimeoutSeconds(d.id), LspServerSettings.TIMEOUT_PRESETS,
-            LspServerSettings.TIMEOUT_RANGE.first, LspServerSettings.TIMEOUT_RANGE.last, show = { "$it seconds" },
+            getString(R.string.set_a_lsps_startup_timeout), settings.startTimeoutSeconds(d.id), LspServerSettings.TIMEOUT_PRESETS,
+            LspServerSettings.TIMEOUT_RANGE.first, LspServerSettings.TIMEOUT_RANGE.last, show = { getString(R.string.set_a_fmt_seconds, it) },
         ) { settings.setStartTimeoutSeconds(d.id, it) }
 
         lockedBecause = null
         installation(d)
         lockedBecause = off
 
-        content.addView(sectionTitle("INITIALIZATION OPTIONS"))
+        content.addView(sectionTitle(getString(R.string.set_a_lsps_section_init)))
         val options = settings.initOptions(d.id)
-        content.addView(muted(options.ifEmpty { "None." }).apply { setTextIsSelectable(true) })
-        add(wide("Edit options (JSON)") { editOptions(d) }.also { if (off != null) disableRow(it, off) })
+        content.addView(muted(options.ifEmpty { getString(R.string.set_a_lsps_none) }).apply { setTextIsSelectable(true) })
+        add(wide(getString(R.string.set_a_lsps_edit_options)) { editOptions(d) }.also { if (off != null) disableRow(it, off) })
 
-        content.addView(sectionTitle("FEATURES"))
+        content.addView(sectionTitle(getString(R.string.set_a_lsps_section_features)))
         for (f in listOf(
             LspServerSettings.Feature.HOVER, LspServerSettings.Feature.COMPLETION, LspServerSettings.Feature.SIGNATURE,
             LspServerSettings.Feature.DIAGNOSTICS, LspServerSettings.Feature.CODE_ACTIONS,
@@ -100,9 +101,8 @@ class LspServerActivity : SettingsPage("Language server") {
 
         lockedBecause = null
         defaultsSection(
-            question = "Put ${d.spec.name} back to its defaults: whether it is enabled, the startup timeout, the initialization " +
-                "options and every feature? An installed program stays installed.",
-            done = "${d.spec.name} returned to default",
+            question = getString(R.string.set_a_lsps_reset_question, d.spec.name),
+            done = getString(R.string.set_a_lsps_reset_done, d.spec.name),
         ) { settings.reset(d.id) }
     }
 
@@ -111,23 +111,23 @@ class LspServerActivity : SettingsPage("Language server") {
     )
 
     private fun installation(d: ServerDef) {
-        content.addView(sectionTitle("INSTALLATION"))
+        content.addView(sectionTitle(getString(R.string.set_a_lsps_section_install)))
         if (d.external) {
-            content.addView(muted("Brought by a plugin. WhatCode does not install it: the program has to be in the terminal's environment already. It is started with:\n${d.launch.joinToString(" ")}").apply { setTextIsSelectable(true) })
+            content.addView(muted(getString(R.string.set_a_lsps_plugin_note, d.launch.joinToString(" "))).apply { setTextIsSelectable(true) })
             return
         }
         val backend = TerminalHub.settings.backend
         val source = d.sourcesFor(backend).firstOrNull()
         if (source == null) {
-            content.addView(muted("Not available for this environment."))
+            content.addView(muted(getString(R.string.set_a_lsps_not_available)))
             return
         }
-        val where = if (backend == TerminalSettings.Backend.TERMUX) "Termux" else "the built-in Linux"
-        content.addView(muted("Into $where with ${source.kind.name.lowercase().replace('_', ' ')}: ${source.packages.joinToString()}"))
-        if (!source.verified) content.addView(muted("Not confirmed to work here. ${source.note}"))
+        val where = getString(if (backend == TerminalSettings.Backend.TERMUX) R.string.set_a_lsps_where_termux else R.string.set_a_lsps_where_linux)
+        content.addView(muted(getString(R.string.set_a_lsps_source_fmt, where, source.kind.name.lowercase().replace('_', ' '), source.packages.joinToString())))
+        if (!source.verified) content.addView(muted(getString(R.string.set_a_lsps_unverified, source.note)))
         if (!TerminalHub.settings.enabled) {
-            content.addView(muted("Servers run in the terminal's environment, which is switched off."))
-            add(wide("Terminal settings") { startActivity(android.content.Intent(this, TerminalActivity::class.java)) })
+            content.addView(muted(getString(R.string.set_a_lsps_env_off)))
+            add(wide(getString(R.string.set_a_terminal_settings)) { startActivity(android.content.Intent(this, TerminalActivity::class.java)) })
             return
         }
         val job = LspInstalls.jobFor(this, d.id)
@@ -145,39 +145,41 @@ class LspServerActivity : SettingsPage("Language server") {
                 foregroundGravity = Gravity.CENTER
             }
             content.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(16)))
-            add(wide("Cancel") { LspInstalls.cancel(this, job) })
+            add(wide(getString(R.string.common_cancel)) { LspInstalls.cancel(this, job) })
             return
         }
         val state = LspInstalls.state(this, d.id)
         content.addView(
             muted(
-                when (state) {
-                    InstallState.State.NOT_INSTALLED -> "Not installed"
-                    InstallState.State.INSTALLING -> "Installing…"
-                    InstallState.State.INSTALLED -> "Installed"
-                    InstallState.State.UPDATE_AVAILABLE -> "Update available"
-                },
+                getString(
+                    when (state) {
+                        InstallState.State.NOT_INSTALLED -> R.string.set_a_not_installed
+                        InstallState.State.INSTALLING -> R.string.set_a_installing
+                        InstallState.State.INSTALLED -> R.string.set_a_installed
+                        InstallState.State.UPDATE_AVAILABLE -> R.string.set_a_update_available
+                    },
+                ),
             ),
         )
         if (job?.phase == LspInstaller.Phase.FAILED) {
-            content.addView(muted(job.error ?: "It did not work."))
-            add(wide("Copy log") { copy(job.logText()) })
+            content.addView(muted(job.error ?: getString(R.string.set_a_lsps_failed)))
+            add(wide(getString(R.string.set_a_lsps_copy_log)) { copy(job.logText()) })
         } else if (job?.phase == LspInstaller.Phase.SUCCEEDED && job.op != InstallOp.CHECK) {
-            content.addView(muted("Done"))
+            content.addView(muted(getString(R.string.set_a_done)))
         }
         if (state == InstallState.State.NOT_INSTALLED) {
-            add(wide("Install") { LspInstalls.enqueue(this, d, InstallOp.INSTALL) })
+            add(wide(getString(R.string.set_a_install)) { LspInstalls.enqueue(this, d, InstallOp.INSTALL) })
         } else {
-            if (state == InstallState.State.UPDATE_AVAILABLE) add(wide("Update") { LspInstalls.enqueue(this, d, InstallOp.UPDATE) })
-            else add(wide("Check for update") { LspInstalls.enqueue(this, d, InstallOp.CHECK) })
-            add(wide("Uninstall") { LspInstalls.enqueue(this, d, InstallOp.UNINSTALL) })
+            if (state == InstallState.State.UPDATE_AVAILABLE) add(wide(getString(R.string.set_a_lsps_update)) { LspInstalls.enqueue(this, d, InstallOp.UPDATE) })
+            else add(wide(getString(R.string.set_a_lsps_check_update)) { LspInstalls.enqueue(this, d, InstallOp.CHECK) })
+            add(wide(getString(R.string.set_a_uninstall)) { LspInstalls.enqueue(this, d, InstallOp.UNINSTALL) })
         }
     }
 
     private fun copy(text: String) {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("Install log", text))
-        Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.set_a_lsps_clip_label), text))
+        Toast.makeText(this, getString(R.string.common_copied), Toast.LENGTH_SHORT).show()
     }
 
     private fun editOptions(d: ServerDef) {
@@ -193,15 +195,15 @@ class LspServerActivity : SettingsPage("Language server") {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(input)
         }
-        val dialog = AppTheme.dialogBuilder(this).setTitle("Initialization options").setView(box)
-            .setPositiveButton("Set", null).setNegativeButton("Cancel", null).show()
+        val dialog = AppTheme.dialogBuilder(this).setTitle(R.string.set_a_lsps_init_title).setView(box)
+            .setPositiveButton(R.string.set_a_set, null).setNegativeButton(R.string.common_cancel, null).show()
         AppTheme.styleDialog(dialog, this)
         dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             if (settings.setInitOptions(d.id, input.text.toString())) {
                 dialog.dismiss()
                 render()
             } else {
-                input.error = "Type a JSON object, such as {\"key\": true}, or leave it empty."
+                input.error = getString(R.string.set_a_lsps_init_invalid)
             }
         }
     }

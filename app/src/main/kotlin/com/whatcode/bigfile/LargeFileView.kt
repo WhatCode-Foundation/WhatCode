@@ -1,5 +1,6 @@
 package com.whatcode.bigfile
 
+import com.whatcode.R
 import com.whatcode.settings.EditorSettings
 import com.whatcode.settings.Tweak
 import com.whatcode.settings.Tweaks
@@ -335,7 +336,7 @@ class LargeFileView(context: Context) : View(context) {
             sb.append(t, a, b)
             if (l < eLine) sb.append('\n')
             if (sb.length > maxCopy) {
-                onMessage?.invoke("Selection is larger than the 1,000,000-character copy limit.")
+                onMessage?.invoke(context.getString(R.string.big_copy_limit))
                 return false
             }
             l++
@@ -343,7 +344,7 @@ class LargeFileView(context: Context) : View(context) {
         if (sb.isEmpty()) return false
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("text", sb.toString()))
-        onMessage?.invoke("Copied ${sb.length} characters")
+        onMessage?.invoke(context.getString(R.string.big_copied_chars, sb.length))
         clearSelection()
         return true
     }

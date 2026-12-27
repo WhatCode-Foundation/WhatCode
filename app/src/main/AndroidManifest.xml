@@ -51,6 +51,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:largeHeap="true"
         android:label="WhatCode"
+        android:localeConfig="@xml/locales_config"
         android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/WhatCodeTheme">
 

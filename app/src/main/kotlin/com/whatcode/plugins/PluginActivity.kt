@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.plugins.data.PluginData
 import com.whatcode.plugins.dev.PluginDevHost
 import com.whatcode.plugins.runtime.LimitChoices
@@ -35,7 +36,7 @@ class PluginActivity : SettingsPage("Plugin") {
         content.removeAllViews()
         val plugin = store.get(id)
         if (plugin == null) {
-            content.addView(muted("This plugin is not installed."))
+            content.addView(muted(getString(R.string.plg_not_installed)))
             return
         }
         val m = plugin.manifest
@@ -47,8 +48,8 @@ class PluginActivity : SettingsPage("Plugin") {
             textSize = 22f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         })
-        content.addView(muted("Version ${m.version} · ${m.id}"))
-        if (m.author.isNotEmpty()) content.addView(muted("By ${m.author}"))
+        content.addView(muted(getString(R.string.plg_version_id, m.version, m.id)))
+        if (m.author.isNotEmpty()) content.addView(muted(getString(R.string.plg_by_author, m.author)))
         if (m.description.isNotEmpty()) content.addView(TextView(this).apply {
             text = m.description
             setTextColor(colorText)
@@ -56,7 +57,7 @@ class PluginActivity : SettingsPage("Plugin") {
             setPadding(0, dp(8), 0, 0)
         })
 
-        content.addView(sectionTitle("ABOUT"))
+        content.addView(sectionTitle(getString(R.string.plg_section_about)))
         val origin = plugin.state.origin
         val repo = origin?.repo?.let(PluginLinks::repo)
         actionGroup(
@@ -65,8 +66,8 @@ class PluginActivity : SettingsPage("Plugin") {
             },
         )
 
-        content.addView(sectionTitle("STATE"))
-        switchRow("On", plugin.state.enabled, "A plugin that is off does not start and cannot use any permission.") { on ->
+        content.addView(sectionTitle(getString(R.string.plg_section_state)))
+        switchRow(getString(R.string.plg_state_on), plugin.state.enabled, getString(R.string.plg_state_on_note)) { on ->
             if (!store.setEnabled(m.id, on)) PluginConflict.show(this, store, m, on)
             PluginHub.runner(this).sync()
             render()
@@ -74,24 +75,24 @@ class PluginActivity : SettingsPage("Plugin") {
 
         updates(plugin)
 
-        content.addView(sectionTitle("PERMISSIONS"))
+        content.addView(sectionTitle(getString(R.string.plg_section_permissions)))
         content.addView(muted(review.summary()))
         if (review.strong.isNotEmpty()) {
             content.addView(
-                PluginUi.warningBanner(this, palette, "Strong warnings", review.strongItems),
+                PluginUi.warningBanner(this, palette, getString(R.string.plg_strong_warnings), review.strongItems),
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(8), 0, dp(8)) },
             )
         }
         if (review.required.isNotEmpty()) {
-            content.addView(sectionTitle("REQUIRED"))
-            content.addView(muted("The plugin cannot run without these.").apply { setPadding(0, 0, 0, dp(8)) })
+            content.addView(sectionTitle(getString(R.string.plg_section_required)))
+            content.addView(muted(getString(R.string.plg_required_note)).apply { setPadding(0, 0, 0, dp(8)) })
             review.required.forEach { content.addView(PluginUi.permissionCard(this, palette, it, waitsForFirstUse(plugin, it), null)) }
         }
         if (review.optional.isNotEmpty()) {
-            content.addView(sectionTitle("OPTIONAL"))
-            content.addView(muted("Switch one off and the plugin still runs, without what that permission gives it.").apply { setPadding(0, 0, 0, dp(8)) })
+            content.addView(sectionTitle(getString(R.string.plg_section_optional)))
+            content.addView(muted(getString(R.string.plg_optional_note)).apply { setPadding(0, 0, 0, dp(8)) })
             review.optional.forEach { line ->
-                val sw = toggle("Allowed", PermissionGate.granted(plugin, line.permission)) { on ->
+                val sw = toggle(getString(R.string.plg_allowed), PermissionGate.granted(plugin, line.permission)) { on ->
                     store.setSlack(m.id, line.name, on)
                     PluginHub.runner(this).sync()
                     render()
@@ -105,11 +106,11 @@ class PluginActivity : SettingsPage("Plugin") {
         PluginContributions.reload(this)
         val waiting = PluginContributions.current.pending.filter { it.plugin == m.id }
         if (waiting.isNotEmpty()) {
-            content.addView(sectionTitle("WAITING FOR YOU"))
-            content.addView(muted("What it adds here does not work until you allow it."))
+            content.addView(sectionTitle(getString(R.string.plg_section_waiting)))
+            content.addView(muted(getString(R.string.plg_waiting_note)))
             waiting.forEach { w ->
                 content.addView(
-                    wide("Allow: ${w.what}") {
+                    wide(getString(R.string.plg_allow_item, w.what)) {
                         store.approveFirstUse(m.id, w.permission.name)
                         PluginHub.runner(this).sync()
                         render()
@@ -119,22 +120,22 @@ class PluginActivity : SettingsPage("Plugin") {
             }
         }
 
-        content.addView(sectionTitle("SETTINGS AND DATA"))
+        content.addView(sectionTitle(getString(R.string.plg_section_settings_data)))
         if (m.settings.isNotEmpty()) {
-            actionGroup(listOf(ActionRow("Settings of this plugin") { startActivity(PluginSettingsActivity.intentFor(this, m.id)) }))
+            actionGroup(listOf(ActionRow(getString(R.string.plg_open_settings)) { startActivity(PluginSettingsActivity.intentFor(this, m.id)) }))
         }
         val data = store.data(m.id)
-        content.addView(muted("Saved data: ${data.keyCount()} keys, ${(data.usedBytes() + 1023) / 1024} of ${PluginData.MAX_BYTES / 1024} KB."))
+        content.addView(muted(getString(R.string.plg_saved_data, data.keyCount(), (data.usedBytes() + 1023) / 1024, PluginData.MAX_BYTES / 1024)))
 
-        content.addView(sectionTitle("WHEN IT STARTS"))
-        m.whenItStarts().forEach { content.addView(muted("• $it")) }
+        content.addView(sectionTitle(getString(R.string.plg_section_when_starts)))
+        m.whenItStarts().forEach { content.addView(muted(getString(R.string.plg_bullet_item, it))) }
 
         running(m.id)
         limits(plugin)
 
-        content.addView(sectionTitle("REMOVE"))
-        content.addView(muted("Removing a plugin deletes it and everything it saved."))
-        actionGroup(listOf(ActionRow("Remove plugin", danger = true) { confirmRemove(m.name, m.id) }))
+        content.addView(sectionTitle(getString(R.string.plg_section_remove)))
+        content.addView(muted(getString(R.string.plg_remove_note)))
+        actionGroup(listOf(ActionRow(getString(R.string.plg_remove_plugin), danger = true) { confirmRemove(m.name, m.id) }))
     }
 
     /** Where it came from, a newer version that waits, staying on a version, and going back. */
@@ -143,70 +144,69 @@ class PluginActivity : SettingsPage("Plugin") {
         val state = plugin.state
         val origin = state.origin
         val repo = origin?.repo?.let(PluginLinks::repo)
-        content.addView(sectionTitle("VERSIONS"))
+        content.addView(sectionTitle(getString(R.string.plg_section_versions)))
         content.addView(
             muted(
                 when {
-                    repo != null -> "From github.com/${repo.slug}" + (origin.ref?.let { " at $it" } ?: "")
-                    origin?.url != null -> "From ${origin.url}"
-                    origin?.dev != null -> "Developer mode: read from the folder ${origin.dev}. It is read again each time you save a file in it."
-                    else -> "Installed from a file. It is updated by installing a newer file."
+                    repo != null -> origin.ref?.let { getString(R.string.plg_from_github_ref, repo.slug, it) } ?: getString(R.string.plg_from_github, repo.slug)
+                    origin?.url != null -> getString(R.string.plg_from_url, origin.url)
+                    origin?.dev != null -> getString(R.string.plg_origin_dev, origin.dev)
+                    else -> getString(R.string.plg_origin_file)
                 },
             ),
         )
 
         val pending = store.pending(id)
         if (pending != null) {
-            content.addView(muted("Version ${pending.version} asks for more than the one that runs. It waits for you.").apply { setTextColor(colorText) })
+            content.addView(muted(getString(R.string.plg_pending_asks_more, pending.version)).apply { setTextColor(colorText) })
             actionGroup(
                 listOf(
-                    ActionRow("Review version ${pending.version}") {
+                    ActionRow(getString(R.string.plg_review_version, pending.version)) {
                         store.openPending(id)?.let { startActivity(PluginReviewActivity.intentFor(this, it)) }
                     },
-                    ActionRow("Skip version ${pending.version}") { store.skip(id, pending.version); render() },
+                    ActionRow(getString(R.string.plg_skip_version, pending.version)) { store.skip(id, pending.version); render() },
                 ),
             )
         }
         if (origin?.dev != null) {
             actionGroup(
                 listOf(
-                    ActionRow("Read the folder again now") {
+                    ActionRow(getString(R.string.plg_dev_reload_now)) {
                         PluginDevHost.reloadNow(this, PluginHub.runner(this), id) { if (!isDestroyed) render() }
                     },
-                    ActionRow("Stop reading the folder") {
+                    ActionRow(getString(R.string.plg_dev_stop_reading)) {
                         store.detach(id)
                         render()
                     },
                 ),
             )
-            content.addView(muted("Stopping keeps what is installed. A newer version has to be installed again, as from a file."))
+            content.addView(muted(getString(R.string.plg_dev_stop_note)))
         }
         val available = state.available
         if (repo != null && available != null) {
-            content.addView(muted("Version $available is available.").apply { setTextColor(colorText) })
+            content.addView(muted(getString(R.string.plg_version_available, available)).apply { setTextColor(colorText) })
             actionGroup(
                 listOf(
-                    ActionRow("Get $available") { startActivity(PluginAddActivity.intentFor(this, repo.url)) },
-                    ActionRow("Skip $available") { store.skip(id, available); render() },
+                    ActionRow(getString(R.string.plg_get_version, available)) { startActivity(PluginAddActivity.intentFor(this, repo.url)) },
+                    ActionRow(getString(R.string.plg_skip_short, available)) { store.skip(id, available); render() },
                 ),
             )
         }
 
         if (repo != null) {
-            switchRow("Stay on this version", state.pinned, "No newer version is looked for while this is on.") { on ->
+            switchRow(getString(R.string.plg_stay_on_version), state.pinned, getString(R.string.plg_stay_on_version_note)) { on ->
                 store.setPinned(id, on)
                 render()
             }
-            val versions = mutableListOf(ActionRow("All versions") { startActivity(PluginAddActivity.intentFor(this, repo.url)) })
+            val versions = mutableListOf(ActionRow(getString(R.string.plg_all_versions)) { startActivity(PluginAddActivity.intentFor(this, repo.url)) })
             if (!state.pinned) {
-                versions.add(ActionRow("Check for updates now") { PluginUpdates.check(this, asked = true) { if (!isDestroyed) render() } })
+                versions.add(ActionRow(getString(R.string.plg_check_updates_now)) { PluginUpdates.check(this, asked = true) { if (!isDestroyed) render() } })
             }
             actionGroup(versions)
             if (!state.pinned) {
                 content.addView(
                     muted(
-                        if (plugin.manifest.autoUpdate) "A newer version is looked for once a day. One that asks for nothing more installs by itself; a plugin built from source never does."
-                        else "Its developer turned automatic updates off. You are told when there is a newer version.",
+                        getString(if (plugin.manifest.autoUpdate) R.string.plg_auto_update_on_note else R.string.plg_auto_update_off_note),
                     ),
                 )
             }
@@ -214,7 +214,7 @@ class PluginActivity : SettingsPage("Plugin") {
 
         actionGroup(
             store.kept(id).take(5).map { version ->
-                ActionRow("Go back to $version") {
+                ActionRow(getString(R.string.plg_go_back_to, version)) {
                     val result = store.stageKept(id, version)
                     val token = result.staged?.token
                     if (token != null) startActivity(PluginReviewActivity.intentFor(this, token))
@@ -227,21 +227,21 @@ class PluginActivity : SettingsPage("Plugin") {
     /** Whether it runs, why it was stopped, and the way to its log. */
     private fun running(id: String) {
         val runner = PluginHub.runner(this)
-        content.addView(sectionTitle("NOW"))
+        content.addView(sectionTitle(getString(R.string.plg_section_now)))
         val status = runner.status(id)
         content.addView(
             muted(
                 when (status) {
-                    PluginHost.Status.RUNNING -> "Running."
-                    PluginHost.Status.STARTING -> "Starting."
-                    PluginHost.Status.STOPPED -> runner.stopReason(id) ?: "Stopped."
-                    null -> "Not started. It starts when one of the things above happens."
+                    PluginHost.Status.RUNNING -> getString(R.string.plg_status_running)
+                    PluginHost.Status.STARTING -> getString(R.string.plg_status_starting)
+                    PluginHost.Status.STOPPED -> runner.stopReason(id) ?: getString(R.string.plg_status_stopped)
+                    null -> getString(R.string.plg_status_not_started)
                 },
             ),
         )
         val rows = mutableListOf<ActionRow>()
-        if (status == PluginHost.Status.STOPPED) rows.add(ActionRow("Start again") { runner.restart(id); render() })
-        rows.add(ActionRow("Log and errors (${PluginHub.logs.count(id)})") { startActivity(PluginLogActivity.intentFor(this, id)) })
+        if (status == PluginHost.Status.STOPPED) rows.add(ActionRow(getString(R.string.plg_start_again)) { runner.restart(id); render() })
+        rows.add(ActionRow(getString(R.string.plg_log_and_errors, PluginHub.logs.count(id))) { startActivity(PluginLogActivity.intentFor(this, id)) })
         actionGroup(rows)
     }
 
@@ -255,23 +255,23 @@ class PluginActivity : SettingsPage("Plugin") {
             // A new limit starts the plugin afresh.
             PluginHub.runner(this).sync()
         }
-        content.addView(sectionTitle("LIMITS"))
-        content.addView(muted("A plugin that goes over a limit is stopped, and its log says why."))
+        content.addView(sectionTitle(getString(R.string.plg_section_limits)))
+        content.addView(muted(getString(R.string.plg_limits_note)))
         numberRow(
-            "Time for one step", now.timeMs, PluginLimits.TIME_PRESETS,
-            PluginLimits.TIME_RANGE.first, caps.timeMs, { "$it ms" },
+            getString(R.string.plg_limit_time), now.timeMs, PluginLimits.TIME_PRESETS,
+            PluginLimits.TIME_RANGE.first, caps.timeMs, { getString(R.string.plg_limit_ms, it) },
         ) { save(choices.copy(timeMs = it)) }
         numberRow(
-            "Memory", now.memoryMb, PluginLimits.MEMORY_PRESETS,
-            PluginLimits.MEMORY_RANGE.first, caps.memoryMb, { "$it MB" },
+            getString(R.string.plg_limit_memory), now.memoryMb, PluginLimits.MEMORY_PRESETS,
+            PluginLimits.MEMORY_RANGE.first, caps.memoryMb, { getString(R.string.plg_limit_mb, it) },
         ) { save(choices.copy(memoryMb = it)) }
         numberRow(
-            "Calls in a second", now.callsPerSecond, PluginLimits.CALLS_PRESETS,
+            getString(R.string.plg_limit_calls), now.callsPerSecond, PluginLimits.CALLS_PRESETS,
             PluginLimits.CALLS_RANGE.first, caps.callsPerSecond,
         ) { save(choices.copy(callsPerSecond = it)) }
         if (!choices.isDefault) {
             content.addView(
-                wide("Return to the default limits") { save(LimitChoices()); render() },
+                wide(getString(R.string.plg_limits_reset)) { save(LimitChoices()); render() },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(4)) },
             )
         }
@@ -282,16 +282,16 @@ class PluginActivity : SettingsPage("Plugin") {
 
     private fun confirmRemove(name: String, id: String) {
         AppTheme.dialogBuilder(this)
-            .setTitle("Remove $name?")
-            .setMessage("The plugin, its older versions and everything it saved are deleted. This cannot be undone.")
-            .setPositiveButton("Remove") { _, _ ->
+            .setTitle(getString(R.string.plg_remove_title, name))
+            .setMessage(R.string.plg_remove_message)
+            .setPositiveButton(R.string.plg_remove_confirm) { _, _ ->
                 store.remove(id)
                 PluginHub.runner(this).sync()
                 PluginHub.logs.clear(id)
-                Toast.makeText(this, "$name removed", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.plg_removed_toast, name), Toast.LENGTH_SHORT).show()
                 finish()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.common_cancel, null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 

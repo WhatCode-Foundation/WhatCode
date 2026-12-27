@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.plugins.PluginAddActivity
 import com.whatcode.plugins.registry.RegistryView
 import com.whatcode.ui.AppTheme
@@ -28,7 +29,7 @@ internal class RegistryPanel(private val activity: Activity, palette: AppTheme.P
     val view = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         val title = TextView(activity).apply {
-            text = "Find plugins"
+            text = activity.getString(R.string.exp_find_plugins)
             setTextColor(palette.text)
             textSize = 16f
             gravity = Gravity.CENTER_VERTICAL

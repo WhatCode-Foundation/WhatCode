@@ -21,6 +21,7 @@ import android.widget.BaseAdapter
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.adaptive.WindowSize
 import com.whatcode.editor.Highlighter
 import com.whatcode.editor.Lang
@@ -156,10 +157,10 @@ class GitDiffActivity : Activity() {
         AppTheme.fitSystemBars(root)
         setContentView(root)
         titleView.text = when (kind) {
-            Kind.WORK -> "Changes"
-            Kind.STAGED -> "Staged changes"
-            Kind.UNTRACKED -> "New file"
-            Kind.COMMIT -> "Commit " + refA.take(7)
+            Kind.WORK -> getString(R.string.git_diff_changes)
+            Kind.STAGED -> getString(R.string.git_diff_staged_changes)
+            Kind.UNTRACKED -> getString(R.string.git_diff_new_file)
+            Kind.COMMIT -> getString(R.string.git_diff_commit_title, refA.take(7))
             Kind.BETWEEN -> shortRef(refA) + " \u2192 " + shortRef(refB)
             Kind.STASH -> refA
         }
@@ -174,7 +175,7 @@ class GitDiffActivity : Activity() {
 
     /** A commit by the start of its hash, a branch or tag by its name, and nothing as the working tree. */
     private fun shortRef(ref: String): String = when {
-        ref.isEmpty() -> "working tree"
+        ref.isEmpty() -> getString(R.string.git_diff_working_tree)
         ref.length == 40 && ref.all { it in "0123456789abcdef" } -> ref.take(7)
         else -> ref
     }
@@ -197,7 +198,7 @@ class GitDiffActivity : Activity() {
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
-        bar.addView(Icons.button(this, Icon.CLOSE, "Close", palette.text) { finish() }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        bar.addView(Icons.button(this, Icon.CLOSE, getString(R.string.common_close), palette.text) { finish() }, LinearLayout.LayoutParams(dp(42), dp(42)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titleView = TextView(this).apply {
             setTextColor(palette.text)
@@ -220,7 +221,7 @@ class GitDiffActivity : Activity() {
             textSize = 20f
             gravity = Gravity.CENTER
             setTextColor(palette.text)
-            contentDescription = "Lines under each other, or side by side"
+            contentDescription = getString(R.string.git_diff_layout_desc)
             background = AppTheme.pressable(this@GitDiffActivity, palette.surface, palette.ripple, 12f)
             setOnClickListener {
                 layoutMode = if (sideBySide()) 1 else 2
@@ -235,7 +236,7 @@ class GitDiffActivity : Activity() {
             textSize = 22f
             gravity = Gravity.CENTER
             setTextColor(palette.text)
-            contentDescription = "Menu"
+            contentDescription = getString(R.string.git_menu)
             background = AppTheme.pressable(this@GitDiffActivity, palette.surface, palette.ripple, 12f)
         }
         more.setOnClickListener { menu() }
@@ -251,7 +252,7 @@ class GitDiffActivity : Activity() {
             visibility = View.GONE
         }
         fun arrow(icon: Icon, label: String, step: Int) = Icons.button(this, icon, label, palette.text) { goTo(current + step) }
-        fileBar.addView(arrow(Icon.PREVIOUS, "Previous file", -1), LinearLayout.LayoutParams(dp(42), dp(40)))
+        fileBar.addView(arrow(Icon.PREVIOUS, getString(R.string.git_diff_prev_file), -1), LinearLayout.LayoutParams(dp(42), dp(40)))
         fileName = TextView(this).apply {
             setTextColor(palette.text)
             textSize = 13f
@@ -261,7 +262,7 @@ class GitDiffActivity : Activity() {
             setOnClickListener { chooseFile() }
         }
         fileBar.addView(fileName, LinearLayout.LayoutParams(0, dp(40), 1f))
-        fileBar.addView(arrow(Icon.NEXT, "Next file", 1), LinearLayout.LayoutParams(dp(42), dp(40)))
+        fileBar.addView(arrow(Icon.NEXT, getString(R.string.git_diff_next_file), 1), LinearLayout.LayoutParams(dp(42), dp(40)))
         return fileBar
     }
 
@@ -275,32 +276,32 @@ class GitDiffActivity : Activity() {
         val file = files.getOrNull(current)
         val labels = arrayListOf<String>()
         val acts = arrayListOf<() -> Unit>()
-        labels.add(if (ignoreSpace) "Show whitespace changes" else "Ignore whitespace")
+        labels.add(if (ignoreSpace) getString(R.string.git_diff_show_whitespace) else getString(R.string.git_diff_ignore_whitespace))
         acts.add {
             ignoreSpace = !ignoreSpace
             prefs.edit().putBoolean(GitPrefs.IGNORE_SPACE, ignoreSpace).apply()
             picked.clear()
             reload()
         }
-        labels.add("Lines of context: $context")
+        labels.add(getString(R.string.git_diff_context_lines, context))
         acts.add {
             val sizes = GitPrefs.CONTEXT_PRESETS
-            GitUi.choose(this, "Lines of context", sizes.map { if (it == 100) "100 (whole file, mostly)" else "$it" }) { i ->
+            GitUi.choose(this, getString(R.string.git_diff_context_title), sizes.map { if (it == 100) getString(R.string.git_diff_context_100) else "$it" }) { i ->
                 context = sizes[i]
                 prefs.edit().putInt(GitPrefs.CONTEXT, context).apply()
                 reload()
             }
         }
         if (file != null && !file.isDeleted && !file.binary) {
-            labels.add("Open the file")
+            labels.add(getString(R.string.git_diff_open_file))
             acts.add { openFile(file.path, 0) }
-            labels.add("Blame")
+            labels.add(getString(R.string.git_diff_blame))
             acts.add { GitScreenActivity.open(this, repo.cwd, GitScreenActivity.Tab.BLAME, path = file.path) }
-            labels.add("History of this file")
+            labels.add(getString(R.string.git_diff_file_history))
             acts.add { GitScreenActivity.open(this, repo.cwd, GitScreenActivity.Tab.HISTORY, path = file.path) }
         }
         if (file != null) {
-            labels.add("Copy the patch")
+            labels.add(getString(R.string.git_diff_copy_patch))
             acts.add { GitUi.copy(this, "patch", file.header.joinToString("\n") + "\n" + file.hunks.joinToString("") { hunkText(it) }) }
         }
         GitUi.choose(this, null, labels) { i -> acts[i]() }
@@ -380,9 +381,9 @@ class GitDiffActivity : Activity() {
                 f.isRename -> 'R'
                 else -> 'M'
             }
-            "$letter  ${f.path}" + if (f.binary) "  (binary)" else "  +${f.added} \u2212${f.removed}"
+            "$letter  ${f.path}" + if (f.binary) getString(R.string.git_diff_binary_tag) else "  +${f.added} \u2212${f.removed}"
         }
-        GitUi.choose(this, "Files (${files.size})", labels) { goTo(it) }
+        GitUi.choose(this, getString(R.string.git_diff_files_count, files.size), labels) { goTo(it) }
     }
 
     /** Builds the list for the file that shows. */
@@ -390,9 +391,9 @@ class GitDiffActivity : Activity() {
         if (files.isEmpty()) {
             showEmpty(
                 when (kind) {
-                    Kind.WORK -> "No changes in the working tree."
-                    Kind.STAGED -> "Nothing is staged."
-                    else -> "No changes."
+                    Kind.WORK -> getString(R.string.git_diff_empty_work)
+                    Kind.STAGED -> getString(R.string.git_diff_empty_staged)
+                    else -> getString(R.string.git_diff_empty_other)
                 },
             )
             return
@@ -406,8 +407,8 @@ class GitDiffActivity : Activity() {
 
         val out = ArrayList<Item>()
         out.add(Item.Header(file))
-        if (file.binary) out.add(Item.Note("This is a binary file. There is no text to compare."))
-        else if (file.hunks.isEmpty()) out.add(Item.Note(if (file.isRename) "Renamed with no change to the text." else "The mode changed, or the file is empty."))
+        if (file.binary) out.add(Item.Note(getString(R.string.git_diff_binary_note)))
+        else if (file.hunks.isEmpty()) out.add(Item.Note(if (file.isRename) getString(R.string.git_diff_renamed_no_change) else getString(R.string.git_diff_mode_or_empty)))
         val side = sideBySide()
         for ((hi, h) in file.hunks.withIndex()) {
             out.add(Item.Hunk(hi, h))
@@ -456,7 +457,7 @@ class GitDiffActivity : Activity() {
             else -> 0
         }
         if (number <= 0 || file.isDeleted) return
-        GitUi.choose(this, null, listOf("Open the file at line $number")) { openFile(file.path, number) }
+        GitUi.choose(this, null, listOf(getString(R.string.git_diff_open_at_line, number))) { openFile(file.path, number) }
     }
 
     /** Where a removed line was, as a line of the new file: the next line that is still there. */
@@ -494,7 +495,7 @@ class GitDiffActivity : Activity() {
             repo.change(args, GitRunOptions(stdin = patches[i])) { err ->
                 if (!alive()) return@change
                 if (err != null) {
-                    GitUi.showMessage(this, "$title failed", err)
+                    GitUi.showMessage(this, getString(R.string.git_action_failed, title), err)
                     reload()
                 } else {
                     next(i + 1)
@@ -508,10 +509,10 @@ class GitDiffActivity : Activity() {
         val file = files[current]
         val patch = GitDiff.patchForHunk(file, h)
         when (action) {
-            "stage" -> applyPatches(listOf(patch), GitCommands.applyToIndex(false), "Stage")
-            "unstage" -> applyPatches(listOf(patch), GitCommands.applyToIndex(true), "Unstage")
-            "discard" -> GitUi.confirm(this, "Discard this hunk?", "These changes are removed from the file and cannot be brought back.", "Discard", danger = true) {
-                applyPatches(listOf(patch), GitCommands.discardPatch(), "Discard")
+            "stage" -> applyPatches(listOf(patch), GitCommands.applyToIndex(false), getString(R.string.git_stage))
+            "unstage" -> applyPatches(listOf(patch), GitCommands.applyToIndex(true), getString(R.string.git_unstage))
+            "discard" -> GitUi.confirm(this, getString(R.string.git_discard_hunk_title), getString(R.string.git_discard_hunk_message), getString(R.string.git_discard), danger = true) {
+                applyPatches(listOf(patch), GitCommands.discardPatch(), getString(R.string.git_discard))
             }
         }
     }
@@ -540,19 +541,18 @@ class GitDiffActivity : Activity() {
         }
         if (selecting) {
             val n = picked.size
-            val noun = if (n == 1) "line" else "lines"
             when (kind) {
                 Kind.WORK -> {
-                    add("Stage $n $noun", true) { applyPatches(pickedPatches(false), GitCommands.applyToIndex(false), "Stage") }
-                    add("Discard") {
-                        GitUi.confirm(this, "Discard $n $noun?", "They are removed from the file and cannot be brought back.", "Discard", danger = true) {
-                            applyPatches(pickedPatches(true), GitCommands.discardPatch(), "Discard")
+                    add(resources.getQuantityString(R.plurals.git_stage_lines, n, n), true) { applyPatches(pickedPatches(false), GitCommands.applyToIndex(false), getString(R.string.git_stage)) }
+                    add(getString(R.string.git_discard)) {
+                        GitUi.confirm(this, resources.getQuantityString(R.plurals.git_discard_lines_title, n, n), getString(R.string.git_discard_lines_message), getString(R.string.git_discard), danger = true) {
+                            applyPatches(pickedPatches(true), GitCommands.discardPatch(), getString(R.string.git_discard))
                         }
                     }
                 }
-                else -> add("Unstage $n $noun", true) { applyPatches(pickedPatches(true), GitCommands.applyToIndex(true), "Unstage") }
+                else -> add(resources.getQuantityString(R.plurals.git_unstage_lines, n, n), true) { applyPatches(pickedPatches(true), GitCommands.applyToIndex(true), getString(R.string.git_unstage)) }
             }
-            add("Cancel") {
+            add(getString(R.string.common_cancel)) {
                 picked.clear()
                 adapter.notifyDataSetChanged()
                 buildBottom()
@@ -566,16 +566,16 @@ class GitDiffActivity : Activity() {
         }
         when (kind) {
             Kind.WORK -> {
-                add("Stage file", true) { actions.run("Stage", GitCommands.stage(listOf(file.path))) }
-                add("Discard file") {
-                    GitUi.confirm(this, "Discard changes to ${file.path.substringAfterLast('/')}?", "The changes cannot be brought back.", "Discard", danger = true) {
-                        actions.run("Discard", GitCommands.discard(listOf(file.path)))
+                add(getString(R.string.git_stage_file), true) { actions.run(getString(R.string.git_stage), GitCommands.stage(listOf(file.path))) }
+                add(getString(R.string.git_discard_file)) {
+                    GitUi.confirm(this, getString(R.string.git_discard_file_title, file.path.substringAfterLast('/')), getString(R.string.git_discard_file_message), getString(R.string.git_discard), danger = true) {
+                        actions.run(getString(R.string.git_discard), GitCommands.discard(listOf(file.path)))
                     }
                 }
             }
-            Kind.STAGED -> add("Unstage file", true) { actions.run("Unstage", GitCommands.unstage(listOf(file.path))) }
-            Kind.UNTRACKED -> add("Stage file", true) { actions.run("Stage", GitCommands.stage(listOf(file.path))) }
-            Kind.COMMIT -> if (!file.isDeleted) add("Restore this file from the commit") { restoreFromCommit(file) }
+            Kind.STAGED -> add(getString(R.string.git_unstage_file), true) { actions.run(getString(R.string.git_unstage), GitCommands.unstage(listOf(file.path))) }
+            Kind.UNTRACKED -> add(getString(R.string.git_stage_file), true) { actions.run(getString(R.string.git_stage), GitCommands.stage(listOf(file.path))) }
+            Kind.COMMIT -> if (!file.isDeleted) add(getString(R.string.git_restore_from_commit)) { restoreFromCommit(file) }
             else -> Unit
         }
         bottom.visibility = if (bottom.childCount == 0) View.GONE else View.VISIBLE
@@ -583,10 +583,10 @@ class GitDiffActivity : Activity() {
 
     private fun restoreFromCommit(file: DiffFile) {
         GitUi.confirm(
-            this, "Restore ${file.path.substringAfterLast('/')}?",
-            "The file gets the content it had after this commit, in the working tree and the index. Unsaved changes to it are lost.",
-            "Restore", danger = true,
-        ) { actions.run("Restore", GitCommands.restoreFrom(refA, file.path)) }
+            this, getString(R.string.git_restore_file_title, file.path.substringAfterLast('/')),
+            getString(R.string.git_restore_file_message),
+            getString(R.string.git_restore), danger = true,
+        ) { actions.run(getString(R.string.git_restore), GitCommands.restoreFrom(refA, file.path)) }
     }
 
     // ------------------------------------------------------------------ drawing
@@ -666,9 +666,9 @@ class GitDiffActivity : Activity() {
             typeface = Typeface.MONOSPACE
         })
         val sub = buildString {
-            if (f.isRename) append("renamed from ${f.oldPath}   ")
-            if (f.isNew) append("new file   ")
-            if (f.isDeleted) append("deleted   ")
+            if (f.isRename) append(getString(R.string.git_diff_renamed_from, f.oldPath))
+            if (f.isNew) append(getString(R.string.git_diff_new_file_tag))
+            if (f.isDeleted) append(getString(R.string.git_diff_deleted_tag))
             if (!f.binary) append("+${f.added}  \u2212${f.removed}")
         }.trim()
         if (sub.isNotEmpty()) col.addView(TextView(this).apply {
@@ -713,10 +713,10 @@ class GitDiffActivity : Activity() {
         if (canPatch() && !selecting) {
             when (kind) {
                 Kind.WORK -> {
-                    action("Stage", "stage")
-                    action("Discard", "discard")
+                    action(getString(R.string.git_stage), "stage")
+                    action(getString(R.string.git_discard), "discard")
                 }
-                Kind.STAGED -> action("Unstage", "unstage")
+                Kind.STAGED -> action(getString(R.string.git_unstage), "unstage")
                 else -> Unit
             }
         }

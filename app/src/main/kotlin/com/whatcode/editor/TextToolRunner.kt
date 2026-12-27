@@ -6,6 +6,7 @@ import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.BusyDialog
 import java.util.concurrent.atomic.AtomicBoolean
@@ -18,13 +19,13 @@ internal object TextToolRunner {
         activity: Activity,
         editor: CodeEditText,
         options: TextTools.Options,
-        title: String = "Text tools",
+        title: String = activity.getString(R.string.ed_text_tools),
         tools: List<TextTool> = TextTool.values().toList(),
     ) {
         AppTheme.dialogBuilder(activity)
             .setTitle(title)
             .setItems(tools.map { it.label }.toTypedArray()) { _, i -> run(activity, editor, tools[i], options) }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -40,7 +41,7 @@ internal object TextToolRunner {
             try {
                 apply(activity, editor, tool, TextTools.edit(tool, editor.text, a, b, options))
             } catch (e: TextToolFailure) {
-                toast(activity, e.message ?: "That did not work", long = true)
+                toast(activity, e.message ?: activity.getString(R.string.ed_did_not_work), long = true)
             }
             return
         }
@@ -65,7 +66,7 @@ internal object TextToolRunner {
             try {
                 edit = TextTools.edit(tool, snapshot, a, b, options)
             } catch (e: TextToolFailure) {
-                refused = e.message ?: "That did not work"
+                refused = e.message ?: activity.getString(R.string.ed_did_not_work)
             } catch (_: OutOfMemoryError) {
                 failed = true
             }
@@ -73,7 +74,7 @@ internal object TextToolRunner {
                 box.end()
                 editor.removeTextChangedListener(watcher)
                 if (activity.isFinishing || activity.isDestroyed || stop.get() || changed) return@post
-                if (failed) toast(activity, "There is not enough memory to do that to this text")
+                if (failed) toast(activity, activity.getString(R.string.ed_out_of_memory))
                 else if (refused != null) toast(activity, refused, long = true)
                 else apply(activity, editor, tool, edit)
             }

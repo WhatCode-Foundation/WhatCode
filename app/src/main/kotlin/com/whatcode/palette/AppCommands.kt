@@ -2,6 +2,7 @@ package com.whatcode.palette
 
 import android.app.Activity
 import android.content.Intent
+import com.whatcode.R
 import com.whatcode.explorer.ExplorerAction
 import com.whatcode.explorer.Sidebar
 import com.whatcode.explorer.SidebarHost
@@ -21,45 +22,47 @@ class AppCommands(
     fun commands(): List<Command> = screens() + settings()
 
     private fun screens(): List<Command> = buildList {
-        add(Command("app.sidebar", "Show or hide the sidebar", needsEditor = true, category = "View", run = toggleSidebar))
+        val catView = activity.getString(R.string.pal_category_view)
+        add(Command("app.sidebar", activity.getString(R.string.pal_sidebar), needsEditor = true, category = catView, run = toggleSidebar))
         for (panel in Sidebar.Panel.values()) panelCommand(panel)?.let { add(it) }
         if (host.terminalEnabled()) {
-            add(Command("app.terminalpanel", "Show or hide the terminal panel", "Ctrl+`", true, "View", toggleTerminalPanel))
-            add(Command("app.newterminal", "New terminal tab", needsEditor = !host.terminalShowing()) { host.newTerminalTab() })
+            add(Command("app.terminalpanel", activity.getString(R.string.pal_terminal_panel), "Ctrl+`", true, catView, toggleTerminalPanel))
+            add(Command("app.newterminal", activity.getString(R.string.pal_new_terminal), needsEditor = !host.terminalShowing()) { host.newTerminalTab() })
         }
-        add(Command("app.remote", "Remote files") { host.showRemoteFiles() })
-        add(Command("app.sharelan", "Share on LAN") { LanShareActivity.open(activity) })
-        folder()?.let { cwd -> add(Command("app.pulls", "Pull requests and CI") { PullRequestsActivity.open(activity, cwd) }) }
-        add(Command("app.trash", "Open the Trash") {
+        add(Command("app.remote", activity.getString(R.string.pal_remote)) { host.showRemoteFiles() })
+        add(Command("app.sharelan", activity.getString(R.string.pal_share_lan)) { LanShareActivity.open(activity) })
+        folder()?.let { cwd -> add(Command("app.pulls", activity.getString(R.string.pal_pulls)) { PullRequestsActivity.open(activity, cwd) }) }
+        add(Command("app.trash", activity.getString(R.string.pal_trash)) {
             host.showExplorer()
             host.explorerAction(ExplorerAction.TRASH)
         })
         if (host.explorerShowing()) {
-            add(Command("app.bookmarkfolder", "Bookmark this folder") { host.explorerAction(ExplorerAction.BOOKMARK_CURRENT) })
+            add(Command("app.bookmarkfolder", activity.getString(R.string.pal_bookmark_folder)) { host.explorerAction(ExplorerAction.BOOKMARK_CURRENT) })
         }
     }
 
     /** Exhaustive, so that a new panel does not compile until it has a command (or is left out on purpose). */
     private fun panelCommand(panel: Sidebar.Panel): Command? {
-        fun side(title: String) = Command("panel.${panel.name}", title, needsEditor = true, category = "View") { openPanel(panel) }
+        val catView = activity.getString(R.string.pal_category_view)
+        fun side(title: String) = Command("panel.${panel.name}", title, needsEditor = true, category = catView) { openPanel(panel) }
         return when (panel) {
-            Sidebar.Panel.FILES -> side("Show the files sidebar")
-            Sidebar.Panel.SEARCH -> side("Search in files")
-            Sidebar.Panel.RUN -> side("Show the run panel")
-            Sidebar.Panel.GIT -> side("Git")
-            Sidebar.Panel.REGISTRY -> side("Find plugins")
-            Sidebar.Panel.EXPLORER -> Command("panel.EXPLORER", "Go to the file explorer") { host.showExplorer() }
+            Sidebar.Panel.FILES -> side(activity.getString(R.string.pal_panel_files))
+            Sidebar.Panel.SEARCH -> side(activity.getString(R.string.pal_panel_search))
+            Sidebar.Panel.RUN -> side(activity.getString(R.string.pal_panel_run))
+            Sidebar.Panel.GIT -> side(activity.getString(R.string.pal_panel_git))
+            Sidebar.Panel.REGISTRY -> side(activity.getString(R.string.pal_panel_registry))
+            Sidebar.Panel.EXPLORER -> Command("panel.EXPLORER", activity.getString(R.string.pal_panel_explorer)) { host.showExplorer() }
             Sidebar.Panel.TERMINAL ->
-                if (host.terminalEnabled()) Command("panel.TERMINAL", "Go to the terminal") { host.showTerminal() } else null
-            Sidebar.Panel.TERMUX -> Command("panel.TERMUX", "Go to Termux files") { host.showTermuxFiles() }
-            Sidebar.Panel.AGENT -> Command("panel.AGENT", "Open the agent") { host.showAgent() }
+                if (host.terminalEnabled()) Command("panel.TERMINAL", activity.getString(R.string.pal_panel_terminal)) { host.showTerminal() } else null
+            Sidebar.Panel.TERMUX -> Command("panel.TERMUX", activity.getString(R.string.pal_panel_termux)) { host.showTermuxFiles() }
+            Sidebar.Panel.AGENT -> Command("panel.AGENT", activity.getString(R.string.pal_panel_agent)) { host.showAgent() }
             // The panels of plugins are chosen by their own icons; they come and go with the plugins.
             Sidebar.Panel.PLUGIN -> null
         }
     }
 
     private fun settings(): List<Command> = SettingsPages.ALL.map { (page, title) ->
-        Command("settings$page", "Settings: $title") {
+        Command("settings$page", activity.getString(R.string.pal_settings_prefix, title)) {
             activity.startActivity(Intent().setClassName(activity, "com.whatcode$page"))
         }
     }

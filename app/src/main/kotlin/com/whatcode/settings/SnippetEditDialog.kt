@@ -11,6 +11,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.editor.snippets.Snippet
 import com.whatcode.editor.snippets.SnippetFile
 import com.whatcode.ui.AppTheme
@@ -52,7 +53,7 @@ internal fun editSnippet(
         setText(snippet?.name ?: "")
         setSingleLine()
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-        hint = "A note to do later"
+        hint = activity.getString(R.string.set_b_snip_edit_name_hint)
     }
     val langButton = Button(activity).apply {
         isAllCaps = false
@@ -61,13 +62,13 @@ internal fun editSnippet(
         setTextColor(palette.text)
     }
     fun showLang() {
-        langButton.text = "${lang ?: "Every language"}  ▾"
+        langButton.text = "${lang ?: activity.getString(R.string.set_b_snip_every_lang)}  ▾"
     }
     showLang()
     langButton.setOnClickListener {
-        val names = listOf("Every language") + SnippetFile.languages
+        val names = listOf(activity.getString(R.string.set_b_snip_every_lang)) + SnippetFile.languages
         AppTheme.dialogBuilder(activity)
-            .setTitle("Language")
+            .setTitle(activity.getString(R.string.set_b_snip_lang_title))
             .setItems(names.toTypedArray()) { _, i ->
                 lang = if (i == 0) null else names[i]
                 showLang()
@@ -89,23 +90,23 @@ internal fun editSnippet(
         orientation = LinearLayout.VERTICAL
         setPadding(dp(20), dp(4), dp(20), 0)
         val wide = { LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT) }
-        addView(label("Word that Tab turns into the snippet"))
+        addView(label(activity.getString(R.string.set_b_snip_edit_prefix_label)))
         addView(prefix, wide())
-        addView(label("Name, shown in the Snippets list"))
+        addView(label(activity.getString(R.string.set_b_snip_edit_name_label)))
         addView(name, wide())
-        addView(label("Language"))
+        addView(label(activity.getString(R.string.set_b_snip_lang_title)))
         addView(langButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)))
-        addView(label("Code. \$1, \$2… are the places Tab goes to, \${1:text} starts with text, and \$0 is where it ends."))
+        addView(label(activity.getString(R.string.set_b_snip_edit_body_label)))
         addView(body, wide())
     }
     val scroll = ScrollView(activity).apply { addView(column) }
 
     val builder = AppTheme.dialogBuilder(activity)
-        .setTitle(if (snippet == null) "New snippet" else "Change snippet")
+        .setTitle(if (snippet == null) activity.getString(R.string.set_b_snip_new_title) else activity.getString(R.string.set_b_snip_change_title))
         .setView(scroll)
-        .setPositiveButton("Save", null)
-        .setNegativeButton("Cancel", null)
-    if (onDelete != null) builder.setNeutralButton("Delete", null)
+        .setPositiveButton(activity.getString(R.string.common_save), null)
+        .setNegativeButton(activity.getString(R.string.common_cancel), null)
+    if (onDelete != null) builder.setNeutralButton(activity.getString(R.string.common_delete), null)
     val dialog = builder.create()
     dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     dialog.show()
@@ -134,13 +135,13 @@ internal fun editSnippet(
     }
     dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
         AppTheme.dialogBuilder(activity)
-            .setTitle("Delete ${snippet?.prefix}?")
-            .setMessage("The snippet is deleted. This can't be undone.")
-            .setPositiveButton("Delete") { _, _ ->
+            .setTitle(activity.getString(R.string.set_b_snip_delete_title, snippet?.prefix))
+            .setMessage(activity.getString(R.string.set_b_snip_delete_message))
+            .setPositiveButton(activity.getString(R.string.common_delete)) { _, _ ->
                 dialog.dismiss()
                 onDelete?.invoke()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
     if (snippet == null) prefix.requestFocus()

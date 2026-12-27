@@ -19,6 +19,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ErrorLog
 import com.whatcode.settings.ValueStore
 import com.whatcode.ui.AppTheme
@@ -105,7 +106,7 @@ class CommandPalette(
         }
 
         val input = EditText(activity).apply {
-            hint = "Type a command"
+            hint = activity.getString(R.string.pal_hint)
             setSingleLine()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_EXTRACT_UI
@@ -117,7 +118,7 @@ class CommandPalette(
             setPadding(dp(14), dp(10), dp(14), dp(10))
         }
         val none = text(14f, palette.muted).apply {
-            this.text = "No command fits"
+            this.text = activity.getString(R.string.pal_none)
             setPadding(dp(20), dp(14), dp(20), dp(14))
         }
         val list = CappedListView(activity, dp(LIST_MAX_DP)).apply {
@@ -155,7 +156,7 @@ class CommandPalette(
                     command.run()
                 } catch (e: Exception) {
                     ErrorLog.log(activity, "Running the command ${command.id}", e)
-                    android.widget.Toast.makeText(activity, "That did not work", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(activity, activity.getString(R.string.pal_error), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
         }

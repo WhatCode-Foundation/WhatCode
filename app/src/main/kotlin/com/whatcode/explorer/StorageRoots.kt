@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.os.storage.StorageManager
+import com.whatcode.R
 import com.whatcode.explorer.logic.ExplorerPaths
 import java.io.File
 
@@ -20,7 +21,7 @@ object StorageRoots {
         val seen = HashSet<String>()
         val primary = ExplorerPaths.normalize(Environment.getExternalStorageDirectory().path)
         seen.add(primary)
-        out.add(Root("Phone storage", primary, removable = false))
+        out.add(Root(context.getString(R.string.exp_storage_phone), primary, removable = false))
 
         val sm = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
         if (sm != null) {
@@ -30,7 +31,7 @@ object StorageRoots {
                     val norm = ExplorerPaths.normalize(dir.path)
                     if (seen.add(norm) && dir.exists()) {
                         val label = vol.getDescription(context).takeIf { it.isNotBlank() }
-                            ?: if (vol.isRemovable) "SD card / USB" else dir.name
+                            ?: if (vol.isRemovable) context.getString(R.string.exp_storage_removable) else dir.name
                         out.add(Root(label, norm, vol.isRemovable))
                     }
                 }
@@ -45,7 +46,7 @@ object StorageRoots {
             if (idx > 0) {
                 val rootPath = ExplorerPaths.normalize(p.substring(0, idx))
                 if (seen.add(rootPath) && File(rootPath).exists()) {
-                    out.add(Root(ExplorerPaths.name(rootPath).ifEmpty { "External storage" }, rootPath, removable = true))
+                    out.add(Root(ExplorerPaths.name(rootPath).ifEmpty { context.getString(R.string.exp_storage_external) }, rootPath, removable = true))
                 }
             }
         }

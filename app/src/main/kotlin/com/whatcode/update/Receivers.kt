@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.apk.ApkNames
 import com.whatcode.apk.InstallFail
 
@@ -63,7 +64,7 @@ class InstallResultReceiver : BroadcastReceiver() {
             val label = intent.getStringExtra(EXTRA_APK_LABEL)
             val success = status == PackageInstaller.STATUS_SUCCESS
             val message = when {
-                success -> "Installed ${label ?: "package"}."
+                success -> context.getString(R.string.upd_installed_pkg, label ?: context.getString(R.string.upd_package))
                 detail.isNullOrBlank() || status == PackageInstaller.STATUS_FAILURE_ABORTED -> why
                 else -> "$why ($detail)"
             }
@@ -76,9 +77,9 @@ class InstallResultReceiver : BroadcastReceiver() {
         if (status == PackageInstaller.STATUS_SUCCESS) {
             updater.setLastResult(null)
         } else {
-            val text = "$why The downloaded file is still saved: open Settings to install it again or delete it." +
-                if (detail.isNullOrBlank() || status == PackageInstaller.STATUS_FAILURE_ABORTED) "" else " ($detail)"
-            updater.setLastResult("Last install attempt: $text")
+            val suffix = if (detail.isNullOrBlank() || status == PackageInstaller.STATUS_FAILURE_ABORTED) "" else " ($detail)"
+            val text = context.getString(R.string.upd_still_saved, why, suffix)
+            updater.setLastResult(context.getString(R.string.upd_last_install_attempt, text))
             Toast.makeText(context.applicationContext, text, Toast.LENGTH_LONG).show()
         }
     }

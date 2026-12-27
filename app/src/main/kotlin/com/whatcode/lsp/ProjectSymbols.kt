@@ -21,6 +21,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 import java.util.concurrent.Executors
 
@@ -64,7 +65,7 @@ internal class ProjectSymbols(
             setTextColor(palette.muted)
             textSize = 13f
             setPadding(dp(4), dp(6), dp(4), dp(6))
-            text = START_HINT
+            text = context.getString(R.string.lsp_project_symbols_start)
         }
         val adapter = object : BaseAdapter() {
             override fun getCount() = shown.size
@@ -93,10 +94,10 @@ internal class ProjectSymbols(
             if (query.isBlank()) {
                 shown = emptyList()
                 adapter.notifyDataSetChanged()
-                status.text = START_HINT
+                status.text = context.getString(R.string.lsp_project_symbols_start)
                 return
             }
-            status.text = "Searching\u2026"
+            status.text = context.getString(R.string.lsp_searching)
             search(query) answer@{ symbols, why ->
                 if (mine != token || dialog?.isShowing != true) return@answer
                 if (symbols == null) {
@@ -108,14 +109,14 @@ internal class ProjectSymbols(
                 adapter.notifyDataSetChanged()
                 list.setSelection(0)
                 status.text = when {
-                    shown.isEmpty() -> "Nothing found for \u201C${query.trim()}\u201D."
-                    shown.size < symbols.size -> "${shown.size} of ${symbols.size} found"
-                    else -> "${shown.size} found"
+                    shown.isEmpty() -> context.getString(R.string.lsp_nothing_found_for, query.trim())
+                    shown.size < symbols.size -> context.getString(R.string.lsp_found_of, shown.size, symbols.size)
+                    else -> context.getString(R.string.lsp_found_count, shown.size)
                 }
             }
         }
         val box = EditText(context).apply {
-            hint = "Name of a class, function or constant"
+            hint = context.getString(R.string.lsp_project_symbols_hint)
             setSingleLine()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions = EditorInfo.IME_ACTION_SEARCH
@@ -154,9 +155,9 @@ internal class ProjectSymbols(
         val tall = minOf(dp(320), metrics.heightPixels * 38 / 100)
         frame.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, tall))
         val d = AppTheme.dialogBuilder(context)
-            .setTitle("Symbols in the project")
+            .setTitle(context.getString(R.string.lsp_project_symbols_title))
             .setView(frame)
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(context.getString(R.string.common_cancel), null)
             .create()
         d.setOnDismissListener {
             token++
@@ -206,7 +207,6 @@ internal class ProjectSymbols(
 
     private companion object {
         const val MIN_ROW_DP = 48
-        const val START_HINT = "Type part of a name. Servers that have read the project find it in any file."
 
         /** Fills in where a symbol is; one thread is enough, as a person chooses one symbol at a time. */
         val RESOLVER = Executors.newSingleThreadExecutor { r -> Thread(r, "lsp-symbol").apply { isDaemon = true } }

@@ -13,6 +13,7 @@ import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /**
@@ -31,7 +32,7 @@ internal class ReplacePreviewDialog(
     private val selection = ReplaceSelection()
     private val plans = ArrayList<FilePlan>()
     private val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-    private val summary = text("Reading the files…", 13f, palette.muted)
+    private val summary = text(activity.getString(R.string.srch_reading_files), 13f, palette.muted)
     private var confirmed = false
     private var isReady = false
     private val dialog: AlertDialog
@@ -41,18 +42,18 @@ internal class ReplacePreviewDialog(
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), 0)
         }
-        if (partial) body.addView(text("The search did not list every match. Only the lines shown here are changed.", 13f, palette.accent))
+        if (partial) body.addView(text(activity.getString(R.string.srch_partial_warning), 13f, palette.accent))
         body.addView(summary)
         val scroll = ScrollView(activity).apply { addView(list) }
         body.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         dialog = AppTheme.dialogBuilder(activity)
             .setTitle(title)
             .setView(body)
-            .setPositiveButton("Replace") { _, _ ->
+            .setPositiveButton(activity.getString(R.string.srch_replace_action)) { _, _ ->
                 confirmed = true
                 onReplace(plans.filter { selection.anyOn(it.id) }.map { ReplaceRunner.Item(it, selection.lines(it.id)) })
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .setOnDismissListener { if (!confirmed) onCancel() }
             .create()
     }
@@ -70,13 +71,13 @@ internal class ReplacePreviewDialog(
     fun add(plan: FilePlan) {
         list.addView(text(plan.path, 14f, palette.text).apply { setPadding(0, dp(12), 0, 0) })
         if (plan.problem != null) {
-            list.addView(text("Left alone: ${plan.problem}", 12f, palette.muted))
+            list.addView(text(activity.getString(R.string.srch_left_alone, plan.problem), 12f, palette.muted))
             return
         }
         plans.add(plan)
         selection.add(plan.id, plan.changes.associate { it.line to it.count })
         val boxes = ArrayList<CheckBox>()
-        val whole = tick("All ${ReplaceMessages.count(plan.changes.size, "line", "lines")}")
+        val whole = tick(activity.getString(R.string.srch_all_lines, ReplaceMessages.count(plan.changes.size, activity.getString(R.string.srch_line_singular), activity.getString(R.string.srch_line_plural))))
         list.addView(whole)
         whole.setOnClickListener {
             selection.setFile(plan.id, whole.isChecked)
@@ -108,9 +109,9 @@ internal class ReplacePreviewDialog(
     private fun refresh() {
         val n = selection.matches
         summary.text = when {
-            !isReady -> "Reading the files…"
-            plans.isEmpty() -> "Nothing can be replaced."
-            else -> "${ReplaceMessages.matches(n)} in ${ReplaceMessages.files(selection.files)} chosen."
+            !isReady -> activity.getString(R.string.srch_reading_files)
+            plans.isEmpty() -> activity.getString(R.string.srch_nothing_can_replace)
+            else -> activity.getString(R.string.srch_chosen_summary, ReplaceMessages.matches(n), ReplaceMessages.files(selection.files))
         }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = isReady && n > 0
     }

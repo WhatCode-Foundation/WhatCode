@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.Icon
 import com.whatcode.ui.VectorIcon
@@ -75,15 +76,15 @@ internal class ExplorerAddButton(
                 }
             )
         }
-        small("New folder", Icon.FOLDER) { onNewFolder() }
-        small("New file", Icon.FILE) { onNewFile() }
+        small(activity.getString(R.string.exp_new_folder), Icon.FOLDER) { onNewFolder() }
+        small(activity.getString(R.string.exp_new_file), Icon.FILE) { onNewFile() }
 
         addButton.setImageDrawable(VectorIcon(Icon.PLUS, dp(26)))
         addButton.setColorFilter(palette.onAccent)
         addButton.scaleType = ImageView.ScaleType.CENTER
         addButton.background = AppTheme.pressable(activity, palette.accent, palette.ripple, 28f)
         addButton.elevation = dp(6).toFloat()
-        addButton.contentDescription = "Add"
+        addButton.contentDescription = activity.getString(R.string.exp_add)
         addButton.setOnClickListener { setOpen(!addOpen) }
 
 

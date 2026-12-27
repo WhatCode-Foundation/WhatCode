@@ -20,6 +20,7 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.editor.CodeEditText
 import com.whatcode.editor.EditOps
 import com.whatcode.editor.Family
@@ -232,7 +233,7 @@ class KeyBar(
         if (id.startsWith("t:")) {
             val s = id.substring(2)
             if (s.isEmpty()) return null
-            return key(if (s.isBlank()) "␣" else s, "Insert $s") { insertText(s) }
+            return key(if (s.isBlank()) "␣" else s, activity.getString(R.string.keys_insert_desc, s)) { insertText(s) }
         }
         when (id) {
             "shift" -> return modKey(SHIFT, "SHFT")
@@ -241,46 +242,46 @@ class KeyBar(
         }
         val act = keyAction(id) ?: return null
         return when (id) {
-            "tab" -> key(Icon.TAB, "Tab (with SHFT: outdent)", action = act)
-            "find" -> key(Icon.FIND, "Find and replace", action = act)
-            "undo" -> key(Icon.UNDO, "Undo", action = act).also { undoKeys.add(it) }
-            "redo" -> key(Icon.REDO, "Redo", action = act).also { redoKeys.add(it) }
-            "up" -> key(Icon.UP, "Up", repeat = true, action = act)
-            "down" -> key(Icon.DOWN, "Down", repeat = true, action = act)
-            "left" -> key(Icon.PREVIOUS, "Left", repeat = true, action = act)
-            "right" -> key(Icon.NEXT, "Right", repeat = true, action = act)
-            "save" -> key(Icon.SAVE, "Save", action = act)
-            "esc" -> key("ESC", "Escape", releases = false, action = act)
-            "movedown" -> key(Icon.MOVE_DOWN, "Move line down", repeat = true, action = act)
-            "moveup" -> key(Icon.MOVE_UP, "Move line up", repeat = true, action = act)
-            "copydown" -> key(Icon.COPY_DOWN, "Copy line down", action = act)
-            "comment" -> key("//", "Toggle comment", action = act)
-            "goto" -> key("Go", "Go to line", action = act)
-            "symbol" -> key("Fn", "Go to symbol", action = act)
-            "bookmark" -> key(Icon.BOOKMARK, "Add or remove a bookmark", action = act)
-            "nextmark" -> key(Icon.BOOKMARK_NEXT, "Next bookmark", action = act)
-            "prevmark" -> key(Icon.BOOKMARK_PREVIOUS, "Previous bookmark", action = act)
-            "back" -> key("<-", "Back to where you jumped from", action = act)
-            "forward" -> key("->", "Forward again after Back", action = act)
-            "fold" -> key("Fld", "Fold or unfold block", action = act)
-            "foldall" -> key("Fld-", "Fold all blocks", action = act)
-            "unfoldall" -> key("Fld+", "Unfold all blocks", action = act)
-            "delline" -> key(Icon.DELETE_LINE, "Delete line", action = act)
-            "match" -> key(Icon.MATCH, "Jump to matching tag or bracket", action = act)
-            "expand" -> key(Icon.EXPAND, "Expand selection", action = act)
-            "wrap" -> key(Icon.WRAP_TAG, "Wrap in tag", action = act)
-            "guides" -> key("Ind", "Show or hide indent guides", action = act)
-            "ruler" -> key("Rul", "Show or hide the ruler", action = act)
-            "tools" -> key("Txt", "Text tools", action = act)
-            "snip" -> key("Snip", "Snippets", action = act)
-            "complete" -> key("Cmp", "Suggest words", action = act)
-            "mnext" -> key("+Nx", "Add a cursor at the next place with the same text", action = act)
-            "mall" -> key("+All", "Put a cursor at every place with the same text", action = act)
-            "preview" -> key("Prv", "Preview Markdown or HTML", action = act)
-            "run" -> key("Run", "Run the file or project", action = act)
-            "readonly" -> key("R/O", "Toggle read-only", action = act)
-            "diff" -> key("Diff", "Compare with saved file", action = act)
-            "dictate" -> key("Mic", "Dictate", action = act)
+            "tab" -> key(Icon.TAB, activity.getString(R.string.keys_tab_desc), action = act)
+            "find" -> key(Icon.FIND, activity.getString(R.string.keys_find_desc), action = act)
+            "undo" -> key(Icon.UNDO, activity.getString(R.string.keys_undo_desc), action = act).also { undoKeys.add(it) }
+            "redo" -> key(Icon.REDO, activity.getString(R.string.keys_redo_desc), action = act).also { redoKeys.add(it) }
+            "up" -> key(Icon.UP, activity.getString(R.string.keys_up_desc), repeat = true, action = act)
+            "down" -> key(Icon.DOWN, activity.getString(R.string.keys_down_desc), repeat = true, action = act)
+            "left" -> key(Icon.PREVIOUS, activity.getString(R.string.keys_left_desc), repeat = true, action = act)
+            "right" -> key(Icon.NEXT, activity.getString(R.string.keys_right_desc), repeat = true, action = act)
+            "save" -> key(Icon.SAVE, activity.getString(R.string.common_save), action = act)
+            "esc" -> key("ESC", activity.getString(R.string.keys_esc_desc), releases = false, action = act)
+            "movedown" -> key(Icon.MOVE_DOWN, activity.getString(R.string.keys_movedown_desc), repeat = true, action = act)
+            "moveup" -> key(Icon.MOVE_UP, activity.getString(R.string.keys_moveup_desc), repeat = true, action = act)
+            "copydown" -> key(Icon.COPY_DOWN, activity.getString(R.string.keys_copydown_desc), action = act)
+            "comment" -> key("//", activity.getString(R.string.keys_comment_desc), action = act)
+            "goto" -> key("Go", activity.getString(R.string.keys_goto_desc), action = act)
+            "symbol" -> key("Fn", activity.getString(R.string.keys_symbol_desc), action = act)
+            "bookmark" -> key(Icon.BOOKMARK, activity.getString(R.string.keys_bookmark_desc), action = act)
+            "nextmark" -> key(Icon.BOOKMARK_NEXT, activity.getString(R.string.keys_nextmark_desc), action = act)
+            "prevmark" -> key(Icon.BOOKMARK_PREVIOUS, activity.getString(R.string.keys_prevmark_desc), action = act)
+            "back" -> key("<-", activity.getString(R.string.keys_back_desc), action = act)
+            "forward" -> key("->", activity.getString(R.string.keys_forward_desc), action = act)
+            "fold" -> key("Fld", activity.getString(R.string.keys_fold_desc), action = act)
+            "foldall" -> key("Fld-", activity.getString(R.string.keys_foldall_desc), action = act)
+            "unfoldall" -> key("Fld+", activity.getString(R.string.keys_unfoldall_desc), action = act)
+            "delline" -> key(Icon.DELETE_LINE, activity.getString(R.string.keys_delline_desc), action = act)
+            "match" -> key(Icon.MATCH, activity.getString(R.string.keys_match_desc), action = act)
+            "expand" -> key(Icon.EXPAND, activity.getString(R.string.keys_expand_desc), action = act)
+            "wrap" -> key(Icon.WRAP_TAG, activity.getString(R.string.keys_wrap_desc), action = act)
+            "guides" -> key("Ind", activity.getString(R.string.keys_guides_desc), action = act)
+            "ruler" -> key("Rul", activity.getString(R.string.keys_ruler_desc), action = act)
+            "tools" -> key("Txt", activity.getString(R.string.keys_tools_desc), action = act)
+            "snip" -> key("Snip", activity.getString(R.string.keys_snip_desc), action = act)
+            "complete" -> key("Cmp", activity.getString(R.string.keys_complete_desc), action = act)
+            "mnext" -> key("+Nx", activity.getString(R.string.keys_mnext_desc), action = act)
+            "mall" -> key("+All", activity.getString(R.string.keys_mall_desc), action = act)
+            "preview" -> key("Prv", activity.getString(R.string.keys_preview_desc), action = act)
+            "run" -> key("Run", activity.getString(R.string.keys_run_desc), action = act)
+            "readonly" -> key("R/O", activity.getString(R.string.keys_readonly_desc), action = act)
+            "diff" -> key("Diff", activity.getString(R.string.keys_diff_desc), action = act)
+            "dictate" -> key("Mic", activity.getString(R.string.keys_dictate_desc), action = act)
             else -> TextTool.fromKey(id)?.let { tool -> key(tool.keyLabel, tool.label, action = act) }
         }
     }
@@ -467,8 +468,8 @@ class KeyBar(
                 (v as? KeyView)?.locked = mods[i] == 2
                 v.contentDescription = v.text.toString() + when (mods[i]) {
                     0 -> ""
-                    1 -> ", on for the next key"
-                    else -> ", locked"
+                    1 -> activity.getString(R.string.keys_mod_next_key)
+                    else -> activity.getString(R.string.keys_mod_locked)
                 }
                 v.background = AppTheme.pressable(activity, modBackground(i), palette.ripple, corner(), palette.outline)
                 v.setTextColor(
@@ -581,7 +582,7 @@ class KeyBar(
     private fun toggleComment() {
         val syntax = actions.commentSyntax()
         if (syntax == null) {
-            toast("This file type has no comment style")
+            toast(activity.getString(R.string.keys_no_comment_style))
             return
         }
         EditOps.toggleComment(editor, syntax.first, syntax.second)
@@ -589,28 +590,28 @@ class KeyBar(
 
     /** Moves to the partner of the tag or bracket at the cursor. With SHFT lit the selection is stretched to there. */
     private fun jumpToMatch() {
-        if (!editor.jumpToMatch(extend = mods[SHIFT] != 0)) toast("No matching tag or bracket here")
+        if (!editor.jumpToMatch(extend = mods[SHIFT] != 0)) toast(activity.getString(R.string.keys_no_match))
     }
 
     /** Grows the selection by one step. With SHFT lit it goes back through the steps instead. */
     private fun expandSelection(shrink: Boolean = mods[SHIFT] != 0) {
         if (!editor.expandSelection(shrink)) {
-            toast(if (shrink) "No earlier selection to go back to" else "Everything is selected")
+            toast(activity.getString(if (shrink) R.string.keys_no_earlier_sel else R.string.keys_all_selected))
         }
     }
 
     /** Asks for a tag to wrap the selection in. With SHFT lit it removes the tag pair around the cursor instead. */
     private fun wrapOrRemoveTag(remove: Boolean = mods[SHIFT] != 0) {
         if (editor.lang.family != Family.MARKUP) {
-            toast("Tags can only be used in HTML, XML and SVG files")
+            toast(activity.getString(R.string.keys_tags_markup_only))
             return
         }
         if (remove) {
-            if (!editor.removeSurroundingTag()) toast("No tag pair around the cursor")
+            if (!editor.removeSurroundingTag()) toast(activity.getString(R.string.keys_no_tag_pair))
             return
         }
         val input = EditText(activity).apply {
-            hint = "div class=\"note\""
+            hint = activity.getString(R.string.keys_tag_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine()
             imeOptions = EditorInfo.IME_ACTION_DONE
@@ -623,13 +624,13 @@ class KeyBar(
             val typed = input.text.toString()
             if (typed.isBlank()) return
             val tag = TagWrap.tag(typed, editor.lang)
-            if (tag == null) toast("That is not a tag that can hold text") else editor.wrapInTag(tag)
+            if (tag == null) toast(activity.getString(R.string.keys_tag_invalid)) else editor.wrapInTag(tag)
         }
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Wrap in tag")
+            .setTitle(activity.getString(R.string.keys_wrap_desc))
             .setView(box)
-            .setPositiveButton("Wrap") { _, _ -> apply() }
-            .setNegativeButton("Cancel", null)
+            .setPositiveButton(activity.getString(R.string.keys_wrap_action)) { _, _ -> apply() }
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .create()
         input.setOnEditorActionListener { _, _, event ->
             // A hardware Enter arrives twice, when it goes down and when it comes up; act once.
@@ -648,7 +649,7 @@ class KeyBar(
     /** The list of the text tools (Ctrl+P). */
     private fun snippetsMenu() {
         if (!settings.snippets) {
-            toast("Snippets are turned off in Settings > Tools > Code editor > Snippets")
+            toast(activity.getString(R.string.keys_snippets_off))
             return
         }
         SnippetRunner.menu(activity, editor)
@@ -667,23 +668,23 @@ class KeyBar(
 
     private fun textToolsOff(): Boolean {
         if (settings.textTools) return false
-        toast("Text tools are off in Settings > Tools > Code editor > Text tools")
+        toast(activity.getString(R.string.keys_text_tools_off))
         return true
     }
 
     /** Marks the cursor's line, or takes its mark away (Ctrl+B). */
     private fun toggleBookmark() {
         when (editor.toggleBookmark()) {
-            null -> toast("Bookmarks are off in Settings > Tools > Code editor > Navigation")
-            true -> toast("Bookmark added")
-            false -> toast("Bookmark removed")
+            null -> toast(activity.getString(R.string.keys_bookmarks_off))
+            true -> toast(activity.getString(R.string.keys_bookmark_added))
+            false -> toast(activity.getString(R.string.keys_bookmark_removed))
         }
     }
 
     /** Goes to the next or previous bookmarked line (Ctrl+N and Ctrl+Shift+N). */
     private fun gotoBookmark(next: Boolean) {
         if (!editor.gotoBookmark(next)) {
-            toast(if (editor.bookmarksOn) "There are no bookmarks in this file" else "Bookmarks are off in Settings > Tools > Code editor > Navigation")
+            toast(activity.getString(if (editor.bookmarksOn) R.string.keys_no_bookmarks else R.string.keys_bookmarks_off))
         }
     }
 
@@ -691,46 +692,51 @@ class KeyBar(
     private fun jumpBack(forward: Boolean) {
         if (!editor.jumpBack(forward)) {
             toast(
-                if (!editor.jumpHistoryOn) "Back and forward are off in Settings > Tools > Code editor > Navigation"
-                else if (forward) "There is nowhere to go forward to" else "There is nowhere to go back to",
+                activity.getString(
+                    when {
+                        !editor.jumpHistoryOn -> R.string.keys_jump_history_off
+                        forward -> R.string.keys_no_forward
+                        else -> R.string.keys_no_back
+                    },
+                ),
             )
         }
     }
 
     private fun foldUnavailableMessage(): String? = when {
-        !editor.codeFolding -> "Code folding is off in Settings > Tools > Code editor > Navigation"
-        editor.longLines -> "Code folding is off for files with very long lines"
+        !editor.codeFolding -> activity.getString(R.string.keys_folding_off)
+        editor.longLines -> activity.getString(R.string.keys_folding_long_lines)
         else -> null
     }
 
     private fun toggleFold() {
         foldUnavailableMessage()?.let { toast(it); return }
-        if (!editor.toggleFoldAtCursor()) toast("No foldable block here")
+        if (!editor.toggleFoldAtCursor()) toast(activity.getString(R.string.keys_no_fold_here))
     }
 
     private fun foldCursor() {
         foldUnavailableMessage()?.let { toast(it); return }
-        if (!editor.foldAtCursor()) toast("Nothing to fold here")
+        if (!editor.foldAtCursor()) toast(activity.getString(R.string.keys_nothing_to_fold))
     }
 
     private fun unfoldCursor() {
         foldUnavailableMessage()?.let { toast(it); return }
-        if (!editor.unfoldAtCursor()) toast("This line is not folded")
+        if (!editor.unfoldAtCursor()) toast(activity.getString(R.string.keys_line_not_folded))
     }
 
     private fun foldAll() {
         foldUnavailableMessage()?.let { toast(it); return }
-        if (editor.foldAll() == 0 && editor.navigation.folds.count == 0) toast("No foldable blocks")
+        if (editor.foldAll() == 0 && editor.navigation.folds.count == 0) toast(activity.getString(R.string.keys_no_fold_here))
     }
 
     private fun unfoldAll() {
-        if (editor.unfoldAll() == 0) toast("Nothing is folded")
+        if (editor.unfoldAll() == 0) toast(activity.getString(R.string.keys_nothing_folded))
     }
 
     /** Lists the functions, classes and headings of the open file and goes to the one that is picked (Ctrl+O). */
     private fun goToSymbol() {
         if (editor.lang.family == Family.PLAIN) {
-            toast("There are no symbols to list in a plain text file")
+            toast(activity.getString(R.string.keys_no_symbols_plain))
             return
         }
         SymbolDialog.show(activity, editor, editor.lang)
@@ -739,7 +745,7 @@ class KeyBar(
     private fun goToLine() {
         val total = editor.text.count { it == '\n' } + 1
         val input = EditText(activity).apply {
-            hint = "1 to $total"
+            hint = activity.getString(R.string.keys_goto_range_hint, total)
             inputType = InputType.TYPE_CLASS_NUMBER
             setSingleLine()
         }
@@ -748,9 +754,9 @@ class KeyBar(
             addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Go to line")
+            .setTitle(activity.getString(R.string.keys_goto_desc))
             .setView(box)
-            .setPositiveButton("Go") { _, _ ->
+            .setPositiveButton(activity.getString(R.string.keys_goto_action)) { _, _ ->
                 val n = (input.text.toString().toIntOrNull() ?: 1).coerceIn(1, total)
                 val t = editor.text
                 var offset = 0
@@ -761,7 +767,7 @@ class KeyBar(
                 }
                 editor.jumpTo(offset)
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dialog.show()
@@ -826,7 +832,7 @@ class KeyBar(
         if (!ctrl && !alt && !shift) return false
         if (ctrl || alt) {
             if (!shortcut(c.lowercaseChar(), ctrl, alt, shift)) {
-                toast((if (ctrl) "Ctrl+" else "Alt+") + c.uppercaseChar() + " isn't a shortcut")
+                toast(activity.getString(R.string.keys_not_a_shortcut, if (ctrl) "Ctrl+" else "Alt+", c.uppercaseChar().toString()))
             }
         } else {
             insertText(c.uppercaseChar().toString())

@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /** The strip under the editor while proposed changes wait: where you are, and the buttons that decide. */
@@ -42,7 +43,8 @@ internal class ReviewBar(context: Context, actions: List<Pair<String, () -> Unit
         }
         for ((index, entry) in actions.withIndex()) {
             val (label, run) = entry
-            val primary = label.equals("Accept", ignoreCase = true) || label.equals("Accept all", ignoreCase = true)
+            val primary = label.equals(context.getString(R.string.common_accept), ignoreCase = true) ||
+                label.equals(context.getString(R.string.asst_review_accept_all), ignoreCase = true)
             val button = TextView(context).apply {
                 text = label
                 textSize = 12.5f

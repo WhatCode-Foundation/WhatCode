@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
+import com.whatcode.R
 import com.whatcode.explorer.ExplorerSettings
 import com.whatcode.explorer.logic.ExplorerPaths
 import com.whatcode.ui.SettingsPage
@@ -19,28 +20,27 @@ class ExplorerStartActivity : SettingsPage("Start and navigation") {
     override fun render() {
         content.removeAllViews()
 
-        content.addView(sectionTitle("START IN"))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_start_section_in)))
         choices(ExplorerSettings.Start.values().toList(), settings.start, { it.label }) { settings.start = it }
         if (settings.start == ExplorerSettings.Start.FOLDER) folderBox()
-        content.addView(muted("Where the explorer opens when the app starts. A folder that is gone opens Phone storage."))
+        content.addView(muted(getString(R.string.set_b_ex_start_note)))
 
-        content.addView(sectionTitle("MOVING AROUND"))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_start_section_moving)))
         switchRow(
-            "Type a path in the path bar", settings.pathBox,
-            note = "Tap the name of the folder you are in, at the end of the path, to type where to go.",
+            getString(R.string.set_b_ex_start_path_box), settings.pathBox,
+            note = getString(R.string.set_b_ex_start_path_box_note),
         ) { settings.pathBox = it }
-        switchRow("Pull down to refresh", settings.pullToRefresh, note = "Pull the top of the list down to read the folder again.") {
+        switchRow(getString(R.string.set_b_ex_start_ptr), settings.pullToRefresh, note = getString(R.string.set_b_ex_start_ptr_note)) {
             settings.pullToRefresh = it
         }
         switchRow(
-            "Back goes up a folder", settings.backGoesUp,
-            note = "Back leaves the app only from the top. Off leaves it from any folder.",
+            getString(R.string.set_b_ex_start_back), settings.backGoesUp,
+            note = getString(R.string.set_b_ex_start_back_note),
         ) { settings.backGoesUp = it }
 
         defaultsSection(
-            question = "Start in Phone storage and forget the chosen start folder, and turn typing a path, pull to refresh and " +
-                "Back goes up a folder back on?",
-            done = "Start and navigation returned to default",
+            question = getString(R.string.set_b_ex_start_reset_question),
+            done = getString(R.string.set_b_ex_start_reset_done),
         ) { settings.resetNavigation() }
     }
 
@@ -60,7 +60,7 @@ class ExplorerStartActivity : SettingsPage("Start and navigation") {
         val use = {
             val path = ExplorerPaths.normalize(input.text.toString().trim())
             if (!path.startsWith("/") || path.length > ExplorerSettings.MAX_PATH || !File(path).isDirectory) {
-                input.error = "There is no folder at this path, or it can't be reached."
+                input.error = getString(R.string.set_b_ex_start_folder_error)
             } else {
                 settings.startFolder = path
                 render()
@@ -71,19 +71,19 @@ class ExplorerStartActivity : SettingsPage("Start and navigation") {
             action == EditorInfo.IME_ACTION_DONE
         }
         content.addView(
-            wide("Use this folder") { use() },
+            wide(getString(R.string.set_b_ex_start_use_folder)) { use() },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(0, dp(6), 0, dp(4)) }
         )
         val last = settings.lastFolder
         if (last.isNotEmpty() && last != settings.startFolder) {
             content.addView(
-                wide("Use the last folder shown: ${File(last).name.ifEmpty { last }}") {
+                wide(getString(R.string.set_b_ex_start_use_last, File(last).name.ifEmpty { last })) {
                     settings.startFolder = last
                     render()
                 },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(0, 0, 0, dp(4)) }
             )
         }
-        content.addView(muted(if (settings.startFolder.isEmpty()) "No folder chosen yet." else "In use: ${settings.startFolder}"))
+        content.addView(muted(if (settings.startFolder.isEmpty()) getString(R.string.set_b_ex_start_no_folder) else getString(R.string.set_b_ex_start_in_use, settings.startFolder)))
     }
 }

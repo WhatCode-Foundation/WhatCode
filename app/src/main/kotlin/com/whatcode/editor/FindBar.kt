@@ -23,6 +23,7 @@ import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.search.FindLogic
 import com.whatcode.settings.TuningSettings
 import com.whatcode.ui.AppTheme
@@ -75,8 +76,8 @@ class FindBar(
     private var selfEdit = false
     private val refreshTask = Runnable { refresh(false) }
 
-    private val findInput = field("Search")
-    private val replaceInput = field("Replace")
+    private val findInput = field(activity.getString(R.string.ed_find_hint))
+    private val replaceInput = field(activity.getString(R.string.ed_replace_hint))
     private val countView = TextView(activity).apply {
         setTextColor(colorText)
         textSize = 13f
@@ -116,8 +117,8 @@ class FindBar(
         private set
 
     init {
-        expandButton = icon(Icon.CHEVRON_RIGHT, "Show replace") { setReplaceOpen(replaceRow.visibility != View.VISIBLE) }
-        settingsButton = icon(Icon.SETTINGS, "Search options") { showOptions(settingsButton) }
+        expandButton = icon(Icon.CHEVRON_RIGHT, activity.getString(R.string.ed_show_replace)) { setReplaceOpen(replaceRow.visibility != View.VISIBLE) }
+        settingsButton = icon(Icon.SETTINGS, activity.getString(R.string.ed_search_options)) { showOptions(settingsButton) }
         chips.setOnClickListener { showOptions(chips) }
 
         // The box draws the outline and takes the focus state from the field in it.
@@ -132,17 +133,17 @@ class FindBar(
         val top = row().apply {
             addView(expandButton, cell())
             addView(searchBox, wide())
-            addView(icon(Icon.PREVIOUS, "Previous match") { step(-1) }, cell())
-            addView(icon(Icon.NEXT, "Next match") { step(1) }, cell())
-            addView(icon(Icon.CLOSE, "Close") { hide() }, cell())
+            addView(icon(Icon.PREVIOUS, activity.getString(R.string.ed_prev_match)) { step(-1) }, cell())
+            addView(icon(Icon.NEXT, activity.getString(R.string.ed_next_match)) { step(1) }, cell())
+            addView(icon(Icon.CLOSE, activity.getString(R.string.common_close)) { hide() }, cell())
         }
         // The same columns as above: the field starts where the search box does, and the buttons line up.
         replaceRow = row().apply {
             visibility = View.GONE
             setPadding(dp(TARGET_DP), dp(4), 0, 0)
             addView(replaceInput, wide())
-            addView(icon(Icon.REPLACE, "Replace") { replaceOne() }, cell())
-            addView(icon(Icon.REPLACE_ALL, "Replace all") { replaceAll() }, cell())
+            addView(icon(Icon.REPLACE, activity.getString(R.string.ed_replace)) { replaceOne() }, cell())
+            addView(icon(Icon.REPLACE_ALL, activity.getString(R.string.ed_replace_all)) { replaceAll() }, cell())
             addView(settingsButton, cell())
         }
         view.addView(top)
@@ -152,7 +153,7 @@ class FindBar(
         countView.setOnClickListener {
             if (stopFlag != null) {
                 cancelJob()
-                note = "stopped"
+                note = activity.getString(R.string.ed_stopped)
                 updateCount(findInput.text.toString())
             }
         }
@@ -222,7 +223,7 @@ class FindBar(
         replaceRow.visibility = if (open) View.VISIBLE else View.GONE
         val kind = if (open) Icon.CHEVRON_DOWN else Icon.CHEVRON_RIGHT
         expandButton.setImageDrawable(VectorIcon(kind, dp(22)))
-        expandButton.contentDescription = if (open) "Hide replace" else "Show replace"
+        expandButton.contentDescription = activity.getString(if (open) R.string.ed_hide_replace else R.string.ed_show_replace)
     }
 
     /** Shows a chip for each option that is on, and the search field says when it is a regex. */
@@ -244,12 +245,12 @@ class FindBar(
         }
         chips.visibility = if (labels.isEmpty()) View.GONE else View.VISIBLE
         val on = listOfNotNull(
-            "match case".takeIf { caseSensitive },
-            "whole word".takeIf { wholeWord },
-            "regular expression".takeIf { useRegex },
+            activity.getString(R.string.ed_opt_match_case).takeIf { caseSensitive },
+            activity.getString(R.string.ed_opt_whole_word).takeIf { wholeWord },
+            activity.getString(R.string.ed_opt_regex).takeIf { useRegex },
         )
-        chips.contentDescription = "Search options, on: ${on.joinToString()}"
-        findInput.hint = if (useRegex) "Search (regex)" else "Search"
+        chips.contentDescription = activity.getString(R.string.ed_search_options_on, on.joinToString())
+        findInput.hint = activity.getString(if (useRegex) R.string.ed_find_hint_regex else R.string.ed_find_hint)
     }
 
     /** The gear's menu: each option flips its flag, repaints, and searches again. */
@@ -261,9 +262,9 @@ class FindBar(
                 isChecked = on
             }
         }
-        option(1, "Case sensitive", caseSensitive)
-        option(2, "Whole word", wholeWord)
-        option(3, "Regular expression", useRegex)
+        option(1, activity.getString(R.string.ed_opt_case_sensitive), caseSensitive)
+        option(2, activity.getString(R.string.ed_opt_whole_word_title), wholeWord)
+        option(3, activity.getString(R.string.ed_opt_regex_title), useRegex)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> caseSensitive = !caseSensitive
@@ -396,10 +397,10 @@ class FindBar(
         countView.setTextColor(if (bad) palette.error else colorMuted())
         countView.visibility = if (q.isEmpty()) View.GONE else View.VISIBLE
         countView.text = when {
-            bad -> "bad regex"
+            bad -> activity.getString(R.string.ed_bad_regex)
             note != null -> note
-            hits.isEmpty() -> "0 of 0"
-            else -> "${current + 1} of ${hits.size}${if (capped) "+" else ""}"
+            hits.isEmpty() -> activity.getString(R.string.ed_count_zero)
+            else -> activity.getString(R.string.ed_count_of, current + 1, hits.size, if (capped) "+" else "")
         }
     }
 
@@ -484,7 +485,7 @@ class FindBar(
             handler.post {
                 if (id != jobId) return@post
                 stopFlag = null
-                if (found != null) showFound(q, found, select) else if (failed) showNote(q, "failed")
+                if (found != null) showFound(q, found, select) else if (failed) showNote(q, activity.getString(R.string.ed_failed))
             }
         }.start()
     }
@@ -582,9 +583,9 @@ class FindBar(
                 if (id != jobId) return@post
                 stopFlag = null
                 when {
-                    failed -> showNote(q, "failed")
+                    failed -> showNote(q, activity.getString(R.string.ed_failed))
                     serial != editSerial -> {
-                        Toast.makeText(activity, "The text changed, so nothing was replaced", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(activity, activity.getString(R.string.ed_text_changed_no_replace), Toast.LENGTH_SHORT).show()
                         refresh(false)
                     }
                     else -> applyReplaced(r)
@@ -603,7 +604,7 @@ class FindBar(
             change { editor.replaceRaw(r.from, r.to, r.text) }
             editor.setSelection((r.from + r.text.length).coerceAtMost(editor.text.length))
             refresh(false)
-            Toast.makeText(activity, "Replaced ${r.count}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, activity.getString(R.string.ed_replaced_count, r.count), Toast.LENGTH_SHORT).show()
         }
     }
 

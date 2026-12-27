@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.BusyDialog
 import java.util.concurrent.CancellationException
@@ -34,7 +35,7 @@ internal object SymbolDialog {
         // A long text is read on another thread, with a box that can stop it.
         val snapshot = editor.text.toString()
         val stop = AtomicBoolean(false)
-        val box = BusyDialog(activity, ui, "Finding symbols") { stop.set(true) }
+        val box = BusyDialog(activity, ui, activity.getString(R.string.ed_finding_symbols)) { stop.set(true) }
         box.start()
         Thread {
             var found: List<Outline.Symbol>? = null
@@ -53,7 +54,7 @@ internal object SymbolDialog {
 
     private fun list(activity: Activity, editor: CodeEditText, all: List<Outline.Symbol>) {
         if (all.isEmpty()) {
-            Toast.makeText(activity, "No functions, classes or headings found", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, activity.getString(R.string.ed_no_symbols_found), Toast.LENGTH_SHORT).show()
             return
         }
         val palette = AppTheme.palette(activity)
@@ -85,7 +86,7 @@ internal object SymbolDialog {
             }
         }
         val filter = EditText(activity).apply {
-            hint = "Filter ${all.size} symbols"
+            hint = activity.getString(R.string.ed_filter_symbols_hint, all.size)
             setSingleLine()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setTextColor(palette.text)
@@ -118,9 +119,9 @@ internal object SymbolDialog {
             addView(listView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(360)))
         }
         dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Go to symbol")
+            .setTitle(activity.getString(R.string.ed_go_to_symbol))
             .setView(box)
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
         dialog.show()

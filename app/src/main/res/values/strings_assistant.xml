@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Review bar & controller -->
+    <string name="asst_review_prev">Previous</string>
+    <string name="asst_review_next">Next</string>
+    <string name="asst_review_accept_hunk">Accept hunk</string>
+    <string name="asst_review_reject_hunk">Reject hunk</string>
+    <string name="asst_review_accept_all">Accept all</string>
+    <string name="asst_review_revert">Revert</string>
+    <string name="asst_review_none">There are no proposed changes</string>
+    <string name="asst_review_none_short">No proposed changes</string>
+    <string name="asst_review_stale">%1$s changed since this was proposed, so it cannot be applied</string>
+    <string name="asst_review_done">%1$s: done. %2$d file(s) still waiting</string>
+    <string name="asst_review_new_file">New file %1$s. %2$d file(s) waiting</string>
+    <string name="asst_review_change_of">%1$s: change %2$d of %3$d. %4$d file(s) waiting</string>
+    <string name="asst_review_create_title">Create %1$s?</string>
+    <string name="asst_review_reject">Reject</string>
+    <string name="asst_review_later">Later</string>
+    <string name="asst_review_not_applied_list">Not applied, the file changed or cannot be edited: %1$s</string>
+    <string name="asst_review_nothing_accepted">Nothing has been accepted</string>
+    <string name="asst_review_not_reverted_list">Not reverted, the file changed since: %1$s</string>
+    <string name="asst_review_not_applied">Not applied: the file changed since this was proposed, or cannot be edited</string>
+    <string name="asst_review_discard_title">Discard the changes not accepted?</string>
+    <string name="asst_review_discard_msg">%1$d file(s) still have changes waiting.</string>
+    <string name="asst_review_discard">Discard</string>
+    <string name="asst_review_keep_reviewing">Keep reviewing</string>
+
+    <!-- Editor assistant -->
+    <string name="asst_cmd_explain">Assistant: explain the selection</string>
+    <string name="asst_cmd_fix">Assistant: fix a problem</string>
+    <string name="asst_cmd_local">Assistant: use a server on this phone</string>
+    <string name="asst_cmd_review">Assistant: review proposed changes</string>
+    <string name="asst_select_code_first">Select some code first</string>
+    <string name="asst_open_file_first_problem">Open that file first, so that the lines around the problem can be read</string>
+
+    <!-- Agent voice -->
+    <string name="asst_voice_allow_mic">Allow the microphone, then tap Voice again</string>
+    <string name="asst_voice_no_service">This phone has no speech recognition service</string>
+    <string name="asst_voice_on">Voice on</string>
+    <string name="asst_voice_need_approval">I need your approval on the screen.</string>
+    <string name="asst_voice_stopped_nothing">Voice stopped: nothing was heard</string>
+
+    <!-- Dictation -->
+    <string name="asst_dict_speak">Speak</string>
+    <string name="asst_dict_start_desc">Start listening</string>
+    <string name="asst_dict_stop_desc">Stop listening</string>
+    <string name="asst_dict_close_desc">Close dictation</string>
+    <string name="asst_dict_cmd_mode">Dictation: switch between natural prose and code</string>
+    <string name="asst_dict_toast_mode">Dictation: %1$s</string>
+    <string name="asst_dict_tap_speak">Tap Speak and talk.</string>
+    <string name="asst_dict_mic_denied">The microphone is not allowed. You can allow it in Android\'s settings for WhatCode.</string>
+    <string name="asst_dict_mode_code">code</string>
+    <string name="asst_dict_mode_prose">natural prose</string>
+    <string name="asst_dict_label_code">Code</string>
+    <string name="asst_dict_label_prose">Prose</string>
+    <string name="asst_dict_mode_desc">Dictating %1$s. Tap to switch</string>
+    <string name="asst_dict_open_file_first">Open a file first.</string>
+    <string name="asst_dict_read_only">This file is read-only.</string>
+    <string name="asst_dict_listening_local">Listening on this phone</string>
+    <string name="asst_dict_listening_net">Listening. The phone\'s speech service may use the network.</string>
+    <string name="asst_dict_heard">Heard: %1$s</string>
+    <string name="asst_dict_nothing_heard">Nothing was heard. Tap Speak to try again.</string>
+    <string name="asst_dict_needs_net">Speech recognition needs the network here. An offline language can be downloaded in Android\'s voice settings.</string>
+    <string name="asst_dict_no_mic_perm">The speech service may not use the microphone.</string>
+    <string name="asst_dict_audio_err">The microphone could not be read.</string>
+    <string name="asst_dict_err">Speech recognition did not work (error %1$d). Tap Speak to try again.</string>
+    <string name="asst_dict_file_changed">The file changed, so nothing was typed: %1$s</string>
+
+    <!-- Inline suggest -->
+    <string name="asst_inline_dismiss_desc">Dismiss the suggestion</string>
+    <string name="asst_inline_failed">No suggestion: %1$s</string>
+    <string name="asst_inline_request_failed">the request failed</string>
+
+    <!-- Cards -->
+    <string name="asst_card_ask_hint">Ask, or say what to do</string>
+    <string name="asst_card_always_accept">Always accept</string>
+    <string name="asst_card_stop_task">Stop task</string>
+    <string name="asst_card_perm_needed">Permission needed</string>
+    <string name="asst_card_always_covers">Always accept covers: %1$s</string>
+    <string name="asst_card_asked_every_time">You are asked every time for this.</string>
+    <string name="asst_card_own_answer_hint">Or write your own answer</string>
+    <string name="asst_card_skip">Skip</string>
+    <string name="asst_card_next">Next</string>
+    <string name="asst_card_question_title">Question from the assistant</string>
+    <string name="asst_card_question_count">Question %1$d of %2$d</string>
+
+    <!-- Overlay -->
+    <string name="asst_overlay_type_action">Type a request</string>
+    <string name="asst_overlay_orb_working">Assistant, working</string>
+    <string name="asst_overlay_orb_close">Close the assistant</string>
+    <string name="asst_overlay_orb_open">Open the assistant</string>
+    <string name="asst_overlay_tap_next">%1$s · tap for the next</string>
+    <string name="asst_overlay_cant_read">I can\'t read anything there. Try circling some text or a button.</string>
+
+    <!-- Assistant -->
+    <string name="asst_stopped">Stopped.</string>
+    <string name="asst_nothing_sent">Nothing was sent.</string>
+    <string name="asst_thinking">Thinking</string>
+    <string name="asst_thinking_local">Thinking. A model on this phone can take minutes</string>
+    <string name="asst_answer_cut">The answer stopped early because the service ran out of room.</string>
+    <string name="asst_still_working">I\'m still working. Stop that task first.</string>
+    <string name="asst_open_settings">Open settings</string>
+    <string name="asst_failed_log">That did not work. The error log has the details.</string>
+    <string name="asst_full_answer">Full answer</string>
+
+    <!-- Agent run -->
+    <string name="asst_run_git_ok">Initialized a Git repository.</string>
+    <string name="asst_run_git_fail">Git could not be set up: %1$s</string>
+    <string name="asst_run_nothing_retry">Nothing to retry.</string>
+    <string name="asst_run_plan_revoked">Approved plan revoked.</string>
+    <string name="asst_run_put_back_one">Put %1$s back.</string>
+    <string name="asst_run_put_back_fail_one">Could not put %1$s back.</string>
+    <string name="asst_run_put_back_all">Put %1$d files back.</string>
+    <string name="asst_run_put_back_fail">%1$d of %2$d files could not be put back.</string>
+    <string name="asst_run_still_working">The agent is still working.</string>
+    <string name="asst_run_open_folder_first">Open a project folder of this phone first.</string>
+    <string name="asst_run_retrying">Retrying (%1$d/%2$d): %3$s</string>
+</resources>

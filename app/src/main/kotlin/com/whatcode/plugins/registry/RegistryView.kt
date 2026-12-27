@@ -17,6 +17,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.whatcode.ErrorLog
+import com.whatcode.R
 import com.whatcode.plugins.web.HttpsWeb
 import com.whatcode.plugins.PluginAboutActivity
 import com.whatcode.plugins.web.AboutPage
@@ -114,14 +115,14 @@ class RegistryView(
             gravity = Gravity.CENTER_VERTICAL
         }
         input.apply {
-            hint = "Find plugins"
+            hint = activity.getString(R.string.plg_reg_find_hint)
             background = AppTheme.rounded(activity, palette.background, 10f, palette.outline)
             setPadding(dp(12), dp(10), dp(12), dp(10))
             textSize = 15f
         }
         line.addView(input, LinearLayout.LayoutParams(0, dp(48), 1f))
         val go = Button(activity).apply {
-            text = "Search"
+            text = activity.getString(R.string.plg_reg_search)
             textSize = 13f
             AppTheme.button(activity, this, palette, primary = true)
             setOnClickListener { search(browse = false) }
@@ -129,15 +130,15 @@ class RegistryView(
         line.addView(go, params(wrap, dp(48), left = 8))
         view.addView(line, params(fill, wrap))
 
-        val browse = text("Browse the list", 13f, palette.accent).apply {
+        val browse = text(activity.getString(R.string.plg_reg_browse), 13f, palette.accent).apply {
             gravity = Gravity.CENTER_VERTICAL
             minHeight = dp(48)
-            contentDescription = "Browse the plugin list without searching"
+            contentDescription = activity.getString(R.string.plg_reg_browse_desc)
             setOnClickListener { search(browse = true) }
         }
         view.addView(browse, params(fill, wrap))
         status.apply {
-            text = "Nothing is read until you press Search."
+            text = activity.getString(R.string.plg_reg_idle_status)
             textSize = 12f
             setTextColor(palette.muted)
         }
@@ -154,20 +155,20 @@ class RegistryView(
             setPadding(dp(16), 0, dp(4), 0)
         }
         input.apply {
-            hint = "Search plugins"
+            hint = activity.getString(R.string.plg_reg_search_hint)
             background = null
             setPadding(0, 0, 0, 0)
             textSize = 16f
         }
         searchBar.addView(input, LinearLayout.LayoutParams(0, dp(52), 1f))
-        val go = text("Search", 14f, palette.accent, bold = true).apply {
+        val go = text(activity.getString(R.string.plg_reg_search), 14f, palette.accent, bold = true).apply {
             gravity = Gravity.CENTER
             minWidth = dp(76)
             minHeight = dp(48)
             isClickable = true
             isFocusable = true
             background = AppTheme.pressable(activity, 0, palette.ripple, 10f)
-            contentDescription = "Search the plugin list. Leave the field empty to see all of it."
+            contentDescription = activity.getString(R.string.plg_reg_search_desc)
             setOnClickListener { search(browse = false) }
         }
         searchBar.addView(go, LinearLayout.LayoutParams(wrap, dp(48)))
@@ -208,10 +209,10 @@ class RegistryView(
             try {
                 value = work()
             } catch (e: IOException) {
-                error = e.message ?: "The plugin list could not be read."
+                error = e.message ?: activity.getString(R.string.plg_reg_read_failed)
             } catch (e: Exception) {
                 ErrorLog.log(activity.applicationContext, "Plugin registry", e)
-                error = "That did not work (${e.javaClass.simpleName})."
+                error = activity.getString(R.string.plg_action_failed, e.javaClass.simpleName)
             }
             ui.post { if (alive()) done(value, error) }
         }, "plugin-registry").apply { isDaemon = true }.start()
@@ -227,13 +228,13 @@ class RegistryView(
         // On a screen of its own an empty search is a request for the whole list.
         val all = browse || (roomy && query.isEmpty())
         if (!all && RegistryText.tokenize(query).isEmpty()) {
-            status.text = "Type at least two letters or digits."
+            status.text = activity.getString(R.string.plg_reg_query_too_short)
             return
         }
         hideKeyboard()
         val run = ++searchRun
         opened = null
-        status.text = "Looking…"
+        status.text = activity.getString(R.string.plg_reg_looking)
         spinner.visibility = View.VISIBLE
         background({ if (all) client.browse() else client.search(query) }) { found, error ->
             if (run != searchRun) return@background
@@ -241,11 +242,12 @@ class RegistryView(
             results = found
             status.text = when {
                 error != null -> error
-                found == null || found.entries.isEmpty() -> if (all) "No plugins are listed yet." else "No plugin matches. Try other words."
+                found == null || found.entries.isEmpty() -> activity.getString(if (all) R.string.plg_reg_empty_all else R.string.plg_reg_empty_search)
                 else -> {
                     val n = found.entries.size
-                    (if (n == 1) "1 plugin" else "$n plugins") + (if (roomy && !all) " found" else "") + "." +
-                        if (found.truncated) " There are more: add words to narrow the list." else ""
+                    (if (n == 1) activity.getString(R.string.plg_reg_count_one) else activity.getString(R.string.plg_reg_count_many, n)) +
+                        (if (roomy && !all) activity.getString(R.string.plg_reg_count_found_suffix) else "") + "." +
+                        if (found.truncated) activity.getString(R.string.plg_reg_truncated) else ""
                 }
             }
             render()
@@ -278,7 +280,7 @@ class RegistryView(
         addView(text(entry.byline(), 12f, palette.muted))
         if (entry.description.isNotEmpty()) addView(text(entry.description, 13f, palette.text).apply { maxLines = 3; setPadding(0, dp(4), 0, 0) })
         addView(text(entry.permissionSummary(), 12f, palette.muted).apply { setPadding(0, dp(4), 0, 0) })
-        if (entry.stale) addView(text("Not checked lately", 12f, palette.accent))
+        if (entry.stale) addView(text(activity.getString(R.string.plg_reg_stale_short), 12f, palette.accent))
         setOnClickListener { open(entry) }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(4), 0, dp(4)) }
     }
@@ -305,7 +307,7 @@ class RegistryView(
                 setPadding(0, dp(6), 0, 0)
             })
         }
-        val facts = listOfNotNull(entry.permissionSummary(), "not checked lately".takeIf { entry.stale })
+        val facts = listOfNotNull(entry.permissionSummary(), activity.getString(R.string.plg_reg_stale_lower).takeIf { entry.stale })
         labels.addView(text(facts.joinToString(" · "), 12f, if (entry.strongCount > 0 || entry.stale) palette.accent else palette.muted).apply { setPadding(0, dp(6), 0, 0) })
         addView(labels, LinearLayout.LayoutParams(0, wrap, 1f))
         addView(text("›", 24f, palette.muted).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(28), dp(44)))
@@ -336,7 +338,7 @@ class RegistryView(
 
     private fun detail(entry: RegistryEntry) {
         val titles = results?.permissionTitles.orEmpty()
-        val back = text("‹  Back to the list", 14f, palette.accent).apply {
+        val back = text(activity.getString(R.string.plg_reg_back_list), 14f, palette.accent).apply {
             gravity = Gravity.CENTER_VERTICAL
             minHeight = dp(48)
             setOnClickListener { close() }
@@ -347,10 +349,10 @@ class RegistryView(
         if (entry.description.isNotEmpty()) body.addView(text(entry.description, 14f, palette.text).apply { setTextIsSelectable(true) })
         if (entry.tags.isNotEmpty()) body.addView(text(entry.tags.joinToString("  ·  "), 12f, palette.muted).apply { setPadding(0, dp(6), 0, 0) })
         if (entry.stale) {
-            body.addView(text("This plugin's repository could not be read at the last check, so what is shown may be out of date.", 13f, palette.accent).apply { setPadding(0, dp(10), 0, 0) })
+            body.addView(text(activity.getString(R.string.plg_reg_stale_detail), 13f, palette.accent).apply { setPadding(0, dp(10), 0, 0) })
         }
 
-        body.addView(text("ABOUT", 12f, palette.accent, bold = true).apply { setPadding(0, dp(18), 0, dp(4)); letterSpacing = 0.1f })
+        body.addView(text(activity.getString(R.string.plg_section_about), 12f, palette.accent, bold = true).apply { setPadding(0, dp(18), 0, dp(4)); letterSpacing = 0.1f })
         for (page in AboutPage.values()) {
             val button = Button(activity).apply {
                 text = page.title
@@ -361,28 +363,28 @@ class RegistryView(
             body.addView(button, params(fill, dp(48), top = 3, bottom = 3))
         }
 
-        body.addView(text("ASKS FOR", 12f, palette.accent, bold = true).apply { setPadding(0, dp(18), 0, dp(4)); letterSpacing = 0.1f })
+        body.addView(text(activity.getString(R.string.plg_reg_section_asks), 12f, palette.accent, bold = true).apply { setPadding(0, dp(18), 0, dp(4)); letterSpacing = 0.1f })
         body.addView(text(entry.permissionSummary(), 13f, palette.text))
         for (line in entry.permissionLines(titles)) {
             body.addView(text("•  ${line.text}", 13f, if (line.strong) palette.text else palette.muted, bold = line.strong).apply { setPadding(dp(4), dp(2), 0, 0) })
         }
-        if (entry.builds) body.addView(text("It is built on this device from its source with a command you see in the review.", 12f, palette.muted).apply { setPadding(0, dp(6), 0, 0) })
-        body.addView(text("This is only a summary. The review before installing lists every permission and warning.", 12f, palette.muted).apply { setPadding(0, dp(6), 0, dp(10)) })
+        if (entry.builds) body.addView(text(activity.getString(R.string.plg_reg_builds_note), 12f, palette.muted).apply { setPadding(0, dp(6), 0, 0) })
+        body.addView(text(activity.getString(R.string.plg_reg_summary_note), 12f, palette.muted).apply { setPadding(0, dp(6), 0, dp(10)) })
 
         val install = Button(activity).apply {
-            text = "Review and install"
+            text = activity.getString(R.string.plg_reg_review_and_install)
             textSize = 14f
             AppTheme.button(activity, this, palette, primary = true)
             setOnClickListener { onInstall(entry, null) }
         }
         body.addView(install, params(fill, dp(48)))
 
-        body.addView(text("VERSIONS", 12f, palette.accent, bold = true).apply { setPadding(0, dp(18), 0, dp(4)); letterSpacing = 0.1f })
+        body.addView(text(activity.getString(R.string.plg_section_versions), 12f, palette.accent, bold = true).apply { setPadding(0, dp(18), 0, dp(4)); letterSpacing = 0.1f })
         val list = versions
         when {
             versionsProblem != null -> body.addView(text(versionsProblem.orEmpty(), 13f, palette.muted))
-            list == null -> body.addView(Loading.row(activity, palette, "Looking for versions…"))
-            list.isEmpty() -> body.addView(text("The registry lists no releases or tags for it.", 13f, palette.muted))
+            list == null -> body.addView(Loading.row(activity, palette, activity.getString(R.string.plg_looking_for_versions)))
+            list.isEmpty() -> body.addView(text(activity.getString(R.string.plg_reg_no_releases), 13f, palette.muted))
             else -> {
                 for (v in list) {
                     val label = (listOf(v.tag) + v.marks(entry.tag)).joinToString("  ·  ")
@@ -394,7 +396,7 @@ class RegistryView(
                     }
                     body.addView(rowView, params(fill, dp(48), top = 3, bottom = 3))
                 }
-                body.addView(text("Choosing an older version keeps the plugin there until you say otherwise on its page.", 12f, palette.muted).apply { setPadding(0, dp(4), 0, 0) })
+                body.addView(text(activity.getString(R.string.plg_older_version_note), 12f, palette.muted).apply { setPadding(0, dp(4), 0, 0) })
             }
         }
     }
@@ -434,7 +436,7 @@ class RegistryView(
     /** A plugin opened on a screen of its own: who it is, the one button that installs it, then cards. */
     private fun roomyDetail(entry: RegistryEntry) {
         val titles = results?.permissionTitles.orEmpty()
-        body.addView(text("‹  All plugins", 14f, palette.accent, bold = true).apply {
+        body.addView(text(activity.getString(R.string.plg_reg_all_plugins), 14f, palette.accent, bold = true).apply {
             gravity = Gravity.CENTER_VERTICAL
             minHeight = dp(48)
             setOnClickListener { close() }
@@ -451,19 +453,19 @@ class RegistryView(
         if (entry.description.isNotEmpty()) body.addView(text(entry.description, 15f, palette.text).apply { setTextIsSelectable(true); setLineSpacing(0f, 1.1f) })
         if (entry.tags.isNotEmpty()) body.addView(text(entry.tags.joinToString("  ·  "), 12f, palette.muted).apply { setPadding(0, dp(8), 0, 0) })
         if (entry.stale) {
-            body.addView(text("This plugin's repository could not be read at the last check, so what is shown may be out of date.", 13f, palette.accent).apply { setPadding(0, dp(10), 0, 0) })
+            body.addView(text(activity.getString(R.string.plg_reg_stale_detail), 13f, palette.accent).apply { setPadding(0, dp(10), 0, 0) })
         }
 
         val install = Button(activity).apply {
-            text = "Review and install"
+            text = activity.getString(R.string.plg_reg_review_and_install)
             textSize = 15f
             AppTheme.button(activity, this, palette, primary = true)
             setOnClickListener { onInstall(entry, null) }
         }
         body.addView(install, params(fill, dp(52), top = 18))
-        body.addView(text("Nothing is installed until you have seen the review of every permission and warning.", 12f, palette.muted).apply { setPadding(dp(4), dp(8), dp(4), 0) })
+        body.addView(text(activity.getString(R.string.plg_reg_roomy_review_note), 12f, palette.muted).apply { setPadding(dp(4), dp(8), dp(4), 0) })
 
-        body.addView(heading("ASKS FOR"))
+        body.addView(heading(activity.getString(R.string.plg_reg_section_asks)))
         val asks = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
@@ -472,23 +474,23 @@ class RegistryView(
         for (line in entry.permissionLines(titles)) {
             asks.addView(text("•  ${line.text}", 13f, if (line.strong) palette.text else palette.muted, bold = line.strong).apply { setPadding(dp(4), dp(6), 0, 0) })
         }
-        if (entry.builds) asks.addView(text("It is built on this device from its source with a command you see in the review.", 12f, palette.muted).apply { setPadding(0, dp(10), 0, 0) })
+        if (entry.builds) asks.addView(text(activity.getString(R.string.plg_reg_builds_note), 12f, palette.muted).apply { setPadding(0, dp(10), 0, 0) })
         body.addView(card(listOf(asks)))
 
-        body.addView(heading("ABOUT"))
+        body.addView(heading(activity.getString(R.string.plg_section_about)))
         body.addView(card(AboutPage.values().map { page ->
             link(page.title) { activity.startActivity(PluginAboutActivity.intentFor(activity, page, entry.name, entry.repo.slug, entry.tag)) }
         }))
 
-        body.addView(heading("VERSIONS"))
+        body.addView(heading(activity.getString(R.string.plg_section_versions)))
         val list = versions
         when {
             versionsProblem != null -> body.addView(text(versionsProblem.orEmpty(), 13f, palette.muted).apply { setPadding(dp(4), 0, 0, 0) })
-            list == null -> body.addView(Loading.row(activity, palette, "Looking for versions…"))
-            list.isEmpty() -> body.addView(text("The registry lists no releases or tags for it.", 13f, palette.muted).apply { setPadding(dp(4), 0, 0, 0) })
+            list == null -> body.addView(Loading.row(activity, palette, activity.getString(R.string.plg_looking_for_versions)))
+            list.isEmpty() -> body.addView(text(activity.getString(R.string.plg_reg_no_releases), 13f, palette.muted).apply { setPadding(dp(4), 0, 0, 0) })
             else -> {
                 body.addView(card(list.map { v -> link(v.tag, v.marks(entry.tag).joinToString(" · ").ifEmpty { null }) { onInstall(entry, v.tag) } }))
-                body.addView(text("Choosing an older version keeps the plugin there until you say otherwise on its page.", 12f, palette.muted).apply { setPadding(dp(4), dp(8), 0, 0) })
+                body.addView(text(activity.getString(R.string.plg_older_version_note), 12f, palette.muted).apply { setPadding(dp(4), dp(8), 0, 0) })
             }
         }
     }

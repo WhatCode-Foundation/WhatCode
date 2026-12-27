@@ -3,6 +3,7 @@ package com.whatcode.settings.explorer
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import com.whatcode.R
 import com.whatcode.explorer.ExplorerSettings
 import com.whatcode.explorer.logic.RowMenu
 import com.whatcode.ui.SettingsPage
@@ -17,8 +18,8 @@ class ExplorerRowMenuActivity : SettingsPage("Row menu") {
         val items = settings.rowMenu
         val lastShown = items.count { it.shown } <= 1
 
-        content.addView(sectionTitle("ACTIONS"))
-        content.addView(muted("Turn an action off to hide it, and use the arrows to move it."))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_menu_section_actions)))
+        content.addView(muted(getString(R.string.set_b_ex_menu_note)))
         items.forEachIndexed { index, item ->
             val line = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -26,33 +27,33 @@ class ExplorerRowMenuActivity : SettingsPage("Row menu") {
             }
             // The last action that shows can't be turned off, so the menu never ends up empty.
             val label = item.action.label + when {
-                item.action.apkOnly -> "  (APKs only)"
-                item.action.archiveOnly -> "  (archives only)"
-                !item.action.forFolders -> "  (files only)"
+                item.action.apkOnly -> getString(R.string.set_b_ex_menu_apk_only)
+                item.action.archiveOnly -> getString(R.string.set_b_ex_menu_archive_only)
+                !item.action.forFolders -> getString(R.string.set_b_ex_menu_files_only)
                 else -> ""
             }
             line.addView(
-                toggle(label, item.shown, enabled = !(item.shown && lastShown), why = "At least one action has to stay in the menu.") { on ->
+                toggle(label, item.shown, enabled = !(item.shown && lastShown), why = getString(R.string.set_b_ex_menu_keep_one)) { on ->
                     settings.rowMenu = items.toMutableList().also { it[index] = RowMenu.Item(item.action, on) }
                     render()
                 },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             )
             line.addView(
-                arrow("\u25B2", "Move ${item.action.label} up", index > 0) { move(items, index, -1) },
+                arrow("\u25B2", getString(R.string.set_b_ex_menu_move_up, item.action.label), index > 0) { move(items, index, -1) },
                 LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(6) }
             )
             line.addView(
-                arrow("\u25BC", "Move ${item.action.label} down", index < items.lastIndex) { move(items, index, 1) },
+                arrow("\u25BC", getString(R.string.set_b_ex_menu_move_down, item.action.label), index < items.lastIndex) { move(items, index, 1) },
                 LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(4) }
             )
             content.addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(4), 0, dp(4)) })
         }
-        content.addView(muted("Selecting several things offers Copy, Move, Delete and Share, in this order."))
+        content.addView(muted(getString(R.string.set_b_ex_menu_multi_note)))
 
         defaultsSection(
-            question = "Show every action, in the usual order?",
-            done = "Row menu returned to default",
+            question = getString(R.string.set_b_ex_menu_reset_question),
+            done = getString(R.string.set_b_ex_menu_reset_done),
         ) { settings.resetRowMenu() }
     }
 
@@ -62,8 +63,8 @@ class ExplorerRowMenuActivity : SettingsPage("Row menu") {
         contentDescription = description
         setPadding(0, 0, 0, 0)
         if (!enabled) {
-            disableRow(this, "This action cannot move further that way.")
-            contentDescription = "$description, unavailable"
+            disableRow(this, getString(R.string.set_b_ex_menu_cannot_move))
+            contentDescription = getString(R.string.set_b_ex_menu_unavailable, description)
         }
     }
 

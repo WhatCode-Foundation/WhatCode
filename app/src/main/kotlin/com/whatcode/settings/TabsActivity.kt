@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.R
 import com.whatcode.ui.SettingsPage
 
 /**
@@ -13,36 +14,18 @@ class TabsActivity : SettingsPage("Tabs") {
     override fun render() {
         content.removeAllViews()
 
-        content.addView(toggle("Open files in tabs", settings.openInTabs) { settings.openInTabs = it })
-        content.addView(
-            muted(
-                "Each file you open gets its own tab above the editor, so you can switch between files without " +
-                    "losing your place or your undo history. A dot on a tab means it has unsaved changes. Tap a tab " +
-                    "to show it, × to close it, and long-press a tab to close the others or all of them. " +
-                    "The tab bar shows once two files are open, unless Always show tab bar is on."
-            )
-        )
-        content.addView(
-            muted(
-                "With this off, opening a file replaces the one in the editor (after asking about unsaved changes). " +
-                    "Tabs that are already open stay in the bar until you close them."
-            )
-        )
+        content.addView(toggle(getString(R.string.set_b_tabs_open_title), settings.openInTabs) { settings.openInTabs = it })
+        content.addView(muted(getString(R.string.set_b_tabs_open_note1)))
+        content.addView(muted(getString(R.string.set_b_tabs_open_note2)))
 
-        content.addView(sectionTitle("ON START"))
-        content.addView(toggle("Reopen last files", settings.reopenLastFiles) { settings.reopenLastFiles = it })
-        content.addView(
-            muted(
-                "When you open the app, the files that were open when you left it come back in their tabs, with " +
-                    "the cursor and scroll position where you left them. Files that were moved or deleted are skipped. " +
-                    "With this off, the app starts on the file explorer."
-            )
-        )
+        content.addView(sectionTitle(getString(R.string.set_b_tabs_section_start)))
+        content.addView(toggle(getString(R.string.set_b_tabs_reopen_title), settings.reopenLastFiles) { settings.reopenLastFiles = it })
+        content.addView(muted(getString(R.string.set_b_tabs_reopen_note)))
 
-        content.addView(sectionTitle("ADVANCED"))
+        content.addView(sectionTitle(getString(R.string.set_b_tabs_section_advanced)))
         tweakRows(Tweaks.Group.TABS)
 
-        defaultsSection("Turn Open files in tabs and Reopen last files back on, and put the advanced tab choices back?", "Tabs returned to default") {
+        defaultsSection(getString(R.string.set_b_tabs_reset_question), getString(R.string.set_b_tabs_reset_done)) {
             settings.resetTabs()
             TweakSettings(this).reset(Tweaks.Group.TABS)
         }

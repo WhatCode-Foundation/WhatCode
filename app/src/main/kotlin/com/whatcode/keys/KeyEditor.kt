@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.editor.Family
 import com.whatcode.editor.Lang
 import com.whatcode.editor.TextTool
@@ -207,15 +208,21 @@ class KeyEditor(
 
     fun show() {
         AppTheme.dialogBuilder(activity)
-            .setTitle(if (lang == null) "Edit keys" else "Edit keys · ${lang.name}")
-            .setItems(arrayOf("Row 1", "Row 2", "Reset both rows to default")) { _, which ->
+            .setTitle(if (lang == null) activity.getString(R.string.keys_edit_keys) else activity.getString(R.string.keys_edit_keys_lang, lang.name))
+            .setItems(
+                arrayOf(
+                    activity.getString(R.string.keys_row_1),
+                    activity.getString(R.string.keys_row_2),
+                    activity.getString(R.string.keys_reset_both),
+                ),
+            ) { _, which ->
                 when (which) {
                     0 -> editRow(0)
                     1 -> editRow(1)
                     else -> AppTheme.dialogBuilder(activity)
-                        .setTitle("Reset keys?")
-                        .setMessage("Put both rows back to the default keys?")
-                        .setPositiveButton("Reset") { _, _ ->
+                        .setTitle(activity.getString(R.string.keys_reset_title))
+                        .setMessage(activity.getString(R.string.keys_reset_message))
+                        .setPositiveButton(activity.getString(R.string.keys_reset_action)) { _, _ ->
                             if (lang == null) {
                                 rows[0].clear()
                                 rows[0].addAll(KeyLayout.DEFAULT_ROW1)
@@ -232,13 +239,13 @@ class KeyEditor(
                                 rows[1].addAll(fresh[1])
                                 onChanged()
                             }
-                            toast("Keys reset")
+                            toast(activity.getString(R.string.keys_keys_reset))
                         }
-                        .setNegativeButton("Cancel", null)
+                        .setNegativeButton(activity.getString(R.string.common_cancel), null)
                         .show().also { AppTheme.styleDialog(it, activity) }
                 }
             }
-            .setNegativeButton("Close", null)
+            .setNegativeButton(activity.getString(R.string.common_close), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -257,7 +264,15 @@ class KeyEditor(
             val id = row[pos]
             AppTheme.dialogBuilder(activity)
                 .setTitle(KeyLayout.nameOf(id))
-                .setItems(arrayOf("Move earlier", "Move later", "Move to start", "Move to end", "Remove")) { _, which ->
+                .setItems(
+                    arrayOf(
+                        activity.getString(R.string.keys_move_earlier),
+                        activity.getString(R.string.keys_move_later),
+                        activity.getString(R.string.keys_move_to_start),
+                        activity.getString(R.string.keys_move_to_end),
+                        activity.getString(R.string.keys_remove),
+                    ),
+                ) { _, which ->
                     val moved = row.removeAt(pos)
                     when (which) {
                         0 -> row.add((pos - 1).coerceAtLeast(0), moved)
@@ -276,7 +291,7 @@ class KeyEditor(
             setPadding(dp(16), dp(8), dp(16), 0)
             addView(
                 TextView(activity).apply {
-                    text = "Tap a key to move or remove it. New keys are added at the end."
+                    text = activity.getString(R.string.keys_row_help)
                     textSize = 12f
                     setPadding(dp(4), 0, dp(4), dp(8))
                 }
@@ -284,22 +299,22 @@ class KeyEditor(
             addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (activity.resources.displayMetrics.heightPixels * 0.5).toInt()))
         }
         AppTheme.dialogBuilder(activity)
-            .setTitle("Row ${i + 1}")
+            .setTitle(activity.getString(R.string.keys_row_n, i + 1))
             .setView(box)
-            .setPositiveButton("Add key") { _, _ -> addKey(i) }
-            .setNegativeButton("Done", null)
+            .setPositiveButton(activity.getString(R.string.keys_add_key)) { _, _ -> addKey(i) }
+            .setNegativeButton(activity.getString(R.string.keys_done), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
     private fun addKey(i: Int) {
         if (rows[i].size >= KeyLayout.MAX_KEYS) {
-            toast("A row can have up to ${KeyLayout.MAX_KEYS} keys")
+            toast(activity.getString(R.string.keys_row_max, KeyLayout.MAX_KEYS))
             editRow(i)
             return
         }
-        val names = KeyLayout.BUILTIN.map { it.second } + "Text or symbol…"
+        val names = KeyLayout.BUILTIN.map { it.second } + activity.getString(R.string.keys_text_or_symbol)
         AppTheme.dialogBuilder(activity)
-            .setTitle("Add to row ${i + 1}")
+            .setTitle(activity.getString(R.string.keys_add_to_row, i + 1))
             .setItems(names.toTypedArray()) { _, which ->
                 if (which < KeyLayout.BUILTIN.size) {
                     rows[i].add(KeyLayout.BUILTIN[which].first)
@@ -309,13 +324,13 @@ class KeyEditor(
                     askText(i)
                 }
             }
-            .setNegativeButton("Cancel") { _, _ -> editRow(i) }
+            .setNegativeButton(activity.getString(R.string.common_cancel)) { _, _ -> editRow(i) }
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
     private fun askText(i: Int) {
         val input = EditText(activity).apply {
-            hint = "What the key types, e.g. =>"
+            hint = activity.getString(R.string.keys_text_key_hint)
             setSingleLine()
         }
         val box = LinearLayout(activity).apply {
@@ -323,9 +338,9 @@ class KeyEditor(
             addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Text key")
+            .setTitle(activity.getString(R.string.keys_text_key_title))
             .setView(box)
-            .setPositiveButton("Add") { _, _ ->
+            .setPositiveButton(activity.getString(R.string.keys_add)) { _, _ ->
                 val s = input.text.toString()
                 if (s.isNotEmpty()) {
                     rows[i].add("t:$s")
@@ -333,7 +348,7 @@ class KeyEditor(
                 }
                 editRow(i)
             }
-            .setNegativeButton("Cancel") { _, _ -> editRow(i) }
+            .setNegativeButton(activity.getString(R.string.common_cancel)) { _, _ -> editRow(i) }
             .create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dialog.show()

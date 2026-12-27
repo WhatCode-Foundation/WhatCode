@@ -17,6 +17,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.whatcode.MainActivity
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /** Colours, words and dialogs the git screens share. */
@@ -62,7 +63,7 @@ object GitUi {
 
     fun copy(context: Context, label: String, text: String) {
         (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(label, text))
-        toast(context, "Copied")
+        toast(context, context.getString(R.string.common_copied))
     }
 
     private fun alive(a: Activity) = !a.isFinishing && !a.isDestroyed
@@ -70,7 +71,7 @@ object GitUi {
     /** Opens a file in the editor from a git screen, and goes back to the editor, closing the git screens. */
     fun openInEditor(activity: Activity, path: String, line: Int) {
         val opener = GitHub.openFile
-        if (opener == null || !opener(path, line)) return toast(activity, "That file is outside the opened folder")
+        if (opener == null || !opener(path, line)) return toast(activity, activity.getString(R.string.git_outside_folder))
         activity.startActivity(
             Intent(activity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         )
@@ -98,14 +99,14 @@ object GitUi {
         AppTheme.dialogBuilder(activity)
             .setTitle(title)
             .setView(scroll)
-            .setPositiveButton("OK", null)
-            .setNeutralButton("Copy") { _, _ -> copy(activity, "git", text) }
+            .setPositiveButton(activity.getString(R.string.git_ok), null)
+            .setNeutralButton(activity.getString(R.string.common_copy)) { _, _ -> copy(activity, "git", text) }
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
     fun confirm(activity: Activity, title: String, message: String, action: String, danger: Boolean = false, then: () -> Unit) {
         if (!alive(activity)) return
-        val b = AppTheme.dialogBuilder(activity).setTitle(title).setMessage(message).setNegativeButton("Cancel", null)
+        val b = AppTheme.dialogBuilder(activity).setTitle(title).setMessage(message).setNegativeButton(activity.getString(R.string.common_cancel), null)
         b.setPositiveButton(action) { _, _ -> then() }
         val d = b.show()
         AppTheme.styleDialog(d, activity)
@@ -156,7 +157,7 @@ object GitUi {
         val d = AppTheme.dialogBuilder(activity)
             .setTitle(title)
             .setView(col)
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .setPositiveButton(action) { _, _ -> done(edits.map { it.text.toString() }) }
             .show()
         AppTheme.styleDialog(d, activity)
@@ -176,7 +177,7 @@ object GitUi {
         }
         val d = AppTheme.dialogBuilder(activity).setTitle(title).setView(field)
             .setPositiveButton(action) { _, _ -> then(field.text.toString()) }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show()
         AppTheme.styleDialog(d, activity)
     }
@@ -185,7 +186,7 @@ object GitUi {
         if (!alive(activity)) return
         val b = AppTheme.dialogBuilder(activity)
         if (title != null) b.setTitle(title)
-        val d = b.setItems(labels.toTypedArray()) { _, i -> pick(i) }.setNegativeButton("Cancel", null).show()
+        val d = b.setItems(labels.toTypedArray()) { _, i -> pick(i) }.setNegativeButton(activity.getString(R.string.common_cancel), null).show()
         AppTheme.styleDialog(d, activity)
     }
 

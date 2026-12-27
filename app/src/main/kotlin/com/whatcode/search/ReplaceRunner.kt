@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import com.whatcode.ErrorLog
+import com.whatcode.R
 import com.whatcode.files.DocumentIo
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -90,7 +91,7 @@ class ReplaceRunner(private val activity: Activity, private val store: ReplaceUn
                     if (hit.matches.isEmpty()) continue
                     val uri = uriFor(hit.id) ?: continue
                     val plan = if (hit.id in unsaved) {
-                        FilePlan(hit.id, hit.path, uri, stamp, emptyList(), "It has changes in the editor that are not saved.")
+                        FilePlan(hit.id, hit.path, uri, stamp, emptyList(), activity.getString(R.string.srch_problem_unsaved))
                     } else {
                         previewOf(hit, uri, stamp, pattern, template)
                     }
@@ -100,16 +101,16 @@ class ReplaceRunner(private val activity: Activity, private val store: ReplaceUn
             } catch (_: CancellationException) {
                 // stopped by the person
             } catch (e: ReplacementException) {
-                ui.post { if (!cancelled) listener.onError(e.message ?: "The replacement is not valid.") }
+                ui.post { if (!cancelled) listener.onError(e.message ?: activity.getString(R.string.srch_problem_invalid_replacement)) }
             } catch (e: Exception) {
                 ErrorLog.log(activity, "Previewing a replace", e)
-                ui.post { if (!cancelled) listener.onError("The files could not be read: ${e.message ?: e.javaClass.simpleName}") }
+                ui.post { if (!cancelled) listener.onError(activity.getString(R.string.srch_problem_read_failed, e.message ?: e.javaClass.simpleName)) }
             }
         }.start()
     }
 
     private fun previewOf(hit: FileHits, uri: Uri, stamp: Stamp, pattern: Pattern, template: String): FilePlan {
-        val bytes = read(uri) ?: return FilePlan(hit.id, hit.path, uri, stamp, emptyList(), "It could not be read.")
+        val bytes = read(uri) ?: return FilePlan(hit.id, hit.path, uri, stamp, emptyList(), activity.getString(R.string.srch_problem_unreadable))
         return when (val p = ReplaceFile.preview(bytes, stamp, pattern, template, hit.matches.map { it.line }.toSet()) { cancelled }) {
             is ReplaceFile.Preview.Lines -> FilePlan(hit.id, hit.path, uri, stamp, p.changes, null)
             is ReplaceFile.Preview.Problem -> FilePlan(hit.id, hit.path, uri, stamp, emptyList(), p.reason)
@@ -131,7 +132,7 @@ class ReplaceRunner(private val activity: Activity, private val store: ReplaceUn
     ) {
         val room = items.sumOf { it.plan.stamp.size.toLong() }
         if (!ReplaceUndoStore.fits(room)) {
-            listener.onError("That is too much to keep for an undo. Search for something more specific, or leave some files out.")
+            listener.onError(activity.getString(R.string.srch_problem_too_much_undo))
             return
         }
         Thread {
@@ -149,7 +150,7 @@ class ReplaceRunner(private val activity: Activity, private val store: ReplaceUn
                     ui.post { listener.onProgress(i, items.size) }
                     val plan = item.plan
                     if (plan.id in unsaved) {
-                        skipped.add(Skip(plan.path, "It has changes in the editor that are not saved.", retryable = true))
+                        skipped.add(Skip(plan.path, activity.getString(R.string.srch_problem_unsaved), retryable = true))
                         continue
                     }
                     val done = replaceOne(item, label, pattern, template, skipped)
@@ -176,13 +177,13 @@ class ReplaceRunner(private val activity: Activity, private val store: ReplaceUn
         val plan = item.plan
         val bytes = read(plan.uri)
         if (bytes == null) {
-            skipped.add(Skip(plan.path, "It could not be read.", retryable = true))
+            skipped.add(Skip(plan.path, activity.getString(R.string.srch_problem_unreadable), retryable = true))
             return 0
         }
         val outcome = try {
             ReplaceFile.replace(bytes, plan.stamp, pattern, template, item.lines) { cancelled }
         } catch (e: ReplacementException) {
-            ReplaceFile.Outcome.Skipped(e.message ?: "The replacement is not valid.")
+            ReplaceFile.Outcome.Skipped(e.message ?: activity.getString(R.string.srch_problem_invalid_replacement))
         }
         if (outcome is ReplaceFile.Outcome.Skipped) {
             skipped.add(Skip(plan.path, outcome.reason))
@@ -200,7 +201,7 @@ class ReplaceRunner(private val activity: Activity, private val store: ReplaceUn
         if (!write(plan.uri, outcome.bytes, outcome.after)) {
             // A write that failed or does not read back as written: put the old text back at once.
             val back = write(plan.uri, bytes, plan.stamp)
-            skipped.add(Skip(plan.path, if (back) "It could not be written, so it was left as it was." else "It could not be written and may be damaged. Undo puts it back.", retryable = true))
+            skipped.add(Skip(plan.path, activity.getString(if (back) R.string.srch_problem_write_kept else R.string.srch_problem_write_damaged), retryable = true))
             return 0
         }
         store.finished(backup)
@@ -211,7 +212,7 @@ class ReplaceRunner(private val activity: Activity, private val store: ReplaceUn
     fun undo(unsaved: (String) -> Boolean, listener: UndoListener) {
         val session = store.session()
         if (session == null) {
-            listener.onError("There is nothing to undo.")
+            listener.onError(activity.getString(R.string.srch_nothing_to_undo))
             return
         }
         Thread {
@@ -225,14 +226,14 @@ class ReplaceRunner(private val activity: Activity, private val store: ReplaceUn
                     val current = read(uri)?.let { Stamp.of(it) }
                     when (UndoRules.action(entry, current)) {
                         UndoAction.UNCHANGED -> Unit
-                        UndoAction.CHANGED -> skipped.add(Skip(entry.path, "It was edited after the replace, so it is left as it is."))
+                        UndoAction.CHANGED -> skipped.add(Skip(entry.path, activity.getString(R.string.srch_problem_edited_after)))
                         UndoAction.RESTORE -> {
                             val old = store.bytes(entry)
                             when {
-                                unsaved(entry.uri) -> skipped.add(Skip(entry.path, "It has changes in the editor that are not saved.", retryable = true))
-                                old == null -> skipped.add(Skip(entry.path, "Its old text is no longer kept."))
+                                unsaved(entry.uri) -> skipped.add(Skip(entry.path, activity.getString(R.string.srch_problem_unsaved), retryable = true))
+                                old == null -> skipped.add(Skip(entry.path, activity.getString(R.string.srch_problem_old_text_gone)))
                                 write(uri, old, entry.before) -> restored++
-                                else -> skipped.add(Skip(entry.path, "It could not be written.", retryable = true))
+                                else -> skipped.add(Skip(entry.path, activity.getString(R.string.srch_problem_write_failed), retryable = true))
                             }
                         }
                     }
@@ -243,7 +244,7 @@ class ReplaceRunner(private val activity: Activity, private val store: ReplaceUn
                 ui.post { listener.onDone(result) }
             } catch (e: Exception) {
                 ErrorLog.log(activity, "Undoing a replace", e)
-                ui.post { listener.onError("The undo stopped: ${e.message ?: e.javaClass.simpleName}") }
+                ui.post { listener.onError(activity.getString(R.string.srch_problem_undo_stopped, e.message ?: e.javaClass.simpleName)) }
             }
         }.start()
     }

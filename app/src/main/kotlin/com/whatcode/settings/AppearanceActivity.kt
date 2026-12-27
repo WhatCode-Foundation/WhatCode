@@ -17,6 +17,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.editor.SyntaxRole
 import com.whatcode.editor.SyntaxScheme
 import com.whatcode.plugins.PluginContributions
@@ -59,16 +60,16 @@ class AppearanceActivity : SettingsPage("Appearance") {
         val mode = AppTheme.mode(this)
 
         content.addView(
-            EditorPreviewView(this, mode, settings).apply { contentDescription = "${mode.label} appearance preview" },
+            EditorPreviewView(this, mode, settings).apply { contentDescription = getString(R.string.set_a_app_preview_desc, mode.label) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         )
 
         // ---- colour mode
-        content.addView(sectionTitle("COLOR MODE"))
+        content.addView(sectionTitle(getString(R.string.set_a_app_section_color_mode)))
         val modes = listOf(
-            ThemeMode.LIGHT to "Bright surfaces with clear contrast",
-            ThemeMode.DARK to "Low-glare colors for dim rooms",
-            ThemeMode.SYSTEM to "Switches with your device's setting",
+            ThemeMode.LIGHT to getString(R.string.set_a_app_mode_light_note),
+            ThemeMode.DARK to getString(R.string.set_a_app_mode_dark_note),
+            ThemeMode.SYSTEM to getString(R.string.set_a_app_mode_system_note),
         )
         content.addView(card(*modes.map { (m, text) ->
             optionRow(SwatchView(this, m), m.label, text, mode == m) {
@@ -79,33 +80,33 @@ class AppearanceActivity : SettingsPage("Appearance") {
             }
         }.toTypedArray()))
         if (mode == ThemeMode.SYSTEM) {
-            val now = if (AppTheme.resolvedLight(this, ThemeMode.SYSTEM)) "light" else "dark"
-            content.addView(muted("Your device is using its $now appearance right now, so that is what the app shows.").apply {
+            val now = getString(if (AppTheme.resolvedLight(this, ThemeMode.SYSTEM)) R.string.set_a_app_mode_light_word else R.string.set_a_app_mode_dark_word)
+            content.addView(muted(getString(R.string.set_a_app_mode_system_now, now)).apply {
                 setPadding(dp(4), dp(12), dp(4), 0)
             })
         }
 
-        content.addView(sectionTitle("DARK STYLE"))
-        content.addView(toggle("True black", settings.pureBlack, enabled = mode != ThemeMode.LIGHT, why = "True black only changes the dark theme.") {
+        content.addView(sectionTitle(getString(R.string.set_a_app_section_dark_style)))
+        content.addView(toggle(getString(R.string.set_a_app_true_black), settings.pureBlack, enabled = mode != ThemeMode.LIGHT, why = getString(R.string.set_a_app_true_black_why)) {
             settings.pureBlack = it
             rebuild()
         })
-        content.addView(muted("Uses black instead of dark grey for the backgrounds of the dark theme. Saves battery on OLED screens."))
+        content.addView(muted(getString(R.string.set_a_app_true_black_note)))
 
         // ---- accent
-        content.addView(sectionTitle("ACCENT COLOR"))
+        content.addView(sectionTitle(getString(R.string.set_a_app_section_accent)))
         content.addView(accentRow())
-        content.addView(muted("Used for buttons, switches, links, the cursor and the status bar.").apply {
+        content.addView(muted(getString(R.string.set_a_app_accent_note)).apply {
             setPadding(dp(4), dp(10), dp(4), 0)
         })
 
         content.addView(
-            wide("Your themes") { startActivity(Intent(this, ThemesActivity::class.java)) },
+            wide(getString(R.string.set_a_app_your_themes)) { startActivity(Intent(this, ThemesActivity::class.java)) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(8), 0, 0) }
         )
 
         // ---- editor text
-        content.addView(sectionTitle("EDITOR FONT"))
+        content.addView(sectionTitle(getString(R.string.set_a_app_section_font)))
         content.addView(card(*EditorFont.values().map { f ->
             optionRow(fontTile(f), f.label, f.note, settings.font == f) {
                 settings.font = f
@@ -113,91 +114,87 @@ class AppearanceActivity : SettingsPage("Appearance") {
             }
         }.toTypedArray()))
 
-        content.addView(sectionTitle("SIZE AND SPACING"))
+        content.addView(sectionTitle(getString(R.string.set_a_app_section_size)))
         content.addView(stepper(
-            "Font size", "${settings.fontSize} sp",
+            getString(R.string.set_a_app_font_size), getString(R.string.set_a_fmt_sp, settings.fontSize),
             settings.fontSize > AppearanceSettings.MIN_FONT_SIZE, settings.fontSize < AppearanceSettings.MAX_FONT_SIZE,
             { settings.fontSize -= 1; render() }, { settings.fontSize += 1; render() }
         ))
         pinchZoomRows()
         content.addView(spacer(8))
         content.addView(stepper(
-            "Line height", "${settings.lineSpacing}%",
+            getString(R.string.set_a_app_line_height), getString(R.string.set_a_fmt_percent, settings.lineSpacing),
             settings.lineSpacing > AppearanceSettings.MIN_LINE_SPACING, settings.lineSpacing < AppearanceSettings.MAX_LINE_SPACING,
             { settings.lineSpacing -= AppearanceSettings.LINE_SPACING_STEP; render() },
             { settings.lineSpacing += AppearanceSettings.LINE_SPACING_STEP; render() }
         ))
         content.addView(spacer(8))
         content.addView(card(*EditorSpacing.values().map { s ->
-            optionRow(SpacingTile(this, s, palette.accent, palette.accentSoft), "${s.label} margins", s.note, settings.spacing == s) {
+            optionRow(SpacingTile(this, s, palette.accent, palette.accentSoft), getString(R.string.set_a_app_margins_fmt, s.label), s.note, settings.spacing == s) {
                 settings.spacing = s
                 render()
             }
         }.toTypedArray()))
 
         content.addView(spacer(12))
-        content.addView(toggle("Highlight the current line", settings.highlightLine) {
+        content.addView(toggle(getString(R.string.set_a_app_highlight_line), settings.highlightLine) {
             settings.highlightLine = it
             render()
         })
         content.addView(spacer(8))
-        content.addView(toggle("Show line numbers", settings.lineNumbers) {
+        content.addView(toggle(getString(R.string.set_a_app_line_numbers), settings.lineNumbers) {
             settings.lineNumbers = it
             render()
         })
-        content.addView(muted(
-            "A column on the left numbers the lines of the file. A line that wraps over several rows is numbered " +
-                "once, on its first row, and the number of the line with the cursor is bold. The column is as wide as the " +
-                "number of the last line needs."
-        ))
+        content.addView(muted(getString(R.string.set_a_app_line_numbers_note)))
 
         content.addView(spacer(8))
-        content.addView(toggle("Show whitespace", settings.showWhitespace) {
+        content.addView(toggle(getString(R.string.set_a_app_show_whitespace), settings.showWhitespace) {
             settings.showWhitespace = it
             render()
         })
-        content.addView(muted("Faint marks show where the spaces and tabs are: a dot for a space and an arrow for a tab."))
+        content.addView(muted(getString(R.string.set_a_app_show_whitespace_note)))
 
         content.addView(spacer(8))
-        content.addView(toggle("Indent guides", settings.indentGuides) {
+        content.addView(toggle(getString(R.string.set_a_app_indent_guides), settings.indentGuides) {
             settings.indentGuides = it
             render()
         })
-        content.addView(muted("A faint line marks each level of indentation. The Ind key (Ctrl+Shift+G) shows or hides them."))
+        content.addView(muted(getString(R.string.set_a_app_indent_guides_note)))
 
         content.addView(spacer(8))
-        content.addView(toggle("Column ruler", settings.ruler) {
+        content.addView(toggle(getString(R.string.set_a_app_column_ruler), settings.ruler) {
             settings.ruler = it
             render()
         })
         numberRow(
-            "Ruler column", settings.rulerColumn, listOf(80, 100, 120),
+            getString(R.string.set_a_app_ruler_column), settings.rulerColumn, listOf(80, 100, 120),
             AppearanceSettings.MIN_RULER_COLUMN, AppearanceSettings.MAX_RULER_COLUMN,
-            note = "A line down the editor after this many characters. The Rul key (Ctrl+Q) shows or hides it.",
-            enabled = settings.ruler, why = "Turn on Column ruler first.",
+            note = getString(R.string.set_a_app_ruler_column_note),
+            enabled = settings.ruler, why = getString(R.string.set_a_app_ruler_column_why),
         ) { settings.rulerColumn = it }
 
         // ---- syntax colours
-        content.addView(sectionTitle("SYNTAX COLORS"))
-        content.addView(toggle("Syntax highlighting", settings.syntaxHighlighting) {
+        content.addView(sectionTitle(getString(R.string.set_a_app_section_syntax)))
+        content.addView(toggle(getString(R.string.set_a_app_syntax_highlighting), settings.syntaxHighlighting) {
             settings.syntaxHighlighting = it
             render()
         })
-        content.addView(muted("Colors keywords, strings, comments and the rest by the language of the file. With this off the text keeps one color."))
-        content.addView(muted("Choose your own colors for keywords, strings, comments and the rest, for the light and the dark theme.").apply {
+        content.addView(muted(getString(R.string.set_a_app_syntax_highlighting_note)))
+        content.addView(muted(getString(R.string.set_a_app_syntax_colors_note)).apply {
             setPadding(0, dp(8), 0, dp(4))
         })
         val custom = settings.ownSyntaxOverrides(true).size + settings.ownSyntaxOverrides(false).size
         content.addView(
-            wide(if (custom == 0) "Syntax colors" else "Syntax colors  ·  $custom changed") {
+            wide(if (custom == 0) getString(R.string.set_a_app_syntax_colors) else getString(R.string.set_a_app_syntax_colors_changed, custom)) {
                 startActivity(Intent(this, SyntaxColorsActivity::class.java))
-            }.also { if (!settings.syntaxHighlighting) disableRow(it, "Turn on Syntax highlighting first.") },
+            }.also { if (!settings.syntaxHighlighting) disableRow(it, getString(R.string.set_a_app_syntax_colors_why)) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(8), 0, 0) }
         )
 
         defaultsSection(
-            "Return the mode to System, the accent to Blue, the font, size and spacing to their defaults, turn line numbers, whitespace marks, indent guides and the ruler off, turn pinch to zoom on with its usual limits, and put every syntax color back to its default?",
-            "Appearance returned to default"
+            getString(R.string.set_a_app_reset_question),
+            getString(R.string.set_a_app_reset_done)
         ) {
             settings.resetAll()
             editor.resetZoom()
@@ -209,8 +206,8 @@ class AppearanceActivity : SettingsPage("Appearance") {
     private fun pinchZoomRows() {
         content.addView(spacer(8))
         switchRow(
-            "Pinch to zoom font size", editor.pinchZoom,
-            note = "A two-finger pinch on the editor scales its font size.",
+            getString(R.string.set_a_app_pinch_zoom), editor.pinchZoom,
+            note = getString(R.string.set_a_app_pinch_zoom_note),
         ) {
             editor.pinchZoom = it
             render()
@@ -220,14 +217,14 @@ class AppearanceActivity : SettingsPage("Appearance") {
         val minLimit = minOf(EditorSettings.MAX_ZOOM_MIN_BOUND, highest)
         val maxLimit = maxOf(EditorSettings.MIN_ZOOM_MAX_BOUND, lowest)
         numberRow(
-            "Minimum zoom size", lowest, listOf(8, 10, 12, 14).filter { it <= minLimit },
+            getString(R.string.set_a_app_zoom_min), lowest, listOf(8, 10, 12, 14).filter { it <= minLimit },
             EditorSettings.MIN_ZOOM_BOUND, minLimit,
-            show = { "$it sp" }, enabled = editor.pinchZoom, why = "Turn on Pinch to zoom font size first.",
+            show = { getString(R.string.set_a_fmt_sp, it) }, enabled = editor.pinchZoom, why = getString(R.string.set_a_app_pinch_zoom_why),
         ) { editor.zoomMinSp = it }
         numberRow(
-            "Maximum zoom size", highest, listOf(24, 28, 32, 40, 48).filter { it >= maxLimit },
+            getString(R.string.set_a_app_zoom_max), highest, listOf(24, 28, 32, 40, 48).filter { it >= maxLimit },
             maxLimit, EditorSettings.MAX_ZOOM_BOUND,
-            show = { "$it sp" }, enabled = editor.pinchZoom, why = "Turn on Pinch to zoom font size first.",
+            show = { getString(R.string.set_a_fmt_sp, it) }, enabled = editor.pinchZoom, why = getString(R.string.set_a_app_pinch_zoom_why),
         ) { editor.zoomMaxSp = it }
     }
 
@@ -267,7 +264,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
             isClickable = true
             isFocusable = true
             background = RippleDrawable(ColorStateList.valueOf(p.ripple), null, ColorDrawable(0xFFFFFFFF.toInt()))
-            contentDescription = "$title. $description${if (selected) ". Selected" else ""}"
+            contentDescription = getString(if (selected) R.string.set_a_app_option_selected_desc else R.string.set_a_app_option_desc, title, description)
             setOnClickListener { onClick() }
         }
         row.addView(leading, LinearLayout.LayoutParams(dp(42), dp(42)).apply { setMargins(0, 0, dp(14), 0) })
@@ -320,7 +317,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
                 setPadding(0, 0, 0, 0)
             }
 
-        row.addView(stepButton("−", canDecrease, "Decrease $title", onDecrease), LinearLayout.LayoutParams(dp(44), dp(44)))
+        row.addView(stepButton("−", canDecrease, getString(R.string.set_a_app_decrease_desc, title), onDecrease), LinearLayout.LayoutParams(dp(44), dp(44)))
         row.addView(TextView(this).apply {
             text = value
             textSize = 15f
@@ -329,14 +326,14 @@ class AppearanceActivity : SettingsPage("Appearance") {
             minWidth = dp(72)
             setTextColor(p.text)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        row.addView(stepButton("+", canIncrease, "Increase $title", onIncrease), LinearLayout.LayoutParams(dp(44), dp(44)))
+        row.addView(stepButton("+", canIncrease, getString(R.string.set_a_app_increase_desc, title), onIncrease), LinearLayout.LayoutParams(dp(44), dp(44)))
         return row
     }
 
     /** One round button per accent colour of the app, then the themes of plugins as a list by name. */
     private fun accentRow(): View {
         val own = accentLine(AccentColor.values().toList())
-        val themes = UserThemes.load(this).map { it.toAccent(ThemeFile.keyOf(it.id)) to "Added by you" } +
+        val themes = UserThemes.load(this).map { it.toAccent(ThemeFile.keyOf(it.id)) to getString(R.string.set_a_app_added_by_you) } +
             PluginContributions.current.themes.map { it.accent to it.pluginName }
         if (themes.isEmpty()) return own
         return LinearLayout(this).apply {
@@ -362,7 +359,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
                 minimumHeight = dp(56)
                 isClickable = true
                 isFocusable = true
-                contentDescription = "${accent.label}, $from${if (chosen) ", selected" else ""}"
+                contentDescription = getString(if (chosen) R.string.set_a_app_theme_selected_desc else R.string.set_a_app_theme_desc, accent.label, from)
                 setOnClickListener {
                     if (settings.accent.key != accent.key) {
                         settings.accent = accent
@@ -432,7 +429,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
                 }
                 isClickable = true
                 isFocusable = true
-                contentDescription = "${accent.label}${if (chosen) ", selected" else ""}"
+                contentDescription = if (chosen) getString(R.string.set_a_app_accent_selected_desc, accent.label) else accent.label
                 setOnClickListener {
                     if (settings.accent.key != accent.key) {
                         settings.accent = accent

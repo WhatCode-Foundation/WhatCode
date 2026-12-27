@@ -3,6 +3,7 @@ package com.whatcode.settings
 import android.content.Intent
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import com.whatcode.R
 import com.whatcode.ui.SettingsPage
 
 /**
@@ -19,55 +20,50 @@ class CompletionActivity : SettingsPage("Completion") {
         content.removeAllViews()
 
         switchRow(
-            "Suggest words", settings.completion,
-            note = "While you type, a short list under the cursor offers the words of the file that start with what " +
-                "you typed. Tab takes the first one, the up and down keys of a keyboard choose another, and Esc closes " +
-                "the list. The Cmp key (Ctrl+Space) asks for suggestions at any time. Taking one is a single undo step. " +
-                "After a snippet word or an abbreviation, Tab still puts the snippet in.",
+            getString(R.string.set_a_cmp_suggest), settings.completion,
+            note = getString(R.string.set_a_cmp_suggest_note),
         ) {
             settings.completion = it
             render()
         }
 
         val on = settings.completion
-        content.addView(sectionTitle("WHEN"))
+        content.addView(sectionTitle(getString(R.string.set_a_cmp_section_when)))
         numberRow(
-            "Letters first", settings.completionMinLetters, listOf(1, 2, 3, 4), EditorSettings.MIN_COMPLETION_MIN,
+            getString(R.string.set_a_cmp_min_letters), settings.completionMinLetters, listOf(1, 2, 3, 4), EditorSettings.MIN_COMPLETION_MIN,
             EditorSettings.MAX_COMPLETION_MIN,
-            show = { if (it == 1) "1 letter" else "$it letters" },
-            note = "How many letters of a word are typed before words are suggested. The Cmp key ignores this.",
-            enabled = on, why = "Turn on Suggest words first.",
+            show = { if (it == 1) getString(R.string.set_a_cmp_one_letter) else getString(R.string.set_a_cmp_letters_fmt, it) },
+            note = getString(R.string.set_a_cmp_min_letters_note),
+            enabled = on, why = getString(R.string.set_a_cmp_turn_on_why),
         ) { settings.completionMinLetters = it }
         numberRow(
-            "Wait after typing", settings.completionDelay, listOf(0, 150, 250, 500), 0, EditorSettings.MAX_COMPLETION_DELAY,
-            show = { if (it == 0) "No wait" else "$it ms" },
-            note = "How long to wait after the last letter before looking for words.",
-            enabled = on, why = "Turn on Suggest words first.",
+            getString(R.string.set_a_cmp_delay), settings.completionDelay, listOf(0, 150, 250, 500), 0, EditorSettings.MAX_COMPLETION_DELAY,
+            show = { if (it == 0) getString(R.string.set_a_cmp_no_wait) else getString(R.string.set_a_fmt_ms, it) },
+            note = getString(R.string.set_a_cmp_delay_note),
+            enabled = on, why = getString(R.string.set_a_cmp_turn_on_why),
         ) { settings.completionDelay = it }
 
-        content.addView(sectionTitle("WHERE FROM"))
+        content.addView(sectionTitle(getString(R.string.set_a_cmp_section_where)))
         switchRow(
-            "Words of the other open tabs", settings.completionOtherFiles, enabled = on, why = "Turn on Suggest words first.",
-            note = "Words found only in your other tabs come after the words of the file you are in. At most 10 tabs, " +
-                "and the first 300,000 characters of each, are read. A big file is never read whole: only 100,000 " +
-                "characters on each side of the cursor are looked at.",
+            getString(R.string.set_a_cmp_other_files), settings.completionOtherFiles, enabled = on, why = getString(R.string.set_a_cmp_turn_on_why),
+            note = getString(R.string.set_a_cmp_other_files_note),
         ) { settings.completionOtherFiles = it }
 
-        content.addView(sectionTitle("KEYS"))
+        content.addView(sectionTitle(getString(R.string.set_a_cmp_section_keys)))
         switchRow(
-            "Enter takes the suggestion", settings.completionEnter, enabled = on, why = "Turn on Suggest words first.",
-            note = "With this off, Enter always starts a new line and closes the list.",
+            getString(R.string.set_a_cmp_enter), settings.completionEnter, enabled = on, why = getString(R.string.set_a_cmp_turn_on_why),
+            note = getString(R.string.set_a_cmp_enter_note),
         ) { settings.completionEnter = it }
 
-        content.addView(sectionTitle("LANGUAGE SERVERS"))
-        content.addView(muted("Suggestions and signature help from a language server are set up separately."))
+        content.addView(sectionTitle(getString(R.string.set_a_cmp_section_lsp)))
+        content.addView(muted(getString(R.string.set_a_cmp_lsp_note)))
         content.addView(
-            wide("Language server suggestions  \u203a") {
+            wide(getString(R.string.set_a_cmp_lsp_link)) {
                 startActivity(Intent(this, LspActivity::class.java).putExtra(LspActivity.EXTRA_PART, LspActivity.Part.SUGGEST.name))
             },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(4)) },
         )
 
-        defaultsSection("Put the Completion choices back to their defaults?", "Completion returned to default") { settings.resetCompletion() }
+        defaultsSection(getString(R.string.set_a_cmp_reset_question), getString(R.string.set_a_cmp_reset_done)) { settings.resetCompletion() }
     }
 }

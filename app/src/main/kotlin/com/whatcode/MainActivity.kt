@@ -1,5 +1,6 @@
 package com.whatcode
 
+import com.whatcode.R
 import com.whatcode.api.ApiTesterActivity
 import com.whatcode.schema.SchemaActivity
 import com.whatcode.settings.TweakSettings
@@ -241,7 +242,7 @@ class MainActivity : Activity(), AssistantApp {
         override fun command(id: String) = commands.commands { owner, e -> ErrorLog.log(this@MainActivity, "Listing the $owner commands", e) }.firstOrNull { it.id == id }
         override fun failed(what: String, e: Exception) {
             ErrorLog.log(this@MainActivity, what, e)
-            toast("That did not work")
+            toast(getString(R.string.main_action_failed))
         }
     })
     private val commandPalette by lazy { CommandPalette(this, commands, ::showEditorScreen) }
@@ -360,8 +361,8 @@ class MainActivity : Activity(), AssistantApp {
     override fun assistantNewProject() = com.whatcode.explorer.newProject(this, workspace)
 
     override fun assistantFolderProblem(): String? = when (workspace.folderSource) {
-        is FolderSource.Termux -> "The agent cannot work in Termux folders yet."
-        is FolderSource.Remote -> "The agent cannot work in folders on a server."
+        is FolderSource.Termux -> getString(R.string.main_agent_termux_unsupported)
+        is FolderSource.Remote -> getString(R.string.main_agent_remote_unsupported)
         else -> null
     }
 
@@ -832,7 +833,7 @@ class MainActivity : Activity(), AssistantApp {
         if (sessionStore.startFailed()) {
             sessionStore.clear()
             sessionStore.markStarted()
-            toast("The last start crashed, so the open files were not reopened")
+            toast(getString(R.string.main_restore_crashed))
             return false
         }
         val session = sessionStore.load() ?: return false
@@ -849,7 +850,7 @@ class MainActivity : Activity(), AssistantApp {
         val errors = ArrayList<Throwable>()
         var active = -1
         plan.direct.forEachIndexed { i, entry ->
-            var shortName = "a file"
+            var shortName = getString(R.string.main_a_file)
             try {
                 val uri = Uri.parse(entry.uri)
                 shortName = uri.lastPathSegment ?: shortName
@@ -866,7 +867,7 @@ class MainActivity : Activity(), AssistantApp {
         if (files.isEmpty()) {
             // Files whose access is gone would fail on every start, so they are forgotten.
             if (plan.later.isEmpty() && SessionPlan.accessLost(errors)) sessionKept = false
-            if (failures.isNotEmpty()) toast("Couldn't reopen the last files: ${failures.joinToString(", ")}")
+            if (failures.isNotEmpty()) toast(getString(R.string.main_restore_failed_list, failures.joinToString(", ")))
             restoreFolderFiles(plan.later, plan.laterActive)
             return false
         }
@@ -875,14 +876,14 @@ class MainActivity : Activity(), AssistantApp {
             tabs.addAll(files.map { toTab(it) })
             showTab(if (active >= 0) active else 0)
             sessionKept = false
-            if (failures.isNotEmpty()) toast("Couldn't reopen: ${failures.joinToString(", ")}")
+            if (failures.isNotEmpty()) toast(getString(R.string.main_restore_some_failed, failures.joinToString(", ")))
             restoreFolderFiles(plan.later, plan.laterActive)
             true
         } catch (t: Throwable) {
             // Start with a blank file. The saved files are kept (see sessionKept), so the next start can try again;
             // a real crash loop is stopped by the mark set in markStarting.
             ErrorLog.log(this, "reopen", t)
-            toast("Couldn't reopen the last files: ${ErrorLog.describe(t)}")
+            toast(getString(R.string.main_restore_failed_list, ErrorLog.describe(t)))
             loading = false
             tabs.clear()
             tabs.add(Tab(null, "untitled.txt"))
@@ -961,7 +962,7 @@ class MainActivity : Activity(), AssistantApp {
                         null
                     }
                     if (id == null || !explorer.openPicked(id)) {
-                        toast("That folder is not on the phone's own storage, so only the editor's sidebar shows it")
+                        toast(getString(R.string.main_folder_not_local))
                     }
                     askOpenEditor()
                 }
@@ -976,10 +977,10 @@ class MainActivity : Activity(), AssistantApp {
     private fun askOpenEditor() {
         if (isFinishing || isDestroyed) return
         AppTheme.dialogBuilder(this)
-            .setTitle("Open the code editor?")
-            .setMessage("\"${workspace.folderName}\" is open in the code editor. Open the code editor now?")
-            .setPositiveButton("Open code editor") { _, _ -> showEditorScreen() }
-            .setNegativeButton("Not now", null)
+            .setTitle(getString(R.string.main_open_editor_title))
+            .setMessage(getString(R.string.main_open_editor_message, workspace.folderName))
+            .setPositiveButton(getString(R.string.main_open_editor_action)) { _, _ -> showEditorScreen() }
+            .setNegativeButton(getString(R.string.main_not_now), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -1024,8 +1025,8 @@ class MainActivity : Activity(), AssistantApp {
         AppTheme.dialogBuilder(this)
             .setTitle(LargeFileText.STATUS)
             .setMessage(LargeFileText.explain(largeConfig.planFor(chars), chars, largeConfig))
-            .setPositiveButton("OK", null)
-            .setNeutralButton("Settings") { _, _ -> startActivity(Intent(this, LargeFileActivity::class.java)) }
+            .setPositiveButton(getString(R.string.main_ok), null)
+            .setNeutralButton(getString(R.string.main_settings)) { _, _ -> startActivity(Intent(this, LargeFileActivity::class.java)) }
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -1159,7 +1160,7 @@ class MainActivity : Activity(), AssistantApp {
         }
     }
 
-    private fun commandButton() = Icons.button(this, Icon.COMMANDS, "Command palette", colorText) { commandPalette.open() }
+    private fun commandButton() = Icons.button(this, Icon.COMMANDS, getString(R.string.main_command_palette), colorText) { commandPalette.open() }
 
     private fun buildUi() {
         val root = LinearLayout(this).apply {
@@ -1177,7 +1178,7 @@ class MainActivity : Activity(), AssistantApp {
             setPadding(dp(8), dp(6), dp(8), dp(6))
         }
         bar.addView(
-            Icons.button(this, Icon.MENU, "Sidebar", colorText) { sidebar.toggle() },
+            Icons.button(this, Icon.MENU, getString(R.string.main_sidebar), colorText) { sidebar.toggle() },
             LinearLayout.LayoutParams(dp(48), dp(48))
         )
         titleView = TextView(this).apply {
@@ -1190,16 +1191,16 @@ class MainActivity : Activity(), AssistantApp {
         }
         bar.addView(titleView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(commandButton(), LinearLayout.LayoutParams(dp(48), dp(48)))
-        panelButton = Icons.button(this, Icon.TERMINAL, "Show or hide the terminal", colorText) { toggleQuickPanel() }
+        panelButton = Icons.button(this, Icon.TERMINAL, getString(R.string.main_toggle_terminal), colorText) { toggleQuickPanel() }
         bar.addView(panelButton, LinearLayout.LayoutParams(dp(48), dp(48)))
-        runButton = Icons.button(this, Icon.RUN, "Run (long-press to change the command)", colorAccent) { commands.guarded(Command("menu.run", "Run") { runner.run() }).run() }.apply {
+        runButton = Icons.button(this, Icon.RUN, getString(R.string.main_run_desc), colorAccent) { commands.guarded(Command("menu.run", getString(R.string.main_run)) { runner.run() }).run() }.apply {
             setOnLongClickListener {
                 runner.run(change = true)
                 true
             }
         }
         bar.addView(runButton, LinearLayout.LayoutParams(dp(48), dp(48)))
-        menuButton = Icons.button(this, Icon.MORE_VERT, "Menu", colorText) { showMenu() }
+        menuButton = Icons.button(this, Icon.MORE_VERT, getString(R.string.main_menu), colorText) { showMenu() }
         bar.addView(menuButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         // A thin line under the bar, matching the cards on the Settings screens.
@@ -1296,7 +1297,7 @@ class MainActivity : Activity(), AssistantApp {
         status.onLineEndingTap = {
             if (editorSettings.textTools) {
                 TextToolRunner.menu(
-                    this, editor, editorSettings.textToolOptions(), "Line endings", listOf(TextTool.TO_LF, TextTool.TO_CRLF),
+                    this, editor, editorSettings.textToolOptions(), getString(R.string.main_line_endings), listOf(TextTool.TO_LF, TextTool.TO_CRLF),
                 )
             }
             editorSettings.textTools
@@ -1929,11 +1930,11 @@ class MainActivity : Activity(), AssistantApp {
             setPadding(dp(8), dp(6), dp(8), dp(6))
         }
         bar.addView(
-            Icons.button(this, Icon.MENU, "Sidebar", colorText) { sidebar.toggle() },
+            Icons.button(this, Icon.MENU, getString(R.string.main_sidebar), colorText) { sidebar.toggle() },
             LinearLayout.LayoutParams(dp(48), dp(48))
         )
         bar.addView(TextView(this).apply {
-            text = "Terminal"
+            text = getString(R.string.main_terminal)
             setTextColor(colorAccent)
             textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
@@ -2170,40 +2171,40 @@ class MainActivity : Activity(), AssistantApp {
     private fun menuCommands(): List<Command> = buildList {
         fun item(id: String, title: String, shortcut: String? = null, onFile: Boolean = true, run: () -> Unit) =
             add(Command("menu.$id", title, shortcut, onFile, run = run))
-        item("new", "New") { newFile() }
-        item("quickjump", "Quick jump") { quickJump() }
-        if (http.applies()) item("httpsend", "Send the request at the cursor") { http.sendAtCursor() }
-        item("open", "Open") { openPicker() }
-        item("recent", "Recent files") { showRecentFiles() }
-        item("folder", "Open folder", onFile = false) { workspace.pickFolder() }
-        item("files", "Files", onFile = false) { workspace.showFiles() }
-        item("findfile", "Find file", onFile = false) { workspace.showFind() }
-        item("save", "Save", "Ctrl+S") { save() }
-        item("saveas", "Save as") { saveAs() }
-        item("close", "Close file", "Ctrl+W") { closeTabs(listOf(tabs[activeTab])) }
-        item("run", "Run") { runner.run() }
-        item("runchange", "Change the run command") { runner.run(change = true) }
-        if (PreviewLogic.isPreviewable(fileName)) item("preview", "Preview", "Ctrl+Shift+Y") { previewFile() }
-        if (fileUri != null) item("diffsaved", "Compare with saved") { compareWithSaved() }
-        if (TerminalHub.settings.enabled && pathOf(fileUri) != null) item("diffhead", "Compare with HEAD") { gitMarks.compareWithHead() }
+        item("new", getString(R.string.main_menu_new)) { newFile() }
+        item("quickjump", getString(R.string.main_menu_quick_jump)) { quickJump() }
+        if (http.applies()) item("httpsend", getString(R.string.main_menu_http_send)) { http.sendAtCursor() }
+        item("open", getString(R.string.common_open)) { openPicker() }
+        item("recent", getString(R.string.main_menu_recent)) { showRecentFiles() }
+        item("folder", getString(R.string.main_menu_open_folder), onFile = false) { workspace.pickFolder() }
+        item("files", getString(R.string.main_menu_files), onFile = false) { workspace.showFiles() }
+        item("findfile", getString(R.string.main_menu_find_file), onFile = false) { workspace.showFind() }
+        item("save", getString(R.string.common_save), "Ctrl+S") { save() }
+        item("saveas", getString(R.string.main_menu_save_as)) { saveAs() }
+        item("close", getString(R.string.main_menu_close_file), "Ctrl+W") { closeTabs(listOf(tabs[activeTab])) }
+        item("run", getString(R.string.main_run)) { runner.run() }
+        item("runchange", getString(R.string.main_menu_run_change)) { runner.run(change = true) }
+        if (PreviewLogic.isPreviewable(fileName)) item("preview", getString(R.string.main_menu_preview), "Ctrl+Shift+Y") { previewFile() }
+        if (fileUri != null) item("diffsaved", getString(R.string.main_menu_compare_saved)) { compareWithSaved() }
+        if (TerminalHub.settings.enabled && pathOf(fileUri) != null) item("diffhead", getString(R.string.main_menu_compare_head)) { gitMarks.compareWithHead() }
         if (editor.changeMarks.isNotEmpty()) {
-            item("change", "Show the change at the cursor") {
+            item("change", getString(R.string.main_menu_show_change)) {
                 val at = editor.selectionStart.coerceIn(0, editor.text.length)
-                if (!gitMarks.peek(editor.text.subSequence(0, at).count { it == '\n' })) toast("This line has not changed since the last commit")
+                if (!gitMarks.peek(editor.text.subSequence(0, at).count { it == '\n' })) toast(getString(R.string.main_line_unchanged))
             }
         }
         // What the language server of this file offers: go to definition, information, format, rename, problems.
         for (entry in lsp?.menuEntries().orEmpty()) item("lsp.${entry.title}", entry.title) { entry.run() }
         for (entry in debug.entries()) item(entry.id, entry.title) { entry.run() }
-        item("readonly", if (readOnly) "Turn off Read-only" else "Read-only") { toggleReadOnly() }
+        item("readonly", getString(if (readOnly) R.string.main_menu_read_only_off else R.string.main_menu_read_only)) { toggleReadOnly() }
         if (editorSettings.splitView && tabs.size > 1 && WindowSize.canSplit(resources.configuration.screenWidthDp)) {
-            item("split", if (splitTabIndex >= 0) "Close split view" else "Split view") {
+            item("split", getString(if (splitTabIndex >= 0) R.string.main_close_split_view else R.string.main_split_view)) {
                 if (splitTabIndex >= 0) closeSplitView() else openSplitView(if (activeTab == 0) 1 else 0)
             }
         }
-        item("viewer", "Open in large-file viewer") { openActiveInViewer() }
-        item("keys", "Edit keys") { keyBar.showEditor() }
-        item("settings", if (updates.needsAttention()) "Settings ●" else "Settings", onFile = false) {
+        item("viewer", getString(R.string.main_menu_large_viewer)) { openActiveInViewer() }
+        item("keys", getString(R.string.main_menu_edit_keys)) { keyBar.showEditor() }
+        item("settings", getString(if (updates.needsAttention()) R.string.main_settings_dot else R.string.main_settings), onFile = false) {
             startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
         }
     }
@@ -2235,9 +2236,9 @@ class MainActivity : Activity(), AssistantApp {
         commands.register("tabs") {
             buildList {
                 if (tabs.size > 1) {
-                    add(Command("tabs.closeothers", "Close other files", needsEditor = true, category = "Tabs") { closeTabs(tabs.filterIndexed { i, _ -> i != activeTab }) })
+                    add(Command("tabs.closeothers", getString(R.string.main_cmd_close_others), needsEditor = true, category = getString(R.string.main_category_tabs)) { closeTabs(tabs.filterIndexed { i, _ -> i != activeTab }) })
                 }
-                add(Command("tabs.closeall", "Close all files", needsEditor = true, category = "Tabs") { closeTabs(tabs.toList()) })
+                add(Command("tabs.closeall", getString(R.string.main_cmd_close_all), needsEditor = true, category = getString(R.string.main_category_tabs)) { closeTabs(tabs.toList()) })
             }
         }
         commands.register("remote") { remoteCommands() }
@@ -2283,11 +2284,11 @@ class MainActivity : Activity(), AssistantApp {
         for (id in plugins.installedIds()) {
             commands.register("plugin:$id") {
                 val own = plugins.commands(id).map { c ->
-                    Command("plugin.$id.${c.command}", "${c.pluginName}: ${c.title}", needsEditor = true, category = "Plugin") { plugins.run(id, c.command) }
+                    Command("plugin.$id.${c.command}", "${c.pluginName}: ${c.title}", needsEditor = true, category = getString(R.string.main_category_plugin)) { plugins.run(id, c.command) }
                 }
                 // Named "settings." so that, like the app's own settings, no plugin can step in front of it.
                 val page = plugins.settingsPage(id)?.let { name ->
-                    Command("settings.plugin.$id", "$name: Settings") { startActivity(PluginSettingsActivity.intentFor(this, id)) }
+                    Command("settings.plugin.$id", getString(R.string.main_plugin_settings, name)) { startActivity(PluginSettingsActivity.intentFor(this, id)) }
                 }
                 own + listOfNotNull(page)
             }
@@ -2369,10 +2370,10 @@ class MainActivity : Activity(), AssistantApp {
         }
 
         override fun save(): String? {
-            if (tabs.getOrNull(activeTab) == null) return "No file is open."
-            if (readOnly) return "The file is read-only."
-            if (fileUri == null && termuxRef == null) return "The file has no name yet. Save it yourself first."
-            if (busy != null) return "WhatCode is busy."
+            if (tabs.getOrNull(activeTab) == null) return getString(R.string.main_nav_no_file)
+            if (readOnly) return getString(R.string.main_nav_read_only)
+            if (fileUri == null && termuxRef == null) return getString(R.string.main_nav_unnamed)
+            if (busy != null) return getString(R.string.main_nav_busy)
             this@MainActivity.save()
             return null
         }
@@ -2498,9 +2499,9 @@ class MainActivity : Activity(), AssistantApp {
                 if (isFinishing || isDestroyed) return@intercept
                 val other = outcome.spans
                 when {
-                    outcome.cancelledBy != null -> pluginStopped(outcome, "Nothing changed")
+                    outcome.cancelledBy != null -> pluginStopped(outcome, getString(R.string.main_nothing_changed))
                     tabs.getOrNull(activeTab) !== t || t.version != version || editor.selectionStart != start || editor.selectionEnd != end ->
-                        toast("Nothing changed: the text or the cursor moved while plugins looked at it")
+                        toast(getString(R.string.main_edit_moved_plugin))
                     other != null -> editor.applyJoined(other.map { Triple(it.start, it.end, it.text) }, EditorCalls.map(other.last().end, other))
                     else -> original()
                 }
@@ -2516,7 +2517,7 @@ class MainActivity : Activity(), AssistantApp {
             try {
                 val other = outcome.command
                 when {
-                    outcome.cancelledBy != null -> pluginStopped(outcome, "\"${command.title}\" did not run")
+                    outcome.cancelledBy != null -> pluginStopped(outcome, getString(R.string.main_command_did_not_run, command.title))
                     other == null || other == command.id -> run()
                     else -> {
                         // Run as it is, so that a command put in another's place is not asked about again.
@@ -2529,12 +2530,12 @@ class MainActivity : Activity(), AssistantApp {
                         } finally {
                             commands.before = asking
                         }
-                        if (chosen == null) toast("A plugin asked for a command that is not available: $other")
+                        if (chosen == null) toast(getString(R.string.main_plugin_unknown_command, other))
                     }
                 }
             } catch (e: Exception) {
                 ErrorLog.log(this, "Running the command ${command.id}", e)
-                toast("That did not work")
+                toast(getString(R.string.main_action_failed))
             }
         }
     }
@@ -2571,7 +2572,7 @@ class MainActivity : Activity(), AssistantApp {
     private fun remoteCommands(): List<Command> {
         val source = workspace.folderSource as? FolderSource.Remote ?: return emptyList()
         val c = remoteStore(this).connection(source.connectionId)?.takeIf { it.protocol.usesSsh } ?: return emptyList()
-        return listOf(Command("remote.terminal", "Terminal on ${c.name}") { openSshShell(c.id, source.path) })
+        return listOf(Command("remote.terminal", getString(R.string.main_remote_terminal, c.name)) { openSshShell(c.id, source.path) })
     }
 
     private fun refreshTitle() {
@@ -2621,12 +2622,12 @@ class MainActivity : Activity(), AssistantApp {
 
     private fun tabMenu(t: Tab, anchor: View) {
         val popup = AppTheme.popup(this, anchor)
-        popup.menu.add(0, 1, 0, "Close")
-        if (tabs.size > 1) popup.menu.add(0, 2, 1, "Close others")
-        popup.menu.add(0, 3, 2, "Close all")
+        popup.menu.add(0, 1, 0, getString(R.string.common_close))
+        if (tabs.size > 1) popup.menu.add(0, 2, 1, getString(R.string.main_tab_close_others))
+        popup.menu.add(0, 3, 2, getString(R.string.main_tab_close_all))
         val idx = tabs.indexOf(t)
         if (editorSettings.splitView && tabs.size > 1 && WindowSize.canSplit(resources.configuration.screenWidthDp) && idx >= 0 && !isActive(t)) {
-            popup.menu.add(0, 4, 3, "Open in split view")
+            popup.menu.add(0, 4, 3, getString(R.string.main_tab_open_split))
         }
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -2724,21 +2725,21 @@ class MainActivity : Activity(), AssistantApp {
             removeTabs(victims)
             return
         }
-        val dialog = AppTheme.dialogBuilder(this).setTitle("Unsaved changes")
+        val dialog = AppTheme.dialogBuilder(this).setTitle(getString(R.string.main_unsaved_title))
         val only = victims.singleOrNull()
         if (only != null && (uriOf(only) != null || termuxOf(only) != null)) {
-            dialog.setMessage("Save changes to ${nameOf(only)} before closing it?")
-                .setPositiveButton("Save") { _, _ ->
+            dialog.setMessage(getString(R.string.main_unsaved_close_message, nameOf(only)))
+                .setPositiveButton(getString(R.string.common_save)) { _, _ ->
                     beforeSave(only, "manual") {
                         if (termuxOf(only) != null) saveTermux(only) { removeTabs(victims) } else if (saveTab(only)) removeTabs(victims)
                     }
                 }
-                .setNegativeButton("Discard") { _, _ -> removeTabs(victims) }
-                .setNeutralButton("Cancel", null)
+                .setNegativeButton(getString(R.string.main_discard)) { _, _ -> removeTabs(victims) }
+                .setNeutralButton(getString(R.string.common_cancel), null)
         } else {
-            dialog.setMessage("Discard changes to ${dirty.joinToString(", ") { nameOf(it) }}?")
-                .setPositiveButton("Discard") { _, _ -> removeTabs(victims) }
-                .setNegativeButton("Cancel", null)
+            dialog.setMessage(getString(R.string.main_unsaved_discard_message, dirty.joinToString(", ") { nameOf(it) }))
+                .setPositiveButton(getString(R.string.main_discard)) { _, _ -> removeTabs(victims) }
+                .setNegativeButton(getString(R.string.common_cancel), null)
         }
         dialog.show().also { AppTheme.styleDialog(it, this) }
     }
@@ -2790,7 +2791,7 @@ class MainActivity : Activity(), AssistantApp {
         pluginSaved(t)
         true
     } catch (e: Exception) {
-        toast("Save failed: ${reason(e)}")
+        toast(getString(R.string.main_save_failed, reason(e)))
         false
     }
 
@@ -2805,7 +2806,7 @@ class MainActivity : Activity(), AssistantApp {
         is FolderSource.Remote -> object : FolderLister {
             override fun list(path: String): List<FolderEntry> {
                 val c = remoteStore(this@MainActivity).connection(source.connectionId)
-                    ?: throw java.io.IOException("The connection \"${source.connectionName}\" is not saved any more.")
+                    ?: throw java.io.IOException(getString(R.string.main_connection_missing, source.connectionName))
                 try {
                     return remoteLink(this@MainActivity).session(c).run(retry = true) { it.list(path) }
                         .map { FolderEntry(it.path, it.name, it.isFolder, it.size) }
@@ -2863,8 +2864,8 @@ class MainActivity : Activity(), AssistantApp {
                         when (result) {
                             is FsResult.Failed -> FolderRead.Failed(name, result.failure.words())
                             is FsResult.Ok -> when (val opened = TermuxDocument.open(result.value)) {
-                                is TermuxDocument.Opened.Binary -> FolderRead.Failed(name, "it looks like a binary file, not text")
-                                is TermuxDocument.Opened.ReadOnly -> FolderRead.ReadOnly(name, opened.text, "saving it would change it")
+                                is TermuxDocument.Opened.Binary -> FolderRead.Failed(name, getString(R.string.main_read_binary))
+                                is TermuxDocument.Opened.ReadOnly -> FolderRead.ReadOnly(name, opened.text, getString(R.string.main_read_would_change))
                                 is TermuxDocument.Opened.Editable ->
                                     FolderRead.Editable(name, opened.text, opened.spec, TermuxDocument.Ref(target.path, result.value.modified))
                             }
@@ -2876,7 +2877,7 @@ class MainActivity : Activity(), AssistantApp {
                 val name = RemoteDocument.nameOf(target.path)
                 val connection = remoteStore(this).connection(target.connectionId)
                 if (connection == null) {
-                    done(FolderRead.Failed(name, "that connection is not saved any more"))
+                    done(FolderRead.Failed(name, getString(R.string.main_read_connection_missing)))
                     return
                 }
                 Thread {
@@ -2893,8 +2894,8 @@ class MainActivity : Activity(), AssistantApp {
                                 name, opened.text, opened.spec,
                                 RemoteDocument.Ref(target.path, now?.modified ?: 0L, target.connectionId, bytes.size.toLong()),
                             )
-                            is TermuxDocument.Opened.ReadOnly -> FolderRead.Failed(name, "it cannot be edited here without changing it")
-                            else -> FolderRead.Failed(name, "it is not a text file")
+                            is TermuxDocument.Opened.ReadOnly -> FolderRead.Failed(name, getString(R.string.main_read_cannot_edit))
+                            else -> FolderRead.Failed(name, getString(R.string.main_read_not_text))
                         }
                     } catch (e: Throwable) {
                         FolderRead.Failed(name, (e as? RemoteException)?.failure?.message ?: RemoteErrors.map(e, connection.host).message)
@@ -2917,7 +2918,7 @@ class MainActivity : Activity(), AssistantApp {
             is FolderAddress.Target.RemoteFile -> RemoteDocument.nameOf(target.path)
         }
         val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
-        val box = BusyDialog(this, handler, "Opening $name", onCancel = { cancelled.set(true) })
+        val box = BusyDialog(this, handler, getString(R.string.main_opening_file, name), onCancel = { cancelled.set(true) })
         box.start()
         readFolderFile(target, cancelled) { read ->
             box.end()
@@ -2925,7 +2926,7 @@ class MainActivity : Activity(), AssistantApp {
                 is FolderRead.Failed -> toast("${read.name}: ${read.why}")
                 is FolderRead.ReadOnly -> {
                     openReadOnlyTab(read.name, read.text)
-                    toast("${read.name} is shown read-only: ${read.why}.")
+                    toast(getString(R.string.main_shown_read_only, read.name, read.why))
                     then()
                 }
                 is FolderRead.Editable -> {
@@ -3094,14 +3095,14 @@ class MainActivity : Activity(), AssistantApp {
     private fun saveRemote(t: Tab, ref: RemoteDocument.Ref, data: ByteArray, force: Boolean, then: () -> Unit) {
         val connection = remoteStore(this).connection(ref.connectionId)
         if (connection == null) {
-            toast("The connection of this file was deleted. Use Save as to keep your text.")
+            toast(getString(R.string.main_remote_deleted))
             return
         }
         val name = RemoteDocument.nameOf(ref.path)
         val active = isActive(t)
         val serial = editSerial
         val stop = AtomicBoolean(false)
-        val box = BusyDialog(this, handler, "Saving $name", onCancel = { stop.set(true) })
+        val box = BusyDialog(this, handler, getString(R.string.main_saving_file, name), onCancel = { stop.set(true) })
         busy = box
         box.start()
         val transfer = object : Transfer {
@@ -3113,7 +3114,7 @@ class MainActivity : Activity(), AssistantApp {
             try {
                 saved = remoteLink(this).session(connection).run { c ->
                     if (!force && RemoteDocument.changedSince(ref, c.stat(ref.path))) {
-                        throw RemoteException(FailureKind.CHANGED, "$name was changed on the server after you opened it.")
+                        throw RemoteException(FailureKind.CHANGED, getString(R.string.main_remote_changed_err, name))
                     }
                     c.upload(ref.path, java.io.ByteArrayInputStream(data), transfer)
                     RemoteDocument.afterSave(ref, data.size, c.stat(ref.path))
@@ -3137,7 +3138,7 @@ class MainActivity : Activity(), AssistantApp {
                         refreshTabs()
                     }
                     pluginSaved(t)
-                    toast("Saved")
+                    toast(getString(R.string.main_saved))
                     then()
                 } else {
                     remoteSaveFailed(t, ref, name, failure ?: return@post, then)
@@ -3151,23 +3152,23 @@ class MainActivity : Activity(), AssistantApp {
         when (failure.kind) {
             FailureKind.CHANGED -> {
                 val dialog = AppTheme.dialogBuilder(this)
-                    .setTitle("Changed on the server")
-                    .setMessage("$name was changed on the server after you opened it. Replace it with your text, losing those changes, or throw your changes away and open it as it is now?")
-                    .setPositiveButton("Replace") { _, _ -> saveTermux(t, force = true, then = then) }
-                    .setNegativeButton("Discard mine") { _, _ -> reloadRemote(t, ref) }
-                if (isActive(t)) dialog.setNeutralButton("Save as\u2026") { _, _ -> saveAs() }
+                    .setTitle(getString(R.string.main_remote_changed_title))
+                    .setMessage(getString(R.string.main_remote_changed_message, name))
+                    .setPositiveButton(getString(R.string.main_replace)) { _, _ -> saveTermux(t, force = true, then = then) }
+                    .setNegativeButton(getString(R.string.main_discard_mine)) { _, _ -> reloadRemote(t, ref) }
+                if (isActive(t)) dialog.setNeutralButton(getString(R.string.main_save_as_ellipsis)) { _, _ -> saveAs() }
                 dialog.show().also { AppTheme.styleDialog(it, this) }
             }
             FailureKind.DROPPED -> AppTheme.dialogBuilder(this)
-                .setTitle("Not sure it was saved")
-                .setMessage("The connection dropped during the save, so $name may or may not have been replaced. Your text is still here.")
-                .setPositiveButton("Save again") { _, _ -> saveTermux(t, force = true, then = then) }
-                .setNegativeButton("Cancel", null)
+                .setTitle(getString(R.string.main_save_unsure_title))
+                .setMessage(getString(R.string.main_remote_dropped_message, name))
+                .setPositiveButton(getString(R.string.main_save_again)) { _, _ -> saveTermux(t, force = true, then = then) }
+                .setNegativeButton(getString(R.string.common_cancel), null)
                 .show().also { AppTheme.styleDialog(it, this) }
-            FailureKind.CANCELLED -> toast("Save cancelled; $name was not changed")
+            FailureKind.CANCELLED -> toast(getString(R.string.main_save_cancelled, name))
             FailureKind.NEEDS_PASSWORD, FailureKind.HOST_KEY_REFUSED, FailureKind.CERT_REFUSED ->
-                toast("Open Remote files and connect first, then save again. Your text is still here.")
-            else -> toast("Save failed: ${failure.message}")
+                toast(getString(R.string.main_remote_connect_first))
+            else -> toast(getString(R.string.main_save_failed, failure.message))
         }
     }
 
@@ -3184,7 +3185,7 @@ class MainActivity : Activity(), AssistantApp {
                 val opened = RemoteDocument.open(bytes, bytes.size.toLong()) as? TermuxDocument.Opened.Editable
                 handler.post {
                     if (isFinishing || isDestroyed) return@post
-                    if (opened == null) return@post toast("It can no longer be edited here; open it again from Remote files.")
+                    if (opened == null) return@post toast(getString(R.string.main_remote_reload_uneditable))
                     val fresh = RemoteDocument.Ref(ref.path, now?.modified ?: ref.modified, ref.connectionId, bytes.size.toLong())
                     if (isActive(t)) {
                         loading = true
@@ -3210,7 +3211,7 @@ class MainActivity : Activity(), AssistantApp {
                 }
             } catch (e: Throwable) {
                 val f = (e as? RemoteException)?.failure ?: RemoteErrors.map(e, connection.host)
-                handler.post { toast("Could not read it again: ${f.message}") }
+                handler.post { toast(getString(R.string.main_reload_failed, f.message)) }
             }
         }.start()
     }
@@ -3239,9 +3240,9 @@ class MainActivity : Activity(), AssistantApp {
         val data = TermuxDocument.encode(if (active) editor.text.toString() else t.text, spec)
         if (data == null) {
             AppTheme.dialogBuilder(this)
-                .setTitle("Characters not in ${spec.label}")
-                .setMessage("Some characters cannot be saved in ${spec.label}. Save $name as UTF-8 instead?")
-                .setPositiveButton("Save as UTF-8") { _, _ ->
+                .setTitle(getString(R.string.main_chars_not_in, spec.label))
+                .setMessage(getString(R.string.main_termux_lossy_message, spec.label, name))
+                .setPositiveButton(getString(R.string.main_save_as_utf8)) { _, _ ->
                     if (isActive(t)) {
                         activeEncoding = TextEncoding.Spec.UTF_8
                         status.encodingLabel = activeEncoding.shortLabel
@@ -3250,7 +3251,7 @@ class MainActivity : Activity(), AssistantApp {
                     }
                     saveTermux(t, force, then)
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(getString(R.string.common_cancel), null)
                 .show().also { AppTheme.styleDialog(it, this) }
             return
         }
@@ -3260,7 +3261,7 @@ class MainActivity : Activity(), AssistantApp {
         }
         val serial = editSerial
         val cancelled = AtomicBoolean(false)
-        val box = BusyDialog(this, handler, "Saving $name", onCancel = { cancelled.set(true) })
+        val box = BusyDialog(this, handler, getString(R.string.main_saving_file, name), onCancel = { cancelled.set(true) })
         busy = box
         box.start()
         termuxFiles.saveFile(ref.path, data, if (force) 0L else ref.modified, cancelled) { result ->
@@ -3281,7 +3282,7 @@ class MainActivity : Activity(), AssistantApp {
                         refreshTabs()
                     }
                     pluginSaved(t)
-                    toast("Saved")
+                    toast(getString(R.string.main_saved))
                     then()
                 }
                 is FsResult.Failed -> termuxSaveFailed(t, name, result.failure, then)
@@ -3294,21 +3295,21 @@ class MainActivity : Activity(), AssistantApp {
         when (TermuxDocument.advice(failure)) {
             TermuxDocument.SaveAdvice.CHANGED -> {
                 val dialog = AppTheme.dialogBuilder(this)
-                    .setTitle("Changed in Termux")
-                    .setMessage("$name was changed in Termux after you opened it. Replace it with your text, losing those changes, or throw your changes away and open it as it is now?")
-                    .setPositiveButton("Replace") { _, _ -> saveTermux(t, force = true, then = then) }
-                    .setNegativeButton("Discard mine") { _, _ -> reloadTermux(t) }
-                if (isActive(t)) dialog.setNeutralButton("Save as\u2026") { _, _ -> saveAs() }
+                    .setTitle(getString(R.string.main_termux_changed_title))
+                    .setMessage(getString(R.string.main_termux_changed_message, name))
+                    .setPositiveButton(getString(R.string.main_replace)) { _, _ -> saveTermux(t, force = true, then = then) }
+                    .setNegativeButton(getString(R.string.main_discard_mine)) { _, _ -> reloadTermux(t) }
+                if (isActive(t)) dialog.setNeutralButton(getString(R.string.main_save_as_ellipsis)) { _, _ -> saveAs() }
                 dialog.show().also { AppTheme.styleDialog(it, this) }
             }
             TermuxDocument.SaveAdvice.UNSURE -> AppTheme.dialogBuilder(this)
-                .setTitle("Not sure it was saved")
-                .setMessage("The connection to Termux dropped at the end of the save, so $name may or may not have been replaced. Your text is still here.")
-                .setPositiveButton("Save again") { _, _ -> saveTermux(t, force = true, then = then) }
-                .setNegativeButton("Cancel", null)
+                .setTitle(getString(R.string.main_save_unsure_title))
+                .setMessage(getString(R.string.main_termux_dropped_message, name))
+                .setPositiveButton(getString(R.string.main_save_again)) { _, _ -> saveTermux(t, force = true, then = then) }
+                .setNegativeButton(getString(R.string.common_cancel), null)
                 .show().also { AppTheme.styleDialog(it, this) }
             TermuxDocument.SaveAdvice.PLAIN ->
-                toast(if (failure.code == "cancelled") "Save cancelled; $name was not changed" else "Save failed: ${failure.words()}")
+                toast(if (failure.code == "cancelled") getString(R.string.main_save_cancelled, name) else getString(R.string.main_save_failed, failure.words()))
         }
     }
 
@@ -3320,12 +3321,12 @@ class MainActivity : Activity(), AssistantApp {
             if (isFinishing || isDestroyed) return@readFile
             val file = (result as? FsResult.Ok)?.value
             if (file == null) {
-                toast("Could not read it again: ${(result as FsResult.Failed).failure.words()}")
+                toast(getString(R.string.main_reload_failed, (result as FsResult.Failed).failure.words()))
                 return@readFile
             }
             val opened = TermuxDocument.open(file) as? TermuxDocument.Opened.Editable
             if (opened == null) {
-                toast("It can no longer be edited here; open it again from Termux files.")
+                toast(getString(R.string.main_termux_reload_uneditable))
                 return@readFile
             }
             val now = TermuxDocument.Ref(ref.path, file.modified)
@@ -3362,10 +3363,10 @@ class MainActivity : Activity(), AssistantApp {
             return
         }
         AppTheme.dialogBuilder(this)
-            .setTitle("Unsaved changes")
-            .setMessage("Discard changes to $fileName?")
-            .setPositiveButton("Discard") { _, _ -> then() }
-            .setNegativeButton("Cancel", null)
+            .setTitle(getString(R.string.main_unsaved_title))
+            .setMessage(getString(R.string.main_unsaved_discard_message, fileName))
+            .setPositiveButton(getString(R.string.main_discard)) { _, _ -> then() }
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -3377,14 +3378,14 @@ class MainActivity : Activity(), AssistantApp {
             return
         }
         AppTheme.dialogBuilder(this)
-            .setTitle("Unsaved changes")
-            .setMessage("Discard changes to ${dirty.joinToString(", ") { nameOf(it) }}?")
-            .setPositiveButton("Discard") { _, _ ->
+            .setTitle(getString(R.string.main_unsaved_title))
+            .setMessage(getString(R.string.main_unsaved_discard_message, dirty.joinToString(", ") { nameOf(it) }))
+            .setPositiveButton(getString(R.string.main_discard)) { _, _ ->
                 discardingOnExit = true
                 CrashRecovery.clearAll(recoveryDir)
                 finish()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -3481,10 +3482,10 @@ class MainActivity : Activity(), AssistantApp {
         documents.readEncoded(u, overrideEncoding = overrideEncoding)
     } catch (e: OutOfMemoryError) {
         // A huge file is not an Exception, so without this it would take the whole app down.
-        if (!quiet) toast("Open failed: the file is too large to open")
+        if (!quiet) toast(getString(R.string.main_open_too_large))
         null
     } catch (e: Exception) {
-        if (!quiet) toast("Open failed: ${reason(e)}")
+        if (!quiet) toast(getString(R.string.main_open_failed, reason(e)))
         null
     }
 
@@ -3497,7 +3498,7 @@ class MainActivity : Activity(), AssistantApp {
         val u = fileUri
         val path = if (u?.scheme == "file") u.path else null
         if (path == null) {
-            toast("Save the file on storage first to open it in the large-file viewer.")
+            toast(getString(R.string.main_viewer_save_first))
             return
         }
         val target = File(path)
@@ -3506,15 +3507,15 @@ class MainActivity : Activity(), AssistantApp {
             return
         }
         AppTheme.dialogBuilder(this)
-            .setTitle("Unsaved changes")
-            .setMessage("Save changes to $fileName before opening the read-only viewer?")
-            .setPositiveButton("Save") { _, _ ->
+            .setTitle(getString(R.string.main_unsaved_title))
+            .setMessage(getString(R.string.main_viewer_save_before, fileName))
+            .setPositiveButton(getString(R.string.common_save)) { _, _ ->
                 if (writeTo(u!!, byHand = true)) LargeFileViewerActivity.launch(this, target)
             }
-            .setNegativeButton("Open saved file") { _, _ ->
+            .setNegativeButton(getString(R.string.main_viewer_open_saved)) { _, _ ->
                 LargeFileViewerActivity.launch(this, target)
             }
-            .setNeutralButton("Cancel", null)
+            .setNeutralButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -3560,15 +3561,11 @@ class MainActivity : Activity(), AssistantApp {
     private fun askViewerOrEditor(file: File, u: Uri, then: () -> Unit) {
         val sizeStr = com.whatcode.explorer.logic.ExplorerSort.sizeLabel(file.length(), decimal = false)
         AppTheme.dialogBuilder(this)
-            .setTitle("Open large file ($sizeStr)?")
-            .setMessage(
-                "This file is larger than %,d bytes. The read-only large-file viewer opens it at once without loading "
-                    .format(largeFiles.viewerAbove) +
-                    "all of it into memory. Opening it in the code editor may be slow or run low on memory."
-            )
-            .setPositiveButton("Open in viewer") { _, _ -> LargeFileViewerActivity.launch(this, file) }
-            .setNegativeButton("Open in editor") { _, _ -> proceedOpenUri(u, then) }
-            .setNeutralButton("Cancel", null)
+            .setTitle(getString(R.string.main_large_file_title, sizeStr))
+            .setMessage(getString(R.string.main_large_file_message, largeFiles.viewerAbove))
+            .setPositiveButton(getString(R.string.main_open_in_viewer)) { _, _ -> LargeFileViewerActivity.launch(this, file) }
+            .setNegativeButton(getString(R.string.main_open_in_editor)) { _, _ -> proceedOpenUri(u, then) }
+            .setNeutralButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -3598,7 +3595,7 @@ class MainActivity : Activity(), AssistantApp {
                 activeTab = tabs.size - 1
             }
             showTab(activeTab)
-            if (decoded.invalidUtf8) toast("Not valid UTF-8; opened as ${decoded.spec.label}. Tap encoding in status bar to switch.")
+            if (decoded.invalidUtf8) toast(getString(R.string.main_invalid_utf8, decoded.spec.label))
             then()
         }
     }
@@ -3627,7 +3624,7 @@ class MainActivity : Activity(), AssistantApp {
             status.readOnly = false
             status.encodingLabel = activeEncoding.shortLabel
             refreshAll()
-            if (decoded.invalidUtf8) toast("Not valid UTF-8; opened as ${decoded.spec.label}. Tap encoding in status bar to switch.")
+            if (decoded.invalidUtf8) toast(getString(R.string.main_invalid_utf8, decoded.spec.label))
             then()
         }
     }
@@ -3645,7 +3642,7 @@ class MainActivity : Activity(), AssistantApp {
             return
         }
         val stop = java.util.concurrent.atomic.AtomicBoolean(false)
-        val box = BusyDialog(this, handler, "Opening ${documents.displayName(u) ?: "file"}") { stop.set(true) }
+        val box = BusyDialog(this, handler, getString(R.string.main_opening_file, documents.displayName(u) ?: "file")) { stop.set(true) }
         busy = box
         jobCancelled = stop
         box.start()
@@ -3666,12 +3663,12 @@ class MainActivity : Activity(), AssistantApp {
                 if (isFinishing || isDestroyed) return@post
                 when {
                     decoded != null -> done(decoded)
-                    failure is ReadCancelled -> toast("Cancelled")
-                    failure is OutOfMemoryError -> toast("Open failed: the file is too large to open")
-                    failure is NotTextException -> toast("Open failed: ${reason(failure)}")
+                    failure is ReadCancelled -> toast(getString(R.string.main_cancelled))
+                    failure is OutOfMemoryError -> toast(getString(R.string.main_open_too_large))
+                    failure is NotTextException -> toast(getString(R.string.main_open_failed, reason(failure)))
                     failure != null -> {
                         ErrorLog.log(this, "read", failure)
-                        toast("Open failed: ${reason(failure)}")
+                        toast(getString(R.string.main_open_failed, reason(failure)))
                     }
                 }
             }
@@ -3694,7 +3691,7 @@ class MainActivity : Activity(), AssistantApp {
         server.formatThen {
             formattingForSave = false
             if (isFinishing || isDestroyed) return@formatThen
-            if (tabs.getOrNull(activeTab) === tab) saveAsked() else toast("Not saved: another file was opened while it was formatted")
+            if (tabs.getOrNull(activeTab) === tab) saveAsked() else toast(getString(R.string.main_not_saved_formatted))
         }
     }
 
@@ -3702,7 +3699,7 @@ class MainActivity : Activity(), AssistantApp {
     private fun saveAsked() {
         val t = tabs.getOrNull(activeTab) ?: return
         beforeSave(t, "manual") {
-            if (tabs.getOrNull(activeTab) === t) saveNow() else toast("Not saved: another file was opened while plugins looked at it")
+            if (tabs.getOrNull(activeTab) === t) saveNow() else toast(getString(R.string.main_not_saved_plugins))
         }
     }
 
@@ -3721,15 +3718,17 @@ class MainActivity : Activity(), AssistantApp {
                 outcome.cancelledBy != null -> {
                     // A change made before the cancel must not start an autosave that makes it again, and again.
                     handler.removeCallbacks(autosaveTask)
-                    pluginStopped(outcome, "Not saved")
+                    pluginStopped(outcome, getString(R.string.main_not_saved))
                 }
                 tabs.any { it === t && it.docId == id } -> then()
             }
         }
     }
 
-    private fun pluginStopped(outcome: HookOutcome, what: String) =
-        toast("$what: stopped by ${outcome.cancelledBy}" + if (outcome.reason.isEmpty()) "" else " (${outcome.reason})")
+    private fun pluginStopped(outcome: HookOutcome, what: String) = toast(
+        if (outcome.reason.isEmpty()) getString(R.string.main_stopped_by_plugin, what, outcome.cancelledBy)
+        else getString(R.string.main_stopped_by_plugin_reason, what, outcome.cancelledBy, outcome.reason),
+    )
 
     private fun timedAutosave() {
         val t = tabs.getOrNull(activeTab) ?: return
@@ -3753,7 +3752,7 @@ class MainActivity : Activity(), AssistantApp {
     private fun saveByHand(u: Uri, ignoreLossy: Boolean = false) {
         if (busy != null) return
         if (writing) {
-            toast("Still saving, try again in a moment")
+            toast(getString(R.string.main_still_saving))
             return
         }
         val rawText = editor.text.toString()
@@ -3770,7 +3769,7 @@ class MainActivity : Activity(), AssistantApp {
         val enc = activeEncoding
         val serial = editSerial
         val total = text.length.toLong()
-        val box = BusyDialog(this, handler, "Saving ${documents.displayName(u) ?: fileName}", null)
+        val box = BusyDialog(this, handler, getString(R.string.main_saving_file, documents.displayName(u) ?: fileName), null)
         busy = box
         box.start()
         Thread {
@@ -3786,7 +3785,7 @@ class MainActivity : Activity(), AssistantApp {
                 if (isFinishing || isDestroyed) return@post
                 if (failure != null) {
                     ErrorLog.log(this, "save", failure)
-                    toast("Save failed: ${reason(failure)}")
+                    toast(getString(R.string.main_save_failed, reason(failure)))
                     return@post
                 }
                 // Typing while the box was not showing yet leaves the file changed, as it was before the save.
@@ -3801,22 +3800,22 @@ class MainActivity : Activity(), AssistantApp {
                 refreshAll()
                 lsp?.saved()
                 tabs.getOrNull(activeTab)?.let { pluginSaved(it) }
-                toast("Saved")
+                toast(getString(R.string.main_saved))
             }
         }.start()
     }
 
     private fun askLossySave(u: Uri) {
         AppTheme.dialogBuilder(this)
-            .setTitle("Characters not in ${activeEncoding.label}")
-            .setMessage("Some characters cannot be saved in ${activeEncoding.label} and would be replaced. Switch to UTF-8?")
-            .setPositiveButton("Switch to UTF-8") { _, _ ->
+            .setTitle(getString(R.string.main_chars_not_in, activeEncoding.label))
+            .setMessage(getString(R.string.main_lossy_message, activeEncoding.label))
+            .setPositiveButton(getString(R.string.main_switch_to_utf8)) { _, _ ->
                 activeEncoding = TextEncoding.Spec.UTF_8
                 status.encodingLabel = activeEncoding.shortLabel
                 saveByHand(u, ignoreLossy = true)
             }
-            .setNeutralButton("Save anyway") { _, _ -> saveByHand(u, ignoreLossy = true) }
-            .setNegativeButton("Cancel", null)
+            .setNeutralButton(getString(R.string.main_save_anyway)) { _, _ -> saveByHand(u, ignoreLossy = true) }
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -3875,7 +3874,7 @@ class MainActivity : Activity(), AssistantApp {
                 when {
                     failure != null -> {
                         ErrorLog.log(this, "autosave", failure)
-                        toast("Autosave failed: ${reason(failure)}")
+                        toast(getString(R.string.main_autosave_failed, reason(failure)))
                     }
                     fileUri == u && editSerial == serial -> {
                         modified = false
@@ -3907,7 +3906,7 @@ class MainActivity : Activity(), AssistantApp {
 
     private fun writeTo(u: Uri, quiet: Boolean = false, byHand: Boolean = false, ignoreLossy: Boolean = false): Boolean {
         if (writing) {
-            if (!quiet) toast("Still saving, try again in a moment")
+            if (!quiet) toast(getString(R.string.main_still_saving))
             return false
         }
         val currentText = editor.text.toString()
@@ -3929,10 +3928,10 @@ class MainActivity : Activity(), AssistantApp {
             refreshAll()
             lsp?.saved()
             tabs.getOrNull(activeTab)?.let { pluginSaved(it) }
-            if (!quiet) toast("Saved")
+            if (!quiet) toast(getString(R.string.main_saved))
             true
         } catch (e: Exception) {
-            toast((if (quiet) "Autosave failed: " else "Save failed: ") + reason(e))
+            toast(getString(if (quiet) R.string.main_autosave_failed else R.string.main_save_failed, reason(e)))
             false
         }
     }
@@ -3944,12 +3943,12 @@ class MainActivity : Activity(), AssistantApp {
         editor.readOnly = readOnly
         status.readOnly = readOnly
         status.refresh()
-        toast(if (readOnly) "Read-only enabled" else "Editing enabled")
+        toast(getString(if (readOnly) R.string.main_read_only_enabled else R.string.main_editing_enabled))
     }
 
     private fun previewFile() {
         if (!PreviewLogic.isPreviewable(fileName)) {
-            toast("Preview supports Markdown (.md) and HTML (.html, .svg) files.")
+            toast(getString(R.string.main_preview_supported))
             return
         }
         PreviewActivity.launch(this, fileName, editor.text.toString(), editorSettings.previewJavascript)
@@ -3958,7 +3957,7 @@ class MainActivity : Activity(), AssistantApp {
     private fun compareWithSaved() {
         val u = fileUri
         if (u == null) {
-            toast("This buffer has not been saved to a file yet.")
+            toast(getString(R.string.main_buffer_not_saved))
             return
         }
         val currentText = editor.text.toString()
@@ -3967,15 +3966,15 @@ class MainActivity : Activity(), AssistantApp {
             val savedText = try {
                 documents.readEncoded(u, overrideEncoding = activeEncoding).text
             } catch (e: Exception) {
-                handler.post { toast("Couldn't read saved file: ${reason(e)}") }
+                handler.post { toast(getString(R.string.main_read_saved_failed, reason(e))) }
                 return@Thread
             }
             val res = LineDiff.diff(savedText, currentText)
-            val diffText = LineDiff.formatUnified(res, "$name (saved)", "$name (editor)")
+            val diffText = LineDiff.formatUnified(res, getString(R.string.main_diff_saved_label, name), getString(R.string.main_diff_editor_label, name))
             handler.post {
                 if (isFinishing || isDestroyed) return@post
                 if (res.identical) {
-                    toast("No unsaved differences")
+                    toast(getString(R.string.main_no_unsaved_diff))
                 } else {
                     openReadOnlyTab("$name.diff", diffText)
                 }
@@ -3989,7 +3988,7 @@ class MainActivity : Activity(), AssistantApp {
             if (s == activeEncoding) "✓  ${s.label}" else "     ${s.label}"
         }.toTypedArray()
         AppTheme.dialogBuilder(this)
-            .setTitle("File encoding (${activeEncoding.shortLabel})")
+            .setTitle(getString(R.string.main_file_encoding_title, activeEncoding.shortLabel))
             .setItems(labels) { _, which ->
                 val chosen = specs[which]
                 if (chosen == activeEncoding) return@setItems
@@ -3997,8 +3996,8 @@ class MainActivity : Activity(), AssistantApp {
                 if (u != null && !modified) {
                     AppTheme.dialogBuilder(this)
                         .setTitle(chosen.label)
-                        .setMessage("Reopen this file using ${chosen.label}, or convert the open text to ${chosen.label} on save?")
-                        .setPositiveButton("Reopen") { _, _ ->
+                        .setMessage(getString(R.string.main_encoding_reopen_message, chosen.label))
+                        .setPositiveButton(getString(R.string.main_reopen)) { _, _ ->
                             readAsync(u, overrideEncoding = chosen) { decoded ->
                                 loading = true
                                 try {
@@ -4013,13 +4012,13 @@ class MainActivity : Activity(), AssistantApp {
                                 refreshAll()
                             }
                         }
-                        .setNegativeButton("Convert on save") { _, _ ->
+                        .setNegativeButton(getString(R.string.main_convert_on_save)) { _, _ ->
                             activeEncoding = chosen
                             status.encodingLabel = chosen.shortLabel
                             modified = true
                             refreshAll()
                         }
-                        .setNeutralButton("Cancel", null)
+                        .setNeutralButton(getString(R.string.common_cancel), null)
                         .show().also { AppTheme.styleDialog(it, this) }
                 } else {
                     activeEncoding = chosen
@@ -4028,38 +4027,38 @@ class MainActivity : Activity(), AssistantApp {
                     refreshAll()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
     private fun showRecentFiles() {
         val recent = ExplorerSettings(this).recentFiles.filter { File(it.path).isFile }
         if (recent.isEmpty()) {
-            toast("No recent files yet.")
+            toast(getString(R.string.main_no_recent_files))
             return
         }
         val labels = recent.map { "${it.name}\n${it.path.substringBeforeLast('/')}" }.toTypedArray()
         AppTheme.dialogBuilder(this)
-            .setTitle("Recent files")
+            .setTitle(getString(R.string.main_menu_recent))
             .setItems(labels) { _, which ->
                 openUri(Uri.fromFile(File(recent[which].path))) { showEditorScreen() }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
     private fun confirmOpenUrl(url: String) {
         AppTheme.dialogBuilder(this)
-            .setTitle("Open link?")
+            .setTitle(getString(R.string.main_open_link_title))
             .setMessage(url)
-            .setPositiveButton("Open") { _, _ ->
+            .setPositiveButton(getString(R.string.common_open)) { _, _ ->
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                 } catch (_: Exception) {
-                    toast("No browser app found to open this link.")
+                    toast(getString(R.string.main_no_browser))
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -4085,7 +4084,7 @@ class MainActivity : Activity(), AssistantApp {
         splitTitle = title
         header.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(
-            Icons.button(this, Icon.CLOSE, "Close split view", colorMuted) { closeSplitView() },
+            Icons.button(this, Icon.CLOSE, getString(R.string.main_close_split_view), colorMuted) { closeSplitView() },
             LinearLayout.LayoutParams(dp(48), dp(48)),
         )
         pane.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -4112,7 +4111,7 @@ class MainActivity : Activity(), AssistantApp {
         se.onZoomChanged = editor.onZoomChanged
         val content = if (tabIndex == activeTab) editor.text.toString() else t.text
         val title = if (tabIndex == activeTab) fileName else t.name
-        splitTitle?.text = "$title (Split · Read-only)"
+        splitTitle?.text = getString(R.string.main_split_title, title)
         se.setTextNoHistory(content)
         setSplitPaneShown(true)
     }
@@ -4162,12 +4161,11 @@ class MainActivity : Activity(), AssistantApp {
         diskSize = nowSize
         diskPromptShowing = true
         val builder = AppTheme.dialogBuilder(this)
-            .setTitle("File changed on disk")
+            .setTitle(getString(R.string.main_disk_changed_title))
             .setMessage(
-                if (modified) "$fileName changed on disk and also has unsaved edits in the editor."
-                else "$fileName changed on disk. Reload it?",
+                getString(if (modified) R.string.main_disk_changed_dirty else R.string.main_disk_changed_clean, fileName),
             )
-            .setPositiveButton("Reload") { _, _ ->
+            .setPositiveButton(getString(R.string.main_reload)) { _, _ ->
                 diskPromptShowing = false
                 readAsync(u, overrideEncoding = activeEncoding) { decoded ->
                     loading = true
@@ -4181,9 +4179,9 @@ class MainActivity : Activity(), AssistantApp {
                     refreshAll()
                 }
             }
-            .setNegativeButton("Keep editor") { _, _ -> diskPromptShowing = false }
+            .setNegativeButton(getString(R.string.main_keep_editor)) { _, _ -> diskPromptShowing = false }
             .setOnCancelListener { diskPromptShowing = false }
-        if (modified) builder.setNeutralButton("Compare") { _, _ -> diskPromptShowing = false; compareWithSaved() }
+        if (modified) builder.setNeutralButton(getString(R.string.main_compare)) { _, _ -> diskPromptShowing = false; compareWithSaved() }
         builder.show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -4222,9 +4220,9 @@ class MainActivity : Activity(), AssistantApp {
             return
         }
         AppTheme.dialogBuilder(this)
-            .setTitle("Recover unsaved changes?")
-            .setMessage("Found ${entries.size} unsaved buffer(s) from the previous session.")
-            .setPositiveButton("Recover") { _, _ ->
+            .setTitle(getString(R.string.main_recover_title))
+            .setMessage(getString(R.string.main_recover_message, entries.size))
+            .setPositiveButton(getString(R.string.main_recover)) { _, _ ->
                 storeActive()
                 for (e in entries) {
                     val u = e.uri?.let { Uri.parse(it) }
@@ -4250,7 +4248,7 @@ class MainActivity : Activity(), AssistantApp {
                 showEditorScreen()
                 CrashRecovery.clearAll(dir)
             }
-            .setNegativeButton("Discard") { _, _ -> CrashRecovery.clearAll(dir) }
+            .setNegativeButton(getString(R.string.main_discard)) { _, _ -> CrashRecovery.clearAll(dir) }
             .setCancelable(false)
             .show().also { AppTheme.styleDialog(it, this) }
     }

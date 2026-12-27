@@ -6,6 +6,7 @@ import android.net.Uri
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.whatcode.ErrorLog
+import com.whatcode.R
 import com.whatcode.git.GitCommands
 import com.whatcode.git.GitRepo
 import com.whatcode.git.GitResult
@@ -35,7 +36,7 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
     private lateinit var repo: GitRepo
     private val settings by lazy { hostSettings(this) }
     private var loaded: Loaded? = null
-    private var status = "Loading\u2026"
+    private var status = ""
     private var needsSettings = false
 
     /** Answers that belong to an earlier look are dropped. */
@@ -43,6 +44,7 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
 
     override fun onPrepare() {
         repo = GitRepo(intent.getStringExtra(EXTRA_CWD).orEmpty())
+        status = getString(R.string.host_loading)
     }
 
     override fun onStart() {
@@ -54,7 +56,7 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
         val mine = ++generation
         loaded = null
         needsSettings = !settings.enabled
-        status = if (needsSettings) "GitHub and GitLab are switched off. Nothing is sent until you turn them on." else "Loading\u2026"
+        status = if (needsSettings) getString(R.string.host_switched_off) else getString(R.string.host_loading)
         render()
         if (needsSettings) return
         repo.remotes { remotes ->
@@ -63,12 +65,12 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
             val gitlab = settings.gitlabHost
             val found = remotes.value.sortedBy { if (it.name == "origin") 0 else 1 }
                 .firstNotNullOfOrNull { r -> HostProject.parse(r.fetchUrl, gitlab)?.let { r.name to it } }
-                ?: return@remotes fail("No remote of this repository is on github.com or $gitlab.")
+                ?: return@remotes fail(getString(R.string.host_no_matching_remote, gitlab))
             val (remote, project) = found
             val token = settings.token(project.provider)
             if (token == null) {
                 needsSettings = true
-                return@remotes fail("Add a ${project.provider.label} token for ${project.host} in the settings.")
+                return@remotes fail(getString(R.string.host_add_token, project.provider.label, project.host))
             }
             repo.status { state ->
                 if (mine != generation || isDestroyed) return@status
@@ -82,7 +84,7 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
     }
 
     private fun fetch(mine: Int, project: HostProject, api: HostApi, sha: String?, branch: String?, pushed: Boolean, ahead: Int) =
-        background("Reading from ${project.provider.label}", mine) {
+        background(getString(R.string.host_reading_from, project.provider.label), mine) {
             val requests = api.requests()
             var checks: List<CiCheck>? = null
             var problem: String? = null
@@ -91,7 +93,7 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
                     checks = api.checks(sha)
                 } catch (e: HostError) {
                     // A commit that was never pushed is unknown to the service.
-                    problem = if (e.status == 404 || e.status == 422) "This commit is not on ${project.provider.label} yet." else e.message
+                    problem = if (e.status == 404 || e.status == 422) getString(R.string.host_commit_not_pushed, project.provider.label) else e.message
                 }
             }
             val result = Loaded(project, api, requests, checks, problem, branch, pushed, ahead)
@@ -110,35 +112,35 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
         content.removeAllViews()
         if (status.isNotEmpty()) content.addView(muted(status))
         val now = loaded
-        if (needsSettings) action("Git hosting settings") { startActivity(Intent(this, GitHostingActivity::class.java)) }
+        if (needsSettings) action(getString(R.string.host_settings)) { startActivity(Intent(this, GitHostingActivity::class.java)) }
         if (now == null) {
-            if (!needsSettings && status != "Loading\u2026") action("Try again") { load() }
+            if (!needsSettings && status != getString(R.string.host_loading)) action(getString(R.string.host_try_again)) { load() }
             return
         }
         val provider = now.project.provider
         content.addView(muted("${now.project.host}/${now.project.path}"))
 
-        content.addView(sectionTitle("CI ON THE CURRENT COMMIT"))
+        content.addView(sectionTitle(getString(R.string.host_ci_header)))
         val checks = now.checks
         when {
             now.checksProblem != null -> content.addView(muted(now.checksProblem))
-            checks == null -> content.addView(muted("There is no commit yet."))
-            checks.isEmpty() -> content.addView(muted("No checks reported."))
+            checks == null -> content.addView(muted(getString(R.string.host_no_commit_yet)))
+            checks.isEmpty() -> content.addView(muted(getString(R.string.host_no_checks)))
             else -> {
-                content.addView(muted("Overall: ${CiCheck.overall(checks)?.words}"))
+                content.addView(muted(getString(R.string.host_overall, CiCheck.overall(checks)?.words)))
                 for (c in checks) action("${mark(c.state)}  ${c.name}") { browse(c.url) }
             }
         }
 
         content.addView(sectionTitle(provider.requests.uppercase()))
-        action("New ${provider.request}\u2026") { newRequest(now) }
-        if (now.requests.isEmpty()) content.addView(muted("None are open."))
+        action(getString(R.string.host_new_request, provider.request)) { newRequest(now) }
+        if (now.requests.isEmpty()) content.addView(muted(getString(R.string.host_none_open)))
         for (r in now.requests) {
-            val draft = if (r.draft) "Draft \u00B7 " else ""
+            val draft = if (r.draft) getString(R.string.host_draft_prefix) else ""
             action("#${r.number}  $draft${r.title}") { open(now, r) }
         }
-        if (now.requests.size >= HostApi.PAGE) content.addView(muted("Only the newest ${HostApi.PAGE} are shown."))
-        action("Refresh") { load() }
+        if (now.requests.size >= HostApi.PAGE) content.addView(muted(getString(R.string.host_page_limit, HostApi.PAGE)))
+        action(getString(R.string.host_refresh)) { load() }
     }
 
     private fun mark(state: CiState) = when (state) {
@@ -156,16 +158,16 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
 
     /** One request with its CI, which is read when it is opened. */
     private fun open(now: Loaded, r: PullRequest) {
-        status = "Reading #${r.number}\u2026"
+        status = getString(R.string.host_reading_request, r.number)
         render()
         val mine = generation
-        background("Reading a ${now.project.provider.request}", mine) {
+        background(getString(R.string.host_reading_a_request, now.project.provider.request), mine) {
             val checks = try {
                 val list = if (r.sha.isEmpty()) emptyList() else now.api.checks(r.sha)
-                if (list.isEmpty()) "No checks reported." else list.joinToString("\n") { "${mark(it.state)}  ${it.name}: ${it.state.words}" }
+                if (list.isEmpty()) getString(R.string.host_no_checks) else list.joinToString("\n") { "${mark(it.state)}  ${it.name}: ${it.state.words}" }
             } catch (e: Exception) {
                 ErrorLog.log(applicationContext, "Reading CI", e)
-                "CI could not be read: ${e.message}"
+                getString(R.string.host_ci_read_failed, e.message)
             }
             show(mine) {
                 status = ""
@@ -173,9 +175,9 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
                 AppTheme.dialogBuilder(this)
                     .setTitle("#${r.number}  ${r.title}")
                     .setMessage(words)
-                    .setPositiveButton("Open in browser") { _, _ -> browse(r.url) }
-                    .setNeutralButton("Copy link") { _, _ -> GitUi.copy(this, "Link", r.url) }
-                    .setNegativeButton("Close", null)
+                    .setPositiveButton(getString(R.string.host_open_in_browser)) { _, _ -> browse(r.url) }
+                    .setNeutralButton(getString(R.string.host_copy_link)) { _, _ -> GitUi.copy(this, "Link", r.url) }
+                    .setNegativeButton(getString(R.string.common_close), null)
                     .show().also { AppTheme.styleDialog(it, this) }
             }
         }
@@ -183,23 +185,23 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
 
     private fun newRequest(now: Loaded) {
         val provider = now.project.provider
-        val branch = now.branch ?: return GitUi.toast(this, "Check out a branch first.")
-        if (!now.pushed) return GitUi.toast(this, "Push this branch first.")
+        val branch = now.branch ?: return GitUi.toast(this, getString(R.string.host_checkout_branch_first))
+        if (!now.pushed) return GitUi.toast(this, getString(R.string.host_push_branch_first))
         val mine = generation
         repo.exec(GitCommands.lastMessage()) { last ->
             val message = (last as? GitResult.Ok)?.value?.takeIf { it.ok }?.out?.trim().orEmpty()
-            background("Reading the default branch", mine) {
+            background(getString(R.string.host_reading_default_branch), mine) {
                 val target = now.api.defaultBranch()
                 show(mine) {
-                    val behind = if (now.ahead > 0) "\n${now.ahead} commits are not pushed yet and will not be in it." else ""
+                    val behind = if (now.ahead > 0) getString(R.string.host_ahead_warning, now.ahead) else ""
                     GitUi.ask(
-                        this, "New ${provider.request}",
+                        this, getString(R.string.host_new_request_title, provider.request),
                         listOf(
-                            Triple("Title", message.substringBefore('\n'), false),
-                            Triple("Merge into", target, false),
-                            Triple("Description", message.substringAfter('\n', "").trim(), false),
+                            Triple(getString(R.string.host_field_title), message.substringBefore('\n'), false),
+                            Triple(getString(R.string.host_field_merge_into), target, false),
+                            Triple(getString(R.string.host_field_description), message.substringAfter('\n', "").trim(), false),
                         ),
-                        "Create", message = "From $branch$behind",
+                        getString(R.string.common_create), message = getString(R.string.host_from_branch, branch, behind),
                     ) { v -> create(now, v[0].trim(), branch, v[1].trim(), v[2].trim()) }
                 }
             }
@@ -207,15 +209,15 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
     }
 
     private fun create(now: Loaded, title: String, source: String, target: String, description: String) {
-        if (title.isEmpty() || target.isEmpty()) return GitUi.toast(this, "A title and a target branch are needed.")
-        if (source == target) return GitUi.toast(this, "Choose a target other than the current branch.")
-        status = "Creating\u2026"
+        if (title.isEmpty() || target.isEmpty()) return GitUi.toast(this, getString(R.string.host_title_and_target_needed))
+        if (source == target) return GitUi.toast(this, getString(R.string.host_same_target_branch))
+        status = getString(R.string.host_creating)
         render()
         val mine = generation
-        background("Creating a ${now.project.provider.request}", mine) {
+        background(getString(R.string.host_creating_a_request, now.project.provider.request), mine) {
             val made = now.api.create(title, source, target, description)
             show(mine) {
-                GitUi.toast(this, "Created #${made.number}")
+                GitUi.toast(this, getString(R.string.host_created, made.number))
                 load()
             }
         }
@@ -223,12 +225,12 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
 
     private fun browse(url: String) {
         // Only web pages: the address comes from the service and is not trusted to start anything else.
-        if (!url.startsWith("https://")) return GitUi.toast(this, "There is no page for this.")
+        if (!url.startsWith("https://")) return GitUi.toast(this, getString(R.string.host_no_page))
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (e: Exception) {
             ErrorLog.log(applicationContext, "Opening a page", e)
-            GitUi.toast(this, "No browser could open it.")
+            GitUi.toast(this, getString(R.string.host_no_browser))
         }
     }
 
@@ -244,7 +246,7 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
                 work()
             } catch (e: Exception) {
                 ErrorLog.log(applicationContext, what, e)
-                show(mine) { status = "$what failed: ${e.message}" }
+                show(mine) { status = getString(R.string.host_op_failed, what, e.message) }
             }
         }, "hosting").apply { isDaemon = true }.start()
     }

@@ -26,6 +26,7 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.settings.TweakSettings
 import com.whatcode.settings.Tweaks
 import com.whatcode.settings.sync.SettingsSync
@@ -73,12 +74,12 @@ abstract class SettingsPage(private val title: String) : Activity() {
 
     /** Why a row is off, or null when it works. */
     private fun offReason(enabled: Boolean, why: String?): String? =
-        lockedBecause ?: if (enabled) null else why ?: "Not available with the current settings."
+        lockedBecause ?: if (enabled) null else why ?: getString(R.string.ui_not_available)
 
     /** Dims a button row and makes a tap on it say [why] instead of doing what it did. */
     protected fun disableRow(row: Button, why: String) {
         row.alpha = DISABLED_ALPHA
-        row.contentDescription = "${row.text}. Unavailable: $why"
+        row.contentDescription = getString(R.string.ui_unavailable_desc, row.text, why)
         row.setOnClickListener { Toast.makeText(this, why, Toast.LENGTH_SHORT).show() }
     }
 
@@ -234,7 +235,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
         val off = offReason(enabled, why)
         isEnabled = off == null
         alpha = if (off == null) 1f else DISABLED_ALPHA
-        if (off != null) contentDescription = "$label. Unavailable: $off"
+        if (off != null) contentDescription = getString(R.string.ui_unavailable_desc, label, off)
         setOnCheckedChangeListener { _, checked ->
             confirmReset = false
             onChange(checked)
@@ -297,7 +298,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
             row.setOnClickListener {
                 val popup = ThemedPopup(this, row)
                 presets.forEachIndexed { i, v -> popup.menu.add(0, i, i, show(v)).apply { isCheckable = true; isChecked = v == value } }
-                popup.menu.add(0, presets.size, presets.size, "Custom…").apply { isCheckable = true; isChecked = value !in presets }
+                popup.menu.add(0, presets.size, presets.size, getString(R.string.ui_custom)).apply { isCheckable = true; isChecked = value !in presets }
                 popup.setOnMenuItemClickListener { item ->
                     confirmReset = false
                     if (item.itemId < presets.size) {
@@ -358,10 +359,10 @@ abstract class SettingsPage(private val title: String) : Activity() {
         }
         val dialog = AppTheme.dialogBuilder(this)
             .setTitle(title)
-            .setMessage("From $min to $max.")
+            .setMessage(getString(R.string.ui_from_to, min, max))
             .setView(box)
-            .setPositiveButton("Set", null)
-            .setNegativeButton("Cancel", null)
+            .setPositiveButton(getString(R.string.ui_set), null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dialog.show()
@@ -370,7 +371,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
         dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val n = input.text.toString().trim().toIntOrNull()
             if (n == null || n < min || n > max) {
-                input.error = "Type a number from $min to $max."
+                input.error = getString(R.string.ui_type_number_range, min, max)
             } else {
                 dialog.dismiss()
                 onNumber(n)
@@ -391,11 +392,11 @@ abstract class SettingsPage(private val title: String) : Activity() {
     protected fun defaultsSection(
         question: String,
         done: String,
-        label: String = "Return to default",
+        label: String = getString(R.string.ui_return_default),
         onAsk: () -> Unit = {},
         reset: () -> Unit,
     ) {
-        content.addView(sectionTitle("DEFAULTS"))
+        content.addView(sectionTitle(getString(R.string.ui_defaults)))
         if (!confirmReset) {
             content.addView(
                 wide(label) {
@@ -413,7 +414,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
             setPadding(0, dp(8), 0, 0)
         }
         line.addView(
-            wide("Return") {
+            wide(getString(R.string.ui_return)) {
                 reset()
                 confirmReset = false
                 Toast.makeText(this, done, Toast.LENGTH_SHORT).show()
@@ -422,7 +423,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
             LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(0, 0, dp(8), 0) }
         )
         line.addView(
-            wide("Cancel") {
+            wide(getString(R.string.common_cancel)) {
                 confirmReset = false
                 render()
             },
@@ -466,7 +467,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
             isSingleLine = true
             setPadding(dp(14), dp(10), dp(14), dp(10))
             background = AppTheme.rounded(this@SettingsPage, p.surface, 12f, p.outline)
-            contentDescription = "Hex color for $name"
+            contentDescription = getString(R.string.ui_hex_color_desc, name)
         }
         val note = TextView(this).apply {
             textSize = 13f
@@ -496,14 +497,14 @@ abstract class SettingsPage(private val title: String) : Activity() {
             show()
         }
 
-        val names = listOf("Red", "Green", "Blue")
+        val names = listOf(getString(R.string.ui_red), getString(R.string.ui_green), getString(R.string.ui_blue))
         for (i in 0 until 3) {
             val bar = SeekBar(this).apply {
                 max = 255
                 progressTintList = ColorStateList.valueOf(p.accent)
                 thumbTintList = ColorStateList.valueOf(p.accent)
                 progressBackgroundTintList = ColorStateList.valueOf(p.outline)
-                contentDescription = "${names[i]} amount for $name"
+                contentDescription = getString(R.string.ui_color_amount_desc, names[i], name)
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
                         if (updating || !fromUser) return
@@ -551,14 +552,14 @@ abstract class SettingsPage(private val title: String) : Activity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(12), 0, 0)
         }
-        buttons.addView(button("Use this color") {
+        buttons.addView(button(getString(R.string.ui_use_color)) {
             // A hex code that is half typed is not saved; the last good colour is.
             onUse(draft)
         }.apply {
             AppTheme.button(this@SettingsPage, this, p, primary = true)
         }, LinearLayout.LayoutParams(0, dp(46), 1.4f).apply { setMargins(0, 0, dp(8), 0) })
-        buttons.addView(button("Default") { onDefault() }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { setMargins(0, 0, dp(8), 0) })
-        buttons.addView(button("Cancel") { onCancel() }, LinearLayout.LayoutParams(0, dp(46), 1f))
+        buttons.addView(button(getString(R.string.ui_default)) { onDefault() }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { setMargins(0, 0, dp(8), 0) })
+        buttons.addView(button(getString(R.string.common_cancel)) { onCancel() }, LinearLayout.LayoutParams(0, dp(46), 1f))
         box.addView(buttons)
 
         setDraft(draft, false)
@@ -597,7 +598,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
             setBackgroundColor(colorBar)
             setPadding(dp(8), dp(6), dp(16), dp(6))
         }
-        val back = Icons.button(this, Icon.BACK, "Back", colorText) { finish() }
+        val back = Icons.button(this, Icon.BACK, getString(R.string.common_back), colorText) { finish() }
         bar.addView(back, LinearLayout.LayoutParams(dp(48), dp(44)))
         bar.addView(TextView(this).apply {
             text = title

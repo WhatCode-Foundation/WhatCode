@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import com.whatcode.R
 import com.whatcode.ErrorLog
 import com.whatcode.MainActivity
 import com.whatcode.run.LanShare
@@ -121,8 +122,8 @@ class BackgroundService : Service() {
     private fun notification(text: String): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Running in the background", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shown while terminal sessions, servers or jobs are kept running after you leave the app."
+            NotificationChannel(CHANNEL, getString(R.string.bg_channel_name), NotificationManager.IMPORTANCE_LOW).apply {
+                description = getString(R.string.bg_channel_desc)
                 setShowBadge(false)
             }
         )
@@ -143,8 +144,8 @@ class BackgroundService : Service() {
         val share = PreviewShare.share
         val builder = Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("WhatCode is running")
-            .setContentText(share?.url ?: "Keeping $text")
+            .setContentTitle(getString(R.string.bg_notif_title))
+            .setContentText(share?.url ?: getString(R.string.bg_notif_keeping, text))
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -152,17 +153,17 @@ class BackgroundService : Service() {
         if (share != null) {
             // The address opens the files, so it is not shown on the lock screen.
             builder.setVisibility(Notification.VISIBILITY_PRIVATE)
-                .setStyle(Notification.BigTextStyle().bigText("Sharing on the network: ${share.url}\nKeeping $text"))
-                .addAction(action("Copy address", command(2, ACTION_COPY)))
-                .addAction(action("Stop sharing", command(3, ACTION_UNSHARE)))
+                .setStyle(Notification.BigTextStyle().bigText(getString(R.string.bg_notif_sharing, share.url, text)))
+                .addAction(action(getString(R.string.bg_action_copy_address), command(2, ACTION_COPY)))
+                .addAction(action(getString(R.string.bg_action_stop_sharing), command(3, ACTION_UNSHARE)))
         } else if (PreviewShare.current() != null) {
             val ask = PendingIntent.getActivity(
                 this, 4, Intent(this, LanShareActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            builder.addAction(action("Share on LAN", ask))
+            builder.addAction(action(getString(R.string.bg_action_share_lan), ask))
         }
-        return builder.addAction(action("Stop keeping alive", stop)).build()
+        return builder.addAction(action(getString(R.string.bg_action_stop_keeping), stop)).build()
     }
 
     companion object {

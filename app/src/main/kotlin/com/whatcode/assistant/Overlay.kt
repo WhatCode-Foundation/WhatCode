@@ -30,6 +30,7 @@ import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import com.whatcode.R
 import com.whatcode.hosting.savedValues
 import com.whatcode.ui.AppTheme
 
@@ -132,7 +133,7 @@ class Overlay(val activity: Activity) {
         orb.accessibilityDelegate = object : View.AccessibilityDelegate() {
             override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
                 super.onInitializeAccessibilityNodeInfo(host, info)
-                info.addAction(AccessibilityNodeInfo.AccessibilityAction(TYPE_ACTION, "Type a request"))
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction(TYPE_ACTION, activity.getString(R.string.asst_overlay_type_action)))
             }
 
             override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
@@ -280,9 +281,9 @@ class Overlay(val activity: Activity) {
             else -> OrbMood.IDLE
         }
         orb.contentDescription = when {
-            busy -> "Assistant, working"
-            Assistant.active -> "Close the assistant"
-            else -> "Open the assistant"
+            busy -> activity.getString(R.string.asst_overlay_orb_working)
+            Assistant.active -> activity.getString(R.string.asst_overlay_orb_close)
+            else -> activity.getString(R.string.asst_overlay_orb_open)
         }
         breathe(orb.mood == OrbMood.IDLE && !dragging)
         schedule()
@@ -322,7 +323,7 @@ class Overlay(val activity: Activity) {
         bubble.words.text = words ?: status
         bubble.status.text = status
         bubble.status.visibility = if (words != null && status != null) View.VISIBLE else View.GONE
-        bubble.place.text = Assistant.talk.place + if (Assistant.talk.hasNext) " · tap for the next" else ""
+        bubble.place.text = if (Assistant.talk.hasNext) activity.getString(R.string.asst_overlay_tap_next, Assistant.talk.place) else Assistant.talk.place
         bubble.place.visibility = if (Assistant.talk.place.isEmpty()) View.GONE else View.VISIBLE
         bubble.offer.text = offer?.first
         bubble.run = offer?.second
@@ -429,7 +430,7 @@ class Overlay(val activity: Activity) {
         val outline = points.map { Point(it.x + at[0], it.y + at[1]) }
         val inside = Screen.read(activity, root, Box.around(outline)).filter { Region.covers(outline, it.box) }
         root.postDelayed(unmark, 1_200)
-        if (inside.isEmpty()) return Assistant.tell("I can't read anything there. Try circling some text or a button.")
+        if (inside.isEmpty()) return Assistant.tell(activity.getString(R.string.asst_overlay_cant_read))
         Assistant.ask(
             "Explain the part of the app I circled, in short sentences. Do not take any action, but you may read help pages.",
             inside.joinToString("\n") { it.line() },

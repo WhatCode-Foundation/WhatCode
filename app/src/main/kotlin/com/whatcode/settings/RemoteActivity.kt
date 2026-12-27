@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.remote.RemoteConnection
 import com.whatcode.remote.RemoteConnectionDialog
 import com.whatcode.remote.RemoteTester
@@ -36,29 +37,22 @@ class RemoteActivity : SettingsPage("Remote connections"), RemoteConnectionDialo
         testers.clear()
         content.removeAllViews()
         content.addView(
-            muted(
-                "Save servers you edit files on. SFTP and SSH log in with a password or an SSH key, FTPS is FTP inside TLS, " +
-                    "and plain FTP is not encrypted. The first time you connect you are shown who the server says it is and " +
-                    "asked if you trust it; if that changes later, the connection is refused.",
-            ),
+            muted(getString(R.string.set_b_remote_intro)),
         )
         content.addView(
-            muted(
-                "Passwords and private keys are stored encrypted with the Android Keystore, are never shown again after saving, " +
-                    "and are never part of a settings backup.",
-            ).apply { setPadding(0, dp(8), 0, 0) },
+            muted(getString(R.string.set_b_remote_security_note)).apply { setPadding(0, dp(8), 0, 0) },
         )
 
-        content.addView(sectionTitle("CONNECTIONS"))
+        content.addView(sectionTitle(getString(R.string.set_b_remote_section_connections)))
         val all = store.connections()
-        if (all.isEmpty()) content.addView(muted("No connections yet."))
+        if (all.isEmpty()) content.addView(muted(getString(R.string.set_b_remote_empty)))
         for (c in all) content.addView(card(c))
         content.addView(
-            button("Add connection", true) { RemoteConnectionDialog(this, store, this, null) { rebuild() }.show() },
+            button(getString(R.string.set_b_remote_add), true) { RemoteConnectionDialog(this, store, this, null) { rebuild() }.show() },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) },
         )
         content.addView(
-            button("Language servers on a server") { startActivity(Intent(this, RemoteServersActivity::class.java)) },
+            button(getString(R.string.set_b_remote_servers_button)) { startActivity(Intent(this, RemoteServersActivity::class.java)) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(8) },
         )
     }
@@ -76,18 +70,18 @@ class RemoteActivity : SettingsPage("Remote connections"), RemoteConnectionDialo
         })
         card.addView(muted(RemoteConnection.summary(c)))
         RemoteConnection.plainWarning(c)?.let {
-            card.addView(TextView(this).apply { text = "Not encrypted"; setTextColor(colorAccent); textSize = 12f })
+            card.addView(TextView(this).apply { text = getString(R.string.set_b_remote_not_encrypted); setTextColor(colorAccent); textSize = 12f })
         }
         val status = muted("").apply { setPadding(0, dp(4), 0, dp(4)) }
-        val test = button("Test") {}
-        val tester = RemoteTester(this, store, status) { busy -> test.text = if (busy) "Cancel" else "Test" }
+        val test = button(getString(R.string.set_b_remote_test)) {}
+        val tester = RemoteTester(this, store, status) { busy -> test.text = if (busy) getString(R.string.common_cancel) else getString(R.string.set_b_remote_test) }
         testers.add(tester)
         test.setOnClickListener { if (tester.running) tester.cancel() else tester.start(c) }
 
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row.addView(button("Edit") { RemoteConnectionDialog(this, store, this, c) { rebuild() }.show() }, rowParams())
+        row.addView(button(getString(R.string.set_b_remote_edit)) { RemoteConnectionDialog(this, store, this, c) { rebuild() }.show() }, rowParams())
         row.addView(test, rowParams())
-        row.addView(button("Delete") { askDelete(c) }, rowParams())
+        row.addView(button(getString(R.string.common_delete)) { askDelete(c) }, rowParams())
         card.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(6) })
         card.addView(status)
         return card
@@ -96,13 +90,13 @@ class RemoteActivity : SettingsPage("Remote connections"), RemoteConnectionDialo
     private fun rowParams() = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { setMargins(dp(2), 0, dp(2), 0) }
 
     private fun askDelete(c: RemoteConnection) {
-        val dialog = AppTheme.dialogBuilder(this).setTitle("Delete \"${c.name}\"?")
-            .setMessage("The connection, its saved password and the server it trusted are removed from this phone.")
-            .setPositiveButton("Delete") { _, _ ->
+        val dialog = AppTheme.dialogBuilder(this).setTitle(getString(R.string.set_b_remote_delete_title, c.name))
+            .setMessage(getString(R.string.set_b_remote_delete_message))
+            .setPositiveButton(getString(R.string.common_delete)) { _, _ ->
                 store.delete(c.id)
                 rebuild()
             }
-            .setNegativeButton("Cancel", null).show()
+            .setNegativeButton(getString(R.string.common_cancel), null).show()
         AppTheme.styleDialog(dialog, this)
     }
 
@@ -118,7 +112,7 @@ class RemoteActivity : SettingsPage("Remote connections"), RemoteConnectionDialo
             startActivityForResult(i, REQ_KEY)
         } catch (e: Exception) {
             pendingKey = null
-            Toast.makeText(this, "No app can open a file here", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.set_b_remote_no_open_app), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -138,7 +132,7 @@ class RemoteActivity : SettingsPage("Remote connections"), RemoteConnectionDialo
             }
             then(bytes, name)
         } catch (e: Exception) {
-            Toast.makeText(this, "That file could not be read", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.set_b_remote_file_unreadable), Toast.LENGTH_SHORT).show()
         }
     }
 

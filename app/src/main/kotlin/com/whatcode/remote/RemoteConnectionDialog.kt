@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 import java.util.UUID
 
@@ -80,12 +81,12 @@ class RemoteConnectionDialog(
 
     // ---------------------------------------------------------------- the fields
 
-    private val nameField = field("My server", editing?.name ?: "")
-    private val hostField = field("example.org or 192.168.1.20", editing?.host ?: "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+    private val nameField = field(activity.getString(R.string.remote_hint_name), editing?.name ?: "")
+    private val hostField = field(activity.getString(R.string.remote_hint_host), editing?.host ?: "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
     private val portField = field("22", (editing?.port ?: RemoteConnection.defaultPort(protocol, implicitTls)).toString(), InputType.TYPE_CLASS_NUMBER)
-    private val userField = field("user name", editing?.user ?: "")
+    private val userField = field(activity.getString(R.string.remote_hint_user), editing?.user ?: "")
     private val passwordField = field(
-        if (editing != null && store.hasPassword(id)) "Saved. Type a new one to change it" else "Password",
+        if (editing != null && store.hasPassword(id)) activity.getString(R.string.remote_hint_password_saved) else activity.getString(R.string.remote_password),
         "",
         InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
     )
@@ -104,7 +105,7 @@ class RemoteConnectionDialog(
         setTextColor(palette.accent)
         textSize = 12f
         setPadding(0, dp(10), 0, 0)
-        text = "Plain FTP is not encrypted: the password and the files can be read by anyone on the network."
+        text = activity.getString(R.string.remote_plain_ftp_warning)
     }
     private val status = TextView(activity).apply { setTextColor(palette.muted); textSize = 13f; setPadding(0, dp(6), 0, 0) }
     private lateinit var testButton: Button
@@ -112,12 +113,12 @@ class RemoteConnectionDialog(
 
     private fun refresh() {
         fill(protocolRow, RemoteConnection.Protocol.values().map { p -> chip(p.label, p == protocol) { setProtocol(p) } })
-        fill(tlsRow, listOf(chip("Explicit (start after hello)", !implicitTls) { setImplicit(false) }, chip("Implicit (secure at once)", implicitTls) { setImplicit(true) }))
+        fill(tlsRow, listOf(chip(activity.getString(R.string.remote_tls_explicit), !implicitTls) { setImplicit(false) }, chip(activity.getString(R.string.remote_tls_implicit), implicitTls) { setImplicit(true) }))
         tlsBox.visibility = if (protocol == RemoteConnection.Protocol.FTPS) View.VISIBLE else View.GONE
 
-        val choices = arrayListOf(chip("Password", auth == RemoteConnection.Auth.PASSWORD) { setAuth(RemoteConnection.Auth.PASSWORD) })
-        if (protocol.usesSsh) choices.add(chip("Key", auth == RemoteConnection.Auth.KEY) { setAuth(RemoteConnection.Auth.KEY) })
-        choices.add(chip("Ask each time", auth == RemoteConnection.Auth.ASK_EACH_TIME) { setAuth(RemoteConnection.Auth.ASK_EACH_TIME) })
+        val choices = arrayListOf(chip(activity.getString(R.string.remote_password), auth == RemoteConnection.Auth.PASSWORD) { setAuth(RemoteConnection.Auth.PASSWORD) })
+        if (protocol.usesSsh) choices.add(chip(activity.getString(R.string.remote_auth_key), auth == RemoteConnection.Auth.KEY) { setAuth(RemoteConnection.Auth.KEY) })
+        choices.add(chip(activity.getString(R.string.remote_auth_ask), auth == RemoteConnection.Auth.ASK_EACH_TIME) { setAuth(RemoteConnection.Auth.ASK_EACH_TIME) })
         fill(authRow, choices)
         passwordBox.visibility = if (auth == RemoteConnection.Auth.PASSWORD) View.VISIBLE else View.GONE
         keyBox.visibility = if (auth == RemoteConnection.Auth.KEY) View.VISIBLE else View.GONE
@@ -151,14 +152,14 @@ class RemoteConnectionDialog(
     private fun refreshKey() {
         val key = store.keys().firstOrNull { it.id == keyId }
         if (key == null) keyId = ""
-        keyLine.text = if (key == null) "No key picked." else "${key.name}   ${SshKeys.fingerprint(key.publicLine)}" +
-            if (store.hasPrivateKey(key.id)) "" else "\nThe private half is not on this phone. Import it again."
+        keyLine.text = if (key == null) activity.getString(R.string.remote_no_key_picked) else "${key.name}   ${SshKeys.fingerprint(key.publicLine)}" +
+            if (store.hasPrivateKey(key.id)) "" else activity.getString(R.string.remote_key_missing_private)
         fill(
             keyRowOne,
-            listOf(chip("Choose", false) { chooseKey() }, chip("Create", false) { askCreate() }, chip("Import", false) { importKey() }),
+            listOf(chip(activity.getString(R.string.remote_choose), false) { chooseKey() }, chip(activity.getString(R.string.common_create), false) { askCreate() }, chip(activity.getString(R.string.remote_import), false) { importKey() }),
         )
-        val copy = chip("Copy public key", false) { copyPublic() }
-        val delete = chip("Delete key", false) { deleteKey() }
+        val copy = chip(activity.getString(R.string.remote_copy_public_key), false) { copyPublic() }
+        val delete = chip(activity.getString(R.string.remote_delete_key), false) { deleteKey() }
         copy.isEnabled = key != null
         delete.isEnabled = key != null
         fill(keyRowTwo, listOf(copy, delete))
@@ -167,15 +168,15 @@ class RemoteConnectionDialog(
     private fun chooseKey() {
         val keys = store.keys()
         if (keys.isEmpty()) {
-            toast("No keys yet. Create or import one.")
+            toast(activity.getString(R.string.remote_no_keys_yet))
             return
         }
-        val dialog = AppTheme.dialogBuilder(activity).setTitle("Choose a key")
+        val dialog = AppTheme.dialogBuilder(activity).setTitle(activity.getString(R.string.remote_choose_key_title))
             .setItems(keys.map { it.name }.toTypedArray()) { _, which ->
                 keyId = keys[which].id
                 refreshKey()
             }
-            .setNegativeButton("Cancel", null).show()
+            .setNegativeButton(activity.getString(R.string.common_cancel), null).show()
         AppTheme.styleDialog(dialog, activity)
     }
 
@@ -183,14 +184,14 @@ class RemoteConnectionDialog(
         val key = store.keys().firstOrNull { it.id == keyId } ?: return
         val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText("SSH public key", key.publicLine))
-        toast("Public key copied. Add it to authorized_keys on the server.")
+        toast(activity.getString(R.string.remote_public_key_copied))
     }
 
     private fun deleteKey() {
         val key = store.keys().firstOrNull { it.id == keyId } ?: return
         val users = store.usersOfKey(key.id).filter { it.id != id }
-        val also = if (users.isEmpty()) "" else "\n\nIt is also used by: ${users.joinToString { it.name }}. They will need another key."
-        confirm("Delete the key \"${key.name}\"?", "Its private half is removed from this phone and cannot be brought back.$also", "Delete") {
+        val also = if (users.isEmpty()) "" else activity.getString(R.string.remote_key_also_used, users.joinToString { it.name })
+        confirm(activity.getString(R.string.remote_delete_key_title, key.name), activity.getString(R.string.remote_delete_key_message, also), activity.getString(R.string.common_delete)) {
             store.deleteKey(key.id)
             keyId = ""
             refreshKey()
@@ -200,7 +201,7 @@ class RemoteConnectionDialog(
 
     private fun askCreate() {
         var type = SshKeys.Type.ED25519
-        val name = field("Key name", "whatcode")
+        val name = field(activity.getString(R.string.remote_key_name_hint), "whatcode")
         val typeRow = LinearLayout(activity)
         // Each kind is a chip; picking one draws the row again so the chosen one shows.
         var drawTypes: () -> Unit = {}
@@ -218,16 +219,16 @@ class RemoteConnectionDialog(
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(name)
-            addView(label("Kind (Ed25519 is short and fast; RSA 4096 is for old servers)"))
+            addView(label(activity.getString(R.string.remote_key_type_label)))
             addView(typeRow)
         }
-        val dialog = AppTheme.dialogBuilder(activity).setTitle("Create an SSH key").setView(box)
-            .setPositiveButton("Create", null).setNegativeButton("Cancel", null).show()
+        val dialog = AppTheme.dialogBuilder(activity).setTitle(activity.getString(R.string.remote_create_key_title)).setView(box)
+            .setPositiveButton(activity.getString(R.string.common_create), null).setNegativeButton(activity.getString(R.string.common_cancel), null).show()
         AppTheme.styleDialog(dialog, activity)
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val keyName = name.text.toString().trim()
             if (keyName.isEmpty()) {
-                name.error = "Give the key a name."
+                name.error = activity.getString(R.string.remote_give_key_name)
                 return@setOnClickListener
             }
             dialog.dismiss()
@@ -237,8 +238,8 @@ class RemoteConnectionDialog(
 
     private fun generate(name: String, type: SshKeys.Type) {
         val wait = AppTheme.dialogBuilder(activity)
-            .setTitle("Making the key")
-            .setMessage(if (type == SshKeys.Type.RSA) "RSA 4096 can take a while on a phone." else "One moment.")
+            .setTitle(activity.getString(R.string.remote_making_key_title))
+            .setMessage(if (type == SshKeys.Type.RSA) activity.getString(R.string.remote_making_key_rsa) else activity.getString(R.string.remote_making_key_wait))
             .setCancelable(false).show()
         AppTheme.styleDialog(wait, activity)
         Thread {
@@ -247,26 +248,26 @@ class RemoteConnectionDialog(
                 if (wait.isShowing) wait.dismiss()
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 if (made == null) {
-                    toast("The key could not be made.")
+                    toast(activity.getString(R.string.remote_key_make_failed))
                 } else {
                     val newId = UUID.randomUUID().toString()
                     store.addKey(newId, name, made)
                     keyId = newId
                     refreshKey()
                     onChanged()
-                    toast("Key made. Copy the public key to the server.")
+                    toast(activity.getString(R.string.remote_key_made))
                 }
             }
         }.start()
     }
 
     private fun importKey() {
-        host.pickKeyFile { data, fileName -> askImport(data, fileName.substringBeforeLast('.').ifBlank { "imported key" }, null) }
+        host.pickKeyFile { data, fileName -> askImport(data, fileName.substringBeforeLast('.').ifBlank { activity.getString(R.string.remote_imported_key) }, null) }
     }
 
     private fun askImport(data: ByteArray, suggested: String, problem: String?) {
-        val name = field("Key name", suggested)
-        val pass = field("Passphrase (if the key has one)", "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        val name = field(activity.getString(R.string.remote_key_name_hint), suggested)
+        val pass = field(activity.getString(R.string.remote_passphrase_hint), "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         if (problem != null) pass.error = problem
         val box = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -274,13 +275,13 @@ class RemoteConnectionDialog(
             addView(name)
             addView(pass)
         }
-        val dialog = AppTheme.dialogBuilder(activity).setTitle("Import a private key").setView(box)
-            .setPositiveButton("Import", null).setNegativeButton("Cancel", null).show()
+        val dialog = AppTheme.dialogBuilder(activity).setTitle(activity.getString(R.string.remote_import_key_title)).setView(box)
+            .setPositiveButton(activity.getString(R.string.remote_import), null).setNegativeButton(activity.getString(R.string.common_cancel), null).show()
         AppTheme.styleDialog(dialog, activity)
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val keyName = name.text.toString().trim()
             if (keyName.isEmpty()) {
-                name.error = "Give the key a name."
+                name.error = activity.getString(R.string.remote_give_key_name)
                 return@setOnClickListener
             }
             val passphrase = pass.text.toString().ifEmpty { null }
@@ -296,9 +297,9 @@ class RemoteConnectionDialog(
                         keyId = newId
                         refreshKey()
                         onChanged()
-                        toast("Key imported.")
+                        toast(activity.getString(R.string.remote_key_imported))
                     } else {
-                        askImport(data, keyName, result.exceptionOrNull()?.message ?: "This key could not be read.")
+                        askImport(data, keyName, result.exceptionOrNull()?.message ?: activity.getString(R.string.remote_key_unreadable))
                     }
                 }
             }.start()
@@ -309,7 +310,7 @@ class RemoteConnectionDialog(
 
     private fun confirm(title: String, message: String, yes: String, then: () -> Unit) {
         val dialog = AppTheme.dialogBuilder(activity).setTitle(title).setMessage(message)
-            .setPositiveButton(yes) { _, _ -> then() }.setNegativeButton("Cancel", null).show()
+            .setPositiveButton(yes) { _, _ -> then() }.setNegativeButton(activity.getString(R.string.common_cancel), null).show()
         AppTheme.styleDialog(dialog, activity)
     }
 
@@ -352,25 +353,25 @@ class RemoteConnectionDialog(
         }
         val scroll = ScrollView(activity).apply { addView(col) }
 
-        col.addView(label("Name")); col.addView(nameField)
-        col.addView(label("Protocol")); col.addView(protocolRow)
-        tlsBox.addView(label("FTPS mode")); tlsBox.addView(tlsRow)
+        col.addView(label(activity.getString(R.string.remote_label_name))); col.addView(nameField)
+        col.addView(label(activity.getString(R.string.remote_label_protocol))); col.addView(protocolRow)
+        tlsBox.addView(label(activity.getString(R.string.remote_label_ftps_mode))); tlsBox.addView(tlsRow)
         col.addView(tlsBox)
         col.addView(plainWarning)
-        col.addView(label("Server")); col.addView(hostField)
-        col.addView(label("Port")); col.addView(portField)
-        col.addView(label("User")); col.addView(userField)
-        col.addView(label("Log in with")); col.addView(authRow)
+        col.addView(label(activity.getString(R.string.remote_label_server))); col.addView(hostField)
+        col.addView(label(activity.getString(R.string.remote_label_port))); col.addView(portField)
+        col.addView(label(activity.getString(R.string.remote_label_user))); col.addView(userField)
+        col.addView(label(activity.getString(R.string.remote_label_login_with))); col.addView(authRow)
         passwordBox.addView(passwordField)
         col.addView(passwordBox)
-        keyBox.addView(label("Keys"))
+        keyBox.addView(label(activity.getString(R.string.remote_label_keys)))
         keyBox.addView(keyLine)
         keyBox.addView(keyRowOne)
         keyBox.addView(keyRowTwo)
         col.addView(keyBox)
-        col.addView(label("Start folder")); col.addView(folderField)
+        col.addView(label(activity.getString(R.string.remote_label_start_folder))); col.addView(folderField)
 
-        testButton = chip("Test connection", false) {
+        testButton = chip(activity.getString(R.string.remote_test_connection), false) {
             if (tester.running) {
                 tester.cancel()
             } else {
@@ -378,14 +379,14 @@ class RemoteConnectionDialog(
                 if (valid(c)) tester.start(c, passwordField.text.toString().ifEmpty { null })
             }
         }
-        tester = RemoteTester(activity, store, status) { busy -> testButton.text = if (busy) "Cancel" else "Test connection" }
+        tester = RemoteTester(activity, store, status) { busy -> testButton.text = if (busy) activity.getString(R.string.common_cancel) else activity.getString(R.string.remote_test_connection) }
         col.addView(testButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(14) })
         col.addView(status)
         refresh()
 
-        val builder = AppTheme.dialogBuilder(activity).setTitle(if (editing == null) "New connection" else "Edit connection")
-            .setView(scroll).setPositiveButton("Save", null).setNegativeButton("Cancel", null)
-        if (editing != null) builder.setNeutralButton("Delete", null)
+        val builder = AppTheme.dialogBuilder(activity).setTitle(if (editing == null) activity.getString(R.string.remote_new_connection) else activity.getString(R.string.remote_edit_connection))
+            .setView(scroll).setPositiveButton(activity.getString(R.string.common_save), null).setNegativeButton(activity.getString(R.string.common_cancel), null)
+        if (editing != null) builder.setNeutralButton(activity.getString(R.string.common_delete), null)
         val dialog = builder.show()
         AppTheme.styleDialog(dialog, activity)
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -394,10 +395,10 @@ class RemoteConnectionDialog(
             val c = build()
             if (!valid(c)) return@setOnClickListener
             val warning = RemoteConnection.plainWarning(c)
-            if (warning != null) confirm("This connection is not encrypted", warning, "Save anyway") { commit(c, dialog) } else commit(c, dialog)
+            if (warning != null) confirm(activity.getString(R.string.remote_not_encrypted_title), warning, activity.getString(R.string.remote_save_anyway)) { commit(c, dialog) } else commit(c, dialog)
         }
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
-            confirm("Delete \"${editing?.name}\"?", "The connection, its saved password and the server it trusted are removed from this phone.", "Delete") {
+            confirm(activity.getString(R.string.remote_delete_connection_title, editing?.name), activity.getString(R.string.remote_delete_connection_message), activity.getString(R.string.common_delete)) {
                 store.delete(id)
                 dialog.dismiss()
                 onChanged()

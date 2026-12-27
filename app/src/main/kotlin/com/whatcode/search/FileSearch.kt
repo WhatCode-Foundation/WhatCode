@@ -3,6 +3,7 @@ package com.whatcode.search
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
+import com.whatcode.R
 import com.whatcode.files.TextEncoding
 import com.whatcode.files.Workspace
 import java.io.InputStream
@@ -63,7 +64,7 @@ class FileSearch(private val activity: Activity, private val workspace: Workspac
         val pattern = try {
             SearchLogic.compile(query, caseSensitive, wholeWord, regex)
         } catch (e: PatternSyntaxException) {
-            listener.onError("Not a valid regular expression: ${e.description ?: query}")
+            listener.onError(activity.getString(R.string.srch_invalid_regex, e.description ?: query))
             return
         }
         val root = workspace.rootId ?: return

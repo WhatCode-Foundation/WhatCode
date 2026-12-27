@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.diagnostics.Diagnostics
 import com.whatcode.processes.AppProcesses
 import com.whatcode.terminal.BuiltinEnv
@@ -26,25 +27,19 @@ class EnvCheckActivity : SettingsPage("Environment check") {
 
     override fun render() {
         content.removeAllViews()
-        content.addView(
-            muted(
-                "Runs programs of the built-in Alpine Linux and shows which of them work on this phone. The quick check " +
-                    "downloads the package list and one small package. The full check also installs Node.js, npm and " +
-                    "Python with pip, which downloads about 100 MB. Set up the terminal first.",
-            ),
-        )
-        content.addView(sectionTitle("CHECKS"))
+        content.addView(muted(getString(R.string.set_a_env_intro)))
+        content.addView(sectionTitle(getString(R.string.set_a_env_section_checks)))
         val idle = running == null
         content.addView(
-            wide(if (idle) "Run quick check" else "Running…") { start(full = false) }.apply { isEnabled = idle },
+            wide(getString(if (idle) R.string.set_a_env_run_quick else R.string.set_a_env_running)) { start(full = false) }.apply { isEnabled = idle },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(4)) },
         )
         content.addView(
-            wide("Run full check") { start(full = true) }.apply { isEnabled = idle },
+            wide(getString(R.string.set_a_env_run_full)) { start(full = true) }.apply { isEnabled = idle },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(4)) },
         )
         if (steps.isEmpty()) return
-        content.addView(sectionTitle("RESULT"))
+        content.addView(sectionTitle(getString(R.string.set_a_env_section_result)))
         content.addView(TextView(this).apply {
             text = EnvCheck.report(Diagnostics.facts(this@EnvCheckActivity), steps)
             setTextColor(colorText)
@@ -53,7 +48,7 @@ class EnvCheckActivity : SettingsPage("Environment check") {
             setTextIsSelectable(true)
         })
         content.addView(
-            wide("Copy result") { copy() },
+            wide(getString(R.string.set_a_env_copy_result)) { copy() },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) },
         )
     }
@@ -71,7 +66,7 @@ class EnvCheckActivity : SettingsPage("Environment check") {
                 )
             } catch (e: Exception) {
                 runOnUiThread {
-                    steps.add(EnvCheck.Step("Start the check", EnvCheck.Status.FAIL, e.message ?: "unknown error"))
+                    steps.add(EnvCheck.Step(getString(R.string.set_a_env_step_start), EnvCheck.Status.FAIL, e.message ?: getString(R.string.set_a_env_unknown_error)))
                     Diagnostics.keepEnvCheck(app, EnvCheck.report(Diagnostics.facts(app), steps))
                     running = null
                     if (!isDestroyed) render()
@@ -88,7 +83,7 @@ class EnvCheckActivity : SettingsPage("Environment check") {
             try {
                 if (full) check.full(each) else check.basic(each)
             } catch (e: Exception) {
-                each(EnvCheck.Step("The check stopped", EnvCheck.Status.FAIL, e.message ?: "unknown error"))
+                each(EnvCheck.Step(getString(R.string.set_a_env_step_stopped), EnvCheck.Status.FAIL, e.message ?: getString(R.string.set_a_env_unknown_error)))
             }
             runOnUiThread {
                 running = null
@@ -99,7 +94,7 @@ class EnvCheckActivity : SettingsPage("Environment check") {
 
     private fun copy() {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("Environment check", EnvCheck.report(Diagnostics.facts(this), steps)))
-        Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.set_a_env_clip_label), EnvCheck.report(Diagnostics.facts(this), steps)))
+        Toast.makeText(this, getString(R.string.common_copied), Toast.LENGTH_SHORT).show()
     }
 }

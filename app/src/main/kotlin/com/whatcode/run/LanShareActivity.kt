@@ -21,6 +21,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.background.BackgroundKeeper
 import com.whatcode.terminal.TerminalHub
 import com.whatcode.terminal.terminalSettings
@@ -83,9 +84,9 @@ class LanShareActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(palette.surface)
         }
-        top.addView(Icons.button(this, Icon.PREVIOUS, "Back", palette.text) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        top.addView(Icons.button(this, Icon.PREVIOUS, getString(R.string.common_back), palette.text) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
         top.addView(TextView(this).apply {
-            text = "Share on LAN"
+            text = getString(R.string.run_lan_title)
             setTextColor(palette.text)
             textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
@@ -116,40 +117,37 @@ class LanShareActivity : Activity() {
         val preview = PreviewShare.current()
         when {
             share != null -> {
-                say("Other devices on this network can open this page while its preview is open.")
+                say(getString(R.string.run_lan_sharing_note))
                 content.addView(
-                    QrView(this, QrCode.encode(share.url)).apply { contentDescription = "QR code of the address" },
+                    QrView(this, QrCode.encode(share.url)).apply { contentDescription = getString(R.string.run_lan_qr_desc) },
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
                 )
                 address(share.url)
-                button("Copy address", primary = true) { copy(share.url) }
-                button("Stop sharing") {
+                button(getString(R.string.run_lan_copy_address), primary = true) { copy(share.url) }
+                button(getString(R.string.run_lan_stop_sharing)) {
                     PreviewShare.stop()
                     render()
                 }
                 if (!terminalSettings(this).keepAlive) {
-                    say("Keep running in the background is off, so sharing may stop after you leave the app.")
+                    say(getString(R.string.run_lan_keep_alive_off))
                 }
             }
             preview != null && host != null -> {
-                say("The preview of ${preview.root.name} can only be opened on this phone.")
-                button("Share on LAN", primary = true) { confirm(preview) }
+                say(getString(R.string.run_lan_local_only, preview.root.name))
+                button(getString(R.string.run_lan_title), primary = true) { confirm(preview) }
             }
-            preview != null -> say("Connect to Wi-Fi or turn on the hotspot to share the preview.")
-            else -> say("No web preview is open. Run a page, then choose Share on LAN in the web view's menu.")
+            preview != null -> say(getString(R.string.run_lan_connect_wifi))
+            else -> say(getString(R.string.run_lan_no_preview))
         }
         devServers(mine, host?.hostAddress)
     }
 
     private fun confirm(preview: PreviewShare.Preview) {
         AppTheme.dialogBuilder(this)
-            .setTitle("Share on LAN?")
-            .setMessage(
-                "Anyone on this network who has the address can read the files in ${preview.root.name}. Hidden files, " +
-                    "key files and http-client variables are left out. The connection is not encrypted.",
-            )
-            .setPositiveButton("Share") { _, _ -> start() }
-            .setNegativeButton("Cancel", null)
+            .setTitle(getString(R.string.run_lan_confirm_title))
+            .setMessage(getString(R.string.run_lan_confirm_message, preview.root.name))
+            .setPositiveButton(getString(R.string.common_share)) { _, _ -> start() }
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -158,7 +156,7 @@ class LanShareActivity : Activity() {
         try {
             if (host != null) PreviewShare.start(host)
         } catch (e: IOException) {
-            Toast.makeText(this, "Could not share: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.run_lan_could_not_share, e.message.orEmpty()), Toast.LENGTH_LONG).show()
         }
         BackgroundKeeper.poke()
         render()
@@ -176,18 +174,15 @@ class LanShareActivity : Activity() {
             ui.post {
                 if (mine != serial || isDestroyed) return@post
                 for ((local, port, state) in found) {
-                    say("In the terminal: $local")
+                    say(getString(R.string.run_lan_in_terminal, local))
                     if (state == LanShare.DevServer.ON_NETWORK) {
                         val url = "http://$host:$port/"
                         address(url)
-                        content.addView(QrView(this, QrCode.encode(url)).apply { contentDescription = "QR code of $url" })
-                        button("Copy address") { copy(url) }
-                        say("This server already listens on the network, without a token. WhatCode cannot stop others from opening it; stop the program to do that.")
+                        content.addView(QrView(this, QrCode.encode(url)).apply { contentDescription = getString(R.string.run_lan_qr_url_desc, url) })
+                        button(getString(R.string.run_lan_copy_address)) { copy(url) }
+                        say(getString(R.string.run_lan_already_on_network))
                     } else {
-                        say(
-                            "It listens only on this phone, so other devices cannot reach it and WhatCode cannot share it. " +
-                                "Start it on all addresses (often --host 0.0.0.0) to reach it from the network.",
-                        )
+                        say(getString(R.string.run_lan_localhost_only))
                     }
                 }
             }
@@ -233,7 +228,7 @@ class LanShareActivity : Activity() {
     private fun copy(url: String) {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("Address", url))
-        if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, "Address copied", Toast.LENGTH_SHORT).show()
+        if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, getString(R.string.run_lan_address_copied), Toast.LENGTH_SHORT).show()
     }
 
     companion object {

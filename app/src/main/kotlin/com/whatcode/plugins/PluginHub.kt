@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.plugins.api.ActiveFile
 import com.whatcode.plugins.api.ApiError
 import com.whatcode.plugins.api.TerminalSurface
@@ -222,16 +223,16 @@ object PluginUi {
                 else AppTheme.card(context, p, 14f)
             setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14))
         }
-        if (line.strong) card.addView(text(context, p, "STRONG WARNING", 11f, danger(p), bold = true).apply { letterSpacing = 0.1f })
+        if (line.strong) card.addView(text(context, p, context.getString(R.string.plg_strong_warning_badge), 11f, danger(p), bold = true).apply { letterSpacing = 0.1f })
         card.addView(text(context, p, line.title, 16f, p.text, bold = true))
         card.addView(text(context, p, line.description, 14f, p.text).apply { setPadding(0, dp(context, 4), 0, 0) })
-        card.addView(text(context, p, "Why: ${line.reason}", 13f, p.muted).apply { setPadding(0, dp(context, 4), 0, 0) })
+        card.addView(text(context, p, context.getString(R.string.plg_card_why, line.reason), 13f, p.muted).apply { setPadding(0, dp(context, 4), 0, 0) })
         line.warning?.let { w ->
             card.addView(text(context, p, "⚠ $w", 14f, danger(p), bold = true).apply { setPadding(0, dp(context, 8), 0, 0) })
         }
         line.riskyNote?.let { card.addView(text(context, p, it, 13f, p.muted).apply { setPadding(0, dp(context, 8), 0, 0) }) }
         if (firstUse) {
-            card.addView(text(context, p, "You are asked again the first time the plugin uses it.", 13f, p.muted).apply { setPadding(0, dp(context, 6), 0, 0) })
+            card.addView(text(context, p, context.getString(R.string.plg_card_first_use), 13f, p.muted).apply { setPadding(0, dp(context, 6), 0, 0) })
         }
         if (switch != null) {
             card.addView(

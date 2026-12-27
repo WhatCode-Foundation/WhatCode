@@ -4,6 +4,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.ErrorLog
 import com.whatcode.diagnostics.Diagnostics
 import com.whatcode.files.SharedFiles
@@ -25,23 +26,17 @@ class DiagnosticsActivity : SettingsPage("Share diagnostics") {
 
     override fun render() {
         content.removeAllViews()
-        content.addView(
-            muted(
-                "One text file with what this phone is, the last Environment check and the error log. Passwords, " +
-                    "tokens, keys and the names in folder paths are taken out, but no filter catches everything, " +
-                    "so read it below before you send it.",
-            ),
-        )
+        content.addView(muted(getString(R.string.set_a_diag_intro)))
         val text = report
         if (text == null) {
-            content.addView(muted(if (failed) "The report could not be made." else "Preparing…"))
+            content.addView(muted(getString(if (failed) R.string.set_a_diag_failed else R.string.set_a_diag_preparing)))
             return
         }
         content.addView(
-            wide("Share diagnostics") { share(text) },
+            wide(getString(R.string.set_a_diag_share)) { share(text) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(8), 0, dp(4)) },
         )
-        content.addView(sectionTitle("WHAT IS IN THE FILE"))
+        content.addView(sectionTitle(getString(R.string.set_a_diag_section_contents)))
         content.addView(TextView(this).apply {
             this.text = text
             setTextColor(colorText)
@@ -69,6 +64,6 @@ class DiagnosticsActivity : SettingsPage("Share diagnostics") {
         val shared = runCatching { SharedFiles.share(this, listOf(Diagnostics.write(this, text))) }
             .onFailure { ErrorLog.log(this, "Share diagnostics", it) }
             .getOrDefault(false)
-        if (!shared) Toast.makeText(this, "The file could not be shared.", Toast.LENGTH_SHORT).show()
+        if (!shared) Toast.makeText(this, getString(R.string.set_a_diag_share_failed), Toast.LENGTH_SHORT).show()
     }
 }

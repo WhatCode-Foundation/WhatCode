@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.R
 import com.whatcode.editor.FoldBy
 import com.whatcode.ui.SettingsPage
 
@@ -15,57 +16,51 @@ class NavigationActivity : SettingsPage("Navigation") {
     override fun render() {
         content.removeAllViews()
 
-        content.addView(sectionTitle("MOVING ABOUT"))
+        content.addView(sectionTitle(getString(R.string.set_a_nav_section_moving)))
         switchRow(
-            "Bookmarks", settings.bookmarks,
-            note = "Mark a line with the Mk key (Ctrl+B) and go between the marked lines with Mk> and Mk< (Ctrl+N, and " +
-                "Ctrl+Shift+N). A bar at the left edge shows a marked line. Bookmarks stay with their line while you edit, " +
-                "and with their tab until it is closed.",
+            getString(R.string.set_a_nav_bookmarks), settings.bookmarks,
+            note = getString(R.string.set_a_nav_bookmarks_note),
         ) { settings.bookmarks = it }
         switchRow(
-            "Back and forward", settings.jumpHistory,
-            note = "Go to line, Go to symbol, a bookmark and a search hit remember where the cursor was. The <- key " +
-                "(Ctrl+-) goes back there, and the -> key (Ctrl+Shift+-) goes forward again. A run of search hits counts as one jump.",
+            getString(R.string.set_a_nav_jump_history), settings.jumpHistory,
+            note = getString(R.string.set_a_nav_jump_history_note),
         ) { settings.jumpHistory = it }
 
-        content.addView(sectionTitle("CODE FOLDING"))
+        content.addView(sectionTitle(getString(R.string.set_a_nav_section_folding)))
         switchRow(
-            "Code folding", settings.codeFolding,
-            note = "Fold blocks of code out of sight so only their first line stays visible, with a … mark at its end. " +
-                "Use the gutter markers, the Fld key (Ctrl+Shift+[ to fold, Ctrl+Shift+] to unfold), or Ctrl+9 and Ctrl+0 " +
-                "for every block. Folded blocks stay with their tab until it is closed.",
+            getString(R.string.set_a_nav_folding), settings.codeFolding,
+            note = getString(R.string.set_a_nav_folding_note),
         ) {
             settings.codeFolding = it
             render()
         }
         switchRow(
-            "Gutter markers", settings.foldMarkers,
-            note = "Show ▾ and ▸ arrows beside line numbers on foldable lines. When off, you can still fold with keys " +
-                "and tap … to unfold.",
-            enabled = settings.codeFolding, why = "Turn on Code folding first.",
+            getString(R.string.set_a_nav_fold_markers), settings.foldMarkers,
+            note = getString(R.string.set_a_nav_fold_markers_note),
+            enabled = settings.codeFolding, why = getString(R.string.set_a_nav_folding_why),
         ) { settings.foldMarkers = it }
-        content.addView(muted("Find blocks by:"))
-        choices(FoldBy.entries.toList(), settings.foldBy, { it.label }, enabled = settings.codeFolding, why = "Turn on Code folding first.") {
+        content.addView(muted(getString(R.string.set_a_nav_find_blocks_by)))
+        choices(FoldBy.entries.toList(), settings.foldBy, { it.label }, enabled = settings.codeFolding, why = getString(R.string.set_a_nav_folding_why)) {
             settings.foldBy = it
         }
         numberRow(
-            "Minimum hidden lines", settings.foldMinLines, listOf(1, 2, 3, 5),
+            getString(R.string.set_a_nav_min_hidden), settings.foldMinLines, listOf(1, 2, 3, 5),
             EditorSettings.MIN_FOLD_MIN_LINES, EditorSettings.MAX_FOLD_MIN_LINES,
-            show = { if (it == 1) "1 line" else "$it lines" },
-            note = "Only blocks that hide at least this many lines can be folded.",
-            enabled = settings.codeFolding, why = "Turn on Code folding first.",
+            show = { if (it == 1) getString(R.string.set_a_nav_one_line) else getString(R.string.set_a_fmt_lines, it) },
+            note = getString(R.string.set_a_nav_min_hidden_note),
+            enabled = settings.codeFolding, why = getString(R.string.set_a_nav_folding_why),
         ) { settings.foldMinLines = it }
 
-        content.addView(sectionTitle("INLINE HELPERS"))
+        content.addView(sectionTitle(getString(R.string.set_a_nav_section_inline)))
         switchRow(
-            "Hex color swatches", settings.colorSwatches,
-            note = "Draws a color bar under #RGB, #RRGGBB and #AARRGGBB color codes.",
+            getString(R.string.set_a_nav_color_swatches), settings.colorSwatches,
+            note = getString(R.string.set_a_nav_color_swatches_note),
         ) { settings.colorSwatches = it }
         switchRow(
-            "Clickable links", settings.clickableLinks,
-            note = "Underlines http:// and https:// URLs so tapping inside a URL opens it.",
+            getString(R.string.set_a_nav_clickable_links), settings.clickableLinks,
+            note = getString(R.string.set_a_nav_clickable_links_note),
         ) { settings.clickableLinks = it }
 
-        defaultsSection("Put the Navigation choices back to their defaults?", "Navigation returned to default") { settings.resetNavigation() }
+        defaultsSection(getString(R.string.set_a_nav_reset_question), getString(R.string.set_a_nav_reset_done)) { settings.resetNavigation() }
     }
 }

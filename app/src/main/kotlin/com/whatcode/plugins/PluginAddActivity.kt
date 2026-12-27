@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.whatcode.ErrorLog
+import com.whatcode.R
 import com.whatcode.plugins.web.HttpsWeb
 import com.whatcode.plugins.web.PluginFetch
 import com.whatcode.plugins.web.PluginLink
@@ -35,7 +36,7 @@ class PluginAddActivity : SettingsPage("Add plugin") {
         val repo = (link as? PluginLink.Repo)?.repo ?: return
         val review = intent.getBooleanExtra(EXTRA_REVIEW, false)
         val wanted = intent.getStringExtra(EXTRA_VERSION)
-        work("Looking for versions…", then = { if (wanted != null) reviewVersion(wanted) else if (review) reviewNewest() }) { versions = client.versions(repo) }
+        work(getString(R.string.plg_looking_for_versions), then = { if (wanted != null) reviewVersion(wanted) else if (review) reviewNewest() }) { versions = client.versions(repo) }
     }
 
     override fun onResume() {
@@ -47,7 +48,7 @@ class PluginAddActivity : SettingsPage("Add plugin") {
         content.removeAllViews()
         val link = link
         if (link == null) {
-            content.addView(muted("This is not the address of a plugin. Give a GitHub repository, or an https address that ends in .zip."))
+            content.addView(muted(getString(R.string.plg_add_invalid_link)))
             return
         }
         content.addView(TextView(this).apply {
@@ -59,36 +60,36 @@ class PluginAddActivity : SettingsPage("Add plugin") {
             textSize = 20f
             typeface = Typeface.DEFAULT_BOLD
         })
-        content.addView(muted("Nothing is installed until you have read what the plugin asks for and pressed Install."))
+        content.addView(muted(getString(R.string.plg_add_nothing_installed)))
         busy?.let { content.addView(muted(it)) }
         problem?.let { content.addView(muted(it).apply { setPadding(0, dp(12), 0, 0); setTextIsSelectable(true) }) }
 
         when (link) {
-            is PluginLink.Zip -> row("Download and review") { fetchZip(link.url) }
+            is PluginLink.Zip -> row(getString(R.string.plg_add_download_review)) { fetchZip(link.url) }
             is PluginLink.Repo -> {
                 val found = versions
                 if (found == null) {
-                    if (busy == null) row("Try again") { onPrepare(); render() }
+                    if (busy == null) row(getString(R.string.plg_add_try_again)) { onPrepare(); render() }
                     return
                 }
-                content.addView(sectionTitle("VERSIONS"))
+                content.addView(sectionTitle(getString(R.string.plg_section_versions)))
                 if (found.isEmpty()) {
-                    content.addView(muted("The repository has no releases or tags."))
-                    row("The default branch") { fetch(link, null, pin = false) }
+                    content.addView(muted(getString(R.string.plg_add_no_releases)))
+                    row(getString(R.string.plg_add_default_branch)) { fetch(link, null, pin = false) }
                     return
                 }
                 val latest = RepoVersions.latest(found)
                 val installed = store.list().filter { it.state.origin?.place == link.repo.slug.lowercase() }.mapNotNull { it.state.origin?.ref }.toSet()
                 for (v in found) {
                     val marks = listOfNotNull(
-                        "newest".takeIf { v == latest },
-                        "pre-release".takeIf { v.prerelease },
-                        "tag".takeIf { !v.isRelease },
-                        "installed".takeIf { v.tag in installed },
+                        getString(R.string.plg_mark_newest).takeIf { v == latest },
+                        getString(R.string.plg_mark_prerelease).takeIf { v.prerelease },
+                        getString(R.string.plg_mark_tag).takeIf { !v.isRelease },
+                        getString(R.string.plg_mark_installed).takeIf { v.tag in installed },
                     )
                     row((listOf(v.tag) + marks).joinToString("  ·  ")) { fetch(link, v, pin = v != latest) }
                 }
-                content.addView(muted("Choosing an older version keeps the plugin there until you say otherwise on its page."))
+                content.addView(muted(getString(R.string.plg_older_version_note)))
             }
         }
     }
@@ -106,7 +107,7 @@ class PluginAddActivity : SettingsPage("Add plugin") {
         val repo = link as? PluginLink.Repo ?: return
         val found = versions ?: return
         val chosen = found.firstOrNull { it.tag == tag }
-        if (chosen == null) problem = "$tag is no longer one of the versions of ${repo.repo.slug}. Choose another."
+        if (chosen == null) problem = getString(R.string.plg_add_version_gone, tag, repo.repo.slug)
         else fetch(repo, chosen, pin = chosen != RepoVersions.latest(found))
     }
 
@@ -127,7 +128,7 @@ class PluginAddActivity : SettingsPage("Add plugin") {
 
     private fun review(get: () -> StageResult) {
         var result: StageResult? = null
-        work("Downloading…", then = {
+        work(getString(R.string.plg_add_downloading), then = {
             val token = result?.staged?.token
             if (token != null) startActivity(PluginReviewActivity.intentFor(this, token)) else problem = result?.error
         }) { result = get() }
@@ -146,7 +147,7 @@ class PluginAddActivity : SettingsPage("Add plugin") {
                 error = e.message ?: e.javaClass.simpleName
             } catch (e: Exception) {
                 ErrorLog.log(applicationContext, "Get a plugin", e)
-                error = "That did not work (${e.javaClass.simpleName})."
+                error = getString(R.string.plg_action_failed, e.javaClass.simpleName)
             }
             runOnUiThread {
                 busy = null

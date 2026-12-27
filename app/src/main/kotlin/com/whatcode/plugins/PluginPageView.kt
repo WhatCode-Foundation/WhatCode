@@ -13,6 +13,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.whatcode.R
 import com.whatcode.plugins.runtime.LogKind
 import com.whatcode.plugins.runtime.LogLevel
 import com.whatcode.plugins.ui.WebPagePolicy
@@ -56,7 +57,7 @@ class PluginPageView(
                 !WebPagePolicy.allows(request.url.toString(), plugin)
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                log(LogLevel.ERROR, "The page stopped working and was closed.")
+                log(LogLevel.ERROR, context.getString(R.string.plg_page_crashed))
                 onGone()
                 return true
             }

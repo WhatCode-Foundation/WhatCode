@@ -42,6 +42,7 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.background.BackgroundKeeper
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.Icon
@@ -145,7 +146,7 @@ class WebViewActivity : Activity() {
 
         AppTheme.fitSystemBars(root)
         setContentView(root)
-        titleView.text = intent.getStringExtra(EXTRA_TITLE) ?: "Web view"
+        titleView.text = intent.getStringExtra(EXTRA_TITLE) ?: getString(R.string.run_web_title)
         addressView.text = startUrl
         web.loadUrl(startUrl)
     }
@@ -158,7 +159,7 @@ class WebViewActivity : Activity() {
         val s = try {
             StaticServer(File(root), token)
         } catch (e: IOException) {
-            Toast.makeText(this, "Could not start the page: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.run_web_start_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             return null
         }
         server = s
@@ -183,7 +184,7 @@ class WebViewActivity : Activity() {
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
-        bar.addView(Icons.button(this, Icon.CLOSE, "Close", palette.text) { finish() }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        bar.addView(Icons.button(this, Icon.CLOSE, getString(R.string.common_close), palette.text) { finish() }, LinearLayout.LayoutParams(dp(42), dp(42)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titleView = TextView(this).apply {
             setTextColor(palette.text)
@@ -208,7 +209,7 @@ class WebViewActivity : Activity() {
             setPadding(dp(10), 0, dp(10), 0)
             background = AppTheme.rounded(this@WebViewActivity, 0xFFB3261E.toInt(), 12f)
             visibility = View.GONE
-            contentDescription = "Console errors"
+            contentDescription = getString(R.string.run_web_console_errors)
             setOnClickListener { showConsole(true) }
         }
         bar.addView(errorBadge, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(26)).apply { marginEnd = dp(4) })
@@ -218,7 +219,7 @@ class WebViewActivity : Activity() {
                 textSize = 20f
                 gravity = Gravity.CENTER
                 setTextColor(palette.text)
-                contentDescription = "Reload"
+                contentDescription = getString(R.string.run_web_reload)
                 background = AppTheme.pressable(this@WebViewActivity, palette.surface, palette.ripple, 12f)
                 setOnClickListener { reload() }
             },
@@ -229,7 +230,7 @@ class WebViewActivity : Activity() {
             textSize = 22f
             gravity = Gravity.CENTER
             setTextColor(palette.text)
-            contentDescription = "Menu"
+            contentDescription = getString(R.string.run_web_menu)
             background = AppTheme.pressable(this@WebViewActivity, palette.surface, palette.ripple, 12f)
         }
         more.setOnClickListener { menu(more) }
@@ -239,11 +240,11 @@ class WebViewActivity : Activity() {
 
     private fun menu(anchor: View) {
         val popup = AppTheme.popup(this, anchor, Gravity.END)
-        popup.menu.add(0, 1, 0, if (errors > 0) "Console ($errors errors)" else "Console")
-        popup.menu.add(0, 2, 1, "Open in browser")
-        popup.menu.add(0, 3, 2, "Copy address")
-        popup.menu.add(0, 4, 3, "Back to the first page")
-        popup.menu.add(0, 5, 4, "Share on LAN")
+        popup.menu.add(0, 1, 0, if (errors > 0) getString(R.string.run_web_console_count, errors) else getString(R.string.run_web_console))
+        popup.menu.add(0, 2, 1, getString(R.string.run_web_open_browser))
+        popup.menu.add(0, 3, 2, getString(R.string.run_lan_copy_address))
+        popup.menu.add(0, 4, 3, getString(R.string.run_web_back_first_page))
+        popup.menu.add(0, 5, 4, getString(R.string.run_lan_title))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> showConsole(consoleBox.visibility != View.VISIBLE)
@@ -251,7 +252,7 @@ class WebViewActivity : Activity() {
                 3 -> {
                     val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.setPrimaryClip(ClipData.newPlainText("Address", web.url ?: startUrl))
-                    toast("Address copied")
+                    toast(getString(R.string.run_lan_address_copied))
                 }
                 4 -> web.loadUrl(startUrl)
                 5 -> LanShareActivity.open(this)
@@ -277,7 +278,7 @@ class WebViewActivity : Activity() {
         errorView.addView(errorText)
         errorView.addView(
             TextView(this).apply {
-                text = "Try again"
+                text = getString(R.string.run_web_try_again)
                 setTextColor(palette.accent)
                 textSize = 15f
                 gravity = Gravity.CENTER
@@ -303,7 +304,7 @@ class WebViewActivity : Activity() {
         }
         head.addView(
             TextView(this).apply {
-                text = "Console"
+                text = getString(R.string.run_web_console)
                 setTextColor(palette.text)
                 textSize = 13f
                 setTypeface(Typeface.DEFAULT, Typeface.BOLD)
@@ -312,7 +313,7 @@ class WebViewActivity : Activity() {
         )
         head.addView(
             TextView(this).apply {
-                text = "Copy result"
+                text = getString(R.string.run_web_copy_result)
                 setTextColor(palette.accent)
                 textSize = 13f
                 gravity = Gravity.CENTER
@@ -320,11 +321,11 @@ class WebViewActivity : Activity() {
                 setOnClickListener {
                     val text = consoleLog.lastResultText()
                     if (text == null) {
-                        toast("No result to copy yet")
+                        toast(getString(R.string.run_web_no_result))
                     } else {
                         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cm.setPrimaryClip(ClipData.newPlainText("Console result", text))
-                        toast("Result copied")
+                        toast(getString(R.string.run_web_result_copied))
                     }
                 }
             },
@@ -332,7 +333,7 @@ class WebViewActivity : Activity() {
         )
         head.addView(
             TextView(this).apply {
-                text = "Clear"
+                text = getString(R.string.run_web_clear)
                 setTextColor(palette.accent)
                 textSize = 13f
                 gravity = Gravity.CENTER
@@ -345,7 +346,7 @@ class WebViewActivity : Activity() {
             },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)),
         )
-        head.addView(Icons.button(this, Icon.CLOSE, "Hide the console", palette.muted) { showConsole(false) }, LinearLayout.LayoutParams(dp(36), dp(36)))
+        head.addView(Icons.button(this, Icon.CLOSE, getString(R.string.run_web_hide_console), palette.muted) { showConsole(false) }, LinearLayout.LayoutParams(dp(36), dp(36)))
         consoleBox.addView(head, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         consoleText = TextView(this).apply {
             setTextColor(palette.text)
@@ -376,12 +377,12 @@ class WebViewActivity : Activity() {
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(2), dp(4), dp(2))
         }
-        bar.addView(Icons.button(this, Icon.UP, "Earlier line", palette.muted) { recall(back = true) }, LinearLayout.LayoutParams(dp(36), dp(40)))
-        bar.addView(Icons.button(this, Icon.DOWN, "Later line", palette.muted) { recall(back = false) }, LinearLayout.LayoutParams(dp(36), dp(40)))
+        bar.addView(Icons.button(this, Icon.UP, getString(R.string.run_web_earlier_line), palette.muted) { recall(back = true) }, LinearLayout.LayoutParams(dp(36), dp(40)))
+        bar.addView(Icons.button(this, Icon.DOWN, getString(R.string.run_web_later_line), palette.muted) { recall(back = false) }, LinearLayout.LayoutParams(dp(36), dp(40)))
         consoleInput = EditText(this).apply {
             setTextColor(palette.text)
             setHintTextColor(palette.muted)
-            hint = "Run JavaScript"
+            hint = getString(R.string.run_web_js_hint)
             textSize = 13f
             typeface = Typeface.MONOSPACE
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -424,7 +425,7 @@ class WebViewActivity : Activity() {
         bar.addView(consoleInput, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(2); marginEnd = dp(4) })
         bar.addView(
             TextView(this).apply {
-                text = "Run"
+                text = getString(R.string.run_action)
                 setTextColor(palette.onAccent)
                 textSize = 13f
                 gravity = Gravity.CENTER
@@ -472,7 +473,7 @@ class WebViewActivity : Activity() {
             ConsoleScript.Step.Gone -> {
                 val outcome = ConsoleOutcome.error(
                     "Error",
-                    if (entry == null) "The page did not answer." else "The page was reloaded before the promise settled.",
+                    if (entry == null) getString(R.string.run_web_no_answer) else getString(R.string.run_web_reloaded_pending),
                 )
                 if (entry == null) consoleLog.addResult(outcome) else consoleLog.settle(entry, outcome)
             }
@@ -538,7 +539,7 @@ class WebViewActivity : Activity() {
         if (consoleBox.visibility == View.VISIBLE) {
             val lines = consoleLog.lines()
             if (lines.isEmpty()) {
-                consoleText.text = "Nothing logged yet."
+                consoleText.text = getString(R.string.run_web_nothing_logged)
                 rowLines = emptyList()
                 rowStarts = IntArray(0)
             } else {
@@ -585,13 +586,13 @@ class WebViewActivity : Activity() {
 
     private fun openOutside(u: Uri, local: Boolean = false) {
         if (local && isLocal(u) && server != null) {
-            toast("This page is served by WhatCode while this screen is open, so the browser cannot open it.")
+            toast(getString(R.string.run_web_served_local))
             return
         }
         try {
             startActivity(Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE))
         } catch (_: Exception) {
-            toast("No app can open this link")
+            toast(getString(R.string.run_web_no_link_app))
         }
     }
 
@@ -614,14 +615,13 @@ class WebViewActivity : Activity() {
             progress.visibility = View.INVISIBLE
             val f = failed
             if (f != null) {
-                errorText.text = "Nothing could be shown at\n${url ?: startUrl}\n\n$f\n\nIf the program is still starting, " +
-                    "wait a moment and try again."
+                errorText.text = getString(R.string.run_web_error_page, url ?: startUrl, f)
                 errorView.visibility = View.VISIBLE
             }
         }
 
         override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
-            if (request?.isForMainFrame == true) failed = error?.description?.toString() ?: "The page did not load."
+            if (request?.isForMainFrame == true) failed = error?.description?.toString() ?: getString(R.string.run_web_page_not_load)
         }
     }
 

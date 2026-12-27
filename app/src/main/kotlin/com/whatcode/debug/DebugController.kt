@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.ErrorLog
 import com.whatcode.editor.BreakpointGutter
 import com.whatcode.editor.CodeEditText
@@ -94,19 +95,19 @@ class DebugController(
         val debuggable = path != null && DebugAdapter.forFile(path) != null
         return buildList {
             if (session != null) {
-                add(Entry("debug.details", "Debugging details") { details.show() })
-                add(Entry("debug.stop", "Stop debugging") { stop() })
+                add(Entry("debug.details", activity.getString(R.string.dbg_entry_details)) { details.show() })
+                add(Entry("debug.stop", activity.getString(R.string.dbg_entry_stop)) { stop() })
                 if (session?.status == DapSession.Status.STOPPED) {
-                    add(Entry("debug.continue", "Continue debugging") { session?.resume() })
-                    add(Entry("debug.over", "Step over") { session?.stepOver() })
-                    add(Entry("debug.into", "Step into") { session?.stepInto() })
-                    add(Entry("debug.out", "Step out of this function") { session?.stepOut() })
+                    add(Entry("debug.continue", activity.getString(R.string.dbg_entry_continue)) { session?.resume() })
+                    add(Entry("debug.over", activity.getString(R.string.dbg_step_over)) { session?.stepOver() })
+                    add(Entry("debug.into", activity.getString(R.string.dbg_step_into)) { session?.stepInto() })
+                    add(Entry("debug.out", activity.getString(R.string.dbg_entry_out)) { session?.stepOut() })
                 }
             } else if (debuggable) {
-                add(Entry("debug.start", "Debug this file") { start() })
+                add(Entry("debug.start", activity.getString(R.string.dbg_entry_start)) { start() })
             }
             if (debuggable) {
-                add(Entry("debug.breakpoint", "Toggle breakpoint on this line") {
+                add(Entry("debug.breakpoint", activity.getString(R.string.dbg_entry_breakpoint)) {
                     val editor = host.editor()
                     toggle(path!!, BreakpointGutter.lineAt(editor.text, editor.selectionStart))
                 })
@@ -122,8 +123,8 @@ class DebugController(
             val root = host.folder()?.trimEnd('/')
             val folder = if (root != null && path.startsWith("$root/")) root else File(path).parent ?: "/"
             starting = true
-            toast("Starting the ${kind.label}\u2026")
-            background("Starting a debugger") {
+            toast(activity.getString(R.string.dbg_starting_label, kind.label))
+            background(activity.getString(R.string.dbg_starting_job)) {
                 if (debugHost.installed(kind)) launch(kind, path, folder)
                 else main.post {
                     starting = false
@@ -136,33 +137,33 @@ class DebugController(
     private fun askInstall(kind: DebugAdapter) {
         if (activity.isDestroyed) return
         AppTheme.dialogBuilder(activity)
-            .setTitle("Install the ${kind.label}?")
-            .setMessage("It downloads ${kind.download} to this phone, and the program it runs on if that is missing.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Install") { _, _ -> install(kind) }
+            .setTitle(activity.getString(R.string.dbg_install_title, kind.label))
+            .setMessage(activity.getString(R.string.dbg_install_message, kind.download))
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
+            .setPositiveButton(activity.getString(R.string.dbg_install_action)) { _, _ -> install(kind) }
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
     private fun install(kind: DebugAdapter) {
         starting = true
         val box = AppTheme.dialogBuilder(activity)
-            .setTitle("Installing the ${kind.label}")
-            .setMessage("This can take a few minutes\u2026")
-            .setPositiveButton("Hide", null)
+            .setTitle(activity.getString(R.string.dbg_installing_title, kind.label))
+            .setMessage(activity.getString(R.string.dbg_installing_message))
+            .setPositiveButton(activity.getString(R.string.dbg_hide), null)
             .show().also { AppTheme.styleDialog(it, activity) }
-        background("Installing a debugger") {
+        background(activity.getString(R.string.dbg_installing_job)) {
             val (code, log) = debugHost.install(kind) { }
             main.post {
                 starting = false
                 if (box.isShowing) box.dismiss()
                 if (activity.isDestroyed) return@post
                 if (code == 0) {
-                    toast("Installed. Choose Debug this file again.")
+                    toast(activity.getString(R.string.dbg_installed))
                 } else {
                     AppTheme.dialogBuilder(activity)
-                        .setTitle("It could not be installed")
+                        .setTitle(activity.getString(R.string.dbg_install_failed))
                         .setMessage(log.takeLast(1500))
-                        .setPositiveButton("Close", null)
+                        .setPositiveButton(activity.getString(R.string.common_close), null)
                         .show().also { AppTheme.styleDialog(it, activity) }
                 }
             }
@@ -199,7 +200,7 @@ class DebugController(
             adapter = running
             shownAt = null
             refresh()
-            background("Debugging") { made.start() }
+            background(activity.getString(R.string.dbg_job_name)) { made.start() }
         }
     }
 
@@ -222,7 +223,7 @@ class DebugController(
         if (now.status == DapSession.Status.ENDED) {
             val why = now.failure
             close()
-            toast(if (why != null) "Debugging failed: $why" else "Debugging ended")
+            toast(if (why != null) activity.getString(R.string.dbg_failed, why) else activity.getString(R.string.dbg_ended))
         }
     }
 
@@ -252,7 +253,7 @@ class DebugController(
                 main.post {
                     starting = false
                     if (session != null) stop()
-                    toast("$what failed: ${e.message}")
+                    toast(activity.getString(R.string.dbg_what_failed, what, e.message.orEmpty()))
                 }
             }
         }, "debug").apply { isDaemon = true }.start()

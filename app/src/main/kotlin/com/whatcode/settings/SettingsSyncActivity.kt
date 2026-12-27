@@ -7,6 +7,7 @@ import android.provider.OpenableColumns
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.whatcode.ErrorLog
+import com.whatcode.R
 import com.whatcode.git.GitUi
 import com.whatcode.settings.sync.Force
 import com.whatcode.settings.sync.Outcome
@@ -39,45 +40,35 @@ class SettingsSyncActivity : SettingsPage("Settings sync") {
 
     override fun render() {
         content.removeAllViews()
-        content.addView(
-            muted(
-                "Keeps your settings and your snippets the same on your devices, through a file that you choose. " +
-                    "It holds what a settings backup holds (see Import and export), and never your keys or tokens, " +
-                    "your files, your folder or your open tabs. The commands of language servers on a server and the " +
-                    "initialization options stay as they are on each device."
-            )
-        )
+        content.addView(muted(getString(R.string.set_b_sync_intro)))
         switchRow(
-            "Keep settings in step", sync.enabled,
-            "Off until you turn it on. When the app comes to the front it looks at the file, and when you leave a screen " +
-                "whose settings changed it saves them. If only one side changed, the other follows. If both changed, " +
-                "nothing is overwritten and you are asked. WhatCode sends nothing anywhere itself: the file stays where " +
-                "you put it, and whatever copies it between devices is up to you.",
+            getString(R.string.set_b_sync_enabled_title), sync.enabled,
+            getString(R.string.set_b_sync_enabled_note),
         ) {
             sync.enabled = it
             if (it && sync.place != null) SettingsSync.syncNow(this)
             render()
         }
 
-        content.addView(sectionTitle("PLACE"))
+        content.addView(sectionTitle(getString(R.string.set_b_sync_section_place)))
         val place = sync.place
         content.addView(
             muted(
-                if (place == null) "No place is chosen. Choose a folder (the file is made in it), or a file."
-                else (if (place.kind == Place.Kind.FOLDER) "Folder: " else "File: ") + place.label +
-                    if (place.kind == Place.Kind.FOLDER) "\nThe file is called ${SafTarget.FILE_NAME}." else ""
+                if (place == null) getString(R.string.set_b_sync_no_place)
+                else if (place.kind == Place.Kind.FOLDER) getString(R.string.set_b_sync_folder_label, place.label, SafTarget.FILE_NAME)
+                else getString(R.string.set_b_sync_file_label, place.label)
             )
         )
-        action("Choose a folder") { pickFolder() }
-        action("Create a file") { pickNewFile() }
-        action("Choose an existing file") { pickExistingFile() }
-        if (place != null) action("Stop using this place") { forget(place) }
+        action(getString(R.string.set_b_sync_choose_folder)) { pickFolder() }
+        action(getString(R.string.set_b_sync_create_file)) { pickNewFile() }
+        action(getString(R.string.set_b_sync_choose_existing)) { pickExistingFile() }
+        if (place != null) action(getString(R.string.set_b_sync_stop_using)) { forget(place) }
 
         if (place != null) statusSection(place)
 
         defaultsSection(
-            question = "Turn settings sync off and stop using the chosen place? The file is not changed or deleted.",
-            done = "Settings sync returned to default",
+            question = getString(R.string.set_b_sync_reset_question),
+            done = getString(R.string.set_b_sync_reset_done),
         ) {
             sync.place?.let { release(it) }
             sync.reset()
@@ -85,27 +76,35 @@ class SettingsSyncActivity : SettingsPage("Settings sync") {
     }
 
     private fun statusSection(place: Place) {
-        content.addView(sectionTitle("STATUS"))
+        content.addView(sectionTitle(getString(R.string.set_b_sync_section_status)))
         content.addView(muted(status()))
-        action("Sync now") { SettingsSync.syncNow(this) }
+        action(getString(R.string.set_b_sync_now)) { SettingsSync.syncNow(this) }
         when (sync.lastOutcome) {
             Outcome.CONFLICT -> {
-                action("Use the settings of this device") {
-                    confirm("Replace the file?", "The settings in the file are replaced with the ones on this device.", "Replace the file") {
+                action(getString(R.string.set_b_sync_use_device)) {
+                    confirm(
+                        getString(R.string.set_b_sync_replace_file_title),
+                        getString(R.string.set_b_sync_replace_file_message),
+                        getString(R.string.set_b_sync_replace_file_button),
+                    ) {
                         SettingsSync.syncNow(this, Force.SEND)
                     }
                 }
-                action("Use the settings in the file") {
-                    confirm("Replace the settings here?", "Your settings are replaced with the ones in the file.", "Replace my settings") {
+                action(getString(R.string.set_b_sync_use_file)) {
+                    confirm(
+                        getString(R.string.set_b_sync_replace_local_title),
+                        getString(R.string.set_b_sync_replace_local_message),
+                        getString(R.string.set_b_sync_replace_local_button),
+                    ) {
                         SettingsSync.syncNow(this, Force.RECEIVE)
                     }
                 }
             }
-            Outcome.BLOCKED -> action("Replace the file with my settings") {
+            Outcome.BLOCKED -> action(getString(R.string.set_b_sync_blocked_button)) {
                 confirm(
-                    "Overwrite the file?",
-                    "The file is not a WhatCode settings file, or it was damaged. This writes your settings over what is in it.",
-                    "Overwrite",
+                    getString(R.string.set_b_sync_overwrite_title),
+                    getString(R.string.set_b_sync_overwrite_message),
+                    getString(R.string.set_b_sync_overwrite_button),
                 ) { SettingsSync.syncNow(this, Force.SEND) }
             }
             else -> {}
@@ -114,7 +113,7 @@ class SettingsSyncActivity : SettingsPage("Settings sync") {
 
     private fun status(): String {
         val words = sync.lastWords
-        if (words.isEmpty()) return "Nothing has been synced yet."
+        if (words.isEmpty()) return getString(R.string.set_b_sync_nothing_yet)
         val at = sync.lastAt
         val when_ = if (at > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(at)) + "\n" else ""
         return when_ + words
@@ -130,7 +129,7 @@ class SettingsSyncActivity : SettingsPage("Settings sync") {
         try {
             startActivityForResult(grant(i), request)
         } catch (e: Exception) {
-            GitUi.toast(this, "No app can pick that here.")
+            GitUi.toast(this, getString(R.string.set_b_sync_no_picker))
         }
     }
 
@@ -164,10 +163,10 @@ class SettingsSyncActivity : SettingsPage("Settings sync") {
             contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         } catch (e: Exception) {
             ErrorLog.log(applicationContext, "Keeping access to the sync place", e)
-            return GitUi.toast(this, "That place cannot be kept for later. Choose another.")
+            return GitUi.toast(this, getString(R.string.set_b_sync_cannot_persist))
         }
         val chosen = Place.of(kind, uri.toString(), labelOf(kind, uri))
-        if (chosen == null) return GitUi.toast(this, "That place cannot be used.")
+        if (chosen == null) return GitUi.toast(this, getString(R.string.set_b_sync_cannot_use))
         sync.place?.let { release(it) }
         sync.place = chosen
         if (sync.enabled) SettingsSync.syncNow(this)
@@ -221,7 +220,7 @@ class SettingsSyncActivity : SettingsPage("Settings sync") {
             .setTitle(title)
             .setMessage(message)
             .setPositiveButton(yes) { _, _ -> run() }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 

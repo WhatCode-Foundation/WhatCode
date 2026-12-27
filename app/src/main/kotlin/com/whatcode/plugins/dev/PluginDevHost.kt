@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import com.whatcode.ErrorLog
+import com.whatcode.R
 import com.whatcode.plugins.PluginHub
 import com.whatcode.plugins.PluginManifestFile
 import com.whatcode.plugins.PluginReviewActivity
@@ -51,7 +52,7 @@ object PluginDevHost {
                     PluginDev.reload(store, id)
                 } catch (e: Exception) {
                     ErrorLog.log(app, "Reload a plugin from its folder", e)
-                    PluginDev.Reload.Failed("That did not work (${e.javaClass.simpleName}).")
+                    PluginDev.Reload.Failed(app.getString(R.string.plg_action_failed, e.javaClass.simpleName))
                 }
                 PluginDev.logLine(result)?.let { (level, text) -> PluginHub.logs.add(id, LogKind.SYSTEM, level, text) }
                 if (result is PluginDev.Reload.Done) reloaded.add(id)
@@ -72,7 +73,7 @@ object PluginDevHost {
     }
 
     private fun link(activity: Activity, folder: File) {
-        Toast.makeText(activity, "Reading ${folder.name}…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(activity, activity.getString(R.string.plg_dev_reading, folder.name), Toast.LENGTH_SHORT).show()
         val app = activity.applicationContext
         worker.execute {
             var result: StageResult? = null
@@ -81,27 +82,23 @@ object PluginDevHost {
                 result = PluginDev.link(PluginHub.store(app), folder)
             } catch (e: Exception) {
                 ErrorLog.log(app, "Load a plugin from a folder", e)
-                error = "That did not work (${e.javaClass.simpleName})."
+                error = app.getString(R.string.plg_action_failed, e.javaClass.simpleName)
             }
             main.post {
                 if (activity.isDestroyed) return@post
                 val token = result?.staged?.token
                 if (token != null) activity.startActivity(PluginReviewActivity.intentFor(activity, token))
-                else problem(activity, "This folder was not loaded", error ?: result?.error ?: "It cannot be used as a plugin.")
+                else problem(activity, activity.getString(R.string.plg_dev_not_loaded_title), error ?: result?.error ?: activity.getString(R.string.plg_dev_cannot_use))
             }
         }
     }
 
     private fun askTemplate(activity: Activity, folder: File) {
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Start a plugin here?")
-            .setMessage(
-                "There is no plugin.json in ${folder.name}. WhatCode can add the template of a small plugin to it: plugin.json, " +
-                    "main.js, jsconfig.json and whatcode.d.ts (the definitions that an editor reads). Nothing that is already in " +
-                    "the folder is changed. You see what the plugin asks for before it is installed.",
-            )
-            .setPositiveButton("Add the template") { _, _ -> create(activity, folder) }
-            .setNegativeButton("Cancel", null)
+            .setTitle(R.string.plg_dev_template_title)
+            .setMessage(activity.getString(R.string.plg_dev_template_message, folder.name))
+            .setPositiveButton(R.string.plg_dev_template_add) { _, _ -> create(activity, folder) }
+            .setNegativeButton(R.string.common_cancel, null)
             .create()
         dialog.show()
         AppTheme.styleDialog(dialog, activity)
@@ -114,11 +111,11 @@ object PluginDevHost {
                 PluginTemplate.create(folder, templateFiles(app))
             } catch (e: Exception) {
                 ErrorLog.log(app, "Add the plugin template", e)
-                PluginTemplate.Created(error = "That did not work (${e.javaClass.simpleName}).")
+                PluginTemplate.Created(error = app.getString(R.string.plg_action_failed, e.javaClass.simpleName))
             }
             main.post {
                 if (activity.isDestroyed) return@post
-                if (made.error != null) problem(activity, "Nothing was added", made.error) else link(activity, folder)
+                if (made.error != null) problem(activity, activity.getString(R.string.plg_dev_nothing_added_title), made.error) else link(activity, folder)
             }
         }
     }
@@ -135,7 +132,7 @@ object PluginDevHost {
     }
 
     private fun problem(activity: Activity, title: String, message: String) {
-        val dialog = AppTheme.dialogBuilder(activity).setTitle(title).setMessage(message).setPositiveButton("OK", null).create()
+        val dialog = AppTheme.dialogBuilder(activity).setTitle(title).setMessage(message).setPositiveButton(R.string.plg_ok, null).create()
         dialog.show()
         AppTheme.styleDialog(dialog, activity)
     }

@@ -13,6 +13,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.files.Workspace
 import com.whatcode.search.FileHits
 import com.whatcode.search.FileSearch
@@ -73,7 +74,7 @@ internal class SearchPanel(
         view.orientation = LinearLayout.VERTICAL
 
         val title = TextView(activity).apply {
-            text = "Search in files"
+            text = activity.getString(R.string.exp_search_in_files)
             setTextColor(colorText)
             textSize = 16f
             gravity = Gravity.CENTER_VERTICAL
@@ -102,9 +103,9 @@ internal class SearchPanel(
             toggles[key] = t
             options.addView(t, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(3), 0, dp(3), 0) })
         }
-        toggle("case", "aA", "Match case")
-        toggle("word", "a-z", "Whole word")
-        toggle("regex", ".*", "Regular expression")
+        toggle("case", "aA", activity.getString(R.string.exp_search_case_desc))
+        toggle("word", "a-z", activity.getString(R.string.exp_search_word_desc))
+        toggle("regex", ".*", activity.getString(R.string.exp_search_regex_desc))
         paintToggles()
         view.addView(options, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
@@ -115,7 +116,7 @@ internal class SearchPanel(
             setPadding(dp(10), dp(6), dp(10), dp(6))
         }
         input = EditText(activity).apply {
-            hint = "File names and text"
+            hint = activity.getString(R.string.exp_search_hint)
             setHintTextColor(colorMuted)
             setTextColor(colorText)
             background = AppTheme.rounded(activity, palette.background, 10f, palette.outline)
@@ -138,7 +139,7 @@ internal class SearchPanel(
         }
         line.addView(input, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         searchButton = Button(activity).apply {
-            text = "Search"
+            text = activity.getString(R.string.exp_search)
             isAllCaps = false
             textSize = 13f
             AppTheme.button(activity, this, palette, primary = true)
@@ -204,9 +205,9 @@ internal class SearchPanel(
         hideKeyboard()
         val run = lastRun
         when {
-            searching -> status.text = "Wait for the search to finish, or stop it."
-            run == null -> status.text = "Search first, then preview the replace."
-            run.hits.none { it.matches.isNotEmpty() } -> status.text = "There are no lines to replace in."
+            searching -> status.text = activity.getString(R.string.exp_search_wait)
+            run == null -> status.text = activity.getString(R.string.exp_search_first)
+            run.hits.none { it.matches.isNotEmpty() } -> status.text = activity.getString(R.string.exp_search_no_replace_lines)
             else -> replaceFlow.preview(run, replace.replaceText)
         }
     }
@@ -215,7 +216,7 @@ internal class SearchPanel(
     private fun filesWritten() {
         replace.setUndoAvailable(replaceFlow.canUndo())
         forgetResults()
-        status.text = "Files changed. Search again to see them."
+        status.text = activity.getString(R.string.exp_search_files_changed)
     }
 
     private fun paintToggles() {
@@ -228,7 +229,7 @@ internal class SearchPanel(
 
     private fun setSearching(on: Boolean) {
         searching = on
-        searchButton.text = if (on) "Stop" else "Search"
+        searchButton.text = activity.getString(if (on) R.string.common_stop else R.string.exp_search)
     }
 
     /** Cancels the running search and keeps what it found so far. */
@@ -236,7 +237,8 @@ internal class SearchPanel(
         search?.cancel()
         setSearching(false)
         lastRun = pending?.let { SearchRun(it.query, it.pattern, it.regex, found.toList(), partial = true) }
-        status.text = "Stopped.  ${status.text.toString().removePrefix("Searching…").trim()}".trimEnd()
+        val rest = status.text.toString().removePrefix(activity.getString(R.string.exp_searching)).trim()
+        status.text = activity.getString(R.string.exp_search_stopped, rest).trimEnd()
     }
 
     private fun runSearch() {
@@ -248,15 +250,15 @@ internal class SearchPanel(
         val q = input.text.toString()
         if (!workspace.hasFolder) {
             status.text = ""
-            resultsBox.addView(noFolderView(activity, palette, workspace, "Open a folder first to search its files."))
+            resultsBox.addView(noFolderView(activity, palette, workspace, activity.getString(R.string.exp_search_no_folder)))
             return
         }
         if (!workspace.canSearch) {
-            status.text = "Search in files reads the files on this phone, so it does not work in a folder of Termux or on a server."
+            status.text = activity.getString(R.string.exp_search_unavailable)
             return
         }
         if (q.isEmpty()) {
-            status.text = "Type what to look for."
+            status.text = activity.getString(R.string.exp_search_empty_query)
             return
         }
         val filter = try {
@@ -270,7 +272,7 @@ internal class SearchPanel(
         val regex = prefs.getBoolean("regex", false)
         // A broken expression is reported by the search itself.
         pending = runCatching { SearchRun(q, SearchLogic.compile(q, case, word, regex), regex, emptyList(), false) }.getOrNull()
-        status.text = "Searching…"
+        status.text = activity.getString(R.string.exp_searching)
         setSearching(true)
         val s = FileSearch(activity, workspace)
         search = s
@@ -285,12 +287,12 @@ internal class SearchPanel(
                     if (search !== s) return
                     found.add(hit)
                     searchResultView(activity, palette, workspace, host, hit, close)?.let { resultsBox.addView(it) }
-                    status.text = "Searching…  ${plural(matches, "match", "matches")} in ${plural(files, "file", "files")}"
+                    status.text = activity.getString(R.string.exp_search_progress_hits, matchCount(matches), fileCount(files))
                 }
 
                 override fun onProgress(scanned: Int, files: Int, matches: Int) {
                     if (search !== s) return
-                    status.text = "Searching…  $scanned files looked at  ·  ${plural(matches, "match", "matches")}"
+                    status.text = activity.getString(R.string.exp_search_progress_scanned, scanned, matchCount(matches))
                 }
 
                 override fun onDone(scanned: Int, files: Int, matches: Int, truncated: Boolean) {
@@ -299,9 +301,9 @@ internal class SearchPanel(
                     val partial = truncated || found.any { it.matches.size >= SearchLogic.MAX_PER_FILE }
                     lastRun = pending?.let { SearchRun(it.query, it.pattern, it.regex, found.toList(), partial) }
                     status.text = when {
-                        matches == 0 -> "No matches in $scanned files."
-                        truncated -> "First ${plural(matches, "match", "matches")} in ${plural(files, "file", "files")}. Search for something more specific to see the rest."
-                        else -> "${plural(matches, "match", "matches")} in ${plural(files, "file", "files")}."
+                        matches == 0 -> activity.getString(R.string.exp_search_none, scanned)
+                        truncated -> activity.getString(R.string.exp_search_truncated, matchCount(matches), fileCount(files))
+                        else -> activity.getString(R.string.exp_search_done, matchCount(matches), fileCount(files))
                     }
                 }
 
@@ -314,5 +316,6 @@ internal class SearchPanel(
         )
     }
 
-    private fun plural(n: Int, one: String, many: String): String = "$n ${if (n == 1) one else many}"
+    private fun matchCount(n: Int): String = activity.resources.getQuantityString(R.plurals.exp_search_match_count, n, n)
+    private fun fileCount(n: Int): String = activity.resources.getQuantityString(R.plurals.exp_search_file_count, n, n)
 }

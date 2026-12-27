@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Switch
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.plugins.PluginUi
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.Icon
@@ -247,7 +248,7 @@ class PluginUiView(
                     d.dismiss()
                     c.action?.let { onAction(it, null) }
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.common_cancel, null)
                 .create()
             dialog.show()
             AppTheme.styleDialog(dialog, context)
@@ -330,7 +331,7 @@ class PluginUiView(
                     if (branch) {
                         setImageDrawable(VectorIcon(if (open) Icon.DOWN else Icon.NEXT, dp(18)))
                         setColorFilter(palette.muted)
-                        contentDescription = (if (open) "Close " else "Open ") + n.title
+                        contentDescription = context.getString(if (open) R.string.plg_ui_close_node else R.string.plg_ui_open_node, n.title)
                         isClickable = true
                         isFocusable = true
                         setOnClickListener {
@@ -407,7 +408,7 @@ class PluginUiView(
             }
             progressTintList = android.content.res.ColorStateList.valueOf(palette.accent)
             indeterminateTintList = android.content.res.ColorStateList.valueOf(palette.accent)
-            contentDescription = p.label.ifEmpty { "Progress" }
+            contentDescription = p.label.ifEmpty { context.getString(R.string.plg_ui_progress) }
         }
         return labelled(p.label, bar)
     }

@@ -11,6 +11,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /**
@@ -41,9 +42,9 @@ internal class DebugDetails(
         }
         content = body
         dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Debugging")
+            .setTitle(activity.getString(R.string.dbg_dialog_title))
             .setView(ScrollView(activity).apply { addView(body) })
-            .setPositiveButton("Close", null)
+            .setPositiveButton(activity.getString(R.string.common_close), null)
             .show().also { AppTheme.styleDialog(it, activity) }
         render()
     }
@@ -60,15 +61,15 @@ internal class DebugDetails(
         val now = session()
         val stopped = now?.status == DapSession.Status.STOPPED
         if (now != null && stopped) {
-            heading(body, "CALL STACK")
+            heading(body, activity.getString(R.string.dbg_call_stack))
             for ((i, f) in now.frames.withIndex()) {
-                val file = f.path?.substringAfterLast('/') ?: "no file"
+                val file = f.path?.substringAfterLast('/') ?: activity.getString(R.string.dbg_no_file)
                 line(body, (if (i == now.frameIndex) "\u25B6 " else "   ") + "${f.name}  \u00B7  $file:${f.line}") {
                     now.selectFrame(i)
                     openFrame()
                 }
             }
-            heading(body, "VARIABLES")
+            heading(body, activity.getString(R.string.dbg_variables))
             val scopes = section(body)
             now.scopes { list ->
                 activity.runOnUiThread {
@@ -83,7 +84,7 @@ internal class DebugDetails(
                     }
                 }
             }
-            heading(body, "WATCH")
+            heading(body, activity.getString(R.string.dbg_watch))
             for (expression in watches) {
                 val holder = section(body)
                 now.evaluate(expression) { value ->
@@ -93,13 +94,13 @@ internal class DebugDetails(
                     }
                 }
             }
-            line(body, "+ Add an expression") { askWatch() }
-            if (watches.isNotEmpty()) line(body, "Remove all expressions (hold one to remove only it)") { watches.clear(); render() }
+            line(body, activity.getString(R.string.dbg_add_expression)) { askWatch() }
+            if (watches.isNotEmpty()) line(body, activity.getString(R.string.dbg_remove_all_expressions)) { watches.clear(); render() }
         } else {
-            line(body, "The program is running. Variables show when it stops.", null)
+            line(body, activity.getString(R.string.dbg_running_hint), null)
         }
-        heading(body, "OUTPUT")
-        line(body, printed().ifEmpty { "Nothing printed yet." }, null).setTextIsSelectable(true)
+        heading(body, activity.getString(R.string.dbg_output))
+        line(body, printed().ifEmpty { activity.getString(R.string.dbg_nothing_printed) }, null).setTextIsSelectable(true)
     }
 
     /** One variable; a tap opens its parts below it. */
@@ -120,7 +121,7 @@ internal class DebugDetails(
                 activity.runOnUiThread {
                     val shown = saved[Tweaks.DEBUG_VARIABLES]
                     if (children.childCount == 0) for (c in list.take(shown)) variable(children, c, false)
-                    if (list.size > shown) line(children, "${list.size - shown} more are not shown.", null)
+                    if (list.size > shown) line(children, activity.getString(R.string.dbg_more_not_shown, list.size - shown), null)
                 }
             }
         }
@@ -133,14 +134,14 @@ internal class DebugDetails(
     private fun askWatch() {
         val box = EditText(activity).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            hint = "Expression"
+            hint = activity.getString(R.string.dbg_expression_hint)
             setTextColor(palette.text)
         }
         AppTheme.dialogBuilder(activity)
-            .setTitle("Watch")
+            .setTitle(activity.getString(R.string.dbg_watch_title))
             .setView(box)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Add") { _, _ ->
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
+            .setPositiveButton(activity.getString(R.string.dbg_add)) { _, _ ->
                 val text = box.text.toString().trim()
                 if (text.isNotEmpty() && text !in watches) watches.add(text)
                 render()

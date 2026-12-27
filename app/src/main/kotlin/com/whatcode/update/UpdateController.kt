@@ -1,5 +1,6 @@
 package com.whatcode.update
 
+import com.whatcode.R
 import com.whatcode.settings.Tweaks
 import com.whatcode.settings.TweakSettings
 import android.app.Activity
@@ -36,7 +37,7 @@ class UpdateController(private val activity: Activity, private val onChanged: ()
     private fun alive(): Boolean = !activity.isFinishing && !activity.isDestroyed
 
     fun mb(bytes: Long): String =
-        if (bytes > 0) String.format(Locale.US, "%.1f MB", bytes / 1048576.0) else "unknown size"
+        if (bytes > 0) String.format(Locale.US, "%.1f MB", bytes / 1048576.0) else activity.getString(R.string.upd_unknown_size)
 
     /** Shows a question dialog, unless another one from here is still on screen. */
     private fun ask(b: AlertDialog.Builder) {
@@ -63,7 +64,7 @@ class UpdateController(private val activity: Activity, private val onChanged: ()
     /** Call when a screen comes back: picks up a finished update and refreshes whatever shows the state. */
     fun refresh() {
         updater.confirmInstalled()
-        updater.takeConfirmed()?.let { toast("Updated to $it. The downloaded file was deleted.") }
+        updater.takeConfirmed()?.let { toast(activity.getString(R.string.upd_updated_toast, it)) }
         onChanged()
     }
 
@@ -95,26 +96,26 @@ class UpdateController(private val activity: Activity, private val onChanged: ()
     fun status(): String {
         val p = updater.pending()
         val a = updater.available()
-        val s = StringBuilder("Installed: ${updater.installedName} (${updater.installedChannel.label} channel)")
-        if (updater.channel != updater.installedChannel) s.append("\n\nLooking for ${updater.channel.label} builds.")
+        val s = StringBuilder(activity.getString(R.string.upd_status_installed, updater.installedName, updater.installedChannel.label))
+        if (updater.channel != updater.installedChannel) s.append(activity.getString(R.string.upd_status_looking, updater.channel.label))
         if (updater.repo == null) {
-            s.append("\n\nUpdates aren't set up in this build.")
+            s.append(activity.getString(R.string.upd_status_not_set_up))
             return s.toString()
         }
         if (p != null) {
-            s.append("\n\nDownloaded: ${p.versionName} (${mb(p.file.length())}), not installed yet.")
+            s.append(activity.getString(R.string.upd_status_downloaded, p.versionName, mb(p.file.length())))
             updater.lastResult?.let { s.append("\n\n$it") }
-            s.append("\n\nThe file stays on this device until the update is confirmed. Delete removes it now.")
+            s.append(activity.getString(R.string.upd_status_stays))
         }
         if (a != null && a.versionName != p?.versionName) {
-            s.append("\n\nUpdate available: ${a.versionName} (${mb(a.size)})")
+            s.append(activity.getString(R.string.upd_status_available, a.versionName, mb(a.size)))
         }
         if (p == null && a == null) {
-            s.append(if (updater.lastCheck > 0) "\n\nYou're up to date." else "\n\nNot checked yet.")
+            s.append(activity.getString(if (updater.lastCheck > 0) R.string.upd_status_up_to_date else R.string.upd_status_not_checked))
         }
         if (updater.lastCheck > 0) {
             val ago = DateUtils.getRelativeTimeSpanString(updater.lastCheck, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
-            s.append("\n\nLast checked: $ago")
+            s.append(activity.getString(R.string.upd_status_last_checked, ago))
         }
         return s.toString()
     }
@@ -125,11 +126,11 @@ class UpdateController(private val activity: Activity, private val onChanged: ()
         val a = updater.available()
         val out = mutableListOf<Pair<String, () -> Unit>>()
         if (p != null) {
-            out += "Install" to { install() }
-            out += "Delete" to { confirmDelete() }
+            out += activity.getString(R.string.upd_install) to { install() }
+            out += activity.getString(R.string.common_delete) to { confirmDelete() }
         }
-        if (a != null && a.versionName != p?.versionName) out += "View update" to { openUpdatePage() }
-        if (updater.repo != null) out += "Check now" to { check(manual = true) }
+        if (a != null && a.versionName != p?.versionName) out += activity.getString(R.string.upd_view_update) to { openUpdatePage() }
+        if (updater.repo != null) out += activity.getString(R.string.upd_check_now) to { check(manual = true) }
         return out
     }
 
@@ -139,7 +140,7 @@ class UpdateController(private val activity: Activity, private val onChanged: ()
         if (checking) return
         checking = true
         lastAttempt = System.currentTimeMillis()
-        if (manual) toast("Checking for updates…")
+        if (manual) toast(activity.getString(R.string.upd_checking))
         Thread {
             var release: Release? = null
             var error: String? = null
@@ -153,7 +154,7 @@ class UpdateController(private val activity: Activity, private val onChanged: ()
                 checking = false
                 if (!alive()) return@post
                 when {
-                    error != null -> if (manual) toast("Couldn't check for updates: $error")
+                    error != null -> if (manual) toast(activity.getString(R.string.upd_check_failed, error))
                     release != null && updater.isNewer(release) -> {
                         updater.setAvailable(release)
                         onChanged()
@@ -168,12 +169,12 @@ class UpdateController(private val activity: Activity, private val onChanged: ()
                         if (manual) {
                             ask(
                                 AppTheme.dialogBuilder(activity)
-                                    .setTitle(if (updater.channel == updater.installedChannel) "You're up to date" else "No newer build")
+                                    .setTitle(activity.getString(if (updater.channel == updater.installedChannel) R.string.upd_up_to_date_title else R.string.upd_no_newer_title))
                                     .setMessage(
-                                        if (updater.channel == updater.installedChannel) "${updater.installedName} is the newest ${updater.channel.label} build."
-                                        else "There is no ${updater.channel.label} build newer than ${updater.installedName}."
+                                        if (updater.channel == updater.installedChannel) activity.getString(R.string.upd_up_to_date_msg, updater.installedName, updater.channel.label)
+                                        else activity.getString(R.string.upd_no_newer_msg, updater.channel.label, updater.installedName)
                                     )
-                                    .setPositiveButton("OK", null)
+                                    .setPositiveButton(activity.getString(R.string.upd_ok), null)
                             )
                         }
                     }
@@ -199,14 +200,14 @@ class UpdateController(private val activity: Activity, private val onChanged: ()
         if (!updater.canInstall()) {
             promptInstallPermission(
                 activity,
-                "Allow this app to install unknown apps in Android settings, then tap Install.",
+                activity.getString(R.string.upd_allow_unknown),
             )
             return
         }
         try {
             updater.install(p)
         } catch (e: Exception) {
-            toast("Couldn't start the installer: ${e.message}")
+            toast(activity.getString(R.string.upd_installer_error, e.message.orEmpty()))
         }
     }
 
@@ -214,14 +215,14 @@ class UpdateController(private val activity: Activity, private val onChanged: ()
         /** Opens Android's per-app "Install unknown apps" permission screen with a one-line explanation. */
         fun promptInstallPermission(activity: Activity, message: String) {
             AppTheme.dialogBuilder(activity)
-                .setTitle("Allow installing updates")
+                .setTitle(activity.getString(R.string.upd_allow_title))
                 .setMessage(message)
-                .setPositiveButton("Open settings") { _, _ ->
+                .setPositiveButton(activity.getString(R.string.upd_open_settings)) { _, _ ->
                     activity.startActivity(
                         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))
                     )
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(activity.getString(R.string.common_cancel), null)
                 .show().also { AppTheme.styleDialog(it, activity) }
         }
     }
@@ -229,14 +230,14 @@ class UpdateController(private val activity: Activity, private val onChanged: ()
     fun confirmDelete() {
         val p = updater.pending() ?: return
         AppTheme.dialogBuilder(activity)
-            .setTitle("Delete downloaded update?")
-            .setMessage("Delete ${p.versionName} (${mb(p.file.length())}) from this device? You can download it again later.")
-            .setPositiveButton("Delete") { _, _ ->
+            .setTitle(activity.getString(R.string.upd_delete_title))
+            .setMessage(activity.getString(R.string.upd_delete_msg, p.versionName, mb(p.file.length())))
+            .setPositiveButton(activity.getString(R.string.common_delete)) { _, _ ->
                 updater.deletePending()
                 onChanged()
-                toast("Deleted.")
+                toast(activity.getString(R.string.upd_deleted))
             }
-            .setNegativeButton("Keep", null)
+            .setNegativeButton(activity.getString(R.string.upd_keep), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 }

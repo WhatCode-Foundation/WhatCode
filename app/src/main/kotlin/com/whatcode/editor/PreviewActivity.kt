@@ -17,6 +17,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.Icon
 import com.whatcode.ui.Icons
@@ -37,7 +38,7 @@ class PreviewActivity : Activity() {
         AppTheme.applyWindow(this)
         palette = AppTheme.palette(this)
 
-        val title = intent.getStringExtra(EXTRA_TITLE) ?: "Preview"
+        val title = intent.getStringExtra(EXTRA_TITLE) ?: getString(R.string.ed_preview_title)
         val sourceText = pendingText ?: intent.getStringExtra(EXTRA_TEXT).orEmpty()
         pendingText = null
         val fileName = intent.getStringExtra(EXTRA_NAME) ?: title
@@ -55,7 +56,7 @@ class PreviewActivity : Activity() {
             setPadding(dp(4), dp(4), dp(12), dp(4))
         }
         topBar.addView(
-            Icons.button(this, Icon.PREVIOUS, "Back", palette.text) { finish() },
+            Icons.button(this, Icon.PREVIOUS, getString(R.string.common_back), palette.text) { finish() },
             LinearLayout.LayoutParams(dp(42), dp(42)),
         )
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -69,10 +70,16 @@ class PreviewActivity : Activity() {
                 ellipsize = TextUtils.TruncateAt.MIDDLE
             },
         )
-        val jsBadge = if (isMarkdown) "Markdown" else if (allowJs) "HTML (JS enabled)" else "HTML (JS disabled)"
+        val jsBadge = getString(
+            when {
+                isMarkdown -> R.string.ed_preview_markdown
+                allowJs -> R.string.ed_preview_html_js_on
+                else -> R.string.ed_preview_html_js_off
+            },
+        )
         col.addView(
             TextView(this).apply {
-                text = "$jsBadge  ·  Preview"
+                text = getString(R.string.ed_preview_subtitle, jsBadge)
                 setTextColor(palette.muted)
                 textSize = 11f
             },

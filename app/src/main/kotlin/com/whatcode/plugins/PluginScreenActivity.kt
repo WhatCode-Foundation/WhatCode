@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.plugins.ui.PluginScreen
 import com.whatcode.plugins.ui.PluginUiView
 import com.whatcode.plugins.ui.UiValues
@@ -62,7 +63,7 @@ class PluginScreenActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(12), dp(4))
-            addView(Icons.button(this@PluginScreenActivity, Icon.PREVIOUS, "Back", palette.text) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(Icons.button(this@PluginScreenActivity, Icon.PREVIOUS, getString(R.string.common_back), palette.text) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         body = FrameLayout(this)

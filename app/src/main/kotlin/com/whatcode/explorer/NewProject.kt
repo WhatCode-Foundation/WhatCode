@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Typeface
 import android.os.Environment
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.files.FolderSource
 import com.whatcode.files.Projects
 import com.whatcode.files.StorageAccess
@@ -17,17 +18,17 @@ internal fun projectsHome(): File = File(Environment.getExternalStorageDirectory
 internal fun newProject(activity: Activity, workspace: Workspace) {
     fun toast(message: String) = Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
     if (!StorageAccess.granted(activity)) {
-        toast("Turn on access to all files, then try New project again.")
+        toast(activity.getString(R.string.projects_access_new_project))
         StorageAccess.openSettings(activity)
         return
     }
-    askName(activity, Typeface.DEFAULT, "New project", "", "Create") { name ->
+    askName(activity, Typeface.DEFAULT, activity.getString(R.string.projects_new_dialog_title), "", activity.getString(R.string.common_create)) { name ->
         try {
             val created = Projects.create(projectsHome(), name)
             workspace.openSource(FolderSource.Phone(created.absolutePath))
-            toast("Created in ${Projects.HOME}/${created.name}")
+            toast(activity.getString(R.string.projects_created_in, Projects.HOME, created.name))
         } catch (e: Exception) {
-            toast(e.message ?: "Couldn't create the project.")
+            toast(e.message ?: activity.getString(R.string.projects_create_failed))
         }
     }
 }

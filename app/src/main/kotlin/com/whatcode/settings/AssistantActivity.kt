@@ -3,6 +3,7 @@ package com.whatcode.settings
 import android.app.AlertDialog
 import android.os.Bundle
 import android.view.View
+import com.whatcode.R
 import com.whatcode.assistant.LocalServers
 import com.whatcode.hosting.HttpsHostHttp
 import com.whatcode.ui.ThemedPopup
@@ -34,10 +35,8 @@ class AssistantActivity : SettingsPage("Assistant") {
         content.removeAllViews()
         localButton = null
         switchRow(
-            "Use the assistant", settings.enabled,
-            "Off until you turn it on. A round button floats over the app: tap it, then circle something to have it " +
-                "explained, or tap a spot and type what you want done. It asks before it sends or does anything. " +
-                "No usage data is collected.",
+            getString(R.string.set_a_asst_use), settings.enabled,
+            getString(R.string.set_a_asst_use_note),
         ) {
             settings.enabled = it
             render()
@@ -49,9 +48,8 @@ class AssistantActivity : SettingsPage("Assistant") {
         }
 
         defaultsSection(
-            question = "Turn the assistant off and forget the address, the model and the most text sent? A saved key is kept for the " +
-                "address it was typed for. Every Always accept is revoked.",
-            done = "Assistant returned to default",
+            question = getString(R.string.set_a_asst_reset_question),
+            done = getString(R.string.set_a_asst_reset_done),
         ) {
             settings.reset()
             assistantPermissions(this).revokeAll()
@@ -61,8 +59,8 @@ class AssistantActivity : SettingsPage("Assistant") {
     /** What runs without asking; each can be turned off again here. */
     private fun permissions() {
         val permissions = assistantPermissions(this)
-        content.addView(sectionTitle("ALWAYS ACCEPT"))
-        content.addView(muted("Switched on, that type of action runs without asking. These choices stay on this phone."))
+        content.addView(sectionTitle(getString(R.string.set_a_asst_section_always)))
+        content.addView(muted(getString(R.string.set_a_asst_always_note)))
         val (safe, always) = ActionKind.values().partition { it.automatable }
         for (kind in safe) {
             switchRow(kind.label, permissions.automatic(kind), kind.about) {
@@ -70,116 +68,115 @@ class AssistantActivity : SettingsPage("Assistant") {
                 render()
             }
         }
-        if (safe.any(permissions::automatic)) action("Revoke all") {
+        if (safe.any(permissions::automatic)) action(getString(R.string.set_a_asst_revoke_all)) {
             permissions.revokeAll()
             render()
         }
-        content.addView(muted("Always asked: " + always.joinToString(", ") { it.label.lowercase() } + "."))
+        content.addView(muted(getString(R.string.set_a_asst_always_asked, always.joinToString(", ") { it.label.lowercase() })))
     }
 
     private fun service() {
-        content.addView(sectionTitle("SERVICE"))
-        content.addView(muted("Any service that accepts chat completion requests over https. Type its address (such as https://host/v1), the name of a model and your own key. A server on this phone needs no key."))
-        localButton = wide("Use a server on this phone") {}.apply {
+        content.addView(sectionTitle(getString(R.string.set_a_asst_section_service)))
+        content.addView(muted(getString(R.string.set_a_asst_service_note)))
+        localButton = wide(getString(R.string.set_a_asst_use_local)) {}.apply {
             isAllCaps = false
             setOnClickListener { findLocal(it) }
             content.addView(this, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(4)) })
         }
-        action(settings.address.ifEmpty { "Set the address" }) {
-            GitUi.ask(this, "Address", listOf(Triple("https://host/v1", settings.address, false)), "Save") { v ->
+        action(settings.address.ifEmpty { getString(R.string.set_a_asst_set_address) }) {
+            GitUi.ask(this, getString(R.string.set_a_asst_address_title), listOf(Triple(getString(R.string.set_a_asst_address_hint), settings.address, false)), getString(R.string.common_save)) { v ->
                 val text = v[0].trim()
                 if (text.isEmpty() || com.whatcode.assistant.Endpoint.parse(text) != null) {
                     settings.address = text
                     render()
                     fillModel()
                 } else {
-                    GitUi.toast(this, "Type an https address, such as https://host/v1, or one of this phone, such as http://127.0.0.1:8080/v1.")
+                    GitUi.toast(this, getString(R.string.set_a_asst_address_invalid))
                 }
             }
         }
-        action(settings.model.ifEmpty { "Set the model" }) {
-            GitUi.ask(this, "Model", listOf(Triple("Name of the model", settings.model, false)), "Save") { v ->
+        action(settings.model.ifEmpty { getString(R.string.set_a_asst_set_model) }) {
+            GitUi.ask(this, getString(R.string.set_a_asst_model_title), listOf(Triple(getString(R.string.set_a_asst_model_hint), settings.model, false)), getString(R.string.common_save)) { v ->
                 val text = v[0].trim()
                 if (text.isEmpty() || AssistantSettings.isModel(text)) {
                     settings.model = text
                     render()
                 } else {
-                    GitUi.toast(this, "A model name has no spaces and at most ${AssistantSettings.MAX_MODEL} characters.")
+                    GitUi.toast(this, getString(R.string.set_a_asst_model_invalid, AssistantSettings.MAX_MODEL))
                 }
             }
         }
-        if (settings.address.isNotEmpty()) content.addView(muted("The key is kept for this address only. Changing the address means typing the key again."))
+        if (settings.address.isNotEmpty()) content.addView(muted(getString(R.string.set_a_asst_key_address_note)))
 
         numberRow(
-            "Most text sent", settings.maxChars, AssistantSettings.CHARS_PRESETS,
+            getString(R.string.set_a_asst_max_chars), settings.maxChars, AssistantSettings.CHARS_PRESETS,
             AssistantSettings.CHARS_RANGE.first, AssistantSettings.CHARS_RANGE.last,
-            show = { String.format("%,d characters", it) },
-            note = "Longer selections and diffs are cut, and what is left out is said in the text shown before sending.",
+            show = { getString(R.string.set_a_fmt_chars, it) },
+            note = getString(R.string.set_a_asst_max_chars_note),
         ) { settings.maxChars = it }
 
         switchRow(
-            "Send screenshots to model (vision)", settings.vision,
-            "Turn on only if your model supports image inputs. When on, web testing sub-agents can inspect screenshots visually instead of relying only on layout checks.",
+            getString(R.string.set_a_asst_vision), settings.vision,
+            getString(R.string.set_a_asst_vision_note),
         ) {
             settings.vision = it
             render()
         }
 
-        content.addView(sectionTitle("KEY"))
+        content.addView(sectionTitle(getString(R.string.set_a_asst_section_key)))
         if (settings.endpoint?.local == true) {
-            content.addView(muted("No key is needed or sent to a server on this phone."))
+            content.addView(muted(getString(R.string.set_a_asst_no_key_local)))
             return
         }
         val saved = settings.key() != null
-        content.addView(muted(if (saved) "A key is saved." else "No key is saved."))
-        action(if (saved) "Replace the key" else "Add a key") {
-            if (settings.address.isEmpty()) return@action GitUi.toast(this, "Set the address first.")
-            GitUi.ask(this, "Key", listOf(Triple("Key", "", true)), "Save") { v ->
+        content.addView(muted(getString(if (saved) R.string.set_a_asst_key_saved else R.string.set_a_asst_no_key_saved)))
+        action(getString(if (saved) R.string.set_a_asst_replace_key else R.string.set_a_asst_add_key)) {
+            if (settings.address.isEmpty()) return@action GitUi.toast(this, getString(R.string.set_a_asst_set_address_first))
+            GitUi.ask(this, getString(R.string.set_a_asst_key_title), listOf(Triple(getString(R.string.set_a_asst_key_title), "", true)), getString(R.string.common_save)) { v ->
                 try {
-                    if (!settings.setKey(v[0])) GitUi.toast(this, "Set the address first.")
+                    if (!settings.setKey(v[0])) GitUi.toast(this, getString(R.string.set_a_asst_set_address_first))
                 } catch (e: Exception) {
                     ErrorLog.log(applicationContext, "Saving the assistant's key", e)
-                    GitUi.toast(this, "The key could not be saved.")
+                    GitUi.toast(this, getString(R.string.set_a_asst_key_save_failed))
                 }
                 render()
             }
         }
-        if (saved) action("Remove the key") {
+        if (saved) action(getString(R.string.set_a_asst_remove_key)) {
             settings.setKey(null)
             render()
         }
-        content.addView(muted("The key is locked with the Android Keystore and left out of backups and settings exports."))
+        content.addView(muted(getString(R.string.set_a_asst_key_keystore_note)))
     }
 
     private fun small() {
-        content.addView(sectionTitle("SMALL MODEL"))
-        content.addView(muted("A lighter, faster model for quick jobs: commit messages, explaining, fixing a problem and inline suggestions. Left empty, the main model does them. Tasks you type always use the main model."))
-        action(settings.smallModel.ifEmpty { "Set the small model" }) {
-            GitUi.ask(this, "Small model", listOf(Triple("Name, or empty for the main model", settings.smallModel, false)), "Save") { v ->
+        content.addView(sectionTitle(getString(R.string.set_a_asst_section_small)))
+        content.addView(muted(getString(R.string.set_a_asst_small_note)))
+        action(settings.smallModel.ifEmpty { getString(R.string.set_a_asst_set_small_model) }) {
+            GitUi.ask(this, getString(R.string.set_a_asst_small_model_title), listOf(Triple(getString(R.string.set_a_asst_small_model_hint), settings.smallModel, false)), getString(R.string.common_save)) { v ->
                 val text = v[0].trim()
                 if (text.isEmpty() || AssistantSettings.isModel(text)) {
                     settings.smallModel = text
                     render()
                 } else {
-                    GitUi.toast(this, "A model name has no spaces and at most ${AssistantSettings.MAX_MODEL} characters.")
+                    GitUi.toast(this, getString(R.string.set_a_asst_model_invalid, AssistantSettings.MAX_MODEL))
                 }
             }
         }
-        action(settings.smallAddress.ifEmpty { "Runs on the same service" }) {
-            GitUi.ask(this, "Server on this phone", listOf(Triple("http://127.0.0.1:8080/v1, or empty", settings.smallAddress, false)), "Save") { v ->
+        action(settings.smallAddress.ifEmpty { getString(R.string.set_a_asst_same_service) }) {
+            GitUi.ask(this, getString(R.string.set_a_asst_local_server_title), listOf(Triple(getString(R.string.set_a_asst_local_server_hint), settings.smallAddress, false)), getString(R.string.common_save)) { v ->
                 val text = v[0].trim()
                 if (text.isEmpty() || com.whatcode.assistant.Endpoint.parse(text)?.local == true) {
                     settings.smallAddress = text
                     render()
                 } else {
-                    GitUi.toast(this, "Type an address of this phone, such as http://127.0.0.1:8080/v1, or leave it empty.")
+                    GitUi.toast(this, getString(R.string.set_a_asst_local_server_invalid))
                 }
             }
         }
         switchRow(
-            "Inline suggestions", settings.inline,
-            "Suggests code when you pause typing; Accept or Tab puts it in. While on, the lines around the cursor are sent " +
-                "to the small model without asking each time. Files that look like they hold secrets are left out.",
+            getString(R.string.set_a_asst_inline), settings.inline,
+            getString(R.string.set_a_asst_inline_note),
         ) {
             settings.inline = it
             render()
@@ -190,7 +187,7 @@ class AssistantActivity : SettingsPage("Assistant") {
 
     /** Looks for model servers on the usual ports, off the screen's thread, and lets the person pick a model. */
     private fun findLocal(anchor: View) {
-        GitUi.toast(this, "Looking for a server on this phone")
+        GitUi.toast(this, getString(R.string.set_a_asst_looking_local))
         anchor.isEnabled = false
         Thread {
             val servers = LocalServers.scan(::localHttp)
@@ -206,23 +203,22 @@ class AssistantActivity : SettingsPage("Assistant") {
         val choices = servers.flatMap { server -> server.models.take(MAX_CHOICES).map { server to it } }
         if (choices.isEmpty()) {
             val why = when {
-                servers.any { it.loading } -> "A server is still loading its model. Try again in a moment."
-                servers.isNotEmpty() -> "A server is running but lists no model. Add one to it, then try again."
-                else -> "Nothing answered on ports ${LocalServers.PORTS.joinToString(", ")}. In the built-in terminal or Termux, start " +
-                    "llama-server -m model.gguf --port 8080, or ollama serve. For another port, set the address yourself."
+                servers.any { it.loading } -> getString(R.string.set_a_asst_local_loading)
+                servers.isNotEmpty() -> getString(R.string.set_a_asst_local_no_models)
+                else -> getString(R.string.set_a_asst_local_none, LocalServers.PORTS.joinToString(", "))
             }
-            AlertDialog.Builder(this).setTitle("No model found").setMessage(why).setPositiveButton("OK", null).show()
+            AlertDialog.Builder(this).setTitle(R.string.set_a_asst_no_model_found).setMessage(why).setPositiveButton(R.string.set_a_ok, null).show()
             return
         }
         val popup = ThemedPopup(this, anchor)
         choices.forEachIndexed { i, (server, model) ->
-            popup.menu.add(0, i, i, "$model (port ${server.address.substringAfterLast(':').substringBefore('/')})")
+            popup.menu.add(0, i, i, getString(R.string.set_a_asst_model_port_fmt, model, server.address.substringAfterLast(':').substringBefore('/')))
         }
         popup.setOnMenuItemClickListener { item ->
             val (server, model) = choices[item.itemId]
             settings.useLocal(server.address, model)
             render()
-            GitUi.toast(this, "Using $model. Most text sent is ${String.format("%,d", settings.maxChars)} characters.")
+            GitUi.toast(this, getString(R.string.set_a_asst_using_model, model, getString(R.string.set_a_fmt_number, settings.maxChars)))
             true
         }
         popup.show()
@@ -237,7 +233,7 @@ class AssistantActivity : SettingsPage("Assistant") {
             val name = LocalServers.probe(localHttp(), address)?.models?.firstOrNull()
             runOnUiThread {
                 if (isFinishing || isDestroyed || settings.address != address) return@runOnUiThread
-                if (name == null) return@runOnUiThread GitUi.toast(this, "No server answered there yet.")
+                if (name == null) return@runOnUiThread GitUi.toast(this, getString(R.string.set_a_asst_no_server_yet))
                 settings.model = name
                 render()
             }

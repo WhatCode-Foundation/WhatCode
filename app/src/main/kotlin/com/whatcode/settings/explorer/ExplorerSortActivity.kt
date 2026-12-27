@@ -1,5 +1,6 @@
 package com.whatcode.settings.explorer
 
+import com.whatcode.R
 import com.whatcode.explorer.ExplorerOptions
 import com.whatcode.explorer.logic.ExplorerSort
 import com.whatcode.ui.SettingsPage
@@ -12,43 +13,43 @@ class ExplorerSortActivity : SettingsPage("Sorting") {
     override fun render() {
         content.removeAllViews()
 
-        content.addView(sectionTitle("SORT BY"))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_sort_section_by)))
         choices(ExplorerSort.Key.values().toList(), options.sort, ::keyLabel) { options.setSort(it) }
 
-        content.addView(sectionTitle("DIRECTION"))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_sort_section_dir)))
         choices(listOf(false, true), options.descending, {
-            if (it) "Descending (Z to A, newest and biggest first)" else "Ascending (A to Z, oldest and smallest first)"
+            if (it) getString(R.string.set_b_ex_sort_desc) else getString(R.string.set_b_ex_sort_asc)
         }) { options.setDescending(it) }
-        content.addView(muted("The same choices as Sort in the explorer's menu."))
+        content.addView(muted(getString(R.string.set_b_ex_sort_menu_note)))
 
-        content.addView(sectionTitle("NAMES"))
-        switchRow("Folders first", options.foldersFirst, note = "Off mixes folders in with the files.") { options.foldersFirst = it }
-        switchRow("Read numbers as numbers", options.naturalOrder, note = "Puts file2 before file10.") { options.naturalOrder = it }
-        switchRow("Ignore capital letters", options.ignoreCase, note = "Off puts names that start with a capital first.") {
+        content.addView(sectionTitle(getString(R.string.set_b_ex_sort_section_names)))
+        switchRow(getString(R.string.set_b_ex_sort_folders_first), options.foldersFirst, note = getString(R.string.set_b_ex_sort_folders_first_note)) { options.foldersFirst = it }
+        switchRow(getString(R.string.set_b_ex_sort_natural), options.naturalOrder, note = getString(R.string.set_b_ex_sort_natural_note)) { options.naturalOrder = it }
+        switchRow(getString(R.string.set_b_ex_sort_ignore_case), options.ignoreCase, note = getString(R.string.set_b_ex_sort_ignore_case_note)) {
             options.ignoreCase = it
         }
 
-        content.addView(sectionTitle("HIDDEN FILES"))
-        switchRow("Show hidden files", options.showHidden, note = "Files and folders whose names start with a dot.") {
+        content.addView(sectionTitle(getString(R.string.set_b_ex_sort_section_hidden)))
+        switchRow(getString(R.string.set_b_ex_sort_show_hidden), options.showHidden, note = getString(R.string.set_b_ex_sort_show_hidden_note)) {
             options.setShowHidden(it)
         }
 
-        content.addView(sectionTitle("PER-FOLDER MEMORY"))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_sort_section_memory)))
         switchRow(
-            "Remember sort per folder", options.perFolderSort,
-            note = "Keeps separate sort key, direction and hidden-files choices for each folder you visit.",
+            getString(R.string.set_b_ex_sort_per_folder), options.perFolderSort,
+            note = getString(R.string.set_b_ex_sort_per_folder_note),
         ) { options.perFolderSort = it }
 
         defaultsSection(
-            question = "Sort by name from A to Z, folders first, numbers as numbers, capitals ignored and hidden files shown?",
-            done = "Sorting returned to default",
+            question = getString(R.string.set_b_ex_sort_reset_question),
+            done = getString(R.string.set_b_ex_sort_reset_done),
         ) { options.resetSort() }
     }
 
     private fun keyLabel(key: ExplorerSort.Key): String = when (key) {
-        ExplorerSort.Key.NAME -> "Name"
-        ExplorerSort.Key.SIZE -> "Size"
-        ExplorerSort.Key.DATE -> "Date"
-        ExplorerSort.Key.TYPE -> "Type (the ending of the name)"
+        ExplorerSort.Key.NAME -> getString(R.string.set_b_ex_sort_key_name)
+        ExplorerSort.Key.SIZE -> getString(R.string.set_b_ex_sort_key_size)
+        ExplorerSort.Key.DATE -> getString(R.string.set_b_ex_sort_key_date)
+        ExplorerSort.Key.TYPE -> getString(R.string.set_b_ex_sort_key_type)
     }
 }

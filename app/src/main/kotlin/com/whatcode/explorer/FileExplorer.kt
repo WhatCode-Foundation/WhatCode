@@ -25,6 +25,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.apk.ApkDialogs
 import com.whatcode.apk.ApkNames
 import com.whatcode.apk.ArchiveBrowser
@@ -116,10 +117,16 @@ class FileExplorer(
 
     /** One undoable delete/move batch kept for the Undo banner. */
     private sealed class UndoBatch(val summary: String) {
-        class Trashed(val items: List<ExplorerTrash.TrashItem>) :
-            UndoBatch(if (items.size == 1) "Moved ${items[0].name} to Trash" else "Moved ${items.size} items to Trash")
-        class Moved(val moves: List<Pair<File, File>>) :
-            UndoBatch(if (moves.size == 1) "Moved ${moves[0].second.name}" else "Moved ${moves.size} items")
+        class Trashed(activity: Activity, val items: List<ExplorerTrash.TrashItem>) :
+            UndoBatch(
+                if (items.size == 1) activity.getString(R.string.exp_undo_trashed_one, items[0].name)
+                else activity.getString(R.string.exp_undo_trashed_many, items.size),
+            )
+        class Moved(activity: Activity, val moves: List<Pair<File, File>>) :
+            UndoBatch(
+                if (moves.size == 1) activity.getString(R.string.exp_undo_moved_one, moves[0].second.name)
+                else activity.getString(R.string.exp_undo_moved_many, moves.size),
+            )
     }
 
     private var lastUndo: UndoBatch? = null
@@ -218,7 +225,7 @@ class FileExplorer(
             setPadding(dp(8), dp(6), dp(8), dp(6))
         }
         bar.addView(
-            Icons.button(activity, Icon.MENU, "Menu", palette.text) { host.openMenu() },
+            Icons.button(activity, Icon.MENU, activity.getString(R.string.exp_menu), palette.text) { host.openMenu() },
             LinearLayout.LayoutParams(dp(44), dp(40))
         )
         crumbs.orientation = LinearLayout.HORIZONTAL
@@ -230,7 +237,7 @@ class FileExplorer(
         buildPathField()
         bar.addView(pathField, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(6) })
         bar.addView(
-            Icons.button(activity, Icon.COMMANDS, "Command palette", palette.text) { host.openCommands() },
+            Icons.button(activity, Icon.COMMANDS, activity.getString(R.string.exp_command_palette), palette.text) { host.openCommands() },
             LinearLayout.LayoutParams(dp(44), dp(40))
         )
         page.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -509,7 +516,7 @@ class FileExplorer(
     }
 
     private fun openWith(file: File) {
-        if (!SharedFiles.openWith(activity, file)) toast("No app on the phone can open ${file.name}.")
+        if (!SharedFiles.openWith(activity, file)) toast(activity.getString(R.string.exp_no_app_open, file.name))
     }
 
     private fun openInViewer(file: File) {
@@ -523,12 +530,12 @@ class FileExplorer(
             ui.post {
                 if (mine != token || !alive()) return@post
                 when (ok) {
-                    null -> toast("Could not read ${file.name}.")
+                    null -> toast(activity.getString(R.string.exp_read_item_failed, file.name))
                     false -> AppTheme.dialogBuilder(activity)
-                        .setTitle("Not a text file")
-                        .setMessage("${file.name} isn't text. Open it in the read-only Hex viewer?")
-                        .setPositiveButton("Hex viewer") { _, _ -> HexViewerActivity.launch(activity, file) }
-                        .setNegativeButton("Cancel", null)
+                        .setTitle(activity.getString(R.string.exp_not_text_title))
+                        .setMessage(activity.getString(R.string.exp_not_text_msg, file.name))
+                        .setPositiveButton(activity.getString(R.string.exp_hex_viewer)) { _, _ -> HexViewerActivity.launch(activity, file) }
+                        .setNegativeButton(activity.getString(R.string.common_cancel), null)
                         .show().also { AppTheme.styleDialog(it, activity) }
                     true -> LargeFileViewerActivity.launch(activity, file)
                 }
@@ -538,8 +545,8 @@ class FileExplorer(
 
     private fun askHowToOpen(file: File) {
         AppTheme.dialogBuilder(activity)
-            .setTitle("Open ${file.name}")
-            .setItems(arrayOf("In the code editor", "With another app")) { _, which ->
+            .setTitle(activity.getString(R.string.exp_open_file_title, file.name))
+            .setItems(arrayOf(activity.getString(R.string.exp_open_in_editor), activity.getString(R.string.exp_open_with_other))) { _, which ->
                 if (which == 0) {
                     recordOpened(file)
                     host.openFile(file)
@@ -547,7 +554,7 @@ class FileExplorer(
                     openWith(file)
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -573,7 +580,7 @@ class FileExplorer(
 
     private fun browseArchive(file: File) {
         if (!file.isFile || !file.canRead()) {
-            toast("Could not open ${file.name}.")
+            toast(activity.getString(R.string.exp_open_failed, file.name))
             return
         }
         selected.clear()
@@ -630,7 +637,7 @@ class FileExplorer(
             } catch (e: SecurityException) {
                 tooBigOrError = e.message
             } catch (e: Exception) {
-                tooBigOrError = e.message ?: "Could not read entry."
+                tooBigOrError = e.message ?: activity.getString(R.string.exp_read_entry_failed)
             }
             ui.post {
                 if (mine != token || !alive()) return@post
@@ -848,16 +855,16 @@ class FileExplorer(
                 if (reachable(target)) openTapped(file)
             }
             !StorageAccess.granted(activity) && ExplorerAccess.needsAllFiles(target, sharedRoot, appFolders) -> goTo(target)
-            else -> pathField.error = "There is no folder or file at this path."
+            else -> pathField.error = activity.getString(R.string.exp_path_not_found)
         }
     }
 
     private fun showPull(state: PullToRefresh.State) {
         pullNote.visibility = if (state == PullToRefresh.State.IDLE) View.GONE else View.VISIBLE
         pullNote.text = when (state) {
-            PullToRefresh.State.PULLING -> "Pull down to refresh"
-            PullToRefresh.State.READY -> "Release to refresh"
-            PullToRefresh.State.REFRESHING -> "Refreshing\u2026"
+            PullToRefresh.State.PULLING -> activity.getString(R.string.exp_pull_to_refresh)
+            PullToRefresh.State.READY -> activity.getString(R.string.exp_release_to_refresh)
+            PullToRefresh.State.REFRESHING -> activity.getString(R.string.exp_refreshing)
             PullToRefresh.State.IDLE -> ""
         }
         if (state == PullToRefresh.State.REFRESHING) load()
@@ -912,7 +919,7 @@ class FileExplorer(
             ui.post {
                 if (!alive()) return@post
                 if (error != null) {
-                    val hint = if (!StorageAccess.granted(activity) && needsAccessHere()) " Access to all files is off." else ""
+                    val hint = if (!StorageAccess.granted(activity) && needsAccessHere()) activity.getString(R.string.exp_access_off_hint) else ""
                     toast(error + hint)
                 } else {
                     @Suppress("UNCHECKED_CAST")
@@ -937,7 +944,7 @@ class FileExplorer(
 
     /** New folder: asks for a name and makes a folder in the folder showing. Called by the add button. */
     fun newFolder() {
-        askName(activity, font, "New folder", "", "Create") { name -> work({ FileOps.createFolder(File(path), name) }) }
+        askName(activity, font, activity.getString(R.string.exp_new_folder), "", activity.getString(R.string.common_create)) { name -> work({ FileOps.createFolder(File(path), name) }) }
     }
 
     // ------------------------------------------------------------------ the selection
@@ -969,7 +976,7 @@ class FileExplorer(
     private fun selectionMenu(anchor: View) {
         val chosen = selected.values.toList()
         val popup = AppTheme.popup(activity, anchor, Gravity.END)
-        popup.menu.add(0, SELECT_ALL, 0, "Select all")
+        popup.menu.add(0, SELECT_ALL, 0, activity.getString(R.string.exp_select_all))
         RowMenu.actionsFor(settings.rowMenu, chosen.size, chosen.count { it.isDir }).forEachIndexed { i, action ->
             popup.menu.add(0, action.ordinal + 1, i + 1, action.label)
         }
@@ -987,9 +994,9 @@ class FileExplorer(
         val arch = archiveFile
         if (arch != null) {
             val popup = AppTheme.popup(activity, anchor, Gravity.END)
-            popup.menu.add(0, 1, 0, "Extract")
-            if (!entry.isDir) popup.menu.add(0, 2, 1, "Hex viewer")
-            popup.menu.add(0, 3, 2, "Copy entry path")
+            popup.menu.add(0, 1, 0, activity.getString(R.string.exp_extract))
+            if (!entry.isDir) popup.menu.add(0, 2, 1, activity.getString(R.string.exp_hex_viewer))
+            popup.menu.add(0, 3, 2, activity.getString(R.string.exp_copy_entry_path))
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     1 -> extractArchive(arch, entry.path)
@@ -1005,7 +1012,7 @@ class FileExplorer(
         val isArchive = !entry.isDir && ArchiveBrowser.isArchive(entry.name)
         val actions = RowMenu.actionsFor(settings.rowMenu, 1, if (entry.isDir) 1 else 0, isApk, isArchive)
         if (actions.isEmpty()) {
-            toast("Nothing in the row menu fits this one. Change it in Settings > Tools > File explorer > Row menu.")
+            toast(activity.getString(R.string.exp_row_menu_empty))
             return
         }
         val popup = AppTheme.popup(activity, anchor, Gravity.END)
@@ -1050,13 +1057,13 @@ class FileExplorer(
     private fun copyText(text: String) {
         val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("path", text))
-        toast(if (text.contains('\n')) "Paths copied" else "Path copied")
+        toast(activity.getString(if (text.contains('\n')) R.string.exp_paths_copied else R.string.exp_path_copied))
     }
 
     private fun share(files: List<File>) {
         val shareable = files.filter { it.isFile }
         if (shareable.isEmpty()) {
-            toast("A folder can't be shared.")
+            toast(activity.getString(R.string.exp_cant_share_folder))
             return
         }
         val sent = try {
@@ -1064,11 +1071,14 @@ class FileExplorer(
         } catch (_: Exception) {
             false
         }
-        if (!sent) toast("No app on the phone can take ${if (shareable.size == 1) shareable[0].name else "these files"}.")
+        if (!sent) {
+            val what = if (shareable.size == 1) shareable[0].name else activity.getString(R.string.exp_these_files)
+            toast(activity.getString(R.string.exp_no_app_share, what))
+        }
     }
 
     private fun rename(entry: ExplorerSort.Entry) {
-        askName(activity, font, "Rename", entry.name, "Rename") { name ->
+        askName(activity, font, activity.getString(R.string.common_rename), entry.name, activity.getString(R.string.common_rename)) { name ->
             work({ FileOps.rename(File(entry.path), name) }) { renamed ->
                 host.pathMoved(entry.path, renamed.path)
                 settings.bookmarks = ExplorerBookmarks.rebaseBookmarks(settings.bookmarks, entry.path, renamed.path)
@@ -1087,7 +1097,7 @@ class FileExplorer(
     private fun toggleBookmark(path: String, label: String) {
         val (updated, added) = ExplorerBookmarks.toggleBookmark(settings.bookmarks, path, label)
         settings.bookmarks = updated
-        toast(if (added) "Bookmarked $label" else "Removed bookmark")
+        toast(if (added) activity.getString(R.string.exp_bookmarked, label) else activity.getString(R.string.exp_bookmark_removed))
     }
 
     /** Bookmarks or unbookmarks the folder currently open. */
@@ -1109,7 +1119,7 @@ class FileExplorer(
                     host.openFile(file)
                 }
             }
-            else -> toast("That path is no longer available.")
+            else -> toast(activity.getString(R.string.exp_path_unavailable))
         }
     }
 
@@ -1148,7 +1158,7 @@ class FileExplorer(
     ): Pair<List<Pair<File, T>>, String?> {
         val done = ArrayList<Pair<File, T>>()
         for ((index, file) in files.withIndex()) {
-            if (cancelled()) return done to "Cancelled"
+            if (cancelled()) return done to activity.getString(R.string.exp_cancelled)
             onItem(index, file)
             try {
                 done.add(file to step(file))
@@ -1169,7 +1179,7 @@ class FileExplorer(
             val stop = AtomicBoolean(false)
             val showBusy = targets.size > 1 || chosen.any { it.isDir }
             val progress = JobProgress(JobProgress.Unit.ITEMS, if (useTrash) targets.size.toLong() else 0L)
-            val box = if (showBusy) BusyDialog(activity, ui, if (useTrash) "Moving to Trash…" else "Deleting…") { stop.set(true) } else null
+            val box = if (showBusy) BusyDialog(activity, ui, activity.getString(if (useTrash) R.string.exp_moving_to_trash else R.string.exp_deleting)) { stop.set(true) } else null
             box?.watch(progress)
             box?.start()
             Thread {
@@ -1180,7 +1190,7 @@ class FileExplorer(
                     }
                 } else {
                     // The bar counts every file and folder deleted, so they are counted first.
-                    progress.current = "Preparing…"
+                    progress.current = activity.getString(R.string.exp_preparing)
                     var total = 0L
                     for (f in targets) total += FileOps.countForDelete(f, cancelled = { stop.get() }) ?: 0L
                     progress.setTotal(total)
@@ -1201,7 +1211,7 @@ class FileExplorer(
                     }
                     if (useTrash && done.isNotEmpty()) {
                         val items = done.mapNotNull { it.second as? ExplorerTrash.TrashItem }
-                        if (items.isNotEmpty()) lastUndo = UndoBatch.Trashed(items)
+                        if (items.isNotEmpty()) lastUndo = UndoBatch.Trashed(activity, items)
                     }
                     error?.let { toast(it) }
                     load()
@@ -1215,17 +1225,26 @@ class FileExplorer(
         val one = chosen.singleOrNull()
         val folders = chosen.any { it.isDir }
         AppTheme.dialogBuilder(activity)
-            .setTitle(if (one != null) (if (useTrash) "Move ${one.name} to Trash?" else "Delete ${one.name}?") else (if (useTrash) "Move ${chosen.size} items to Trash?" else "Delete ${chosen.size} items?"))
-            .setMessage(
+            .setTitle(
                 when {
-                    useTrash -> "You can restore it later from Trash or tap Undo."
-                    one != null && !one.isDir -> "This can't be undone."
-                    folders -> "Folders and everything in them will be deleted permanently."
-                    else -> "This can't be undone."
+                    one != null && useTrash -> activity.getString(R.string.exp_trash_item_title, one.name)
+                    one != null -> activity.getString(R.string.exp_delete_item_title, one.name)
+                    useTrash -> activity.getString(R.string.exp_trash_items_title, chosen.size)
+                    else -> activity.getString(R.string.exp_delete_items_title, chosen.size)
                 }
             )
-            .setPositiveButton(if (useTrash) "Move to Trash" else "Delete") { _, _ -> run() }
-            .setNegativeButton("Cancel", null)
+            .setMessage(
+                activity.getString(
+                    when {
+                        useTrash -> R.string.exp_trash_msg
+                        one != null && !one.isDir -> R.string.exp_delete_permanent_msg
+                        folders -> R.string.exp_delete_folders_msg
+                        else -> R.string.exp_delete_permanent_msg
+                    }
+                )
+            )
+            .setPositiveButton(activity.getString(if (useTrash) R.string.exp_move_to_trash else R.string.common_delete)) { _, _ -> run() }
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -1259,13 +1278,17 @@ class FileExplorer(
     }
 
     private fun askClash(held: Clip, folder: File, taken: Int) {
-        val message = if (held.files.size == 1) "${held.files[0].name} is already in this folder." else "$taken of ${held.files.size} are already in this folder."
+        val message = if (held.files.size == 1) {
+            activity.getString(R.string.exp_clash_one, held.files[0].name)
+        } else {
+            activity.getString(R.string.exp_clash_many, taken, held.files.size)
+        }
         AppTheme.dialogBuilder(activity)
-            .setTitle("Name already taken")
+            .setTitle(activity.getString(R.string.exp_clash_title))
             .setMessage(message)
-            .setPositiveButton("Keep both") { _, _ -> pasteWith(held, folder, FileOps.Clash.KEEP_BOTH) }
-            .setNeutralButton("Replace") { _, _ -> pasteWith(held, folder, FileOps.Clash.REPLACE) }
-            .setNegativeButton("Skip") { _, _ -> pasteWith(held, folder, FileOps.Clash.SKIP) }
+            .setPositiveButton(activity.getString(R.string.exp_clash_keep_both)) { _, _ -> pasteWith(held, folder, FileOps.Clash.KEEP_BOTH) }
+            .setNeutralButton(activity.getString(R.string.exp_clash_replace)) { _, _ -> pasteWith(held, folder, FileOps.Clash.REPLACE) }
+            .setNegativeButton(activity.getString(R.string.exp_clash_skip)) { _, _ -> pasteWith(held, folder, FileOps.Clash.SKIP) }
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -1273,7 +1296,7 @@ class FileExplorer(
         val stop = AtomicBoolean(false)
         val showBusy = held.files.size > 1 || held.files.any { it.isDirectory }
         val progress = JobProgress(JobProgress.Unit.ITEMS, held.files.size.toLong())
-        val box = if (showBusy) BusyDialog(activity, ui, if (held.move) "Moving…" else "Copying…") { stop.set(true) }.withHide() else null
+        val box = if (showBusy) BusyDialog(activity, ui, activity.getString(if (held.move) R.string.exp_moving else R.string.exp_copying)) { stop.set(true) }.withHide() else null
         box?.watch(progress)
         box?.start()
         Thread {
@@ -1282,7 +1305,7 @@ class FileExplorer(
             val rename = held.move && held.files.all { TrashRoots.sameVolume(it, folder, volumes) }
             val sizes = HashMap<File, Long>()
             if (!rename) {
-                progress.current = "Preparing…"
+                progress.current = activity.getString(R.string.exp_preparing)
                 progress.begin(JobProgress.Unit.BYTES, 0L)
                 var total = 0L
                 for (f in held.files) {
@@ -1321,7 +1344,7 @@ class FileExplorer(
                             movedPairs.add(from to to)
                         }
                     }
-                    if (movedPairs.isNotEmpty()) lastUndo = UndoBatch.Moved(movedPairs)
+                    if (movedPairs.isNotEmpty()) lastUndo = UndoBatch.Moved(activity, movedPairs)
                     val finished = done.map { it.first.path }.toSet()
                     val left = held.files.filter { it.path !in finished }
                     if (clip === held) clip = if (left.isEmpty()) null else Clip(left, true)
@@ -1339,7 +1362,7 @@ class FileExplorer(
         when (undo) {
             is UndoBatch.Trashed -> work({
                 for (item in undo.items) ExplorerTrash.restore(item, File(item.root))
-            }) { toast("Restored from Trash") }
+            }) { toast(activity.getString(R.string.exp_restored_from_trash)) }
             is UndoBatch.Moved -> work({
                 for ((orig, current) in undo.moves) {
                     val origParent = orig.parentFile ?: continue
@@ -1347,7 +1370,7 @@ class FileExplorer(
                     FileOps.move(current, origParent, FileOps.Clash.KEEP_BOTH)
                     host.pathMoved(current.path, orig.path)
                 }
-            }) { toast("Move undone") }
+            }) { toast(activity.getString(R.string.exp_move_undone)) }
         }
     }
 
@@ -1356,41 +1379,46 @@ class FileExplorer(
         val roots = TrashRoots.all(activity)
         val trashed = ExplorerTrash.listAll(roots)
         if (trashed.isEmpty()) {
-            toast("Trash is empty.")
+            toast(activity.getString(R.string.exp_trash_empty))
             return
         }
         val labels = trashed.map {
-            "${it.name}  ·  ${ExplorerSort.sizeLabel(it.size, options.decimalSizes)}\nfrom ${it.originalPath.substringBeforeLast('/')}"
+            activity.getString(
+                R.string.exp_trash_item_label,
+                it.name,
+                ExplorerSort.sizeLabel(it.size, options.decimalSizes),
+                it.originalPath.substringBeforeLast('/'),
+            )
         }.toTypedArray()
         AppTheme.dialogBuilder(activity)
-            .setTitle("Trash (${trashed.size})")
+            .setTitle(activity.getString(R.string.exp_trash_count, trashed.size))
             .setItems(labels) { _, which ->
                 val item = trashed[which]
                 AppTheme.dialogBuilder(activity)
                     .setTitle(item.name)
-                    .setMessage("Original folder: ${item.originalPath.substringBeforeLast('/')}")
-                    .setPositiveButton("Restore") { _, _ ->
+                    .setMessage(activity.getString(R.string.exp_trash_original_folder, item.originalPath.substringBeforeLast('/')))
+                    .setPositiveButton(activity.getString(R.string.exp_restore)) { _, _ ->
                         work({ ExplorerTrash.restore(item, File(item.root)) }) { restored ->
-                            toast("Restored ${restored.name}")
+                            toast(activity.getString(R.string.exp_restored_item, restored.name))
                         }
                     }
-                    .setNeutralButton("Delete permanently") { _, _ ->
-                        work({ ExplorerTrash.deleteFromTrash(item, File(item.root)) }) { toast("Deleted permanently") }
+                    .setNeutralButton(activity.getString(R.string.exp_delete_permanently)) { _, _ ->
+                        work({ ExplorerTrash.deleteFromTrash(item, File(item.root)) }) { toast(activity.getString(R.string.exp_deleted_permanently)) }
                     }
-                    .setNegativeButton("Cancel", null)
+                    .setNegativeButton(activity.getString(R.string.common_cancel), null)
                     .show().also { AppTheme.styleDialog(it, activity) }
             }
-            .setNeutralButton("Empty Trash") { _, _ ->
+            .setNeutralButton(activity.getString(R.string.exp_empty_trash)) { _, _ ->
                 AppTheme.dialogBuilder(activity)
-                    .setTitle("Empty Trash?")
-                    .setMessage("Permanently remove ${trashed.size} items from Trash?")
-                    .setPositiveButton("Empty") { _, _ ->
-                        work({ ExplorerTrash.emptyAll(roots) }) { count -> toast("Removed $count items") }
+                    .setTitle(activity.getString(R.string.exp_empty_trash_title))
+                    .setMessage(activity.getString(R.string.exp_empty_trash_msg, trashed.size))
+                    .setPositiveButton(activity.getString(R.string.exp_empty_action)) { _, _ ->
+                        work({ ExplorerTrash.emptyAll(roots) }) { count -> toast(activity.getString(R.string.exp_removed_items, count)) }
                     }
-                    .setNegativeButton("Cancel", null)
+                    .setNegativeButton(activity.getString(R.string.common_cancel), null)
                     .show().also { AppTheme.styleDialog(it, activity) }
             }
-            .setNegativeButton("Close", null)
+            .setNegativeButton(activity.getString(R.string.common_close), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -1413,7 +1441,7 @@ class FileExplorer(
         if (!ExplorerAccess.needsAllFiles(target, sharedRoot, appFolders) || StorageAccess.granted(activity)) return true
         waiting = target
         if (askedOnce) {
-            toast("Turn on access to all files to open this folder.")
+            toast(activity.getString(R.string.exp_access_needed_toast))
         } else {
             askedOnce = true
             askAccess()
@@ -1423,12 +1451,12 @@ class FileExplorer(
 
     private fun askAccess() {
         AppTheme.dialogBuilder(activity)
-            .setTitle("Allow access to all files")
-            .setMessage("WhatCode needs access to all files to show the folders on your phone's storage.")
-            .setPositiveButton("Open settings") { _, _ ->
-                if (!StorageAccess.openSettings(activity)) toast("Couldn't open the settings. Look for WhatCode under Apps.")
+            .setTitle(activity.getString(R.string.exp_access_dialog_title))
+            .setMessage(activity.getString(R.string.exp_access_dialog_msg))
+            .setPositiveButton(activity.getString(R.string.exp_open_settings)) { _, _ ->
+                if (!StorageAccess.openSettings(activity)) toast(activity.getString(R.string.exp_open_settings_failed))
             }
-            .setNegativeButton("Not now") { _, _ -> waiting = null }
+            .setNegativeButton(activity.getString(R.string.exp_not_now)) { _, _ -> waiting = null }
             .setOnCancelListener { waiting = null }
             .show().also { AppTheme.styleDialog(it, activity) }
     }
@@ -1443,31 +1471,31 @@ class FileExplorer(
         val arch = archiveFile
         if (arch != null) {
             note.visibility = View.VISIBLE
-            noteText.text = "Inside ${arch.name} (read-only)"
-            noteAction.text = "Extract all"
+            noteText.text = activity.getString(R.string.exp_note_archive, arch.name)
+            noteAction.text = activity.getString(R.string.exp_extract_all)
             noteAction.setOnClickListener { extractArchive(arch, archivePath.ifEmpty { null }) }
-            noteCancel.text = "Close"
+            noteCancel.text = activity.getString(R.string.common_close)
             noteCancel.visibility = View.VISIBLE
             noteCancel.setOnClickListener { exitArchive() }
             return
         }
         if (selected.isNotEmpty()) {
             note.visibility = View.VISIBLE
-            noteText.text = "${selected.size} selected"
-            noteAction.text = "Actions"
+            noteText.text = activity.getString(R.string.exp_note_selected, selected.size)
+            noteAction.text = activity.getString(R.string.exp_actions)
             noteAction.setOnClickListener { selectionMenu(it) }
-            noteCancel.text = "Cancel"
+            noteCancel.text = activity.getString(R.string.common_cancel)
             noteCancel.visibility = View.VISIBLE
             noteCancel.setOnClickListener { clearSelection() }
             return
         }
         if (waitingToPaste != null) {
             note.visibility = View.VISIBLE
-            val what = if (waitingToPaste.files.size == 1) waitingToPaste.files[0].name else "${waitingToPaste.files.size} items"
-            noteText.text = (if (waitingToPaste.move) "Moving " else "Copying ") + what
-            noteAction.text = "Paste here"
+            val what = if (waitingToPaste.files.size == 1) waitingToPaste.files[0].name else activity.getString(R.string.exp_note_items, waitingToPaste.files.size)
+            noteText.text = activity.getString(if (waitingToPaste.move) R.string.exp_note_moving else R.string.exp_note_copying, what)
+            noteAction.text = activity.getString(R.string.exp_paste_here)
             noteAction.setOnClickListener { paste() }
-            noteCancel.text = "Cancel"
+            noteCancel.text = activity.getString(R.string.common_cancel)
             noteCancel.visibility = View.VISIBLE
             noteCancel.setOnClickListener {
                 clip = null
@@ -1479,9 +1507,9 @@ class FileExplorer(
         if (undo != null) {
             note.visibility = View.VISIBLE
             noteText.text = undo.summary
-            noteAction.text = "Undo"
+            noteAction.text = activity.getString(R.string.exp_undo)
             noteAction.setOnClickListener { undoLastBatch() }
-            noteCancel.text = "Dismiss"
+            noteCancel.text = activity.getString(R.string.common_dismiss)
             noteCancel.visibility = View.VISIBLE
             noteCancel.setOnClickListener {
                 lastUndo = null
@@ -1492,8 +1520,8 @@ class FileExplorer(
         val needed = !StorageAccess.granted(activity) && needsAccessHere()
         note.visibility = if (needed) View.VISIBLE else View.GONE
         if (!needed) return
-        noteText.text = "Access to all files is off, so some folders are not shown."
-        noteAction.text = "Allow"
+        noteText.text = activity.getString(R.string.exp_note_access_off)
+        noteAction.text = activity.getString(R.string.exp_allow)
         noteAction.setOnClickListener { askAccess() }
     }
 

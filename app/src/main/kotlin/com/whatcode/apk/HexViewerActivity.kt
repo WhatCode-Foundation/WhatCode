@@ -25,6 +25,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.bigfile.PagedFile
 import com.whatcode.explorer.logic.ExplorerSort
 import com.whatcode.ui.AppTheme
@@ -78,10 +79,10 @@ class HexViewerActivity : Activity() {
         val displayTitle = intent.getStringExtra(EXTRA_TITLE)
             ?: entryPath?.substringAfterLast('/')
             ?: filePath?.let(::File)?.name
-            ?: "Hex viewer"
+            ?: getString(R.string.apk_hex_viewer)
 
         if (filePath == null && (archivePath == null || entryPath == null)) {
-            toast("Could not open file in Hex viewer.")
+            toast(getString(R.string.apk_hex_open_failed))
             finish()
             return
         }
@@ -111,7 +112,7 @@ class HexViewerActivity : Activity() {
             setPadding(dp(4), dp(4), dp(8), dp(4))
         }
         topBar.addView(
-            Icons.button(this, Icon.PREVIOUS, "Back", palette.text) { finish() },
+            Icons.button(this, Icon.PREVIOUS, getString(R.string.common_back), palette.text) { finish() },
             LinearLayout.LayoutParams(dp(42), dp(42)),
         )
         val titleCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -126,7 +127,7 @@ class HexViewerActivity : Activity() {
             },
         )
         subtitleView = TextView(this).apply {
-            text = "Opening…  ·  Hex"
+            text = getString(R.string.apk_hex_opening)
             setTextColor(palette.muted)
             textSize = 11f
             maxLines = 1
@@ -139,10 +140,10 @@ class HexViewerActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        copyButton = actionChip("Copy") { copySelectedRow() }.apply { visibility = View.GONE }
+        copyButton = actionChip(getString(R.string.common_copy)) { copySelectedRow() }.apply { visibility = View.GONE }
         tools.addView(copyButton)
-        tools.addView(actionChip("Find") { toggleFindBar() })
-        tools.addView(actionChip("Jump") { askJumpOffset() })
+        tools.addView(actionChip(getString(R.string.apk_hex_find)) { toggleFindBar() })
+        tools.addView(actionChip(getString(R.string.apk_hex_jump)) { askJumpOffset() })
         toolsScroll.addView(tools)
         topBar.addView(toolsScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(topBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -211,7 +212,7 @@ class HexViewerActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         findInput = EditText(this).apply {
-            hint = "Hex bytes (e.g. 50 4B 03 04)"
+            hint = getString(R.string.apk_hex_hint_hex)
             setHintTextColor(palette.muted)
             setTextColor(palette.text)
             textSize = 13f
@@ -227,7 +228,7 @@ class HexViewerActivity : Activity() {
             }
         }
         row1.addView(findInput, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        searchToggleBtn = actionChip("Go") {
+        searchToggleBtn = actionChip(getString(R.string.apk_hex_go)) {
             if (searching) cancelSearch() else runSearch()
         }
         row1.addView(searchToggleBtn)
@@ -240,10 +241,10 @@ class HexViewerActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        modeBtn = actionChip("Mode: Hex") {
+        modeBtn = actionChip(getString(R.string.apk_hex_mode_hex)) {
             hexMode = !hexMode
-            modeBtn.text = if (hexMode) "Mode: Hex" else "Mode: Text"
-            findInput.hint = if (hexMode) "Hex bytes (e.g. 50 4B 03 04)" else "ASCII / UTF-8 text"
+            modeBtn.text = getString(if (hexMode) R.string.apk_hex_mode_hex else R.string.apk_hex_mode_text)
+            findInput.hint = getString(if (hexMode) R.string.apk_hex_hint_hex else R.string.apk_hex_hint_text)
             modeBtn.setTextColor(palette.accent)
         }.apply { setTextColor(palette.accent) }
         row2.addView(modeBtn)
@@ -258,7 +259,7 @@ class HexViewerActivity : Activity() {
     }
 
     private fun openFileAsync(file: File) {
-        statusView.text = "Opening…"
+        statusView.text = getString(R.string.apk_hex_opening_ellipsis)
         Thread {
             val pf = try {
                 if (file.isFile && file.canRead()) PagedFile(file) else null
@@ -271,7 +272,7 @@ class HexViewerActivity : Activity() {
                     return@post
                 }
                 if (pf == null) {
-                    toast("Could not open that file.")
+                    toast(getString(R.string.apk_hex_open_file_failed))
                     finish()
                     return@post
                 }
@@ -282,7 +283,7 @@ class HexViewerActivity : Activity() {
     }
 
     private fun openArchiveEntryAsync(archive: File, entryPath: String) {
-        statusView.text = "Reading archive entry…"
+        statusView.text = getString(R.string.apk_hex_reading_entry)
         Thread {
             var locked = false
             val bytes = try {
@@ -300,12 +301,12 @@ class HexViewerActivity : Activity() {
             ui.post {
                 if (isFinishing || isDestroyed) return@post
                 if (locked) {
-                    toast("This entry is locked with a password. Open it from the archive in the file explorer and type the password, then try again.")
+                    toast(getString(R.string.apk_hex_entry_locked))
                     finish()
                     return@post
                 }
                 if (bytes == null) {
-                    toast("Entry is larger than ${MAX_ARCHIVE_BYTES / (1024 * 1024)} MB or could not be read. Extract it first to inspect.")
+                    toast(getString(R.string.apk_hex_entry_too_large, MAX_ARCHIVE_BYTES / (1024 * 1024)))
                     finish()
                     return@post
                 }
@@ -319,7 +320,7 @@ class HexViewerActivity : Activity() {
         offsetDigits = HexViewLogic.offsetDigitsFor(byteSource.length)
         val rowsLong = if (byteSource.length == 0L) 1L else (byteSource.length + HexViewLogic.BYTES_PER_ROW - 1L) / HexViewLogic.BYTES_PER_ROW
         rowCount = rowsLong.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        subtitleView.text = "${ExplorerSort.sizeLabel(byteSource.length, decimal = false)}  ·  Hex"
+        subtitleView.text = getString(R.string.apk_hex_subtitle, ExplorerSort.sizeLabel(byteSource.length, decimal = false))
         adapter.notifyDataSetChanged()
         updateStatus()
     }
@@ -329,7 +330,7 @@ class HexViewerActivity : Activity() {
         val activeRow = if (selectedRow >= 0) selectedRow else listView.firstVisiblePosition.coerceAtLeast(0)
         val offset = activeRow.toLong() * HexViewLogic.BYTES_PER_ROW
         val offStr = "0x" + java.lang.Long.toHexString(offset).uppercase(Locale.US).padStart(offsetDigits, '0')
-        statusView.text = "Offset $offStr  ·  ${String.format(Locale.US, "%,d", src.length)} bytes"
+        statusView.text = getString(R.string.apk_hex_status, offStr, String.format(Locale.US, "%,d", src.length))
     }
 
     private fun copySelectedRow() {
@@ -340,7 +341,7 @@ class HexViewerActivity : Activity() {
         val line = HexViewLogic.formatRow(offset, rowBuf, n, offsetDigits)
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         cm.setPrimaryClip(ClipData.newPlainText("hex", line))
-        toast("Row copied")
+        toast(getString(R.string.apk_hex_row_copied))
     }
 
     private fun toggleFindBar() {
@@ -357,7 +358,7 @@ class HexViewerActivity : Activity() {
         searchCancel?.set(true)
         searchCancel = null
         searching = false
-        searchToggleBtn.text = "Go"
+        searchToggleBtn.text = getString(R.string.apk_hex_go)
     }
 
     private fun runSearch() {
@@ -365,23 +366,23 @@ class HexViewerActivity : Activity() {
         val raw = findInput.text.toString()
         val needle = if (hexMode) HexViewLogic.parseHexBytes(raw) else raw.takeIf { it.isNotEmpty() }?.toByteArray(Charsets.UTF_8)
         if (needle == null || needle.isEmpty()) {
-            findStatus.text = if (hexMode) "Enter pairs of hex digits" else "Type text to find"
+            findStatus.text = getString(if (hexMode) R.string.apk_hex_enter_hex else R.string.apk_hex_type_find)
             return
         }
         cancelSearch()
         val stop = AtomicBoolean(false)
         searchCancel = stop
         searching = true
-        searchToggleBtn.text = "Stop"
+        searchToggleBtn.text = getString(R.string.common_stop)
         searchHits = emptyList()
         searchCursor = -1
-        findStatus.text = "Searching…"
+        findStatus.text = getString(R.string.apk_hex_searching)
         Thread {
             val hits = HexViewLogic.findAll(src, needle, cancelled = { stop.get() }) { found, scanned ->
                 ui.post {
                     if (searchCancel === stop && !isFinishing && !isDestroyed) {
                         val pct = if (src.length > 0) ((scanned * 100L) / src.length).toInt().coerceIn(0, 100) else 100
-                        findStatus.text = "$found matches ($pct%)"
+                        findStatus.text = getString(R.string.apk_hex_matches_pct, found, pct)
                     }
                 }
             }
@@ -389,10 +390,10 @@ class HexViewerActivity : Activity() {
                 if (searchCancel === stop && !isFinishing && !isDestroyed) {
                     searching = false
                     searchCancel = null
-                    searchToggleBtn.text = "Go"
+                    searchToggleBtn.text = getString(R.string.apk_hex_go)
                     searchHits = hits
                     if (hits.isEmpty()) {
-                        findStatus.text = if (stop.get()) "Stopped (0 matches)" else "0 matches"
+                        findStatus.text = getString(if (stop.get()) R.string.apk_hex_stopped_zero else R.string.apk_hex_zero_matches)
                     } else {
                         searchCursor = 0
                         jumpToOffset(hits[0])
@@ -412,7 +413,7 @@ class HexViewerActivity : Activity() {
 
     private fun updateFindCounter() {
         val capped = if (searchHits.size >= HexViewLogic.DEFAULT_SEARCH_CAP) "+" else ""
-        findStatus.text = "${searchCursor + 1} of ${searchHits.size}$capped"
+        findStatus.text = getString(R.string.apk_hex_counter, searchCursor + 1, searchHits.size, capped)
     }
 
     private fun jumpToOffset(offset: Long) {
@@ -427,7 +428,7 @@ class HexViewerActivity : Activity() {
     private fun askJumpOffset() {
         val src = source ?: return
         val input = EditText(this).apply {
-            hint = "Hex offset (e.g. 0x1A0 or 1A0)"
+            hint = getString(R.string.apk_hex_offset_hint)
             inputType = InputType.TYPE_CLASS_TEXT
             setSingleLine()
         }
@@ -436,13 +437,13 @@ class HexViewerActivity : Activity() {
             addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val dialog = AppTheme.dialogBuilder(this)
-            .setTitle("Jump to offset")
+            .setTitle(getString(R.string.apk_hex_jump_title))
             .setView(box)
-            .setPositiveButton("Jump") { _, _ ->
+            .setPositiveButton(getString(R.string.apk_hex_jump)) { _, _ ->
                 val off = HexViewLogic.parseOffset(input.text.toString(), maxOf(0L, src.length - 1L))
-                if (off != null) jumpToOffset(off) else toast("Invalid hex offset")
+                if (off != null) jumpToOffset(off) else toast(getString(R.string.apk_hex_invalid_offset))
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dialog.show()

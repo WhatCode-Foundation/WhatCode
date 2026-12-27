@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.explorer.ExplorerSettings
 import com.whatcode.explorer.FileIcons
 import com.whatcode.explorer.askName
@@ -204,11 +205,11 @@ internal class TermuxFilesScreen(
             setPadding(dp(8), dp(6), dp(8), dp(6))
         }
         bar.addView(
-            Icons.button(activity, Icon.MENU, "Sidebar", palette.text) { host.openMenu() },
+            Icons.button(activity, Icon.MENU, activity.getString(R.string.termux_sidebar), palette.text) { host.openMenu() },
             LinearLayout.LayoutParams(dp(44), dp(40)),
         )
         title = TextView(activity).apply {
-            text = "Termux files"
+            text = activity.getString(R.string.termux_title)
             setTextColor(palette.accent)
             textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
@@ -220,7 +221,7 @@ internal class TermuxFilesScreen(
             textSize = 22f
             setTextColor(palette.text)
             gravity = Gravity.CENTER
-            contentDescription = "Termux files menu"
+            contentDescription = activity.getString(R.string.termux_menu_desc)
         }
         more.setOnClickListener { showMenu(more) }
         bar.addView(more, LinearLayout.LayoutParams(dp(44), dp(40)))
@@ -275,7 +276,12 @@ internal class TermuxFilesScreen(
     private fun renderPlaces() {
         places.removeAllViews()
         val i = info ?: return
-        val items = listOf("Home" to i.home, "Programs" to i.prefix, "Temp" to i.tmp, "Root" to "/").filter { it.second.isNotEmpty() }
+        val items = listOf(
+            activity.getString(R.string.termux_place_home) to i.home,
+            activity.getString(R.string.termux_place_programs) to i.prefix,
+            activity.getString(R.string.termux_place_temp) to i.tmp,
+            activity.getString(R.string.termux_place_root) to "/",
+        ).filter { it.second.isNotEmpty() }
         for ((label, target) in items) {
             places.addView(chip(label) { open(target) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
@@ -404,7 +410,7 @@ internal class TermuxFilesScreen(
 
     private fun start() {
         val gen = ++generation
-        showLoading("Connecting to Termux\u2026")
+        showLoading(activity.getString(R.string.termux_connecting))
         client.info { result ->
             ui.post {
                 if (gen != generation || !visible) return@post
@@ -430,7 +436,7 @@ internal class TermuxFilesScreen(
         if (path.isNotEmpty()) scrollAt[path] = list.firstVisiblePosition
         val gen = ++generation
         val firstLook = rows.isEmpty() && path.isEmpty()
-        if (firstLook) showLoading("Opening\u2026")
+        if (firstLook) showLoading(activity.getString(R.string.termux_opening))
         client.list(target) { result ->
             ui.post {
                 if (gen != generation || !visible) return@post
@@ -471,9 +477,9 @@ internal class TermuxFilesScreen(
         val shownCount = rows.count { !it.up }
         val hiddenCount = l.entries.size - shownCount
         status.text = buildString {
-            append(ExplorerFormat.count(shownCount).ifEmpty { "0 items" })
-            if (hiddenCount > 0) append("  \u00B7  $hiddenCount hidden")
-            if (truncated) append("  \u00B7  only the first part is listed")
+            append(ExplorerFormat.count(shownCount).ifEmpty { activity.getString(R.string.termux_zero_items) })
+            if (hiddenCount > 0) append(activity.getString(R.string.termux_hidden_suffix, hiddenCount))
+            if (truncated) append(activity.getString(R.string.termux_truncated_suffix))
         }
         showList()
         list.setSelection(scrollAt[path] ?: 0)
@@ -524,14 +530,14 @@ internal class TermuxFilesScreen(
         val where = if (target.isNotEmpty() && f.code != "offline" && f.code != "old") "$target\n\n" else ""
         when (f.code) {
             "old" -> showMessage(
-                f.words() + "\n\nUpdating replaces it with this app's version and ends the terminal sessions that are open.",
-                "Update the server" to { host.updateServer { info = null; start() } },
+                f.words() + activity.getString(R.string.termux_update_note),
+                activity.getString(R.string.termux_update_server) to { host.updateServer { info = null; start() } },
             )
             "offline" -> showMessage(
-                f.words() + "\n\nTermux has to be installed and set up for the terminal.",
-                "Try again" to { host.reconnectServer { info = null; start() } },
+                f.words() + activity.getString(R.string.termux_offline_note),
+                activity.getString(R.string.termux_try_again) to { host.reconnectServer { info = null; start() } },
             )
-            else -> showMessage(where + f.words(), "Try again" to { reload() })
+            else -> showMessage(where + f.words(), activity.getString(R.string.termux_try_again) to { reload() })
         }
     }
 
@@ -548,8 +554,8 @@ internal class TermuxFilesScreen(
         }
         val entry = byPath[row.path] ?: return
         when {
-            entry.isLink && entry.targetKind == "missing" -> toast("This link points to nothing")
-            !entry.isFile -> toast("This is not a regular file, so it cannot be shown")
+            entry.isLink && entry.targetKind == "missing" -> toast(activity.getString(R.string.termux_broken_link))
+            !entry.isFile -> toast(activity.getString(R.string.termux_not_regular_file))
             entry.size > TermuxPaths.TEXT_LIMIT -> askPart(row, entry)
             else -> read(row)
         }
@@ -559,15 +565,15 @@ internal class TermuxFilesScreen(
         val limit = ExplorerSort.sizeLabel(TermuxPaths.TEXT_LIMIT)
         AppTheme.dialogBuilder(activity)
             .setTitle(row.name)
-            .setMessage("This file is ${ExplorerSort.sizeLabel(entry.size)}. Show the first $limit of it?")
-            .setPositiveButton("Show") { _, _ -> read(row) }
-            .setNegativeButton("Cancel", null)
+            .setMessage(activity.getString(R.string.termux_large_file_message, ExplorerSort.sizeLabel(entry.size), limit))
+            .setPositiveButton(activity.getString(R.string.termux_show)) { _, _ -> read(row) }
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
     private fun read(row: Row) {
         val cancelled = AtomicBoolean(false)
-        val busy = BusyDialog(activity, ui, "Opening ${row.name}", onCancel = { cancelled.set(true) })
+        val busy = BusyDialog(activity, ui, activity.getString(R.string.termux_opening_file, row.name), onCancel = { cancelled.set(true) })
         busy.start()
         client.read(row.path, TermuxPaths.TEXT_LIMIT, cancelled) { result ->
             ui.post {
@@ -582,14 +588,14 @@ internal class TermuxFilesScreen(
                         val file = result.value
                         when (val opened = TermuxDocument.open(file)) {
                             is TermuxDocument.Opened.Binary ->
-                                notice(row.name, "This looks like a binary file (${ExplorerSort.sizeLabel(file.size)}), not text, so it is not shown.")
+                                notice(row.name, activity.getString(R.string.termux_binary_file, ExplorerSort.sizeLabel(file.size)))
                             is TermuxDocument.Opened.ReadOnly -> {
                                 host.openText(row.name, opened.text)
                                 toast(readOnlyWords(opened))
                             }
                             is TermuxDocument.Opened.Editable -> {
                                 host.openFile(row.path, opened.text, opened.spec, file.modified)
-                                if (opened.invalidUtf8) toast("Not valid UTF-8; opened as ${opened.spec.label}.")
+                                if (opened.invalidUtf8) toast(activity.getString(R.string.termux_invalid_utf8, opened.spec.label))
                             }
                         }
                     }
@@ -601,9 +607,9 @@ internal class TermuxFilesScreen(
     /** Why a file is shown but cannot be edited. */
     private fun readOnlyWords(o: TermuxDocument.Opened.ReadOnly): String = when (o.reason) {
         TermuxDocument.Reason.PARTIAL ->
-            "Showing the first ${ExplorerSort.sizeLabel(o.shown)} of ${ExplorerSort.sizeLabel(o.size)}. It is read-only, as saving would cut the rest off."
+            activity.getString(R.string.termux_readonly_partial, ExplorerSort.sizeLabel(o.shown), ExplorerSort.sizeLabel(o.size))
         TermuxDocument.Reason.NOT_EXACT ->
-            "Read-only: some of its bytes are not text in any encoding the editor knows, so saving would change them."
+            activity.getString(R.string.termux_readonly_not_exact)
     }
 
     /**
@@ -642,7 +648,7 @@ internal class TermuxFilesScreen(
         return when (result) {
             is FsResult.Ok -> result.value.entries.map { FolderEntry(TermuxPaths.child(result.value.path, it.name), it.name, it.isDir, if (it.isDir) -1L else it.size) }
             is FsResult.Failed -> throw java.io.IOException(result.failure.words())
-            null -> throw java.io.IOException("Termux did not answer. Open Termux files to reconnect.")
+            null -> throw java.io.IOException(activity.getString(R.string.termux_did_not_answer))
         }
     }
 
@@ -663,7 +669,7 @@ internal class TermuxFilesScreen(
         AppTheme.dialogBuilder(activity)
             .setTitle(title)
             .setMessage(text)
-            .setPositiveButton("OK", null)
+            .setPositiveButton(activity.getString(R.string.termux_ok), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -672,12 +678,12 @@ internal class TermuxFilesScreen(
         val actions = TermuxMenu.actionsFor(explorerSettings.rowMenu, 1, if (row.isDir) 1 else 0)
         val terminal = row.isDir && host.terminalOn()
         if (actions.isEmpty() && !terminal) {
-            toast("Nothing in the row menu fits this one. Change it in Settings > Tools > File explorer > Row menu.")
+            toast(activity.getString(R.string.termux_row_menu_empty))
             return
         }
         val popup = AppTheme.popup(activity, anchor, Gravity.END)
         actions.forEachIndexed { i, action -> popup.menu.add(0, action.ordinal + 1, i, action.label) }
-        if (terminal) popup.menu.add(0, OPEN_TERMINAL, actions.size, "Open terminal here")
+        if (terminal) popup.menu.add(0, OPEN_TERMINAL, actions.size, activity.getString(R.string.termux_open_terminal_here))
         popup.setOnMenuItemClickListener { item ->
             if (item.itemId == OPEN_TERMINAL) host.openTerminalHere(row.path) else act(RowMenu.Action.values()[item.itemId - 1], listOf(row))
             true
@@ -704,7 +710,7 @@ internal class TermuxFilesScreen(
     }
 
     private fun selectionChanged() {
-        title.text = if (selected.isEmpty()) "Termux files" else "${selected.size} selected"
+        title.text = if (selected.isEmpty()) activity.getString(R.string.termux_title) else activity.getString(R.string.termux_selected_count, selected.size)
         adapter.notifyDataSetChanged()
     }
 
@@ -714,11 +720,11 @@ internal class TermuxFilesScreen(
     private fun selectionMenu(anchor: View) {
         val chosen = chosenRows()
         val popup = AppTheme.popup(activity, anchor, Gravity.END)
-        popup.menu.add(0, SELECT_ALL, 0, "Select all")
+        popup.menu.add(0, SELECT_ALL, 0, activity.getString(R.string.termux_select_all))
         TermuxMenu.actionsFor(explorerSettings.rowMenu, chosen.size, chosen.count { it.isDir }).forEachIndexed { i, action ->
             popup.menu.add(0, action.ordinal + 1, i + 1, action.label)
         }
-        popup.menu.add(0, CLEAR_SELECTION, 99, "Clear selection")
+        popup.menu.add(0, CLEAR_SELECTION, 99, activity.getString(R.string.termux_clear_selection))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 SELECT_ALL -> selectAll()
@@ -753,7 +759,7 @@ internal class TermuxFilesScreen(
     private fun make(dir: Boolean) {
         val folder = path
         if (dir) {
-            askName(activity, font, "New folder", "", "Create") { name ->
+            askName(activity, font, activity.getString(R.string.termux_new_folder), "", activity.getString(R.string.common_create)) { name ->
                 one<String>({ client.create(TermuxPaths.child(folder, name), true, it) }) {}
             }
             return
@@ -772,7 +778,7 @@ internal class TermuxFilesScreen(
 
     private fun rename(row: Row) {
         val folder = TermuxPaths.parent(row.path) ?: return
-        askName(activity, font, "Rename", row.name, "Rename") { name ->
+        askName(activity, font, activity.getString(R.string.common_rename), row.name, activity.getString(R.string.common_rename)) { name ->
             if (name == row.name) return@askName
             one<String>({ client.move(row.path, TermuxPaths.child(folder, name), FsClash.FAIL, it) }) {
                 // What waits to be pasted may no longer be where it was.
@@ -793,20 +799,20 @@ internal class TermuxFilesScreen(
             return
         }
         AppTheme.dialogBuilder(activity)
-            .setTitle("Move ${TermuxMenu.things(chosen.map { it.path })} to Trash?")
-            .setMessage("It goes to the .WhatCodeTrash folder in Termux's home folder. Tap Undo to put it back.")
-            .setPositiveButton("Move to Trash") { _, _ -> trash(chosen) }
-            .setNegativeButton("Cancel", null)
+            .setTitle(activity.getString(R.string.termux_move_to_trash_title, TermuxMenu.things(chosen.map { it.path })))
+            .setMessage(activity.getString(R.string.termux_move_to_trash_message))
+            .setPositiveButton(activity.getString(R.string.termux_move_to_trash)) { _, _ -> trash(chosen) }
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
     private fun trash(chosen: List<Row>) {
-        each("Moving to Trash\u2026", chosen.map { it.path }, { path, done -> client.trash(path, done) }) { outcome ->
+        each(activity.getString(R.string.termux_moving_to_trash), chosen.map { it.path }, { path, done -> client.trash(path, done) }) { outcome ->
             val gone = outcome.done.map { it.first }
             if (clip?.paths?.any { held -> gone.any { TermuxChanges.isInside(held, it) } } == true) clip = null
             val items = outcome.done.map { it.second }
             if (items.isNotEmpty()) {
-                undo = Undo("Moved ${TermuxMenu.things(gone)} to Trash") { restore(items) }
+                undo = Undo(activity.getString(R.string.termux_moved_to_trash, TermuxMenu.things(gone))) { restore(items) }
             }
         }
     }
@@ -815,21 +821,21 @@ internal class TermuxFilesScreen(
     private fun restore(items: List<FsTrashItem>) {
         undo = null
         showNote()
-        each("Restoring\u2026", items, { item, done -> client.restore(item.id, "", FsClash.KEEP_BOTH, done) }) {}
+        each(activity.getString(R.string.termux_restoring), items, { item, done -> client.restore(item.id, "", FsClash.KEEP_BOTH, done) }) {}
     }
 
     private fun askDelete(chosen: List<Row>) {
         if (chosen.isEmpty()) return
         AppTheme.dialogBuilder(activity)
-            .setTitle("Delete ${TermuxMenu.things(chosen.map { it.path })} for good?")
-            .setMessage("It does not go to the Trash and cannot be put back.")
-            .setPositiveButton("Delete") { _, _ -> delete(chosen) }
-            .setNegativeButton("Cancel", null)
+            .setTitle(activity.getString(R.string.termux_delete_forever_title, TermuxMenu.things(chosen.map { it.path })))
+            .setMessage(activity.getString(R.string.termux_delete_forever_message))
+            .setPositiveButton(activity.getString(R.string.common_delete)) { _, _ -> delete(chosen) }
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
     private fun delete(chosen: List<Row>) {
-        each("Deleting\u2026", chosen.map { it.path }, { path, done -> client.delete(path, done) }) { outcome ->
+        each(activity.getString(R.string.termux_deleting), chosen.map { it.path }, { path, done -> client.delete(path, done) }) { outcome ->
             val gone = outcome.done.map { it.first }
             if (clip?.paths?.any { held -> gone.any { TermuxChanges.isInside(held, it) } } == true) clip = null
         }
@@ -880,11 +886,11 @@ internal class TermuxFilesScreen(
             return
         }
         AppTheme.dialogBuilder(activity)
-            .setTitle("Name already taken")
-            .setMessage("${held.paths.first().substringAfterLast('/')} is already in this folder.")
-            .setPositiveButton("Keep both") { _, _ -> pasteWith(held, folder, FsClash.KEEP_BOTH) }
-            .setNeutralButton("Replace") { _, _ -> pasteWith(held, folder, FsClash.REPLACE) }
-            .setNegativeButton("Skip") { _, _ -> pasteWith(held, folder, FsClash.FAIL) }
+            .setTitle(activity.getString(R.string.termux_name_taken_title))
+            .setMessage(activity.getString(R.string.termux_name_taken_message, held.paths.first().substringAfterLast('/')))
+            .setPositiveButton(activity.getString(R.string.termux_keep_both)) { _, _ -> pasteWith(held, folder, FsClash.KEEP_BOTH) }
+            .setNeutralButton(activity.getString(R.string.termux_replace)) { _, _ -> pasteWith(held, folder, FsClash.REPLACE) }
+            .setNegativeButton(activity.getString(R.string.termux_skip)) { _, _ -> pasteWith(held, folder, FsClash.FAIL) }
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -893,7 +899,7 @@ internal class TermuxFilesScreen(
         undo = null
         showNote()
         val cancelled = AtomicBoolean(false)
-        val busy = BusyDialog(activity, ui, if (held.move) "Moving\u2026" else "Copying\u2026", onCancel = { cancelled.set(true) })
+        val busy = BusyDialog(activity, ui, if (held.move) activity.getString(R.string.termux_moving) else activity.getString(R.string.termux_copying), onCancel = { cancelled.set(true) })
         busy.start()
         jobs++
         TermuxChanges.inTurn<String, String>(
@@ -909,12 +915,12 @@ internal class TermuxFilesScreen(
                 // Only what really moved, and to another folder, can be moved back.
                 val moved = if (held.move) outcome.done.filter { it.first != it.second } else emptyList()
                 if (moved.isNotEmpty()) {
-                    val what = if (moved.size == 1) moved[0].first.substringAfterLast('/') else "${moved.size} items"
-                    undo = Undo("Moved $what") {
+                    val what = if (moved.size == 1) moved[0].first.substringAfterLast('/') else activity.resources.getQuantityString(R.plurals.termux_items_count, moved.size, moved.size)
+                    undo = Undo(activity.getString(R.string.termux_moved_summary, what)) {
                         for ((from, to) in moved) one<String>({ client.move(to, from, FsClash.KEEP_BOTH, it) }) {}
                     }
                 }
-                if (outcome.skipped > 0) toast("Skipped ${outcome.skipped}: the name is already taken")
+                if (outcome.skipped > 0) toast(activity.getString(R.string.termux_skipped_taken, outcome.skipped))
                 finishJob(outcome.failure)
             }
         }
@@ -943,7 +949,7 @@ internal class TermuxFilesScreen(
         }
         showNote()
         if (failure != null) {
-            if (failure.code == "old") failed(failure, "") else notice("Not done", failure.words())
+            if (failure.code == "old") failed(failure, "") else notice(activity.getString(R.string.termux_not_done), failure.words())
         }
     }
 
@@ -954,19 +960,19 @@ internal class TermuxFilesScreen(
         note.visibility = if (held == null && last == null) View.GONE else View.VISIBLE
         if (held != null) {
             val what = TermuxMenu.things(held.paths)
-            noteText.text = (if (held.move) "Moving " else "Copying ") + what
-            noteAction.text = "Paste here"
+            noteText.text = if (held.move) activity.getString(R.string.termux_moving_prefix, what) else activity.getString(R.string.termux_copying_prefix, what)
+            noteAction.text = activity.getString(R.string.termux_paste_here)
             noteAction.setOnClickListener { if (list.visibility == View.VISIBLE) paste() }
-            noteCancel.text = "Cancel"
+            noteCancel.text = activity.getString(R.string.common_cancel)
             noteCancel.setOnClickListener {
                 clip = null
                 showNote()
             }
         } else if (last != null) {
             noteText.text = last.summary
-            noteAction.text = "Undo"
+            noteAction.text = activity.getString(R.string.termux_undo)
             noteAction.setOnClickListener { last.run() }
-            noteCancel.text = "Dismiss"
+            noteCancel.text = activity.getString(R.string.common_dismiss)
             noteCancel.setOnClickListener {
                 undo = null
                 showNote()
@@ -977,26 +983,26 @@ internal class TermuxFilesScreen(
     private fun properties(row: Row) {
         val e = byPath[row.path] ?: return
         val kind = when {
-            e.isLink && e.targetKind == "dir" -> "Link to a folder"
-            e.isLink && e.targetKind == "file" -> "Link to a file"
-            e.isLink && e.targetKind == "missing" -> "Link to nothing"
-            e.isLink -> "Link"
-            e.kind == "dir" -> "Folder"
-            e.kind == "file" -> "File"
-            else -> "Special file"
+            e.isLink && e.targetKind == "dir" -> activity.getString(R.string.termux_prop_kind_dir_link)
+            e.isLink && e.targetKind == "file" -> activity.getString(R.string.termux_prop_kind_file_link)
+            e.isLink && e.targetKind == "missing" -> activity.getString(R.string.termux_prop_kind_broken_link)
+            e.isLink -> activity.getString(R.string.termux_prop_kind_link)
+            e.kind == "dir" -> activity.getString(R.string.termux_prop_kind_folder)
+            e.kind == "file" -> activity.getString(R.string.termux_prop_kind_file)
+            else -> activity.getString(R.string.termux_prop_kind_special)
         }
         val date = ExplorerFormat.date(
             e.modified, System.currentTimeMillis(), ExplorerFormat.DateStyle.ABSOLUTE,
             android.text.format.DateFormat.is24HourFormat(activity),
         )
         val text = buildString {
-            append("Path\n").append(row.path).append("\n\n")
-            append("Kind: ").append(kind).append('\n')
-            if (e.target != null) append("Points to: ").append(e.target).append('\n')
-            if (e.isFile) append("Size: ").append(ExplorerSort.sizeLabel(e.size)).append(" (").append(e.size).append(" bytes)\n")
-            if (date.isNotEmpty()) append("Changed: ").append(date).append('\n')
-            if (e.mode.isNotEmpty()) append("Permissions: ").append(e.mode).append('\n')
-            append("Owner id: ").append(e.uid)
+            append(activity.getString(R.string.termux_prop_path, row.path))
+            append(activity.getString(R.string.termux_prop_kind, kind))
+            if (e.target != null) append(activity.getString(R.string.termux_prop_points_to, e.target))
+            if (e.isFile) append(activity.getString(R.string.termux_prop_size, ExplorerSort.sizeLabel(e.size), e.size))
+            if (date.isNotEmpty()) append(activity.getString(R.string.termux_prop_changed, date))
+            if (e.mode.isNotEmpty()) append(activity.getString(R.string.termux_prop_permissions, e.mode))
+            append(activity.getString(R.string.termux_prop_owner, e.uid.toString()))
         }
         notice(row.name, text)
     }
@@ -1007,24 +1013,24 @@ internal class TermuxFilesScreen(
             return
         }
         val popup = AppTheme.popup(activity, anchor, Gravity.END)
-        popup.menu.add(0, 1, 0, "Refresh")
-        popup.menu.add(0, 2, 1, "Show hidden files").apply {
+        popup.menu.add(0, 1, 0, activity.getString(R.string.termux_refresh))
+        popup.menu.add(0, 2, 1, activity.getString(R.string.termux_show_hidden)).apply {
             isCheckable = true
             isChecked = showHidden
         }
-        popup.menu.add(1, 10, 2, "Sort by name").apply { isCheckable = true; isChecked = sortKey == ExplorerSort.Key.NAME }
-        popup.menu.add(1, 11, 3, "Sort by size").apply { isCheckable = true; isChecked = sortKey == ExplorerSort.Key.SIZE }
-        popup.menu.add(1, 12, 4, "Sort by date").apply { isCheckable = true; isChecked = sortKey == ExplorerSort.Key.DATE }
-        popup.menu.add(0, 13, 5, "Reverse order").apply {
+        popup.menu.add(1, 10, 2, activity.getString(R.string.termux_sort_name)).apply { isCheckable = true; isChecked = sortKey == ExplorerSort.Key.NAME }
+        popup.menu.add(1, 11, 3, activity.getString(R.string.termux_sort_size)).apply { isCheckable = true; isChecked = sortKey == ExplorerSort.Key.SIZE }
+        popup.menu.add(1, 12, 4, activity.getString(R.string.termux_sort_date)).apply { isCheckable = true; isChecked = sortKey == ExplorerSort.Key.DATE }
+        popup.menu.add(0, 13, 5, activity.getString(R.string.termux_reverse_order)).apply {
             isCheckable = true
             isChecked = descending
         }
-        popup.menu.add(0, 3, 6, "Copy path")
-        popup.menu.add(0, 7, 7, "Trash")
-        if (path.isNotEmpty() && host.terminalOn()) popup.menu.add(0, 4, 8, "Open terminal here")
+        popup.menu.add(0, 3, 6, activity.getString(R.string.termux_copy_path))
+        popup.menu.add(0, 7, 7, activity.getString(R.string.termux_trash))
+        if (path.isNotEmpty() && host.terminalOn()) popup.menu.add(0, 4, 8, activity.getString(R.string.termux_open_terminal_here))
         if (path.isNotEmpty() && list.visibility == View.VISIBLE) {
-            popup.menu.add(0, 5, 8, "New file")
-            popup.menu.add(0, 6, 9, "New folder")
+            popup.menu.add(0, 5, 8, activity.getString(R.string.termux_new_file))
+            popup.menu.add(0, 6, 9, activity.getString(R.string.termux_new_folder))
         }
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -1060,7 +1066,7 @@ internal class TermuxFilesScreen(
         if (text.isEmpty()) return
         val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("path", text))
-        toast(if (text.contains('\n')) "Paths copied" else "Path copied")
+        toast(if (text.contains('\n')) activity.getString(R.string.termux_paths_copied) else activity.getString(R.string.termux_path_copied))
     }
 
     private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()

@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.apk.ApkNames
 import com.whatcode.apk.ApkRowCache
 import com.whatcode.explorer.logic.ExplorerFormat
@@ -185,7 +186,7 @@ internal class ExplorerRows(
         val menu = entry != null && look.menuButton
         holder.menu.visibility = if (menu) View.VISIBLE else View.GONE
         if (entry != null && menu) {
-            holder.menu.contentDescription = "Menu for $name"
+            holder.menu.contentDescription = activity.getString(R.string.exp_row_menu_desc, name)
             holder.menu.setOnClickListener { onMenu(entry, it) }
             val height = dp(if (compact) 40 else 44)
             // Only when the layout changes, so that a height grown for touch is not taken back on every scroll.

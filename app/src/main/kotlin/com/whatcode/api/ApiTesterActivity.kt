@@ -15,6 +15,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.git.GitUi
 import com.whatcode.run.HttpFileParser
 import com.whatcode.run.HttpResult
@@ -121,14 +122,14 @@ class ApiTesterActivity : Activity() {
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(8), dp(4))
         }
-        bar.addView(Icons.button(this, Icon.CLOSE, "Close", palette.text) { finish() }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        bar.addView(Icons.button(this, Icon.CLOSE, getString(R.string.common_close), palette.text) { finish() }, LinearLayout.LayoutParams(dp(42), dp(42)))
         bar.addView(TextView(this).apply {
-            text = "API tester"
+            text = getString(R.string.api_title)
             textSize = 16f
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
             setTextColor(palette.text)
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        bar.addView(Icons.button(this, Icon.MORE_VERT, "Collections and more", palette.text) { menu() }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        bar.addView(Icons.button(this, Icon.MORE_VERT, getString(R.string.api_more_desc), palette.text) { menu() }, LinearLayout.LayoutParams(dp(42), dp(42)))
         root.addView(bar)
 
         val page = LinearLayout(this).apply {
@@ -137,7 +138,7 @@ class ApiTesterActivity : Activity() {
         }
         val address = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         methodButton = tap("GET") {
-            if (!graphql) GitUi.choose(this, "Method", ApiRequest.METHODS) { setMethod(ApiRequest.METHODS[it]) }
+            if (!graphql) GitUi.choose(this, getString(R.string.api_method), ApiRequest.METHODS) { setMethod(ApiRequest.METHODS[it]) }
         }
         address.addView(methodButton, LinearLayout.LayoutParams(-2, dp(42)))
         url = field("https://api.example.com/users", 1)
@@ -146,29 +147,29 @@ class ApiTesterActivity : Activity() {
 
         val actions = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         kindButton = tap("REST") { setGraphql(!graphql) }
-        envButton = tap("No environment") { chooseEnvironment() }
-        sendButton = tap("Send", true) { if (runner == null) send() else cancel() }
+        envButton = tap(getString(R.string.api_no_env)) { chooseEnvironment() }
+        sendButton = tap(getString(R.string.common_send), true) { if (runner == null) send() else cancel() }
         actions.addView(kindButton)
         actions.addView(envButton, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
         actions.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         actions.addView(sendButton)
         page.addView(actions)
 
-        page.addView(heading("HEADERS"))
+        page.addView(heading(getString(R.string.api_headers)))
         headers = field("Authorization: Bearer {{token}}", 2)
         page.addView(headers)
-        bodyLabel = heading("BODY")
+        bodyLabel = heading(getString(R.string.api_body))
         page.addView(bodyLabel)
         body = field("", 4)
         page.addView(body)
-        variablesLabel = heading("VARIABLES (JSON)")
+        variablesLabel = heading(getString(R.string.api_variables))
         page.addView(variablesLabel)
         variables = field("{ \"id\": 1 }", 2)
         page.addView(variables)
-        schemaButton = tap("Explore the schema") { explore() }
+        schemaButton = tap(getString(R.string.api_explore_schema)) { explore() }
         page.addView(schemaButton)
 
-        page.addView(heading("RESPONSE"))
+        page.addView(heading(getString(R.string.api_response)))
         status = TextView(this).apply {
             textSize = 14f
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
@@ -182,7 +183,7 @@ class ApiTesterActivity : Activity() {
             setTextIsSelectable(true)
         }
         page.addView(response)
-        page.addView(tap("Copy the response") { if (shownAnswer.isNotEmpty()) GitUi.copy(this, "Response", shownAnswer) })
+        page.addView(tap(getString(R.string.api_copy_response)) { if (shownAnswer.isNotEmpty()) GitUi.copy(this, getString(R.string.api_response), shownAnswer) })
 
         scroll = ScrollView(this).apply { addView(page) }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -204,7 +205,7 @@ class ApiTesterActivity : Activity() {
         variables.setText(r.variables)
         setMethod(r.method)
         setGraphql(r.graphql)
-        envButton.text = store.environment() ?: "No environment"
+        envButton.text = store.environment() ?: getString(R.string.api_no_env)
         status.text = ""
         response.text = ""
         shownAnswer = ""
@@ -219,7 +220,7 @@ class ApiTesterActivity : Activity() {
         graphql = on
         kindButton.text = if (on) "GraphQL" else "REST"
         methodButton.text = if (on) "POST" else method
-        bodyLabel.text = if (on) "QUERY" else "BODY"
+        bodyLabel.text = getString(if (on) R.string.api_query else R.string.api_body)
         body.hint = if (on) "query { viewer { login } }" else "{ \"name\": \"value\" }"
         for (v in listOf(variablesLabel, variables, schemaButton)) v.visibility = if (on) View.VISIBLE else View.GONE
     }
@@ -232,7 +233,7 @@ class ApiTesterActivity : Activity() {
         val ready = request.copy(url = put(request.url), headers = put(request.headers), body = put(request.body), variables = put(request.variables))
         val missing = Regex("\\{\\{\\s*[A-Za-z0-9_.\\-]+\\s*\\}\\}")
             .findAll(listOf(ready.url, ready.headers, ready.body, ready.variables).joinToString("\n")).map { it.value }.distinct().toList()
-        require(missing.isEmpty()) { "No value for " + missing.joinToString(", ") + " in the environment" }
+        require(missing.isEmpty()) { getString(R.string.api_missing_env, missing.joinToString(", ")) }
         return ready.toHttp()
     }
 
@@ -242,16 +243,16 @@ class ApiTesterActivity : Activity() {
         val mine = ++token
         val current = HttpRunner()
         runner = current
-        sendButton.text = "Cancel"
+        sendButton.text = getString(R.string.common_cancel)
         status.setTextColor(palette.text)
-        status.text = "Sending…"
+        status.text = getString(R.string.api_sending)
         response.text = ""
         Thread {
             val result = runCatching { current.run(http) }
             handler.post {
                 if (mine != token || isDestroyed) return@post
                 runner = null
-                sendButton.text = "Send"
+                sendButton.text = getString(R.string.common_send)
                 done(result)
             }
         }.start()
@@ -271,12 +272,12 @@ class ApiTesterActivity : Activity() {
         token++
         runner?.cancel()
         runner = null
-        sendButton.text = "Send"
-        status.text = "Cancelled"
+        sendButton.text = getString(R.string.common_send)
+        status.text = getString(R.string.api_cancelled)
     }
 
     private fun failed(words: String?) {
-        status.text = words ?: "The request failed"
+        status.text = words ?: getString(R.string.api_failed)
         status.setTextColor(GitUi.DELETED)
         response.text = ""
         shownAnswer = ""
@@ -284,13 +285,13 @@ class ApiTesterActivity : Activity() {
 
     private fun answered(result: HttpResult) {
         status.text = "${result.status} ${result.message}  ·  ${result.millis} ms  ·  ${result.body.size} bytes" +
-            if (result.truncated) " (cut)" else ""
+            if (result.truncated) getString(R.string.api_status_cut) else ""
         status.setTextColor(if (result.status < 400) GitUi.ADDED else GitUi.DELETED)
         val text = String(result.body, Charsets.UTF_8)
         shownAnswer = pretty(text)
         val head = result.headers.joinToString("\n") { "${it.first}: ${it.second}" }
-        response.text = shownAnswer.take(MOST_SHOWN) + (if (shownAnswer.length > MOST_SHOWN) "\n… (copy to see all)" else "") +
-            "\n\nRESPONSE HEADERS\n" + head
+        response.text = shownAnswer.take(MOST_SHOWN) + (if (shownAnswer.length > MOST_SHOWN) getString(R.string.api_response_cut) else "") +
+            getString(R.string.api_response_headers) + head
         scroll.post { scroll.smoothScrollTo(0, status.top) }
     }
 
@@ -298,15 +299,15 @@ class ApiTesterActivity : Activity() {
 
     private fun menu() {
         val items = listOf<Pair<String, () -> Unit>>(
-            "New request" to { show(ApiRequest()) },
-            "Collections" to { collections() },
-            "Save to a collection…" to { saveToCollection() },
-            "History" to { history() },
-            "Environments" to { environments() },
-            "Import a cURL command…" to { importCurl() },
-            "Import a Postman collection…" to { pickFile(PICK_POSTMAN) },
-            "Open a .http file…" to { pickFile(PICK_HTTP) },
-            "Save to a .http file in the project…" to { saveToHttpFile() },
+            getString(R.string.api_menu_new) to { show(ApiRequest()) },
+            getString(R.string.api_menu_collections) to { collections() },
+            getString(R.string.api_menu_save_collection) to { saveToCollection() },
+            getString(R.string.api_menu_history) to { history() },
+            getString(R.string.api_menu_environments) to { environments() },
+            getString(R.string.api_menu_import_curl) to { importCurl() },
+            getString(R.string.api_menu_import_postman) to { pickFile(PICK_POSTMAN) },
+            getString(R.string.api_menu_open_http) to { pickFile(PICK_HTTP) },
+            getString(R.string.api_menu_save_http) to { saveToHttpFile() },
         )
         GitUi.choose(this, null, items.map { it.first }) { items[it].second() }
     }
@@ -315,66 +316,66 @@ class ApiTesterActivity : Activity() {
 
     private fun collections() {
         val all = store.collections()
-        if (all.isEmpty()) return GitUi.toast(this, "Nothing is saved yet")
+        if (all.isEmpty()) return GitUi.toast(this, getString(R.string.api_nothing_saved))
         val names = all.keys.toList()
-        GitUi.choose(this, "Collections", names.map { "$it (${all.getValue(it).size})" }) { i ->
+        GitUi.choose(this, getString(R.string.api_menu_collections), names.map { "$it (${all.getValue(it).size})" }) { i ->
             val collection = names[i]
             val requests = all.getValue(collection)
-            GitUi.choose(this, collection, requests.map { label(it) } + "Delete this collection") { k ->
+            GitUi.choose(this, collection, requests.map { label(it) } + getString(R.string.api_delete_collection)) { k ->
                 val r = requests.getOrNull(k)
                 if (r == null) {
-                    GitUi.confirm(this, "Delete $collection?", "Its saved requests are removed.", "Delete", danger = true) { store.delete(collection) }
+                    GitUi.confirm(this, getString(R.string.api_delete_collection_title, collection), getString(R.string.api_delete_collection_msg), getString(R.string.common_delete), danger = true) { store.delete(collection) }
                 } else {
-                    GitUi.choose(this, label(r), listOf("Open", "Delete")) { a -> if (a == 0) show(r) else store.delete(collection, r) }
+                    GitUi.choose(this, label(r), listOf(getString(R.string.common_open), getString(R.string.common_delete))) { a -> if (a == 0) show(r) else store.delete(collection, r) }
                 }
             }
         }
     }
 
     private fun saveToCollection() {
-        val first = store.collections().keys.firstOrNull() ?: "My requests"
-        GitUi.ask(this, "Save the request", listOf(Triple("Collection", first, false), Triple("Request name", name, false)), "Save") { v ->
+        val first = store.collections().keys.firstOrNull() ?: getString(R.string.api_my_requests)
+        GitUi.ask(this, getString(R.string.api_save_request), listOf(Triple(getString(R.string.api_collection), first, false), Triple(getString(R.string.api_request_name), name, false)), getString(R.string.common_save)) { v ->
             val collection = v[0].trim()
             val request = current().copy(name = v[1].trim().ifEmpty { url.text.toString() })
-            if (collection.isEmpty()) return@ask GitUi.toast(this, "Name the collection")
+            if (collection.isEmpty()) return@ask GitUi.toast(this, getString(R.string.api_name_collection))
             name = request.name
             store.save(collection, request)
-            GitUi.toast(this, "Saved")
+            GitUi.toast(this, getString(R.string.api_saved))
         }
     }
 
     private fun history() {
         val all = store.history()
-        if (all.isEmpty()) return GitUi.toast(this, "Nothing has been sent yet")
-        GitUi.choose(this, "History", all.map { label(it) } + "Clear the history") { i ->
+        if (all.isEmpty()) return GitUi.toast(this, getString(R.string.api_nothing_sent))
+        GitUi.choose(this, getString(R.string.api_menu_history), all.map { label(it) } + getString(R.string.api_clear_history)) { i ->
             all.getOrNull(i)?.let { show(it) } ?: store.clearHistory()
         }
     }
 
     private fun chooseEnvironment() {
         val names = store.environments().keys.toList()
-        GitUi.choose(this, "Environment", listOf("No environment") + names + "Edit environments…") { i ->
+        GitUi.choose(this, getString(R.string.api_environment), listOf(getString(R.string.api_no_env)) + names + getString(R.string.api_edit_environments)) { i ->
             if (i == names.size + 1) return@choose environments()
             store.select(if (i == 0) null else names[i - 1])
-            envButton.text = store.environment() ?: "No environment"
+            envButton.text = store.environment() ?: getString(R.string.api_no_env)
         }
     }
 
     private fun environments() {
         val all = store.environments()
         val names = all.keys.toList()
-        GitUi.choose(this, "Environments", names + "New environment…") { i ->
+        GitUi.choose(this, getString(R.string.api_menu_environments), names + getString(R.string.api_new_environment_ellipsis)) { i ->
             val existing = names.getOrNull(i)
             if (existing == null) {
-                GitUi.ask(this, "New environment", listOf(Triple("Name, such as dev", "", false)), "Next") { v ->
+                GitUi.ask(this, getString(R.string.api_new_environment), listOf(Triple(getString(R.string.api_env_name_hint), "", false)), getString(R.string.api_next)) { v ->
                     v[0].trim().takeIf { it.isNotEmpty() }?.let { editEnvironment(it, "base=https://") }
                 }
             } else {
-                GitUi.choose(this, existing, listOf("Edit", "Delete")) { a ->
+                GitUi.choose(this, existing, listOf(getString(R.string.api_edit), getString(R.string.common_delete))) { a ->
                     if (a == 0) editEnvironment(existing, all.getValue(existing))
                     else {
                         store.setEnvironment(existing, null)
-                        envButton.text = store.environment() ?: "No environment"
+                        envButton.text = store.environment() ?: getString(R.string.api_no_env)
                     }
                 }
             }
@@ -382,7 +383,7 @@ class ApiTesterActivity : Activity() {
     }
 
     private fun editEnvironment(env: String, lines: String) {
-        GitUi.editText(this, "$env: one NAME=value per line", lines, "Save") {
+        GitUi.editText(this, getString(R.string.api_edit_env_title, env), lines, getString(R.string.common_save)) {
             store.setEnvironment(env, it)
             store.select(env)
             envButton.text = env
@@ -392,8 +393,8 @@ class ApiTesterActivity : Activity() {
     // ------------------------------------------------------------------ imports and files
 
     private fun importCurl() {
-        GitUi.editText(this, "Paste a cURL command", "", "Import") { text ->
-            runCatching { ApiImport.curl(text) }.onSuccess { show(it) }.onFailure { GitUi.showMessage(this, "Cannot import", it.message.orEmpty()) }
+        GitUi.editText(this, getString(R.string.api_paste_curl), "", getString(R.string.api_import)) { text ->
+            runCatching { ApiImport.curl(text) }.onSuccess { show(it) }.onFailure { GitUi.showMessage(this, getString(R.string.api_cannot_import), it.message.orEmpty()) }
         }
     }
 
@@ -413,7 +414,7 @@ class ApiTesterActivity : Activity() {
                 while (true) {
                     val n = input.read(buffer)
                     if (n < 0) break
-                    require(bytes.size() + n <= MOST_FILE) { "The file is too big" }
+                    require(bytes.size() + n <= MOST_FILE) { getString(R.string.api_file_too_big) }
                     bytes.write(buffer, 0, n)
                 }
                 bytes.toString("UTF-8")
@@ -421,30 +422,30 @@ class ApiTesterActivity : Activity() {
             if (requestCode == PICK_POSTMAN) {
                 val (collection, requests) = ApiImport.postman(text)
                 val saved = store.add(collection, requests)
-                GitUi.toast(this, "${requests.size} requests saved in $saved")
+                GitUi.toast(this, getString(R.string.api_requests_saved, requests.size, saved))
                 collections()
             } else {
                 val requests = ApiRequest.fromHttpFile(text)
-                require(requests.isNotEmpty()) { "The file has no request" }
-                GitUi.choose(this, "Requests", requests.map { label(it) }) { show(requests[it]) }
+                require(requests.isNotEmpty()) { getString(R.string.api_file_no_request) }
+                GitUi.choose(this, getString(R.string.api_requests), requests.map { label(it) }) { show(requests[it]) }
             }
-        }.onFailure { GitUi.showMessage(this, "Cannot import", it.message.orEmpty()) }
+        }.onFailure { GitUi.showMessage(this, getString(R.string.api_cannot_import), it.message.orEmpty()) }
     }
 
     private fun saveToHttpFile() {
         val folder = intent.getStringExtra(EXTRA_FOLDER)?.let { File(it) }?.takeIf { it.isDirectory }
-            ?: return GitUi.showMessage(this, "No project folder", "Open a folder from phone storage in the code editor first.")
-        GitUi.ask(this, "Add to a .http file", listOf(Triple("File name in ${folder.name}", "requests.http", false)), "Add") { v ->
+            ?: return GitUi.showMessage(this, getString(R.string.api_no_project_folder), getString(R.string.api_open_folder_first))
+        GitUi.ask(this, getString(R.string.api_add_http_title), listOf(Triple(getString(R.string.api_file_name_in, folder.name), "requests.http", false)), getString(R.string.api_add)) { v ->
             var file = v[0].trim()
-            if (file.isEmpty() || '/' in file) return@ask GitUi.toast(this, "Type a file name without folders")
+            if (file.isEmpty() || '/' in file) return@ask GitUi.toast(this, getString(R.string.api_type_filename_only))
             if (!HttpFileParser.isHttpFile(file)) file += ".http"
             runCatching {
                 val target = File(folder, file)
                 val before = if (target.exists()) target.readText() else ""
                 val gap = if (before.isEmpty()) "" else if (before.endsWith("\n")) "\n" else "\n\n"
                 target.appendText(gap + current().copy(name = name.ifEmpty { method }).toHttpFile())
-            }.onSuccess { GitUi.toast(this, "Added to $file") }
-                .onFailure { GitUi.showMessage(this, "Could not save", it.message.orEmpty()) }
+            }.onSuccess { GitUi.toast(this, getString(R.string.api_added_to, file)) }
+                .onFailure { GitUi.showMessage(this, getString(R.string.api_could_not_save), it.message.orEmpty()) }
         }
     }
 
@@ -458,7 +459,7 @@ class ApiTesterActivity : Activity() {
                 val schema = GraphqlSchema.parse(String(answer.body, Charsets.UTF_8))
                 if (schema == null || answer.truncated) {
                     answered(answer)
-                    GitUi.showMessage(this, "No schema", if (answer.truncated) "The schema is too large to read." else "The server did not tell its schema. It may have this turned off.")
+                    GitUi.showMessage(this, getString(R.string.api_no_schema), getString(if (answer.truncated) R.string.api_schema_too_large else R.string.api_schema_not_told))
                 } else {
                     types(schema)
                 }
@@ -470,7 +471,7 @@ class ApiTesterActivity : Activity() {
         val roots = schema.roots.map { it.second }
         val others = schema.types.values.filter { it.name !in roots && (it.fields.isNotEmpty() || it.values.isNotEmpty()) }.map { it.name }.sorted()
         val names = roots + others
-        GitUi.choose(this, "Schema", names) { fields(schema, names[it]) }
+        GitUi.choose(this, getString(R.string.api_schema), names) { fields(schema, names[it]) }
     }
 
     private fun fields(schema: GraphqlSchema, typeName: String) {
@@ -480,7 +481,7 @@ class ApiTesterActivity : Activity() {
             val args = if (f.args.isEmpty()) "" else f.args.joinToString(", ", "(", ")") { "${it.first}: ${it.second.written}" }
             "${f.name}$args: ${f.type.written}"
         }
-        GitUi.choose(this, typeName, listOf("‹ All types") + labels) { i ->
+        GitUi.choose(this, typeName, listOf(getString(R.string.api_all_types)) + labels) { i ->
             val field = type.fields.getOrNull(i - 1)
             when {
                 i == 0 -> types(schema)

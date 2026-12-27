@@ -23,6 +23,7 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.apk.HexViewerActivity
 import com.whatcode.editor.Highlighter
 import com.whatcode.editor.SyntaxScheme
@@ -110,7 +111,7 @@ class SqliteViewerActivity : Activity() {
             setBackgroundColor(palette.background)
         }
         val top = row().apply { setBackgroundColor(palette.surface) }
-        top.addView(Icons.button(this, Icon.PREVIOUS, "Back", palette.text) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        top.addView(Icons.button(this, Icon.PREVIOUS, getString(R.string.common_back), palette.text) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
         top.addView(
             TextView(this).apply {
                 text = file.name
@@ -122,26 +123,26 @@ class SqliteViewerActivity : Activity() {
             },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
-        writeButton = word("Read-only") { toggleWriting() }
+        writeButton = word(getString(R.string.db_read_only)) { toggleWriting() }
         top.addView(writeButton)
         root.addView(top, wide())
 
         val bar = row()
-        tableButton = word("Table") { chooseTable(it) }.apply {
+        tableButton = word(getString(R.string.db_table)) { chooseTable(it) }.apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.MIDDLE
         }
         bar.addView(tableButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        bar.addView(word("Rows") { show(Mode.ROWS) })
-        bar.addView(word("Schema") { show(Mode.SCHEMA) })
-        bar.addView(word("Query") { show(Mode.QUERY) })
+        bar.addView(word(getString(R.string.db_rows)) { show(Mode.ROWS) })
+        bar.addView(word(getString(R.string.db_schema)) { show(Mode.SCHEMA) })
+        bar.addView(word(getString(R.string.db_query)) { show(Mode.QUERY) })
         root.addView(bar, wide())
 
         val scheme = AppearanceSettings(this).let { SyntaxScheme.of(palette.isLight, palette.editor, it.syntaxOverrides(palette.isLight)) }
         val sql = Highlighter.languageFor("query.sql")
         queryBox = EditText(this).apply {
             hint = "SELECT \u2026"
-            contentDescription = "Statement"
+            contentDescription = getString(R.string.db_statement_desc)
             typeface = Typeface.MONOSPACE
             textSize = 14f
             setTextColor(palette.text)
@@ -162,7 +163,7 @@ class SqliteViewerActivity : Activity() {
         }
         queryBar = row().apply {
             addView(queryBox, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(word("Run") { runQuery() })
+            addView(word(getString(R.string.db_run)) { runQuery() })
         }
         root.addView(queryBar, wide())
 
@@ -171,8 +172,8 @@ class SqliteViewerActivity : Activity() {
         root.addView(ScrollView(this).apply { addView(across) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         pager = row().apply { setBackgroundColor(palette.surface) }
-        previous = word("Previous") { turn(-SqliteRules.PAGE) }
-        next = word("Next") { turn(SqliteRules.PAGE) }
+        previous = word(getString(R.string.db_previous)) { turn(-SqliteRules.PAGE) }
+        next = word(getString(R.string.db_next)) { turn(SqliteRules.PAGE) }
         status = TextView(this).apply {
             setTextColor(palette.muted)
             textSize = 12f
@@ -180,7 +181,7 @@ class SqliteViewerActivity : Activity() {
             setPadding(dp(8), dp(4), dp(8), dp(4))
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
-        cancel = word("Cancel") { signal?.cancel() }.apply { visibility = View.GONE }
+        cancel = word(getString(R.string.common_cancel)) { signal?.cancel() }.apply { visibility = View.GONE }
         pager.addView(previous)
         pager.addView(status, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         pager.addView(cancel)
@@ -212,9 +213,9 @@ class SqliteViewerActivity : Activity() {
                 cancel.visibility = View.GONE
                 result.fold(done) { e ->
                     status.text = when (e) {
-                        is OperationCanceledException -> "Cancelled"
-                        is OutOfMemoryError -> "Not enough memory for this result."
-                        else -> e.message?.take(300) ?: "The database could not be read."
+                        is OperationCanceledException -> getString(R.string.db_cancelled)
+                        is OutOfMemoryError -> getString(R.string.db_oom)
+                        else -> e.message?.take(300) ?: getString(R.string.db_unreadable)
                     }
                     failed()
                 }
@@ -223,10 +224,10 @@ class SqliteViewerActivity : Activity() {
     }
 
     private fun open(write: Boolean) {
-        background("Opening\u2026", { store.open(write); store.objects() }, failed = { if (!write) notReadable(status.text.toString()) else open(write = false) }) { found ->
+        background(getString(R.string.db_opening), { store.open(write); store.objects() }, failed = { if (!write) notReadable(status.text.toString()) else open(write = false) }) { found ->
             objects = found
-            writeButton.text = if (store.writable) "Writing on" else "Read-only"
-            writeButton.contentDescription = if (store.writable) "Writing is on. Tap to turn it off." else "Read-only. Tap to turn writing on."
+            writeButton.text = getString(if (store.writable) R.string.db_writing_on else R.string.db_read_only)
+            writeButton.contentDescription = getString(if (store.writable) R.string.db_writing_on_desc else R.string.db_read_only_desc)
             val tables = tables()
             if (table !in tables) {
                 table = tables.firstOrNull { !it.startsWith("sqlite_") } ?: tables.firstOrNull()
@@ -238,13 +239,13 @@ class SqliteViewerActivity : Activity() {
 
     private fun notReadable(why: String) {
         AppTheme.dialogBuilder(this)
-            .setTitle("Cannot read ${file.name}")
+            .setTitle(getString(R.string.db_cannot_read_title, file.name))
             .setMessage(why)
-            .setPositiveButton("Hex viewer") { _, _ ->
+            .setPositiveButton(getString(R.string.db_hex_viewer)) { _, _ ->
                 HexViewerActivity.launch(this, file)
                 finish()
             }
-            .setNegativeButton("Close") { _, _ -> finish() }
+            .setNegativeButton(getString(R.string.common_close)) { _, _ -> finish() }
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -255,10 +256,10 @@ class SqliteViewerActivity : Activity() {
             return
         }
         AppTheme.dialogBuilder(this)
-            .setTitle("Turn writing on?")
-            .setMessage("Statements will change ${file.name} itself, and there is no undo. Close any app that is using this database first.")
-            .setPositiveButton("Turn on") { _, _ -> open(write = true) }
-            .setNegativeButton("Cancel", null)
+            .setTitle(getString(R.string.db_turn_writing_on_title))
+            .setMessage(getString(R.string.db_turn_writing_on_msg, file.name))
+            .setPositiveButton(getString(R.string.db_turn_on)) { _, _ -> open(write = true) }
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -283,14 +284,14 @@ class SqliteViewerActivity : Activity() {
         queryBar.visibility = if (to == Mode.QUERY) View.VISIBLE else View.GONE
         previous.visibility = if (to == Mode.ROWS) View.VISIBLE else View.GONE
         next.visibility = previous.visibility
-        tableButton.text = (table ?: "No tables") + " \u25BE"
+        tableButton.text = (table ?: getString(R.string.db_no_tables)) + " \u25BE"
         grid.removeAllViews()
         if (!load) return
         status.text = ""
         when (to) {
             Mode.ROWS -> page()
             Mode.SCHEMA -> schema()
-            Mode.QUERY -> status.text = "One statement at a time"
+            Mode.QUERY -> status.text = getString(R.string.db_one_statement)
         }
     }
 
@@ -302,19 +303,19 @@ class SqliteViewerActivity : Activity() {
 
     private fun page() {
         val name = table ?: run {
-            status.text = "This database has no tables."
+            status.text = getString(R.string.db_no_tables_msg)
             return
         }
         previous.isEnabled = false
         next.isEnabled = false
         val from = offset
-        background("Reading\u2026", { store.page(name, from, it) }) { rows ->
+        background(getString(R.string.db_reading), { store.page(name, from, it) }) { rows ->
             fill(rows)
             previous.isEnabled = from > 0
             next.isEnabled = rows.more
             previous.alpha = if (previous.isEnabled) 1f else 0.4f
             next.alpha = if (next.isEnabled) 1f else 0.4f
-            status.text = if (rows.rows.isEmpty()) "No rows" else "Rows ${from + 1} to ${from + rows.rows.size}"
+            status.text = if (rows.rows.isEmpty()) getString(R.string.db_no_rows) else getString(R.string.db_rows_range, from + 1, from + rows.rows.size)
         }
     }
 
@@ -323,13 +324,13 @@ class SqliteViewerActivity : Activity() {
         val own = objects.filter { it.name == table }
         val others = objects.filter { it.name != table && it.sql.isNotEmpty() }
         for (o in own + others) grid.addView(cell("${o.type} ${o.name}\n${o.sql}", heading = false, width = resources.displayMetrics.widthPixels, lines = 200))
-        status.text = "${tables().size} tables and views"
+        status.text = getString(R.string.db_tables_and_views, tables().size)
     }
 
     private fun runQuery() {
         val sql = queryBox.text.toString()
         grid.removeAllViews()
-        background("Running\u2026", { signal ->
+        background(getString(R.string.db_running), { signal ->
             val result = store.run(sql, signal)
             result to store.objects()
         }) { (result, found) ->
@@ -357,10 +358,10 @@ class SqliteViewerActivity : Activity() {
     private fun full(words: String) {
         AppTheme.dialogBuilder(this)
             .setMessage(words)
-            .setPositiveButton("Copy") { _, _ ->
+            .setPositiveButton(getString(R.string.common_copy)) { _, _ ->
                 (getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(ClipData.newPlainText("value", words))
             }
-            .setNegativeButton("Close", null)
+            .setNegativeButton(getString(R.string.common_close), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 

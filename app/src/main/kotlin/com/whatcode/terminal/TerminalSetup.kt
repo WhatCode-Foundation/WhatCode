@@ -17,6 +17,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.files.JobProgress
 import com.whatcode.files.SharedFiles
 import com.whatcode.ui.AppTheme
@@ -49,14 +50,14 @@ class TerminalSetup(private val activity: Activity) {
     fun askWanted(onYes: () -> Unit) {
         val settings = TerminalHub.settings
         AppTheme.dialogBuilder(activity)
-            .setTitle("Do you want a terminal in WhatCode?")
-            .setMessage("It uses a built-in Alpine Linux environment right inside WhatCode. You can also switch to Termux in Settings.")
-            .setPositiveButton("Yes") { _, _ ->
+            .setTitle(activity.getString(R.string.term_setup_ask_title))
+            .setMessage(activity.getString(R.string.term_setup_ask_message))
+            .setPositiveButton(activity.getString(R.string.term_setup_yes)) { _, _ ->
                 settings.ask = com.whatcode.settings.TerminalSettings.Ask.YES
                 onYes()
             }
-            .setNegativeButton("Not now") { _, _ -> settings.ask = com.whatcode.settings.TerminalSettings.Ask.LATER }
-            .setNeutralButton("Never ask again") { _, _ -> settings.ask = com.whatcode.settings.TerminalSettings.Ask.NEVER }
+            .setNegativeButton(activity.getString(R.string.term_setup_not_now)) { _, _ -> settings.ask = com.whatcode.settings.TerminalSettings.Ask.LATER }
+            .setNeutralButton(activity.getString(R.string.term_setup_never)) { _, _ -> settings.ask = com.whatcode.settings.TerminalSettings.Ask.NEVER }
             .setOnCancelListener { settings.ask = com.whatcode.settings.TerminalSettings.Ask.LATER }
             .themed()
     }
@@ -91,8 +92,8 @@ class TerminalSetup(private val activity: Activity) {
         downloading = true
         val cancelled = AtomicBoolean(false)
         val progress = JobProgress()
-        progress.current = "Preparing built-in Alpine Linux…"
-        val box = BusyDialog(activity, handler, "Setting up terminal") { cancelled.set(true) }.withHide()
+        progress.current = activity.getString(R.string.term_setup_preparing_alpine)
+        val box = BusyDialog(activity, handler, activity.getString(R.string.term_setup_title_setting_up)) { cancelled.set(true) }.withHide()
         box.watch(progress)
         box.start()
         Thread {
@@ -102,7 +103,7 @@ class TerminalSetup(private val activity: Activity) {
                     if (!cancelled.get()) progress.current = msg
                 }
             } catch (e: Exception) {
-                failure = e.message ?: "Failed to set up Alpine Linux"
+                failure = e.message ?: activity.getString(R.string.term_setup_alpine_failed)
             }
             handler.post {
                 downloading = false
@@ -142,7 +143,7 @@ class TerminalSetup(private val activity: Activity) {
             waitingForInstall = false
             installBox?.dismiss()
             installBox = null
-            toast("Termux is installed. Open it once so it can finish setting up.")
+            toast(activity.getString(R.string.term_setup_termux_installed))
             then?.let { run(it) }
         }
     }
@@ -153,15 +154,15 @@ class TerminalSetup(private val activity: Activity) {
         if (TerminalHub.settings.backend == com.whatcode.settings.TerminalSettings.Backend.BUILTIN) {
             val detail = failed.detail.ifBlank { failed.problem.explanation }
             AppTheme.dialogBuilder(activity)
-                .setTitle("Built-in terminal")
+                .setTitle(activity.getString(R.string.term_setup_builtin_title))
                 .setMessage(detail)
-                .setPositiveButton("Retry") { _, _ -> then?.let { run(it) } ?: run {} }
-                .setNeutralButton("Switch to Termux") { _, _ ->
+                .setPositiveButton(activity.getString(R.string.common_retry)) { _, _ -> then?.let { run(it) } ?: run {} }
+                .setNeutralButton(activity.getString(R.string.term_setup_switch_termux)) { _, _ ->
                     TerminalHub.switchBackend(com.whatcode.settings.TerminalSettings.Backend.TERMUX) {
                         then?.let { run(it) } ?: run {}
                     }
                 }
-                .setNegativeButton("Close", null)
+                .setNegativeButton(activity.getString(R.string.common_close), null)
                 .themed()
             return
         }
@@ -170,30 +171,30 @@ class TerminalSetup(private val activity: Activity) {
             append(failed.problem.explanation)
             if (failed.detail.isNotBlank() && !needsCommand) append("\n\n").append(failed.detail.take(600))
             if (needsCommand) {
-                append("\n\nOpen Termux, paste this command, press Enter, then come back and check again:\n\n")
+                append(activity.getString(R.string.term_setup_run_command_hint))
                 append(ServerFiles.SETUP_COMMAND)
             }
             if (failed.problem == TermuxProblem.NO_PERMISSION) {
-                append("\n\nAllow \"Run commands in Termux environment\" in this app's permissions.")
+                append(activity.getString(R.string.term_setup_permission_hint))
             }
         }
         val builder = AppTheme.dialogBuilder(activity)
-            .setTitle("Terminal setup")
+            .setTitle(activity.getString(R.string.term_setup_title))
             .setMessage(message)
-            .setPositiveButton("Check again") { _, _ -> then?.let { run(it) } ?: run {} }
-            .setNegativeButton("Close", null)
+            .setPositiveButton(activity.getString(R.string.term_setup_check_again)) { _, _ -> then?.let { run(it) } ?: run {} }
+            .setNegativeButton(activity.getString(R.string.common_close), null)
         when {
-            needsCommand -> builder.setNeutralButton("Copy command and open Termux") { _, _ ->
+            needsCommand -> builder.setNeutralButton(activity.getString(R.string.term_setup_copy_and_open)) { _, _ ->
                 copyCommand()
                 openTermux()
             }
-            failed.problem == TermuxProblem.NO_PERMISSION -> builder.setNeutralButton("App permissions") { _, _ ->
+            failed.problem == TermuxProblem.NO_PERMISSION -> builder.setNeutralButton(activity.getString(R.string.term_setup_app_permissions)) { _, _ ->
                 activity.startActivity(
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}"))
                 )
             }
-            failed.problem == TermuxProblem.NOT_INSTALLED -> builder.setNeutralButton("Download Termux") { _, _ -> offerDownload() }
-            else -> builder.setNeutralButton("Open Termux") { _, _ -> openTermux() }
+            failed.problem == TermuxProblem.NOT_INSTALLED -> builder.setNeutralButton(activity.getString(R.string.term_setup_download_termux)) { _, _ -> offerDownload() }
+            else -> builder.setNeutralButton(activity.getString(R.string.term_setup_open_termux)) { _, _ -> openTermux() }
         }
         builder.themed()
     }
@@ -204,7 +205,7 @@ class TerminalSetup(private val activity: Activity) {
     }
 
     fun openTermux() {
-        if (!TerminalHub.bridge.openApp()) toast("Termux is not installed")
+        if (!TerminalHub.bridge.openApp()) toast(activity.getString(R.string.term_setup_termux_not_installed))
     }
 
     // ------------------------------------------------------------------ getting Termux
@@ -213,13 +214,10 @@ class TerminalSetup(private val activity: Activity) {
         val ready = apk()
         if (ready.isFile) return offerInstall(ready)
         AppTheme.dialogBuilder(activity)
-            .setTitle("Termux is needed")
-            .setMessage(
-                "Can WhatCode download the latest Termux for your phone from GitHub?\n\n" +
-                    "The Play Store build of Termux is outdated and will not work.",
-            )
-            .setPositiveButton("Yes") { _, _ -> download() }
-            .setNegativeButton("No", null)
+            .setTitle(activity.getString(R.string.term_setup_termux_needed))
+            .setMessage(activity.getString(R.string.term_setup_termux_needed_msg))
+            .setPositiveButton(activity.getString(R.string.term_setup_yes)) { _, _ -> download() }
+            .setNegativeButton(activity.getString(R.string.term_setup_no), null)
             .themed()
     }
 
@@ -230,8 +228,8 @@ class TerminalSetup(private val activity: Activity) {
         downloading = true
         val cancelled = AtomicBoolean(false)
         val progress = JobProgress()
-        progress.current = "Looking for the latest release"
-        val box = BusyDialog(activity, handler, "Downloading Termux") { cancelled.set(true) }.withHide()
+        progress.current = activity.getString(R.string.term_setup_looking_release)
+        val box = BusyDialog(activity, handler, activity.getString(R.string.term_setup_downloading_termux)) { cancelled.set(true) }.withHide()
         box.watch(progress)
         box.start()
         Thread {
@@ -240,19 +238,19 @@ class TerminalSetup(private val activity: Activity) {
             try {
                 val release = open(TermuxRelease.LATEST_URL).let { c ->
                     try {
-                        if (c.responseCode != 200) throw IOException("GitHub answered HTTP ${c.responseCode}")
+                        if (c.responseCode != 200) throw IOException(activity.getString(R.string.term_setup_github_http, c.responseCode))
                         TermuxRelease.parse(c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) })
                     } finally {
                         c.disconnect()
                     }
                 }
                 val asset = TermuxRelease.pick(release, Build.SUPPORTED_ABIS.toList())
-                    ?: throw IOException("The release has no APK for this phone")
+                    ?: throw IOException(activity.getString(R.string.term_setup_no_apk))
                 progress.current = asset.name
                 progress.setTotal(asset.size)
                 val c = open(asset.url)
                 try {
-                    if (c.responseCode != 200) throw IOException("Download failed (HTTP ${c.responseCode})")
+                    if (c.responseCode != 200) throw IOException(activity.getString(R.string.term_setup_download_http, c.responseCode))
                     c.inputStream.use { input ->
                         TermuxRelease.save(input, target, asset.size, asset.sha256, { cancelled.get() }) { progress.add(it) }
                     }
@@ -260,7 +258,7 @@ class TerminalSetup(private val activity: Activity) {
                     c.disconnect()
                 }
             } catch (e: Exception) {
-                failure = e.message ?: "The download failed"
+                failure = e.message ?: activity.getString(R.string.term_setup_download_failed)
             }
             handler.post {
                 downloading = false
@@ -284,26 +282,26 @@ class TerminalSetup(private val activity: Activity) {
             setPadding(dp(20), dp(8), dp(20), dp(8))
         }
         body.addView(TextView(activity).apply {
-            text = "The download is ready. Android asks you to confirm the install."
+            text = activity.getString(R.string.term_setup_ready_to_install)
             textSize = 14f
             setTextColor(AppTheme.palette(activity).text)
         })
         val palette = AppTheme.palette(activity)
         val install = Button(activity).apply {
-            text = "Install"
+            text = activity.getString(R.string.term_setup_install)
             isAllCaps = false
             textSize = 16f
             setTextColor(palette.onAccent)
             AppTheme.button(activity, this, palette, true)
         }
         body.addView(install, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply { topMargin = dp(16) })
-        installBox = AppTheme.dialogBuilder(activity).setTitle("Install Termux").setView(body)
-            .setNegativeButton("Close", null).themed()
+        installBox = AppTheme.dialogBuilder(activity).setTitle(activity.getString(R.string.term_setup_install_termux)).setView(body)
+            .setNegativeButton(activity.getString(R.string.common_close), null).themed()
         // The box stays open, so Install can be tapped again after allowing installs.
         install.setOnClickListener {
             if (!activity.packageManager.canRequestPackageInstalls()) {
                 UpdateController.promptInstallPermission(
-                    activity, "Allow WhatCode to install unknown apps so that it can open the Termux installer.",
+                    activity, activity.getString(R.string.term_setup_allow_unknown),
                 )
                 return@setOnClickListener
             }
@@ -315,7 +313,7 @@ class TerminalSetup(private val activity: Activity) {
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 )
             } catch (_: ActivityNotFoundException) {
-                toast("This phone has no installer for the file")
+                toast(activity.getString(R.string.term_setup_no_installer))
             }
         }
     }

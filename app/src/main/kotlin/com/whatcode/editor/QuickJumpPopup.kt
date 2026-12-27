@@ -2,6 +2,7 @@ package com.whatcode.editor
 
 import android.app.Activity
 import android.view.View
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /** Shows [QuickJump] as a pop-up list over the status bar. */
@@ -19,7 +20,7 @@ internal object QuickJumpPopup {
         val long = editor.text.length >= Outline.SYNC_BELOW
         val symbols = if (long) emptyList() else Outline.find(editor.text, lang)
         val rows = ArrayList(QuickJump.rows(tabs, active, symbols))
-        if (long) rows.add(QuickJump.Row.More("Go to symbol\u2026"))
+        if (long) rows.add(QuickJump.Row.More(activity.getString(R.string.ed_go_to_symbol_ellipsis)))
         val popup = AppTheme.popup(activity, anchor)
         rows.forEachIndexed { i, row ->
             val item = popup.menu.add(0, i, i, row.title)

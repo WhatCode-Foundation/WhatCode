@@ -10,6 +10,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.explorer.logic.ExplorerBookmarks
 import com.whatcode.explorer.logic.ExplorerPaths
 import com.whatcode.explorer.logic.ExplorerSort
@@ -42,7 +43,7 @@ internal class ExplorerOptionsPanel(
     init {
         view.orientation = LinearLayout.VERTICAL
         val title = TextView(activity).apply {
-            text = "File explorer"
+            text = activity.getString(R.string.exp_file_explorer)
             setTextColor(colorText)
             textSize = 16f
             gravity = Gravity.CENTER_VERTICAL
@@ -124,23 +125,23 @@ internal class ExplorerOptionsPanel(
             rows.addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
 
-        heading("View")
+        heading(activity.getString(R.string.exp_section_view))
         choices(
             listOf(
-                Choice(Icon.VIEW_DETAILED, "Detailed", options.mode == ExplorerSort.Mode.DETAILED) { options.setMode(ExplorerSort.Mode.DETAILED) },
-                Choice(Icon.VIEW_COMPACT, "Compact", options.mode == ExplorerSort.Mode.COMPACT) { options.setMode(ExplorerSort.Mode.COMPACT) },
-                Choice(Icon.VIEW_GRID, "Grid", options.mode == ExplorerSort.Mode.GRID) { options.setMode(ExplorerSort.Mode.GRID) },
-                Choice(Icon.HIDDEN, "Hidden", options.showHidden) { options.toggleHidden() },
+                Choice(Icon.VIEW_DETAILED, activity.getString(R.string.exp_view_detailed), options.mode == ExplorerSort.Mode.DETAILED) { options.setMode(ExplorerSort.Mode.DETAILED) },
+                Choice(Icon.VIEW_COMPACT, activity.getString(R.string.exp_view_compact), options.mode == ExplorerSort.Mode.COMPACT) { options.setMode(ExplorerSort.Mode.COMPACT) },
+                Choice(Icon.VIEW_GRID, activity.getString(R.string.exp_view_grid), options.mode == ExplorerSort.Mode.GRID) { options.setMode(ExplorerSort.Mode.GRID) },
+                Choice(Icon.HIDDEN, activity.getString(R.string.exp_view_hidden), options.showHidden) { options.toggleHidden() },
             )
         )
-        heading("Sort")
+        heading(activity.getString(R.string.exp_section_sort))
         choices(
             listOf(
-                Choice(Icon.SORT_NAME, "Name", options.sort == ExplorerSort.Key.NAME) { options.setSort(ExplorerSort.Key.NAME) },
-                Choice(Icon.SORT_SIZE, "Size", options.sort == ExplorerSort.Key.SIZE) { options.setSort(ExplorerSort.Key.SIZE) },
-                Choice(Icon.SORT_DATE, "Date", options.sort == ExplorerSort.Key.DATE) { options.setSort(ExplorerSort.Key.DATE) },
-                Choice(Icon.FILE, "Type", options.sort == ExplorerSort.Key.TYPE) { options.setSort(ExplorerSort.Key.TYPE) },
-                Choice(Icon.SORT_DESC, "Desc", options.descending) { options.toggleDescending() },
+                Choice(Icon.SORT_NAME, activity.getString(R.string.exp_sort_name), options.sort == ExplorerSort.Key.NAME) { options.setSort(ExplorerSort.Key.NAME) },
+                Choice(Icon.SORT_SIZE, activity.getString(R.string.exp_sort_size), options.sort == ExplorerSort.Key.SIZE) { options.setSort(ExplorerSort.Key.SIZE) },
+                Choice(Icon.SORT_DATE, activity.getString(R.string.exp_sort_date), options.sort == ExplorerSort.Key.DATE) { options.setSort(ExplorerSort.Key.DATE) },
+                Choice(Icon.FILE, activity.getString(R.string.exp_sort_type), options.sort == ExplorerSort.Key.TYPE) { options.setSort(ExplorerSort.Key.TYPE) },
+                Choice(Icon.SORT_DESC, activity.getString(R.string.exp_sort_desc), options.descending) { options.toggleDescending() },
             )
         )
 
@@ -168,17 +169,24 @@ internal class ExplorerOptionsPanel(
         }
         val settings = ExplorerSettings(activity)
         val trashCount = ExplorerTrash.listAll(TrashRoots.all(activity)).size
-        row(ExplorerAction.OPEN, "Open")
-        row(ExplorerAction.OPEN_FOLDER, "Open folder")
-        row(ExplorerAction.FIND_FILE, "Find file")
+        row(ExplorerAction.OPEN, activity.getString(R.string.common_open))
+        row(ExplorerAction.OPEN_FOLDER, activity.getString(R.string.exp_open_folder))
+        row(ExplorerAction.FIND_FILE, activity.getString(R.string.exp_find_file))
         val curPath = ExplorerPaths.normalize(host.currentExplorerPath())
         val isBookmarked = settings.bookmarks.any { it.path == curPath }
-        row(ExplorerAction.BOOKMARK_CURRENT, if (isBookmarked) "Remove folder bookmark" else "Bookmark this folder")
-        row(ExplorerAction.TRASH, if (trashCount > 0) "Trash ($trashCount)" else "Trash")
+        row(
+            ExplorerAction.BOOKMARK_CURRENT,
+            activity.getString(if (isBookmarked) R.string.exp_remove_folder_bookmark else R.string.exp_bookmark_folder),
+        )
+        row(
+            ExplorerAction.TRASH,
+            if (trashCount > 0) activity.getString(R.string.exp_trash_count, trashCount) else activity.getString(R.string.exp_trash),
+        )
+        val settingsLabel = activity.getString(R.string.exp_settings)
         row(ExplorerAction.SETTINGS, if (host.settingsNeedAttention()) {
-            Badges.dot("Settings", palette.accent, activity.resources.displayMetrics.density)
+            Badges.dot(settingsLabel, palette.accent, activity.resources.displayMetrics.density)
         } else {
-            "Settings"
+            settingsLabel
         })
 
         fun pathRow(label: String, path: String, onRemove: (() -> Unit)? = null) {
@@ -209,7 +217,7 @@ internal class ExplorerOptionsPanel(
                         setTextColor(colorMuted)
                         textSize = 16f
                         gravity = Gravity.CENTER
-                        contentDescription = "Remove bookmark"
+                        contentDescription = activity.getString(R.string.exp_remove_bookmark)
                         setOnClickListener { onRemove(); render() }
                     },
                     LinearLayout.LayoutParams(dp(40), dp(40)),
@@ -222,11 +230,11 @@ internal class ExplorerOptionsPanel(
         // Termux's files need Termux and its server, so they follow the Terminal switch in Settings.
         val termux = host.terminalEnabled()
         run {
-            heading("Storage")
+            heading(activity.getString(R.string.exp_section_storage))
             for (r in roots) pathRow(r.label, r.path)
             rows.addView(
                 TextView(activity).apply {
-                    text = "Remote files"
+                    text = activity.getString(R.string.exp_remote_files)
                     setTextColor(colorText)
                     textSize = 13f
                     maxLines = 1
@@ -243,7 +251,7 @@ internal class ExplorerOptionsPanel(
             if (termux) {
                 rows.addView(
                     TextView(activity).apply {
-                        text = "Termux files"
+                        text = activity.getString(R.string.exp_termux_files)
                         setTextColor(colorText)
                         textSize = 13f
                         maxLines = 1
@@ -262,7 +270,7 @@ internal class ExplorerOptionsPanel(
         if (settings.showBookmarks) {
             val bookmarks = settings.bookmarks
             if (bookmarks.isNotEmpty()) {
-                heading("Bookmarks")
+                heading(activity.getString(R.string.exp_section_bookmarks))
                 for (b in bookmarks) {
                     pathRow(b.label, b.path) {
                         settings.bookmarks = ExplorerBookmarks.toggleBookmark(settings.bookmarks, b.path).first
@@ -273,7 +281,7 @@ internal class ExplorerOptionsPanel(
         if (settings.showRecentFiles) {
             val recent = settings.recentFiles
             if (recent.isNotEmpty()) {
-                heading("Recent files")
+                heading(activity.getString(R.string.exp_section_recent_files))
                 for (r in recent.take(8)) pathRow(r.name, r.path)
             }
         }

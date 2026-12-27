@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.apk.ApkDialogs
 import com.whatcode.apk.BuildOutputLocator
 import com.whatcode.files.FolderSource
@@ -90,11 +91,11 @@ internal class FilesPanel(
             setPadding(dp(10), 0, dp(4), 0)
         }
         header.addView(folderTitle, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val add = smallButton("+ New") {}
+        val add = smallButton(activity.getString(R.string.exp_new_plus)) {}
         add.setOnClickListener { addMenu(add, workspace.rootId) }
         header.addView(add, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)))
         header.addView(
-            smallButton("Refresh") {
+            smallButton(activity.getString(R.string.exp_refresh)) {
                 cache.clear()
                 errors.clear()
                 loading.clear()
@@ -130,10 +131,10 @@ internal class FilesPanel(
         val popup = AppTheme.popup(activity, anchor, Gravity.END)
         val source = workspace.folderSource
         if (workspace.hasFolder && parentId != null && (source == null || source is FolderSource.Phone)) {
-            popup.menu.add(0, 1, 0, "New file")
-            popup.menu.add(0, 2, 1, "New folder")
+            popup.menu.add(0, 1, 0, activity.getString(R.string.exp_new_file))
+            popup.menu.add(0, 2, 1, activity.getString(R.string.exp_new_folder))
         }
-        popup.menu.add(0, 3, 2, "New project")
+        popup.menu.add(0, 3, 2, activity.getString(R.string.exp_new_project))
         popup.setOnMenuItemClickListener { item ->
             if (item.itemId == 3) newProject(activity, workspace)
             else if (parentId != null) create(parentId, isDir = item.itemId == 2)
@@ -143,7 +144,13 @@ internal class FilesPanel(
     }
 
     private fun create(parentId: String, isDir: Boolean) {
-        askName(activity, Typeface.DEFAULT, if (isDir) "New folder" else "New file", "", "Create") { name ->
+        askName(
+            activity,
+            Typeface.DEFAULT,
+            activity.getString(if (isDir) R.string.exp_new_folder else R.string.exp_new_file),
+            "",
+            activity.getString(R.string.common_create),
+        ) { name ->
             Thread {
                 val result = runCatching { workspace.create(parentId, name.trim(), isDir) }
                 ui.post {
@@ -155,7 +162,7 @@ internal class FilesPanel(
                             close()
                             host.openFile(uri)
                         }
-                    }.onFailure { Toast.makeText(activity, it.message ?: "Couldn't create it.", Toast.LENGTH_LONG).show() }
+                    }.onFailure { Toast.makeText(activity, it.message ?: activity.getString(R.string.exp_create_failed), Toast.LENGTH_LONG).show() }
                 }
             }.start()
         }
@@ -180,8 +187,8 @@ internal class FilesPanel(
         treeBox.removeAllViews()
         val root = workspace.rootId
         if (!workspace.hasFolder || root == null) {
-            folderTitle.text = "No folder open"
-            treeBox.addView(noFolderView(activity, palette, workspace, "Open a folder to browse its files here."))
+            folderTitle.text = activity.getString(R.string.exp_no_folder_open)
+            treeBox.addView(noFolderView(activity, palette, workspace, activity.getString(R.string.exp_no_folder_message)))
             return
         }
         folderTitle.text = workspace.folderName
@@ -281,7 +288,7 @@ internal class FilesPanel(
         val col = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         col.addView(
             TextView(activity).apply {
-                text = "Latest build"
+                text = activity.getString(R.string.exp_latest_build)
                 setTextColor(colorAccent)
                 textSize = 11f
                 typeface = Typeface.DEFAULT_BOLD
@@ -299,7 +306,7 @@ internal class FilesPanel(
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(
             TextView(activity).apply {
-                text = "Install"
+                text = activity.getString(R.string.exp_install)
                 setTextColor(colorAccent)
                 textSize = 12f
                 typeface = Typeface.DEFAULT_BOLD
@@ -316,7 +323,7 @@ internal class FilesPanel(
 
     private fun openLatestBuild(cand: BuildOutputLocator.Candidate, apkSettings: ApkSettings) {
         val uri = latestBuildUri ?: return
-        val busy = BusyDialog(activity, ui, "Loading ${cand.name}…", null)
+        val busy = BusyDialog(activity, ui, activity.getString(R.string.exp_loading_item, cand.name), null)
         busy.start()
         Thread {
             val outDir = File(activity.cacheDir, "latest_build").apply { mkdirs() }
@@ -334,7 +341,7 @@ internal class FilesPanel(
                 busy.end()
                 if (!alive()) return@post
                 if (!ok) {
-                    Toast.makeText(activity, "Could not read ${cand.name}.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, activity.getString(R.string.exp_read_item_failed, cand.name), Toast.LENGTH_SHORT).show()
                     return@post
                 }
                 ApkDialogs.showTapSheet(
@@ -360,20 +367,20 @@ internal class FilesPanel(
 
     private fun addChildren(parentId: String, depth: Int) {
         errors[parentId]?.let { why ->
-            treeBox.addView(note("Couldn't read this folder: $why", depth))
+            treeBox.addView(note(activity.getString(R.string.exp_read_folder_failed, why), depth))
             if (workspace.folderSource is com.whatcode.files.FolderSource.Remote) {
-                treeBox.addView(note("Open Remote files and connect to the server first, then tap Refresh.", depth))
+                treeBox.addView(note(activity.getString(R.string.exp_remote_connect_hint), depth))
             }
             return
         }
         val list = cache[parentId]
         if (list == null) {
             load(parentId)
-            treeBox.addView(note("Loading…", depth))
+            treeBox.addView(note(activity.getString(R.string.exp_loading), depth))
             return
         }
         if (list.isEmpty()) {
-            treeBox.addView(note("(empty)", depth))
+            treeBox.addView(note(activity.getString(R.string.exp_empty_paren), depth))
             return
         }
         val sorted = list.sortedWith(compareBy<Workspace.Entry>({ !it.isDir }, { it.name.lowercase(Locale.ROOT) }))
@@ -474,7 +481,7 @@ internal fun noFolderView(activity: Activity, palette: AppTheme.Palette, workspa
         })
         addView(
             Button(activity).apply {
-                text = "Open folder"
+                text = activity.getString(R.string.exp_open_folder)
                 isAllCaps = false
                 textSize = 14f
                 setTextColor(palette.text)
@@ -485,7 +492,7 @@ internal fun noFolderView(activity: Activity, palette: AppTheme.Palette, workspa
         )
         addView(
             Button(activity).apply {
-                text = "New project"
+                text = activity.getString(R.string.exp_new_project)
                 isAllCaps = false
                 textSize = 14f
                 setTextColor(palette.text)

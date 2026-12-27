@@ -6,6 +6,7 @@ import android.text.TextUtils
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.editor.snippets.AbbreviationCursor
 import com.whatcode.editor.snippets.Snippet
 import com.whatcode.editor.snippets.SnippetFile
@@ -31,74 +32,62 @@ class SnippetsActivity : SettingsPage("Snippets") {
         content.removeAllViews()
 
         switchRow(
-            "Snippets", settings.snippets,
-            note = "A snippet is a short word that stands for a piece of code, such as fn or for. Type the word and press Tab " +
-                "to put the code in, then press Tab again to go to the next place to fill in. Shift+Tab goes back, and " +
-                "ESC stops. The Snip key (Ctrl+.) lists the snippets of the open language. Each snippet is one undo step.",
+            getString(R.string.set_b_snip_title), settings.snippets,
+            note = getString(R.string.set_b_snip_note),
         ) {
             settings.snippets = it
             render()
         }
 
         val on = settings.snippets
-        content.addView(sectionTitle("WHICH SNIPPETS"))
+        content.addView(sectionTitle(getString(R.string.set_b_snip_section_which)))
         switchRow(
-            "Built-in snippets", settings.snippetsBuiltIn,
-            note = "The ones that come with the editor, for JavaScript, TypeScript, Python, Kotlin, Java, Go, Rust, C, C++, C#, " +
-                "Swift, Ruby, shell, HTML, CSS, Markdown and SQL. One of yours with the same word takes the place of a built-in one.",
-            enabled = on, why = "Turn on Snippets first.",
+            getString(R.string.set_b_snip_builtin_title), settings.snippetsBuiltIn,
+            note = getString(R.string.set_b_snip_builtin_note),
+            enabled = on, why = getString(R.string.set_b_snip_why_enable),
         ) { settings.snippetsBuiltIn = it }
 
-        content.addView(sectionTitle("PUTTING ONE IN"))
+        content.addView(sectionTitle(getString(R.string.set_b_snip_section_putting)))
         switchRow(
-            "Expand with Tab", settings.snippetsTab,
-            note = "Tab after a snippet's word puts the snippet in. A word that follows a . - $ @ # or \\ is left alone. " +
-                "When this is off, only the Snip key puts a snippet in, and Tab always indents.",
-            enabled = on, why = "Turn on Snippets first.",
+            getString(R.string.set_b_snip_tab_title), settings.snippetsTab,
+            note = getString(R.string.set_b_snip_tab_note),
+            enabled = on, why = getString(R.string.set_b_snip_why_enable),
         ) { settings.snippetsTab = it }
 
-        content.addView(sectionTitle("HTML AND CSS"))
+        content.addView(sectionTitle(getString(R.string.set_b_snip_section_html_css)))
         switchRow(
-            "Abbreviations", settings.abbreviations,
-            note = "In HTML, Tab after ul>li.item*3 writes a list of three items, and after div#main or p{Hello} the tag " +
-                "with its id or text: > puts one tag in another, + after it, * repeats, and $ is the number of the copy. " +
-                "In CSS, Tab after m10 writes margin: 10px; and after df, display: flex;. Only tag names HTML has are " +
-                "taken, so a plain word is left alone.",
+            getString(R.string.set_b_snip_abbr_title), settings.abbreviations,
+            note = getString(R.string.set_b_snip_abbr_note),
         ) {
             settings.abbreviations = it
             render()
         }
-        content.addView(muted("After Tab expands HTML, XML or JSX, the cursor goes:"))
-        choices(AbbreviationCursor.entries.toList(), settings.abbreviationCursor, { it.label }, enabled = settings.abbreviations, why = "Turn on Abbreviations first.") {
+        content.addView(muted(getString(R.string.set_b_snip_abbr_cursor_label)))
+        choices(AbbreviationCursor.entries.toList(), settings.abbreviationCursor, { it.label }, enabled = settings.abbreviations, why = getString(R.string.set_b_snip_abbr_why_enable)) {
             settings.abbreviationCursor = it
         }
-        content.addView(
-            muted(
-                "In the first empty place, a tag such as a with an empty href is filled in first, and Tab goes on to the " +
-                    "next empty attribute or element, and last to the end. In CSS the cursor always goes to the empty value of a property."
-            )
-        )
+        content.addView(muted(getString(R.string.set_b_snip_abbr_cursor_note)))
 
         yourSnippets()
 
         defaultsSection(
-            "Put the Snippets switches, and Abbreviations, back to their defaults? Your own snippets are kept.",
-            "Snippets returned to default",
+            getString(R.string.set_b_snip_reset_question),
+            getString(R.string.set_b_snip_reset_done),
         ) { settings.resetSnippets() }
     }
 
     // ------------------------------------------------------------------ the person's own snippets
 
     private fun yourSnippets() {
-        content.addView(sectionTitle("YOUR SNIPPETS"))
+        content.addView(sectionTitle(getString(R.string.set_b_snip_section_yours)))
         content.addView(
             muted(
-                if (mine.isEmpty()) "You have no snippets of your own yet. Tap Add a snippet to write one."
-                else "${mine.size} of ${SnippetFile.MAX_SNIPPETS}. Tap one to change or delete it."
+                if (mine.isEmpty()) getString(R.string.set_b_snip_empty)
+                else getString(R.string.set_b_snip_count, mine.size, SnippetFile.MAX_SNIPPETS)
             )
         )
         for ((i, s) in mine.withIndex()) {
-            val row = wide("${s.prefix}   ·   ${s.name.ifEmpty { "No name" }}   ·   ${s.lang ?: "Every language"}") {
+            val row = wide("${s.prefix}   ·   ${s.name.ifEmpty { getString(R.string.set_b_snip_no_name) }}   ·   ${s.lang ?: getString(R.string.set_b_snip_every_lang)}") {
                 edit(i)
             }.apply {
                 isSingleLine = true
@@ -106,23 +95,17 @@ class SnippetsActivity : SettingsPage("Snippets") {
             }
             content.addView(row, rowParams())
         }
-        val add = wide("Add a snippet") { edit(-1) }
+        val add = wide(getString(R.string.set_b_snip_add)) { edit(-1) }
         add.setTextColor(colorAccent)
         content.addView(add, rowParams())
 
         val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        line.addView(wide("Export to a file") { saveFile() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(0, 0, dp(8), 0) })
-        line.addView(wide("Import a file") { openFile() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        line.addView(wide(getString(R.string.set_b_snip_export)) { saveFile() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(0, 0, dp(8), 0) })
+        line.addView(wide(getString(R.string.set_b_snip_import)) { openFile() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         content.addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             setMargins(0, dp(8), 0, 0)
         })
-        content.addView(
-            muted(
-                "A file of snippets can be shared and read on another phone. Importing adds its snippets to yours, " +
-                    "and one with the word and language of one of yours replaces it. Import and export in Settings " +
-                    "keeps your snippets too."
-            ).apply { setPadding(0, dp(8), 0, dp(4)) }
-        )
+        content.addView(muted(getString(R.string.set_b_snip_file_note)).apply { setPadding(0, dp(8), 0, dp(4)) })
     }
 
     private fun rowParams() =
@@ -131,7 +114,7 @@ class SnippetsActivity : SettingsPage("Snippets") {
     /** Writes a snippet ([at] -1), or changes or deletes the one at [at]. */
     private fun edit(at: Int) {
         if (at < 0 && mine.size >= SnippetFile.MAX_SNIPPETS) {
-            toast("You can have up to ${SnippetFile.MAX_SNIPPETS} snippets. Delete one first.")
+            toast(getString(R.string.set_b_snip_limit_reached, SnippetFile.MAX_SNIPPETS))
             return
         }
         val others = if (at < 0) mine else mine.filterIndexed { i, _ -> i != at }
@@ -139,11 +122,11 @@ class SnippetsActivity : SettingsPage("Snippets") {
             this, mine.getOrNull(at), others,
             onSave = { s ->
                 store(if (at < 0) mine + s else mine.toMutableList().also { it[at] = s })
-                toast("Saved ${s.prefix}")
+                toast(getString(R.string.set_b_snip_saved, s.prefix))
             },
             onDelete = if (at < 0) null else ({
                 store(others)
-                toast("Deleted")
+                toast(getString(R.string.set_b_snip_deleted))
             }),
         )
     }
@@ -159,7 +142,7 @@ class SnippetsActivity : SettingsPage("Snippets") {
 
     private fun saveFile() {
         if (mine.isEmpty()) {
-            toast("You have no snippets to export")
+            toast(getString(R.string.set_b_snip_none_to_export))
             return
         }
         val i = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -170,7 +153,7 @@ class SnippetsActivity : SettingsPage("Snippets") {
         try {
             startActivityForResult(i, REQ_SAVE)
         } catch (_: Exception) {
-            toast("No app can save a file here")
+            toast(getString(R.string.set_b_snip_no_save_app))
         }
     }
 
@@ -182,7 +165,7 @@ class SnippetsActivity : SettingsPage("Snippets") {
         try {
             startActivityForResult(i, REQ_OPEN)
         } catch (_: Exception) {
-            toast("No app can open a file here")
+            toast(getString(R.string.set_b_snip_no_open_app))
         }
     }
 
@@ -192,11 +175,11 @@ class SnippetsActivity : SettingsPage("Snippets") {
         val count = mine.size
         Thread {
             val msg = try {
-                val out = contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("The file could not be opened")
+                val out = contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException(getString(R.string.set_b_snip_file_unopened))
                 out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-                "Exported $count snippets"
+                getString(R.string.set_b_snip_exported, count)
             } catch (e: Exception) {
-                "Could not save the file: ${e.message ?: e.javaClass.simpleName}"
+                getString(R.string.set_b_snip_save_failed, e.message ?: e.javaClass.simpleName)
             }
             runOnUiThread { if (!isFinishing) toast(msg) }
         }.start()
@@ -213,7 +196,7 @@ class SnippetsActivity : SettingsPage("Snippets") {
     /** The text of the file at [uri], or why it could not be read. */
     private fun load(uri: Uri): Pair<String?, String?> {
         val text = try {
-            val input = contentResolver.openInputStream(uri) ?: throw java.io.IOException("The file could not be opened")
+            val input = contentResolver.openInputStream(uri) ?: throw java.io.IOException(getString(R.string.set_b_snip_file_unopened))
             input.use { stream ->
                 // Stop as soon as the file is longer than a file of snippets can be, without reading the rest of it.
                 val bytes = java.io.ByteArrayOutputStream()
@@ -227,41 +210,41 @@ class SnippetsActivity : SettingsPage("Snippets") {
                 String(bytes.toByteArray(), Charsets.UTF_8)
             }
         } catch (e: Exception) {
-            return null to "Could not open the file: ${e.message ?: e.javaClass.simpleName}"
+            return null to getString(R.string.set_b_snip_open_failed, e.message ?: e.javaClass.simpleName)
         }
-        return if (text == null) null to "The file is too big to be a file of snippets" else text to null
+        return if (text == null) null to getString(R.string.set_b_snip_file_too_big) else text to null
     }
 
     private fun offer(outcome: Pair<String?, String?>) {
         val text = outcome.first
         if (text == null) {
-            toast(outcome.second ?: "Could not open the file")
+            toast(outcome.second ?: getString(R.string.set_b_snip_could_not_open))
             return
         }
         val imported = SnippetFile.import(text)
         val read = imported.read
         if (read == null) {
             AppTheme.dialogBuilder(this)
-                .setTitle("Not imported")
+                .setTitle(getString(R.string.set_b_snip_not_imported))
                 .setMessage(imported.error)
-                .setPositiveButton("OK", null)
+                .setPositiveButton(getString(R.string.set_b_snip_ok), null)
                 .show().also { AppTheme.styleDialog(it, this) }
             return
         }
         val merged = SnippetFile.merge(mine, read.snippets)
         val parts = ArrayList<String>()
-        if (merged.added > 0) parts.add("${merged.added} added")
-        if (merged.replaced > 0) parts.add("${merged.replaced} replaced one of yours")
-        if (merged.dropped > 0) parts.add("${merged.dropped} did not fit")
-        if (read.skipped > 0) parts.add("${read.skipped} could not be read")
+        if (merged.added > 0) parts.add(getString(R.string.set_b_snip_import_added, merged.added))
+        if (merged.replaced > 0) parts.add(getString(R.string.set_b_snip_import_replaced, merged.replaced))
+        if (merged.dropped > 0) parts.add(getString(R.string.set_b_snip_import_dropped, merged.dropped))
+        if (read.skipped > 0) parts.add(getString(R.string.set_b_snip_import_skipped, read.skipped))
         AppTheme.dialogBuilder(this)
-            .setTitle("Import ${read.snippets.size} snippets?")
+            .setTitle(getString(R.string.set_b_snip_import_title, read.snippets.size))
             .setMessage(parts.joinToString(", ").replaceFirstChar { it.uppercase() } + ".")
-            .setPositiveButton("Import") { _, _ ->
+            .setPositiveButton(getString(R.string.set_b_snip_import_button)) { _, _ ->
                 store(merged.list)
-                toast("Imported")
+                toast(getString(R.string.set_b_snip_imported))
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 

@@ -2,6 +2,7 @@ package com.whatcode.editor.snippets
 
 import android.app.Activity
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.editor.CodeEditText
 import com.whatcode.editor.TypingLogic
 import com.whatcode.ui.AppTheme
@@ -43,18 +44,18 @@ internal object SnippetRunner {
     fun menu(activity: Activity, editor: CodeEditText) {
         val list = Snippets.available(editor.lang.name, editor.snippetSource)
         if (list.isEmpty()) {
-            Toast.makeText(activity, "There are no snippets for ${editor.lang.name}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, activity.getString(R.string.ed_no_snippets_for, editor.lang.name), Toast.LENGTH_SHORT).show()
             return
         }
         AppTheme.dialogBuilder(activity)
-            .setTitle("Snippets for ${editor.lang.name}")
+            .setTitle(activity.getString(R.string.ed_snippets_for, editor.lang.name))
             .setItems(list.map { "${it.prefix}   ${it.name}" }.toTypedArray()) { _, i ->
                 val a = editor.selectionStart.coerceAtLeast(0)
                 val b = editor.selectionEnd.coerceAtLeast(0)
                 insert(editor, list[i], minOf(a, b), maxOf(a, b))
                 editor.requestFocus()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 }

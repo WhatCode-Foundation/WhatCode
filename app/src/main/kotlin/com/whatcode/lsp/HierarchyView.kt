@@ -17,6 +17,7 @@ import android.widget.BaseAdapter
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 import java.util.concurrent.Executors
 
@@ -114,10 +115,10 @@ internal class HierarchyView(
         val tall = minOf(dp(520), metrics.heightPixels * 62 / 100)
         frame.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, tall))
         val d = AppTheme.dialogBuilder(context)
-            .setTitle(if (types) "Type hierarchy" else "Call hierarchy")
+            .setTitle(context.getString(if (types) R.string.lsp_type_hierarchy else R.string.lsp_call_hierarchy))
             .setView(frame)
-            .setNegativeButton("Close", null)
-            .apply { onAsk?.let { ask -> setPositiveButton("Ask the assistant") { _, _ -> ask(tree) } } }
+            .setNegativeButton(context.getString(R.string.common_close), null)
+            .apply { onAsk?.let { ask -> setPositiveButton(context.getString(R.string.lsp_ask_assistant)) { _, _ -> ask(tree) } } }
             .create()
         d.setOnDismissListener { dialog = null }
         dialog = d
@@ -147,8 +148,8 @@ internal class HierarchyView(
             HierarchyTree.Toggle.LOAD -> load(t, node)
             HierarchyTree.Toggle.CHANGED -> {}
             HierarchyTree.Toggle.NOTHING -> note = when {
-                node.recursive -> "${node.item.name} is already above, so it is not opened again."
-                node.depth >= t.maxDepth -> "${t.maxDepth} levels is as far as it goes (Settings > Language servers > Editing)."
+                node.recursive -> context.getString(R.string.lsp_hierarchy_already_above, node.item.name)
+                node.depth >= t.maxDepth -> context.getString(R.string.lsp_hierarchy_max_depth, t.maxDepth)
                 else -> null
             }
         }
@@ -162,7 +163,7 @@ internal class HierarchyView(
             var edges: List<HierarchyEdge>? = null
             var why: String? = null
             try {
-                if (owner == null) throw LspException("The server is not connected.")
+                if (owner == null) throw LspException(context.getString(R.string.lsp_server_not_connected))
                 edges = when (t.way) {
                     HierarchyWay.CALLERS -> owner.calls(node.item, incoming = true)
                     HierarchyWay.CALLEES -> owner.calls(node.item, incoming = false)
@@ -174,7 +175,7 @@ internal class HierarchyView(
             }
             handler.post {
                 if (trees[t.way] !== t) return@post
-                if (edges != null) t.loaded(node, edges) else t.failed(node, why ?: "The server did not answer")
+                if (edges != null) t.loaded(node, edges) else t.failed(node, why ?: context.getString(R.string.lsp_server_no_answer))
                 if (dialog?.isShowing == true) refresh()
             }
         }
@@ -191,10 +192,10 @@ internal class HierarchyView(
         }
         val r = tree.root
         status.text = note ?: when {
-            r.state == HierarchyNode.State.LOADING -> "Asking the server\u2026"
-            r.state == HierarchyNode.State.FAILED -> (r.failure ?: "No answer") + ". Tap the first line to try again."
+            r.state == HierarchyNode.State.LOADING -> context.getString(R.string.lsp_asking_server)
+            r.state == HierarchyNode.State.FAILED -> context.getString(R.string.lsp_no_answer_tap_retry, r.failure ?: context.getString(R.string.lsp_no_answer))
             r.state == HierarchyNode.State.LOADED && r.children.isEmpty() -> way.nothing
-            else -> START_HINT
+            else -> context.getString(R.string.lsp_hierarchy_hint)
         }
     }
 
@@ -232,7 +233,7 @@ internal class HierarchyView(
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(TextView(context).apply {
                 tag = "open"
-                text = "Open"
+                text = context.getString(R.string.common_open)
                 textSize = 14f
                 gravity = Gravity.CENTER
                 setTextColor(palette.accent)
@@ -255,7 +256,7 @@ internal class HierarchyView(
         if (node.item.deprecated) out.setSpan(StrikethroughSpan(), 0, node.item.name.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         text.setTextColor(if (node.recursive) palette.muted else palette.text)
         text.text = out
-        open.contentDescription = "Open ${node.item.name} in the code"
+        open.contentDescription = context.getString(R.string.lsp_open_in_code_desc, node.item.name)
         open.setOnClickListener {
             dialog?.dismiss()
             onOpen(node.item)
@@ -267,7 +268,6 @@ internal class HierarchyView(
         const val MIN_ROW_DP = 48
         const val MARKER_DP = 28
         const val OPEN_DP = 56
-        const val START_HINT = "Tap a name to open what is below it. Open goes to it in the code."
 
         /** Two threads: a slow server does not hold up the answers of another. */
         val LOADER = Executors.newFixedThreadPool(2) { r -> Thread(r, "lsp-hierarchy").apply { isDaemon = true } }

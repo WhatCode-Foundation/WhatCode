@@ -1,5 +1,6 @@
 package com.whatcode.settings.explorer
 
+import com.whatcode.R
 import com.whatcode.explorer.ExplorerOptions
 import com.whatcode.explorer.logic.ExplorerFormat
 import com.whatcode.explorer.logic.ExplorerSort
@@ -15,53 +16,53 @@ class ExplorerViewActivity : SettingsPage("View") {
     override fun render() {
         content.removeAllViews()
 
-        content.addView(sectionTitle("LAYOUT"))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_view_section_layout)))
         choices(ExplorerSort.Mode.values().toList(), options.mode, ::modeLabel) { options.setMode(it) }
-        content.addView(muted("The same choice as View in the explorer's menu."))
+        content.addView(muted(getString(R.string.set_b_ex_view_layout_note)))
 
-        content.addView(sectionTitle("ROW HEIGHT"))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_view_section_height)))
         choices(ExplorerOptions.Density.values().toList(), options.density, { it.label }) { options.density = it }
-        content.addView(muted("For the Detailed and Compact layouts."))
+        content.addView(muted(getString(R.string.set_b_ex_view_height_note)))
 
-        content.addView(sectionTitle("TILE SIZE"))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_view_section_tile)))
         choices(ExplorerOptions.TileSize.values().toList(), options.tileSize, { it.label }) { options.tileSize = it }
-        content.addView(muted("For the Grid layout."))
+        content.addView(muted(getString(R.string.set_b_ex_view_tile_note)))
 
-        content.addView(sectionTitle("UNDER EACH NAME"))
-        switchRow("Show the size", options.showSize) { options.showSize = it }
-        switchRow("Show the date", options.showDate) {
+        content.addView(sectionTitle(getString(R.string.set_b_ex_view_section_under)))
+        switchRow(getString(R.string.set_b_ex_view_show_size), options.showSize) { options.showSize = it }
+        switchRow(getString(R.string.set_b_ex_view_show_date), options.showDate) {
             options.showDate = it
             render()
         }
         switchRow(
-            "Show how many items a folder holds", options.folderCounts,
-            note = "Each folder in the list is read for it, which can be slow in a folder with many folders.",
+            getString(R.string.set_b_ex_view_folder_counts), options.folderCounts,
+            note = getString(R.string.set_b_ex_view_folder_counts_note),
         ) { options.folderCounts = it }
-        content.addView(muted("The Compact and Grid layouts show the name alone."))
+        content.addView(muted(getString(R.string.set_b_ex_view_compact_note)))
 
-        content.addView(sectionTitle("NAMES AND ICONS"))
-        switchRow("Show file extensions", options.showExtensions, note = "Off shows notes.txt as notes.") { options.showExtensions = it }
-        switchRow("Show file icons", options.fileIcons, note = "Off shows a plain icon for every file.") { options.fileIcons = it }
+        content.addView(sectionTitle(getString(R.string.set_b_ex_view_section_names)))
+        switchRow(getString(R.string.set_b_ex_view_extensions), options.showExtensions, note = getString(R.string.set_b_ex_view_extensions_note)) { options.showExtensions = it }
+        switchRow(getString(R.string.set_b_ex_view_file_icons), options.fileIcons, note = getString(R.string.set_b_ex_view_file_icons_note)) { options.fileIcons = it }
 
         val dates = options.showDate
-        content.addView(sectionTitle("DATES"))
-        choices(ExplorerFormat.DateStyle.values().toList(), options.dateStyle, ::dateLabel, enabled = dates, why = "Turn on Show the date first.") { options.dateStyle = it }
-        content.addView(sectionTitle("TIME"))
-        choices(ExplorerOptions.Clock.values().toList(), options.clock, { it.label }, enabled = dates, why = "Turn on Show the date first.") { options.clock = it }
+        content.addView(sectionTitle(getString(R.string.set_b_ex_view_section_dates)))
+        choices(ExplorerFormat.DateStyle.values().toList(), options.dateStyle, ::dateLabel, enabled = dates, why = getString(R.string.set_b_ex_view_why_date)) { options.dateStyle = it }
+        content.addView(sectionTitle(getString(R.string.set_b_ex_view_section_time)))
+        choices(ExplorerOptions.Clock.values().toList(), options.clock, { it.label }, enabled = dates, why = getString(R.string.set_b_ex_view_why_date)) { options.clock = it }
 
-        content.addView(sectionTitle("SIZES"))
-        choices(listOf(false, true), options.decimalSizes, { if (it) "1 kB is 1000 bytes" else "1 KB is 1024 bytes" }) {
+        content.addView(sectionTitle(getString(R.string.set_b_ex_view_section_sizes)))
+        choices(listOf(false, true), options.decimalSizes, { if (it) getString(R.string.set_b_ex_view_size_1000) else getString(R.string.set_b_ex_view_size_1024) }) {
             options.decimalSizes = it
         }
-        content.addView(muted("Phone settings count in 1000s, many file managers in 1024s."))
+        content.addView(muted(getString(R.string.set_b_ex_view_size_note)))
 
-        content.addView(sectionTitle("ADVANCED: LISTS AND PULL TO REFRESH"))
-        content.addView(muted("With a smaller limit, the oldest bookmarks and recent files past it are dropped at the next change."))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_view_section_advanced)))
+        content.addView(muted(getString(R.string.set_b_ex_view_advanced_note)))
         tweakRows(Tweaks.Group.EXPLORER)
 
         defaultsSection(
-            question = "Put the layout, row height, tile size what the rows show and the advanced choices back to their defaults?",
-            done = "View returned to default",
+            question = getString(R.string.set_b_ex_view_reset_question),
+            done = getString(R.string.set_b_ex_view_reset_done),
         ) {
             options.resetView()
             TweakSettings(this).reset(Tweaks.Group.EXPLORER)
@@ -69,13 +70,13 @@ class ExplorerViewActivity : SettingsPage("View") {
     }
 
     private fun modeLabel(mode: ExplorerSort.Mode): String = when (mode) {
-        ExplorerSort.Mode.DETAILED -> "Detailed"
-        ExplorerSort.Mode.COMPACT -> "Compact"
-        ExplorerSort.Mode.GRID -> "Grid"
+        ExplorerSort.Mode.DETAILED -> getString(R.string.set_b_ex_view_mode_detailed)
+        ExplorerSort.Mode.COMPACT -> getString(R.string.set_b_ex_view_mode_compact)
+        ExplorerSort.Mode.GRID -> getString(R.string.set_b_ex_view_mode_grid)
     }
 
     private fun dateLabel(style: ExplorerFormat.DateStyle): String = when (style) {
-        ExplorerFormat.DateStyle.RELATIVE -> "How long ago (5 min ago, Yesterday)"
-        ExplorerFormat.DateStyle.ABSOLUTE -> "Date and time (12 Mar 2026, 14:05)"
+        ExplorerFormat.DateStyle.RELATIVE -> getString(R.string.set_b_ex_view_date_relative)
+        ExplorerFormat.DateStyle.ABSOLUTE -> getString(R.string.set_b_ex_view_date_absolute)
     }
 }

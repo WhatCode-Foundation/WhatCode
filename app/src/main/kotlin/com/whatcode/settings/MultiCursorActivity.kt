@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.R
 import com.whatcode.ui.SettingsPage
 
 /**
@@ -15,41 +16,37 @@ class MultiCursorActivity : SettingsPage("Multiple cursors") {
         content.removeAllViews()
 
         switchRow(
-            "Multiple cursors", settings.multiCursor,
-            note = "The +Nx key (Ctrl+Shift+D) selects the word at the cursor and then adds a cursor at the next place " +
-                "with the same text. The +All key (Ctrl+Shift+L) puts one at every place. What you type, delete, cut, " +
-                "paste or move then happens at each cursor, and one undo takes it all back. Esc, a touch on the text, " +
-                "or any other change drops the extra cursors. Add the keys in the Key Editor.",
+            getString(R.string.set_a_mc_title), settings.multiCursor,
+            note = getString(R.string.set_a_mc_note),
         ) {
             settings.multiCursor = it
             render()
         }
 
         val on = settings.multiCursor
-        content.addView(sectionTitle("FINDING PLACES"))
+        content.addView(sectionTitle(getString(R.string.set_a_mc_section_finding)))
         switchRow(
-            "Match capitals", settings.multiCursorMatchCase, enabled = on, why = "Turn on Multiple cursors first.",
-            note = "With this off, Name also matches name and NAME.",
+            getString(R.string.set_a_mc_match_case), settings.multiCursorMatchCase, enabled = on, why = getString(R.string.set_a_mc_why),
+            note = getString(R.string.set_a_mc_match_case_note),
         ) { settings.multiCursorMatchCase = it }
         switchRow(
-            "Whole words only", settings.multiCursorWholeWord, enabled = on, why = "Turn on Multiple cursors first.",
-            note = "With this on, the word cat is not found inside concatenate.",
+            getString(R.string.set_a_mc_whole_word), settings.multiCursorWholeWord, enabled = on, why = getString(R.string.set_a_mc_why),
+            note = getString(R.string.set_a_mc_whole_word_note),
         ) { settings.multiCursorWholeWord = it }
         numberRow(
-            "Most cursors", settings.multiCursorMax, listOf(50, 200, 500, 1000), EditorSettings.MIN_MULTI_CURSOR_MAX,
+            getString(R.string.set_a_mc_max), settings.multiCursorMax, listOf(50, 200, 500, 1000), EditorSettings.MIN_MULTI_CURSOR_MAX,
             EditorSettings.MAX_MULTI_CURSOR_MAX,
-            show = { "$it cursors" },
-            note = "Adding more is refused. Every cursor is drawn and edited at once, so a big number can be slow on a long text.",
-            enabled = on, why = "Turn on Multiple cursors first.",
+            show = { getString(R.string.set_a_mc_max_fmt, it) },
+            note = getString(R.string.set_a_mc_max_note),
+            enabled = on, why = getString(R.string.set_a_mc_why),
         ) { settings.multiCursorMax = it }
 
-        content.addView(sectionTitle("PASTE"))
+        content.addView(sectionTitle(getString(R.string.set_a_mc_section_paste)))
         switchRow(
-            "One line to each cursor", settings.multiCursorPasteLines, enabled = on, why = "Turn on Multiple cursors first.",
-            note = "Pasting text with as many lines as there are cursors gives the first line to the first cursor, the " +
-                "second to the second, and so on. With any other number of lines, all of the text goes in at every cursor.",
+            getString(R.string.set_a_mc_paste_lines), settings.multiCursorPasteLines, enabled = on, why = getString(R.string.set_a_mc_why),
+            note = getString(R.string.set_a_mc_paste_lines_note),
         ) { settings.multiCursorPasteLines = it }
 
-        defaultsSection("Put the Multiple cursors choices back to their defaults?", "Multiple cursors returned to default") { settings.resetMultiCursor() }
+        defaultsSection(getString(R.string.set_a_mc_reset_question), getString(R.string.set_a_mc_reset_done)) { settings.resetMultiCursor() }
     }
 }

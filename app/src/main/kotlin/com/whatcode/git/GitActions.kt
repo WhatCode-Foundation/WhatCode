@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /**
@@ -29,15 +30,15 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
     fun compareItems(rev: String, label: String, items: MutableList<String>, acts: MutableList<() -> Unit>) {
         if (Compare.cwd == repo.cwd && Compare.rev.isNotEmpty() && Compare.rev != rev) {
             val from = Compare.rev
-            items.add("Compare with ${Compare.label}")
+            items.add(activity.getString(R.string.git_compare_with, Compare.label))
             acts.add { GitDiffActivity.open(activity, repo.cwd, GitDiffActivity.Kind.BETWEEN, null, a = from, b = rev) }
         }
-        items.add("Select to compare")
+        items.add(activity.getString(R.string.git_select_to_compare))
         acts.add {
             Compare.cwd = repo.cwd
             Compare.rev = rev
             Compare.label = label
-            GitUi.toast(activity, "Now open another commit, branch or tag and choose Compare with $label")
+            GitUi.toast(activity, activity.getString(R.string.git_compare_selected_toast, label))
         }
     }
 
@@ -53,9 +54,9 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
                 then()
             } else {
                 if (mayConflict && GitUi.stoppedAtConflict(err)) {
-                    GitUi.showMessage(activity, "$title stopped at a conflict", "Open the Git panel to settle the conflicts, then continue.\n\n$err")
+                    GitUi.showMessage(activity, activity.getString(R.string.git_stopped_at_conflict, title), activity.getString(R.string.git_conflict_guidance, err))
                 } else {
-                    GitUi.showMessage(activity, "$title failed", err)
+                    GitUi.showMessage(activity, activity.getString(R.string.git_action_failed, title), err)
                 }
                 changed()
             }
@@ -73,7 +74,7 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
             repo.change(steps[i]) { err ->
                 if (!alive()) return@change
                 if (err != null) {
-                    GitUi.showMessage(activity, "$title failed", err)
+                    GitUi.showMessage(activity, activity.getString(R.string.git_action_failed, title), err)
                     changed()
                 } else {
                     next(i + 1)
@@ -95,7 +96,7 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
                     then()
                 }
                 GitUi.needsIdentity(err) -> askIdentity { commit(message, amend, signoff, all, then) }
-                else -> GitUi.showMessage(activity, "Commit failed", err)
+                else -> GitUi.showMessage(activity, activity.getString(R.string.git_commit_failed), err)
             }
         }
     }
@@ -106,16 +107,16 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
             if (!alive()) return@query
             val last = (r as? GitResult.Ok)?.value?.firstOrNull()
             when {
-                last == null -> GitUi.showMessage(activity, "Nothing to undo", "There is no commit yet.")
-                last.parents.isEmpty() -> GitUi.showMessage(activity, "Cannot undo", "This is the first commit, so there is nothing to go back to.")
-                last.isMerge -> GitUi.showMessage(activity, "Cannot undo", "The last commit is a merge. Use Reset to here on an older commit if you mean to remove it.")
+                last == null -> GitUi.showMessage(activity, activity.getString(R.string.git_nothing_to_undo), activity.getString(R.string.git_no_commit_yet))
+                last.parents.isEmpty() -> GitUi.showMessage(activity, activity.getString(R.string.git_cannot_undo), activity.getString(R.string.git_first_commit_undo))
+                last.isMerge -> GitUi.showMessage(activity, activity.getString(R.string.git_cannot_undo), activity.getString(R.string.git_merge_commit_undo))
                 else -> repo.status { s ->
                     if (!alive()) return@status
                     val status = (s as? GitResult.Ok)?.value
                     val pushed = status?.upstream != null && status.ahead == 0
-                    val warning = if (pushed) "\n\nThis commit is already on the remote, so pushing again will need a force push." else ""
-                    GitUi.confirm(activity, "Undo last commit?", "\u201C${last.subject}\u201D is removed and its changes stay staged.$warning", "Undo") {
-                        run("Undo commit", GitCommands.reset("soft", last.parents[0]))
+                    val warning = if (pushed) activity.getString(R.string.git_undo_pushed_warning) else ""
+                    GitUi.confirm(activity, activity.getString(R.string.git_undo_last_commit_title), activity.getString(R.string.git_undo_last_commit_message, last.subject, warning), activity.getString(R.string.git_undo)) {
+                        run(activity.getString(R.string.git_undo_commit), GitCommands.reset("soft", last.parents[0]))
                     }
                 }
             }
@@ -129,20 +130,20 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
                 val name = (n as? GitResult.Ok)?.value?.out?.trim().orEmpty()
                 val mail = (m as? GitResult.Ok)?.value?.out?.trim().orEmpty()
                 GitUi.ask(
-                    activity, "Who are you?",
-                    listOf(Triple("Name", name, false), Triple("E-mail", mail, false)), "Save",
-                    message = "Git puts a name and an e-mail on every commit. They are kept in git's settings in Termux.",
+                    activity, activity.getString(R.string.git_identity_title),
+                    listOf(Triple(activity.getString(R.string.git_identity_name), name, false), Triple(activity.getString(R.string.git_identity_email), mail, false)), activity.getString(R.string.common_save),
+                    message = activity.getString(R.string.git_identity_message),
                 ) { v ->
                     val newName = v[0].trim()
                     val newMail = v[1].trim()
                     if (newName.isEmpty() || newMail.isEmpty()) {
-                        GitUi.toast(activity, "Both are needed")
+                        GitUi.toast(activity, activity.getString(R.string.git_both_needed))
                         return@ask
                     }
                     repo.change(GitCommands.setConfig("user.name", newName)) { e1 ->
-                        if (e1 != null) return@change GitUi.showMessage(activity, "Could not save", e1)
+                        if (e1 != null) return@change GitUi.showMessage(activity, activity.getString(R.string.git_could_not_save), e1)
                         repo.change(GitCommands.setConfig("user.email", newMail)) { e2 ->
-                            if (e2 != null) GitUi.showMessage(activity, "Could not save", e2) else then()
+                            if (e2 != null) GitUi.showMessage(activity, activity.getString(R.string.git_could_not_save), e2) else then()
                         }
                     }
                 }
@@ -154,10 +155,10 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
 
     /** Asks for a name and makes that branch from HEAD (or [start]) and switches to it. */
     fun newBranch(start: String? = null) {
-        GitUi.ask(activity, "New branch", listOf(Triple("Name", "", false)), "Create and switch") { v ->
+        GitUi.ask(activity, activity.getString(R.string.git_new_branch), listOf(Triple(activity.getString(R.string.git_identity_name), "", false)), activity.getString(R.string.git_create_and_switch)) { v ->
             val n = v[0].trim()
-            if (!GitCommands.validRefName(n)) GitUi.toast(activity, "That is not a valid branch name")
-            else run("New branch", GitCommands.createBranch(n, start))
+            if (!GitCommands.validRefName(n)) GitUi.toast(activity, activity.getString(R.string.git_invalid_branch_name))
+            else run(activity.getString(R.string.git_new_branch), GitCommands.createBranch(n, start))
         }
     }
 
@@ -166,46 +167,46 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
         val items = arrayListOf<String>()
         val acts = arrayListOf<() -> Unit>()
         if (!b.current) {
-            items.add("Switch to it")
-            acts.add { run("Switch", if (b.remote) GitCommands.switchTrack(b.name) else GitCommands.switchTo(b.name)) }
-            items.add("Merge it into $currentTitle")
-            acts.add { run("Merge", GitCommands.merge(b.name), mayConflict = true) }
-            items.add("Rebase $currentTitle onto it")
-            acts.add { run("Rebase", GitCommands.rebase(b.name), mayConflict = true) }
-            items.add("Branch from it…")
+            items.add(activity.getString(R.string.git_switch_to_it))
+            acts.add { run(activity.getString(R.string.git_switch), if (b.remote) GitCommands.switchTrack(b.name) else GitCommands.switchTo(b.name)) }
+            items.add(activity.getString(R.string.git_merge_into, currentTitle))
+            acts.add { run(activity.getString(R.string.git_merge), GitCommands.merge(b.name), mayConflict = true) }
+            items.add(activity.getString(R.string.git_rebase_onto, currentTitle))
+            acts.add { run(activity.getString(R.string.git_rebase), GitCommands.rebase(b.name), mayConflict = true) }
+            items.add(activity.getString(R.string.git_branch_from_it))
             acts.add { newBranch(b.name) }
-            items.add("Compare with HEAD")
+            items.add(activity.getString(R.string.git_compare_with_head))
             acts.add { GitDiffActivity.open(activity, repo.cwd, GitDiffActivity.Kind.BETWEEN, null, a = "HEAD", b = b.name) }
         }
         compareItems(b.name, b.name, items, acts)
         if (!b.remote) {
             if (!b.current) {
-                items.add("Delete")
+                items.add(activity.getString(R.string.common_delete))
                 acts.add {
-                    GitUi.confirm(activity, "Delete ${b.name}?", "Commits only on this branch can be lost.", "Delete", danger = true) {
-                        run("Delete", GitCommands.deleteBranch(b.name, force = true))
+                    GitUi.confirm(activity, activity.getString(R.string.git_delete_branch_title, b.name), activity.getString(R.string.git_delete_branch_message), activity.getString(R.string.common_delete), danger = true) {
+                        run(activity.getString(R.string.common_delete), GitCommands.deleteBranch(b.name, force = true))
                     }
                 }
             }
-            items.add("Rename…")
+            items.add(activity.getString(R.string.git_rename_ellipsis))
             acts.add {
-                GitUi.ask(activity, "Rename branch", listOf(Triple("New name", b.name, false)), "Rename") { v ->
+                GitUi.ask(activity, activity.getString(R.string.git_rename_branch), listOf(Triple(activity.getString(R.string.git_new_name), b.name, false)), activity.getString(R.string.common_rename)) { v ->
                     val n = v[0].trim()
-                    if (!GitCommands.validRefName(n)) GitUi.toast(activity, "That is not a valid branch name")
-                    else run("Rename", GitCommands.renameBranch(b.name, n))
+                    if (!GitCommands.validRefName(n)) GitUi.toast(activity, activity.getString(R.string.git_invalid_branch_name))
+                    else run(activity.getString(R.string.common_rename), GitCommands.renameBranch(b.name, n))
                 }
             }
         } else {
-            items.add("Delete on the remote")
+            items.add(activity.getString(R.string.git_delete_on_remote))
             acts.add {
-                GitUi.confirm(activity, "Delete ${b.shortName} on ${b.remoteName}?", "The branch is removed from the remote repository.", "Delete", danger = true) {
-                    network("Deleting", GitCommands.deleteRemoteBranch(b.remoteName, b.shortName))
+                GitUi.confirm(activity, activity.getString(R.string.git_delete_remote_branch_title, b.shortName, b.remoteName), activity.getString(R.string.git_delete_remote_branch_message), activity.getString(R.string.common_delete), danger = true) {
+                    network(activity.getString(R.string.git_deleting), GitCommands.deleteRemoteBranch(b.remoteName, b.shortName))
                 }
             }
         }
-        items.add("Show its history")
+        items.add(activity.getString(R.string.git_show_history))
         acts.add { GitScreenActivity.open(activity, repo.cwd, GitScreenActivity.Tab.HISTORY, rev = b.name) }
-        items.add("Copy the name")
+        items.add(activity.getString(R.string.git_copy_name))
         acts.add { GitUi.copy(activity, "branch", b.name) }
         GitUi.choose(activity, b.name, items) { k -> acts[k]() }
     }
@@ -215,16 +216,16 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
         val items = arrayListOf<CharSequence>()
         val acts = arrayListOf<() -> Unit>()
         if (open != null) {
-            items.add("Open")
+            items.add(activity.getString(R.string.common_open))
             acts.add(open)
         }
-        items.add("Branch from here\u2026")
+        items.add(activity.getString(R.string.git_branch_from_here))
         acts.add { newBranch(c.hash) }
-        items.add("Reset to here\u2026")
+        items.add(activity.getString(R.string.git_reset_to_here))
         acts.add { resetTo(c) }
-        items.add("Edit the commits after this\u2026")
+        items.add(activity.getString(R.string.git_edit_commits_after))
         acts.add { GitRebaseActivity.open(activity, repo.cwd, c.hash) }
-        items.add("More\u2026")
+        items.add(activity.getString(R.string.git_more_ellipsis))
         acts.add { moreForCommit(c) }
         GitUi.choose(activity, c.short + "  " + c.subject.take(40), items) { k -> acts[k]() }
     }
@@ -234,13 +235,13 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
         val names = repo.remoteNames
         repo.query(GitCommands.log(101, 0, all = false), parse = { GitParse.log(it, names) }) { r ->
             when (r) {
-                is GitResult.Failed -> GitUi.showMessage(activity, "Cannot edit commits", r.failure.words())
+                is GitResult.Failed -> GitUi.showMessage(activity, activity.getString(R.string.git_cannot_edit_commits), r.failure.words())
                 is GitResult.Ok -> {
                     val list = RebasePlan.editable(r.value)
                     if (list.isEmpty()) {
-                        GitUi.showMessage(activity, "Cannot edit commits", "There is nothing to edit: the newest commit is a merge or the first commit.")
+                        GitUi.showMessage(activity, activity.getString(R.string.git_cannot_edit_commits), activity.getString(R.string.git_nothing_to_edit))
                     } else {
-                        GitUi.choose(activity, "Oldest commit to edit", list.map { it.short + "  " + it.subject.take(50) }) { i ->
+                        GitUi.choose(activity, activity.getString(R.string.git_oldest_commit_to_edit), list.map { it.short + "  " + it.subject.take(50) }) { i ->
                             GitRebaseActivity.open(activity, repo.cwd, list[i].parents.single())
                         }
                     }
@@ -252,48 +253,48 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
     private fun moreForCommit(c: GitCommit) {
         val items = arrayListOf<String>()
         val acts = arrayListOf<() -> Unit>()
-        items.add("Show all its changes")
+        items.add(activity.getString(R.string.git_show_all_changes))
         acts.add { GitDiffActivity.open(activity, repo.cwd, GitDiffActivity.Kind.COMMIT, null, a = c.hash) }
-        items.add("Check out (detached)")
-        acts.add { run("Check out", GitCommands.detach(c.hash)) }
-        items.add("Cherry-pick")
-        acts.add { run("Cherry-pick", GitCommands.cherryPick(c.hash), mayConflict = true) }
-        items.add("Revert")
-        acts.add { run("Revert", GitCommands.revert(c.hash), mayConflict = true) }
-        items.add("New tag here\u2026")
+        items.add(activity.getString(R.string.git_checkout_detached))
+        acts.add { run(activity.getString(R.string.git_check_out), GitCommands.detach(c.hash)) }
+        items.add(activity.getString(R.string.git_cherry_pick))
+        acts.add { run(activity.getString(R.string.git_cherry_pick), GitCommands.cherryPick(c.hash), mayConflict = true) }
+        items.add(activity.getString(R.string.git_revert))
+        acts.add { run(activity.getString(R.string.git_revert), GitCommands.revert(c.hash), mayConflict = true) }
+        items.add(activity.getString(R.string.git_new_tag_here))
         acts.add {
-            GitUi.ask(activity, "New tag", listOf(Triple("Name", "", false), Triple("Message (makes an annotated tag)", "", false)), "Tag") { v ->
+            GitUi.ask(activity, activity.getString(R.string.git_new_tag), listOf(Triple(activity.getString(R.string.git_identity_name), "", false), Triple(activity.getString(R.string.git_tag_message_hint), "", false)), activity.getString(R.string.git_tag)) { v ->
                 val n = v[0].trim()
-                if (!GitCommands.validRefName(n)) GitUi.toast(activity, "That is not a valid tag name")
-                else run("Tag", GitCommands.tag(n, c.hash, v[1].trim().ifEmpty { null }))
+                if (!GitCommands.validRefName(n)) GitUi.toast(activity, activity.getString(R.string.git_invalid_tag_name))
+                else run(activity.getString(R.string.git_tag), GitCommands.tag(n, c.hash, v[1].trim().ifEmpty { null }))
             }
         }
-        items.add("Move a branch here\u2026")
+        items.add(activity.getString(R.string.git_move_branch_here))
         acts.add {
             repo.branches { r ->
                 val local = (r as? GitResult.Ok)?.value?.filter { !it.remote } ?: return@branches
-                GitUi.choose(activity, "Move which branch?", local.map { it.name }) { i -> moveBranch(local[i].name, local[i].current, c) }
+                GitUi.choose(activity, activity.getString(R.string.git_move_which_branch), local.map { it.name }) { i -> moveBranch(local[i].name, local[i].current, c) }
             }
         }
-        items.add("Compare with the working tree")
+        items.add(activity.getString(R.string.git_compare_with_worktree))
         acts.add { GitDiffActivity.open(activity, repo.cwd, GitDiffActivity.Kind.BETWEEN, null, a = c.hash, b = "") }
-        items.add("Compare with HEAD")
+        items.add(activity.getString(R.string.git_compare_with_head))
         acts.add { GitDiffActivity.open(activity, repo.cwd, GitDiffActivity.Kind.BETWEEN, null, a = c.hash, b = "HEAD") }
         compareItems(c.hash, c.short, items, acts)
-        items.add("Copy the hash")
+        items.add(activity.getString(R.string.git_copy_hash))
         acts.add { GitUi.copy(activity, "hash", c.hash) }
         GitUi.choose(activity, c.short, items) { k -> acts[k]() }
     }
 
     private fun resetTo(c: GitCommit) {
-        GitUi.choose(activity, "Reset to ${c.short}", listOf("Soft: keep the changes staged", "Mixed: keep the changes, unstaged", "Hard: throw the changes away")) { i ->
+        GitUi.choose(activity, activity.getString(R.string.git_reset_to_title, c.short), listOf(activity.getString(R.string.git_reset_soft), activity.getString(R.string.git_reset_mixed), activity.getString(R.string.git_reset_hard))) { i ->
             val mode = listOf("soft", "mixed", "hard")[i]
             if (mode == "hard") {
-                GitUi.confirm(activity, "Hard reset?", "Every change that is not committed is lost, and commits after ${c.short} leave the branch (the reflog still has them).", "Reset", danger = true) {
-                    run("Reset", GitCommands.reset(mode, c.hash))
+                GitUi.confirm(activity, activity.getString(R.string.git_hard_reset_title), activity.getString(R.string.git_hard_reset_message, c.short), activity.getString(R.string.git_reset), danger = true) {
+                    run(activity.getString(R.string.git_reset), GitCommands.reset(mode, c.hash))
                 }
             } else {
-                run("Reset", GitCommands.reset(mode, c.hash))
+                run(activity.getString(R.string.git_reset), GitCommands.reset(mode, c.hash))
             }
         }
     }
@@ -301,8 +302,8 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
     /** A branch's head moved to [c]: the checked out one is reset, any other is only pointed there. */
     fun moveBranch(name: String, current: Boolean, c: GitCommit) {
         if (current) return resetTo(c)
-        GitUi.confirm(activity, "Move $name to ${c.short}?", "Commits only on $name can be left behind. The reflog keeps them.", "Move", danger = true) {
-            run("Move", GitCommands.moveBranch(name, c.hash))
+        GitUi.confirm(activity, activity.getString(R.string.git_move_branch_title, name, c.short), activity.getString(R.string.git_move_branch_message, name), activity.getString(R.string.git_move), danger = true) {
+            run(activity.getString(R.string.git_move), GitCommands.moveBranch(name, c.hash))
         }
     }
 
@@ -327,7 +328,7 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
             setTextColor(p.muted)
             textSize = 11f
             typeface = Typeface.MONOSPACE
-            text = "Working…"
+            text = activity.getString(R.string.git_working)
             setPadding(GitUi.dp(activity, 20), GitUi.dp(activity, 8), GitUi.dp(activity, 20), GitUi.dp(activity, 8))
         }
         val scroll = ScrollView(activity).apply { addView(log) }
@@ -336,7 +337,7 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
             .setTitle(title)
             .setView(box)
             .setCancelable(false)
-            .setNegativeButton("Cancel") { _, _ -> GitHub.cancelNetwork() }
+            .setNegativeButton(activity.getString(R.string.common_cancel)) { _, _ -> GitHub.cancelNetwork() }
             .show()
         AppTheme.styleDialog(dialog, activity)
         val shown = StringBuilder()
@@ -365,16 +366,16 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
                 GitSync.canPullAndPush(args) && GitSync.pushRejected(message) -> {
                     changed()
                     GitUi.confirm(
-                        activity, "The remote has newer commits",
-                        "Your push was refused because someone else pushed first. Pull their commits, put yours on top and push again?",
-                        "Pull and push",
+                        activity, activity.getString(R.string.git_remote_newer_title),
+                        activity.getString(R.string.git_remote_newer_message),
+                        activity.getString(R.string.git_pull_and_push),
                     ) {
-                        networkWith("Pulling", GitCommands.pull("rebase"), user, pass) { networkWith(title, args, user, pass, then) }
+                        networkWith(activity.getString(R.string.git_pulling), GitCommands.pull("rebase"), user, pass) { networkWith(title, args, user, pass, then) }
                     }
                 }
                 else -> {
                     val conflict = GitUi.stoppedAtConflict(message)
-                    GitUi.showMessage(activity, if (conflict) "$title stopped at a conflict" else "$title failed", message)
+                    GitUi.showMessage(activity, if (conflict) activity.getString(R.string.git_stopped_at_conflict, title) else activity.getString(R.string.git_action_failed, title), message)
                     changed()
                 }
             }
@@ -383,9 +384,9 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
 
     private fun askLogin(title: String, args: List<String>, user: String, then: () -> Unit) {
         GitUi.ask(
-            activity, "Log in to the remote",
-            listOf(Triple("User name", user, false), Triple("Password or access token", "", true)), "Log in",
-            message = "The remote asked for a login. Most services want an access token in place of the password. It is kept only while the app is open.",
+            activity, activity.getString(R.string.git_login_title),
+            listOf(Triple(activity.getString(R.string.git_login_user), user, false), Triple(activity.getString(R.string.git_login_password), "", true)), activity.getString(R.string.git_login_action),
+            message = activity.getString(R.string.git_login_message),
         ) { v ->
             Logins.user = v[0].trim()
             Logins.pass = v[1]

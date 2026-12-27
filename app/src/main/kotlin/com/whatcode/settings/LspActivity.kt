@@ -12,6 +12,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.editor.Family
 import com.whatcode.editor.Highlighter
 import com.whatcode.lsp.InstallState
@@ -82,12 +83,7 @@ class LspActivity : SettingsPage("Language servers") {
 
     override fun render() {
         content.removeAllViews()
-        content.addView(
-            muted(
-                "Install a server for your language, then open a file: errors are underlined, tap one to read why. " +
-                    "The status bar says LSP and what is going on; tap it for help.",
-            ),
-        )
+        content.addView(muted(getString(R.string.set_a_lsp_intro)))
         part(Part.SERVERS) { serversOnThisPhone() }
         part(Part.PROBLEMS) { problemChoices() }
         part(Part.POPUP) { popupChoices() }
@@ -97,9 +93,8 @@ class LspActivity : SettingsPage("Language servers") {
         part(Part.REMOTE) { remoteServers() }
         part(Part.ADVANCED) { tweakRows(Tweaks.Group.LSP) }
         defaultsSection(
-            "Put the choices for errors, popups, suggestions, editing, running and Advanced back to how they were? " +
-                "Installed servers and remote addresses stay.",
-            "Language server choices returned to default",
+            getString(R.string.set_a_lsp_reset_question),
+            getString(R.string.set_a_lsp_reset_done),
         ) {
             look.reset()
             TweakSettings(this).reset(Tweaks.Group.LSP)
@@ -110,10 +105,23 @@ class LspActivity : SettingsPage("Language servers") {
         }
     }
 
+    private fun partTitle(part: Part): String = getString(
+        when (part) {
+            Part.SERVERS -> R.string.set_a_lsp_part_servers
+            Part.PROBLEMS -> R.string.set_a_lsp_part_problems
+            Part.POPUP -> R.string.set_a_lsp_part_popup
+            Part.SUGGEST -> R.string.set_a_lsp_part_suggest
+            Part.EDITING -> R.string.set_a_lsp_part_editing
+            Part.RUNNING -> R.string.set_a_lsp_part_running
+            Part.REMOTE -> R.string.set_a_lsp_part_remote
+            Part.ADVANCED -> R.string.set_a_lsp_part_advanced
+        }
+    )
+
     /** A heading that opens and closes the rows [body] adds under it. */
     private fun part(part: Part, body: () -> Unit) {
         val open = part in opened
-        val head = wide((if (open) "\u25BE  " else "\u25B8  ") + part.title) {
+        val head = wide((if (open) "\u25BE  " else "\u25B8  ") + partTitle(part)) {
             cancelReset()
             if (!opened.remove(part)) opened.add(part)
             render()
@@ -163,175 +171,175 @@ class LspActivity : SettingsPage("Language servers") {
     }
 
     private fun problemChoices() {
-        pickRow("Underline", LspUiSettings.Shown.values(), look.shown) { look.shown = it }
-        pickRow("Words at the end of the line", LspUiSettings.Inline.values(), look.inline) { look.inline = it }
-        flagRow("Marks at the right edge", look.edgeMarks) { look.edgeMarks = it }
-        flagRow("Easy taps", look.easyTaps, "A tap just beside a short error counts as a tap on it.") { look.easyTaps = it }
-        flagRow("Fade unused code", look.fadeUnused) { look.fadeUnused = it }
-        flagRow("Strike through deprecated names", look.strikeDeprecated) { look.strikeDeprecated = it }
-        flagRow("State and counts in the status bar", look.statusChip) { look.statusChip = it }
+        pickRow(getString(R.string.set_a_lsp_underline), LspUiSettings.Shown.values(), look.shown) { look.shown = it }
+        pickRow(getString(R.string.set_a_lsp_inline_words), LspUiSettings.Inline.values(), look.inline) { look.inline = it }
+        flagRow(getString(R.string.set_a_lsp_edge_marks), look.edgeMarks) { look.edgeMarks = it }
+        flagRow(getString(R.string.set_a_lsp_easy_taps), look.easyTaps, getString(R.string.set_a_lsp_easy_taps_note)) { look.easyTaps = it }
+        flagRow(getString(R.string.set_a_lsp_fade_unused), look.fadeUnused) { look.fadeUnused = it }
+        flagRow(getString(R.string.set_a_lsp_strike_deprecated), look.strikeDeprecated) { look.strikeDeprecated = it }
+        flagRow(getString(R.string.set_a_lsp_status_chip), look.statusChip) { look.statusChip = it }
         flagRow(
-            "Say why nothing works", look.chipHints, "Such as set up, switched off or no project, in the status bar.",
-            enabled = look.statusChip, why = "Turn on State and counts in the status bar first.",
+            getString(R.string.set_a_lsp_chip_hints), look.chipHints, getString(R.string.set_a_lsp_chip_hints_note),
+            enabled = look.statusChip, why = getString(R.string.set_a_lsp_chip_hints_why),
         ) { look.chipHints = it }
     }
 
     private fun popupChoices() {
-        pickRow("What opens it", LspUiSettings.Tap.values(), look.tap) { look.tap = it }
-        flagRow("Show the whole reason at once", look.popupExpanded, "When off, a long reason has a More button.") { look.popupExpanded = it }
+        pickRow(getString(R.string.set_a_lsp_what_opens), LspUiSettings.Tap.values(), look.tap) { look.tap = it }
+        flagRow(getString(R.string.set_a_lsp_popup_expanded), look.popupExpanded, getString(R.string.set_a_lsp_popup_expanded_note)) { look.popupExpanded = it }
         numberRow(
-            "Lines before More", look.popupLines, LspUiSettings.POPUP_LINES_PRESETS,
+            getString(R.string.set_a_lsp_popup_lines), look.popupLines, LspUiSettings.POPUP_LINES_PRESETS,
             LspUiSettings.POPUP_LINES_RANGE.first, LspUiSettings.POPUP_LINES_RANGE.last,
-            enabled = !look.popupExpanded, why = "Turn off Show the whole reason at once first.",
+            enabled = !look.popupExpanded, why = getString(R.string.set_a_lsp_popup_lines_why),
         ) { look.popupLines = it }
         numberRow(
-            "Tallest popup", look.popupHeight, LspUiSettings.POPUP_HEIGHT_PRESETS,
-            LspUiSettings.POPUP_HEIGHT_RANGE.first, LspUiSettings.POPUP_HEIGHT_RANGE.last, show = { "$it% of the screen" },
+            getString(R.string.set_a_lsp_popup_height), look.popupHeight, LspUiSettings.POPUP_HEIGHT_PRESETS,
+            LspUiSettings.POPUP_HEIGHT_RANGE.first, LspUiSettings.POPUP_HEIGHT_RANGE.last, show = { getString(R.string.set_a_lsp_popup_height_fmt, it) },
         ) { look.popupHeight = it }
         numberRow(
-            "Close by itself", look.popupSeconds, LspUiSettings.POPUP_SECONDS_PRESETS,
+            getString(R.string.set_a_lsp_popup_seconds), look.popupSeconds, LspUiSettings.POPUP_SECONDS_PRESETS,
             LspUiSettings.POPUP_SECONDS_RANGE.first, LspUiSettings.POPUP_SECONDS_RANGE.last,
-            show = { if (it == 0) "Never" else "After $it seconds" },
+            show = { if (it == 0) getString(R.string.set_a_lsp_never) else getString(R.string.set_a_lsp_after_seconds, it) },
         ) { look.popupSeconds = it }
-        flagRow("Buttons", look.popupActions, "Quick fix, definition, references and copy.") { look.popupActions = it }
-        flagRow("Offer quick fixes", look.fixesInPopup, enabled = look.popupActions, why = "Turn on Buttons first.") { look.fixesInPopup = it }
-        flagRow("Styled text", look.markdown, "Code and headings in the information about a name.") { look.markdown = it }
+        flagRow(getString(R.string.set_a_lsp_popup_actions), look.popupActions, getString(R.string.set_a_lsp_popup_actions_note)) { look.popupActions = it }
+        flagRow(getString(R.string.set_a_lsp_offer_fixes), look.fixesInPopup, enabled = look.popupActions, why = getString(R.string.set_a_lsp_offer_fixes_why)) { look.fixesInPopup = it }
+        flagRow(getString(R.string.set_a_lsp_styled_text), look.markdown, getString(R.string.set_a_lsp_styled_text_note)) { look.markdown = it }
         numberRow(
-            "Mouse or pen rest", look.hoverDelay, LspUiSettings.HOVER_DELAY_PRESETS,
+            getString(R.string.set_a_lsp_hover_delay), look.hoverDelay, LspUiSettings.HOVER_DELAY_PRESETS,
             LspUiSettings.HOVER_DELAY_RANGE.first, LspUiSettings.HOVER_DELAY_RANGE.last,
-            show = { if (it == 0) "Off" else "$it ms" }, note = "How long a resting pointer takes to open the popup.",
+            show = { if (it == 0) getString(R.string.set_a_lsp_off) else getString(R.string.set_a_fmt_ms, it) }, note = getString(R.string.set_a_lsp_hover_delay_note),
         ) { look.hoverDelay = it }
     }
 
     private fun suggestionChoices() {
-        content.addView(muted("These are the suggestions of a language server. The words of the open files are set up on their own page."))
+        content.addView(muted(getString(R.string.set_a_lsp_suggest_note)))
         content.addView(
-            wide("Word suggestions  \u203a") { startActivity(Intent(this, CompletionActivity::class.java)) },
+            wide(getString(R.string.set_a_lsp_word_suggestions_link)) { startActivity(Intent(this, CompletionActivity::class.java)) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(4)) },
         )
-        flagRow("Types and notes beside suggestions", look.completionDetails) { look.completionDetails = it }
-        flagRow("Kind marks", look.completionKinds, "Whether it is a function, a class, a variable and so on.") { look.completionKinds = it }
-        flagRow("Add imports", look.completionImports) { look.completionImports = it }
-        flagRow("Match letters anywhere", look.completionFuzzy, "gEBI finds getElementById.") { look.completionFuzzy = it }
+        flagRow(getString(R.string.set_a_lsp_completion_details), look.completionDetails) { look.completionDetails = it }
+        flagRow(getString(R.string.set_a_lsp_completion_kinds), look.completionKinds, getString(R.string.set_a_lsp_completion_kinds_note)) { look.completionKinds = it }
+        flagRow(getString(R.string.set_a_lsp_completion_imports), look.completionImports) { look.completionImports = it }
+        flagRow(getString(R.string.set_a_lsp_completion_fuzzy), look.completionFuzzy, getString(R.string.set_a_lsp_completion_fuzzy_note)) { look.completionFuzzy = it }
         numberRow(
-            "Most suggestions", look.completionMax, LspUiSettings.COMPLETION_MAX_PRESETS,
+            getString(R.string.set_a_lsp_completion_max), look.completionMax, LspUiSettings.COMPLETION_MAX_PRESETS,
             LspUiSettings.COMPLETION_MAX_RANGE.first, LspUiSettings.COMPLETION_MAX_RANGE.last,
         ) { look.completionMax = it }
         numberRow(
-            "Rows in view", look.completionRows, LspUiSettings.COMPLETION_ROWS_PRESETS,
+            getString(R.string.set_a_lsp_completion_rows), look.completionRows, LspUiSettings.COMPLETION_ROWS_PRESETS,
             LspUiSettings.COMPLETION_ROWS_RANGE.first, LspUiSettings.COMPLETION_ROWS_RANGE.last,
         ) { look.completionRows = it }
-        flagRow("Signature help", look.signature, "The parameters of the call you are typing.") { look.signature = it }
-        flagRow("Follow the parameter", look.signatureFollows, enabled = look.signature, why = "Turn on Signature help first.") { look.signatureFollows = it }
+        flagRow(getString(R.string.set_a_lsp_signature), look.signature, getString(R.string.set_a_lsp_signature_note)) { look.signature = it }
+        flagRow(getString(R.string.set_a_lsp_signature_follows), look.signatureFollows, enabled = look.signature, why = getString(R.string.set_a_lsp_signature_follows_why)) { look.signatureFollows = it }
     }
 
     private fun editingChoices() {
-        flagRow("Format on save", look.formatOnSave, "Only when you save yourself, not on autosave.") { look.formatOnSave = it }
-        flagRow("Highlight other uses", look.highlightUses, "Of the name the cursor is on.") { look.highlightUses = it }
+        flagRow(getString(R.string.set_a_lsp_format_on_save), look.formatOnSave, getString(R.string.set_a_lsp_format_on_save_note)) { look.formatOnSave = it }
+        flagRow(getString(R.string.set_a_lsp_highlight_uses), look.highlightUses, getString(R.string.set_a_lsp_highlight_uses_note)) { look.highlightUses = it }
         flagRow(
-            "Semantic colors", look.semanticColors,
-            "The server colors names by what they are (a class, a constant, a function) over the built-in colors.",
+            getString(R.string.set_a_lsp_semantic_colors), look.semanticColors,
+            getString(R.string.set_a_lsp_semantic_colors_note),
         ) { look.semanticColors = it }
         numberRow(
-            "Biggest file", look.semanticMax, LspUiSettings.SEMANTIC_MAX_PRESETS,
+            getString(R.string.set_a_lsp_semantic_max), look.semanticMax, LspUiSettings.SEMANTIC_MAX_PRESETS,
             LspUiSettings.SEMANTIC_MAX_RANGE.first, LspUiSettings.SEMANTIC_MAX_RANGE.last,
-            show = { "${it / 1000}k characters" }, enabled = look.semanticColors, why = "Turn on Semantic colors first.",
-            note = "Longer files get no semantic colors. A file longer than 60k is asked about a screenful at a time.",
+            show = { getString(R.string.set_a_fmt_k_chars, it / 1000) }, enabled = look.semanticColors, why = getString(R.string.set_a_lsp_semantic_max_why),
+            note = getString(R.string.set_a_lsp_semantic_max_note),
         ) { look.semanticMax = it }
         flagRow(
-            "Inlay hints", look.inlayHints,
-            "Types and parameter names the server knows, written faintly at the end of the line. Tap one to read it in full.",
+            getString(R.string.set_a_lsp_inlay_hints), look.inlayHints,
+            getString(R.string.set_a_lsp_inlay_hints_note),
         ) { look.inlayHints = it }
-        pickRow("Which hints", LspUiSettings.InlayKinds.values(), look.inlayKinds,
-            off = "Turn on Inlay hints first.".takeUnless { look.inlayHints },
+        pickRow(getString(R.string.set_a_lsp_inlay_kinds), LspUiSettings.InlayKinds.values(), look.inlayKinds,
+            off = getString(R.string.set_a_lsp_inlay_why).takeUnless { look.inlayHints },
         ) { look.inlayKinds = it }
         flagRow(
-            "Hide hints and lenses on the line you type on", look.inlayHideTyping,
-            "The hints and the code lens of that line come back when the cursor moves to another line.",
-            enabled = look.inlayHints || look.codeLens, why = "Turn on Inlay hints or Code lens first.",
+            getString(R.string.set_a_lsp_inlay_hide_typing), look.inlayHideTyping,
+            getString(R.string.set_a_lsp_inlay_hide_typing_note),
+            enabled = look.inlayHints || look.codeLens, why = getString(R.string.set_a_lsp_inlay_hide_typing_why),
         ) { look.inlayHideTyping = it }
         numberRow(
-            "Biggest file for hints", look.inlayMax, LspUiSettings.INLAY_MAX_PRESETS,
+            getString(R.string.set_a_lsp_inlay_max), look.inlayMax, LspUiSettings.INLAY_MAX_PRESETS,
             LspUiSettings.INLAY_MAX_RANGE.first, LspUiSettings.INLAY_MAX_RANGE.last,
-            show = { "${it / 1000}k characters" }, enabled = look.inlayHints, why = "Turn on Inlay hints first.",
-            note = "Longer files get no hints. A file longer than 30k is asked about a screenful at a time.",
+            show = { getString(R.string.set_a_fmt_k_chars, it / 1000) }, enabled = look.inlayHints, why = getString(R.string.set_a_lsp_inlay_why),
+            note = getString(R.string.set_a_lsp_inlay_max_note),
         ) { look.inlayMax = it }
         flagRow(
-            "Code lens", look.codeLens,
-            "Small tappable lines at the end of a line of code, such as 3 references or Run test.",
+            getString(R.string.set_a_lsp_code_lens), look.codeLens,
+            getString(R.string.set_a_lsp_code_lens_note),
         ) { look.codeLens = it }
-        pickRow("Which lenses", LspUiSettings.LensKinds.values(), look.lensKinds,
-            off = "Turn on Code lens first.".takeUnless { look.codeLens },
+        pickRow(getString(R.string.set_a_lsp_lens_kinds), LspUiSettings.LensKinds.values(), look.lensKinds,
+            off = getString(R.string.set_a_lsp_lens_why).takeUnless { look.codeLens },
         ) { look.lensKinds = it }
         numberRow(
-            "Biggest file for code lens", look.lensMax, LspUiSettings.LENS_MAX_PRESETS,
+            getString(R.string.set_a_lsp_lens_max), look.lensMax, LspUiSettings.LENS_MAX_PRESETS,
             LspUiSettings.LENS_MAX_RANGE.first, LspUiSettings.LENS_MAX_RANGE.last,
-            show = { "${it / 1000}k characters" }, enabled = look.codeLens, why = "Turn on Code lens first.",
-            note = "Longer files get no code lens.",
+            show = { getString(R.string.set_a_fmt_k_chars, it / 1000) }, enabled = look.codeLens, why = getString(R.string.set_a_lsp_lens_why),
+            note = getString(R.string.set_a_lsp_lens_max_note),
         ) { look.lensMax = it }
         pickRow(
-            "Symbols in the project", LspUiSettings.SymbolKinds.values(), look.symbolKinds,
-            "Which symbols the project search in the \u22EE menu lists.",
+            getString(R.string.set_a_lsp_symbol_kinds), LspUiSettings.SymbolKinds.values(), look.symbolKinds,
+            getString(R.string.set_a_lsp_symbol_kinds_note),
         ) { look.symbolKinds = it }
         numberRow(
-            "Most symbols listed", look.symbolMax, LspUiSettings.SYMBOL_MAX_PRESETS,
+            getString(R.string.set_a_lsp_symbol_max), look.symbolMax, LspUiSettings.SYMBOL_MAX_PRESETS,
             LspUiSettings.SYMBOL_MAX_RANGE.first, LspUiSettings.SYMBOL_MAX_RANGE.last,
-            note = "The best fits of what the servers find are kept.",
+            note = getString(R.string.set_a_lsp_symbol_max_note),
         ) { look.symbolMax = it }
         flagRow(
-            "Call and type hierarchy", look.hierarchy,
-            "Call hierarchy and Type hierarchy in More language server actions: who calls a function and what it calls, the parents and children of a class.",
+            getString(R.string.set_a_lsp_hierarchy), look.hierarchy,
+            getString(R.string.set_a_lsp_hierarchy_note),
         ) { look.hierarchy = it }
         numberRow(
-            "Deepest hierarchy level", look.hierarchyDepth, LspUiSettings.HIERARCHY_DEPTH_PRESETS,
+            getString(R.string.set_a_lsp_hierarchy_depth), look.hierarchyDepth, LspUiSettings.HIERARCHY_DEPTH_PRESETS,
             LspUiSettings.HIERARCHY_DEPTH_RANGE.first, LspUiSettings.HIERARCHY_DEPTH_RANGE.last,
-            show = { "$it levels" }, enabled = look.hierarchy, why = "Turn on Call and type hierarchy first.",
-            note = "An entry this many levels down is shown but not opened further.",
+            show = { getString(R.string.set_a_lsp_hierarchy_depth_fmt, it) }, enabled = look.hierarchy, why = getString(R.string.set_a_lsp_hierarchy_why),
+            note = getString(R.string.set_a_lsp_hierarchy_depth_note),
         ) { look.hierarchyDepth = it }
         numberRow(
-            "Most entries under one name", look.hierarchyMax, LspUiSettings.HIERARCHY_MAX_PRESETS,
+            getString(R.string.set_a_lsp_hierarchy_max), look.hierarchyMax, LspUiSettings.HIERARCHY_MAX_PRESETS,
             LspUiSettings.HIERARCHY_MAX_RANGE.first, LspUiSettings.HIERARCHY_MAX_RANGE.last,
-            enabled = look.hierarchy, why = "Turn on Call and type hierarchy first.",
-            note = "A name with more below it lists the first ones and counts the rest.",
+            enabled = look.hierarchy, why = getString(R.string.set_a_lsp_hierarchy_why),
+            note = getString(R.string.set_a_lsp_hierarchy_max_note),
         ) { look.hierarchyMax = it }
         flagRow(
-            "Smarter expand selection", look.selectionRanges,
-            "The Expand selection key also takes the steps a language server knows: an expression, a statement, a block.",
+            getString(R.string.set_a_lsp_selection_ranges), look.selectionRanges,
+            getString(R.string.set_a_lsp_selection_ranges_note),
         ) { look.selectionRanges = it }
         flagRow(
-            "Folding from servers", look.foldingRanges,
-            "The blocks a language server says can be folded are added to the ones the editor finds by brackets and indentation.",
+            getString(R.string.set_a_lsp_folding_ranges), look.foldingRanges,
+            getString(R.string.set_a_lsp_folding_ranges_note),
         ) { look.foldingRanges = it }
         flagRow(
-            "Links from servers", look.documentLinks,
-            "The server finds links in the text, such as a path in an import or a src or href. Tap one to open its file or page from a card.",
+            getString(R.string.set_a_lsp_doc_links), look.documentLinks,
+            getString(R.string.set_a_lsp_doc_links_note),
         ) { look.documentLinks = it }
         flagRow(
-            "Underline links", look.linksMarked, "A faint line under each link the server found, so that you see what can be tapped.",
-            enabled = look.documentLinks, why = "Turn on Links from servers first.",
+            getString(R.string.set_a_lsp_links_marked), look.linksMarked, getString(R.string.set_a_lsp_links_marked_note),
+            enabled = look.documentLinks, why = getString(R.string.set_a_lsp_links_why),
         ) { look.linksMarked = it }
         flagRow(
-            "Breadcrumbs from servers", look.breadcrumbs,
-            "The status bar names what holds the cursor, such as a class and its function, from the outline a language server gives; tap it for the list.",
+            getString(R.string.set_a_lsp_breadcrumbs), look.breadcrumbs,
+            getString(R.string.set_a_lsp_breadcrumbs_note),
         ) { look.breadcrumbs = it }
     }
 
     private fun runningChoices() {
         val choices = LspServerSettings(lspStore(this))
         flagRow(
-            "Work on files outside a project", choices.looseFiles,
-            "A single file with no package.json, pyproject.toml and so on still gets errors and suggestions.",
+            getString(R.string.set_a_lsp_loose_files), choices.looseFiles,
+            getString(R.string.set_a_lsp_loose_files_note),
         ) { choices.looseFiles = it }
         numberRow(
-            "Max servers running at once", choices.maxRunning, LspServerSettings.MAX_PRESETS,
+            getString(R.string.set_a_lsp_max_running), choices.maxRunning, LspServerSettings.MAX_PRESETS,
             LspServerSettings.MAX_RANGE.first, LspServerSettings.MAX_RANGE.last,
         ) { choices.maxRunning = it }
         numberRow(
-            "Stop idle servers after", choices.idleSeconds, LspServerSettings.IDLE_PRESETS + LspServerSettings.NEVER,
+            getString(R.string.set_a_lsp_idle_seconds), choices.idleSeconds, LspServerSettings.IDLE_PRESETS + LspServerSettings.NEVER,
             LspServerSettings.IDLE_RANGE.first, LspServerSettings.IDLE_RANGE.last,
-            show = { if (it == LspServerSettings.NEVER) "Never" else "$it seconds" },
+            show = { if (it == LspServerSettings.NEVER) getString(R.string.set_a_lsp_never) else getString(R.string.set_a_fmt_seconds, it) },
         ) { choices.idleSeconds = it }
-        flagRow("Start servers only when needed", choices.onlyWhenNeeded, "When off, a started server is kept until the limit pushes it out.") {
+        flagRow(getString(R.string.set_a_lsp_only_when_needed), choices.onlyWhenNeeded, getString(R.string.set_a_lsp_only_when_needed_note)) {
             choices.onlyWhenNeeded = it
         }
     }
@@ -341,27 +349,22 @@ class LspActivity : SettingsPage("Language servers") {
         TerminalHub.init(this)
         val choices = LspServerSettings(lspStore(this))
         flagRow(
-            "Offer to set up a server", look.offerSetup,
-            "When a file is shown that has none installed, ask once for each language and each time the app starts.",
+            getString(R.string.set_a_lsp_offer_setup), look.offerSetup,
+            getString(R.string.set_a_lsp_offer_setup_note),
         ) { look.offerSetup = it }
-        content.addView(
-            muted(
-                "Installed into the terminal's environment and started when a file needs them. " +
-                    "Tap one to install it or change its features.",
-            ),
-        )
+        content.addView(muted(getString(R.string.set_a_lsp_servers_note)))
         val backend = TerminalHub.settings.backend
         for (def in LspCatalog.all) {
             val state = if (def.external) {
-                if (choices.enabled(def.id, def.defaultEnabled)) "From a plugin" else "From a plugin, off"
+                getString(if (choices.enabled(def.id, def.defaultEnabled)) R.string.set_a_lsp_state_plugin else R.string.set_a_lsp_state_plugin_off)
             } else when (LspInstalls.state(this, def.id)) {
-                InstallState.State.NOT_INSTALLED -> "Not installed"
-                InstallState.State.INSTALLING -> "Installing\u2026"
-                InstallState.State.INSTALLED -> if (choices.enabled(def.id, def.defaultEnabled)) "\u2713 Installed" else "Installed, off"
-                InstallState.State.UPDATE_AVAILABLE -> "Update available"
+                InstallState.State.NOT_INSTALLED -> getString(R.string.set_a_not_installed)
+                InstallState.State.INSTALLING -> getString(R.string.set_a_installing)
+                InstallState.State.INSTALLED -> getString(if (choices.enabled(def.id, def.defaultEnabled)) R.string.set_a_lsp_state_installed_on else R.string.set_a_lsp_state_installed_off)
+                InstallState.State.UPDATE_AVAILABLE -> getString(R.string.set_a_update_available)
             }
-            val source = if (def.external) "started with ${def.launch.first()}" else def.sourcesFor(backend).firstOrNull()?.kind?.name?.lowercase()?.replace('_', ' ') ?: "not available"
-            val row = wide("${def.spec.name}  \u00B7  $state\n${def.spec.languages.joinToString()}  \u00B7  $source") {
+            val source = if (def.external) getString(R.string.set_a_lsp_source_started_with, def.launch.first()) else def.sourcesFor(backend).firstOrNull()?.kind?.name?.lowercase()?.replace('_', ' ') ?: getString(R.string.set_a_lsp_source_not_available)
+            val row = wide(getString(R.string.set_a_lsp_server_row_fmt, def.spec.name, state, def.spec.languages.joinToString(), source)) {
                 startActivity(Intent(this, LspServerActivity::class.java).putExtra(LspServerActivity.EXTRA_ID, def.id))
             }
             row.textSize = 13f
@@ -374,23 +377,11 @@ class LspActivity : SettingsPage("Language servers") {
 
     private fun remoteServers() {
         content.addView(
-            wide("Language servers over SSH  \u203a") { startActivity(Intent(this, RemoteServersActivity::class.java)) },
+            wide(getString(R.string.set_a_lsp_ssh_link)) { startActivity(Intent(this, RemoteServersActivity::class.java)) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(8)) },
         )
-        content.addView(
-            muted(
-                "Connect the editor to language servers that run on another computer. Switch a language on, then type " +
-                    "the address of its server as host:port, for example 192.168.1.20:2087. A language switched on here " +
-                    "uses that server instead of one on this phone.",
-            ),
-        )
-        content.addView(
-            muted(
-                "The connection is a plain TCP socket and is not encrypted: the text of the file is sent as it is, so " +
-                    "use a network you trust, a VPN, or an SSH tunnel. A server that only speaks over stdin and stdout " +
-                    "can be put on a port with socat, for example: socat TCP-LISTEN:2087,reuseaddr,fork EXEC:\"server --stdio\"",
-            ).apply { setPadding(0, dp(8), 0, 0) },
-        )
+        content.addView(muted(getString(R.string.set_a_lsp_remote_note1)))
+        content.addView(muted(getString(R.string.set_a_lsp_remote_note2)).apply { setPadding(0, dp(8), 0, 0) })
         for (lang in Highlighter.languages) {
             if (lang.family == Family.PLAIN) continue
             content.addView(languageCard(lang.name))
@@ -419,7 +410,7 @@ class LspActivity : SettingsPage("Language servers") {
         addressRow.tag = "address"
         details.addView(addressRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(dp(8), 0, 0, dp(4)) })
         details.addView(
-            wide("Test connection") { test(language, status) },
+            wide(getString(R.string.set_a_lsp_test_connection)) { test(language, status) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(dp(8), 0, 0, dp(4)) },
         )
         details.addView(status)
@@ -429,7 +420,7 @@ class LspActivity : SettingsPage("Language servers") {
 
     private fun addressLabel(language: String): String {
         val text = settings.addressText(language)
-        return "Address   \u00B7   " + text.ifEmpty { "not set" }
+        return getString(R.string.set_a_lsp_address_label, text.ifEmpty { getString(R.string.set_a_not_set) })
     }
 
     private fun refreshAddress(language: String, details: LinearLayout) {
@@ -448,8 +439,8 @@ class LspActivity : SettingsPage("Language servers") {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(input)
         }
-        val dialog = AppTheme.dialogBuilder(this).setTitle("$language server").setView(box)
-            .setPositiveButton("Set", null).setNegativeButton("Cancel", null).setNeutralButton("Clear", null).show()
+        val dialog = AppTheme.dialogBuilder(this).setTitle(getString(R.string.set_a_lsp_server_dialog_title, language)).setView(box)
+            .setPositiveButton(R.string.set_a_set, null).setNegativeButton(R.string.common_cancel, null).setNeutralButton(R.string.set_a_clear, null).show()
         AppTheme.styleDialog(dialog, this)
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             if (settings.setAddress(language, input.text.toString())) {
@@ -457,7 +448,7 @@ class LspActivity : SettingsPage("Language servers") {
                 refreshAddress(language, details)
                 dialog.dismiss()
             } else {
-                input.error = "Type it as host:port, such as 192.168.1.20:2087 (a port from 1 to 65535)."
+                input.error = getString(R.string.set_a_lsp_address_invalid)
             }
         }
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
@@ -478,19 +469,19 @@ class LspActivity : SettingsPage("Language servers") {
         val address = LspSettings.parse(settings.addressText(language))
         if (address == null) {
             status.setTextColor(colorAccent)
-            status.text = "Set the address first."
+            status.text = getString(R.string.set_a_lsp_set_address_first)
             return
         }
         status.setTextColor(colorMuted)
-        status.text = "Connecting to $address\u2026"
+        status.text = getString(R.string.set_a_lsp_connecting, address)
         manager.probe(address) { summary, problem ->
             if (isFinishing || isDestroyed) return@probe
             if (summary != null) {
                 status.setTextColor(colorText)
-                status.text = "Connected. $summary"
+                status.text = getString(R.string.set_a_lsp_connected, summary)
             } else {
                 status.setTextColor(colorAccent)
-                status.text = problem ?: "Could not connect."
+                status.text = problem ?: getString(R.string.set_a_lsp_connect_failed)
             }
         }
     }

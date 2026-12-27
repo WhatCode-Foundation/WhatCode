@@ -28,6 +28,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.hosting.PullRequestsActivity
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.Icon
@@ -39,9 +40,10 @@ import com.whatcode.ui.Icons
  */
 class GitScreenActivity : Activity() {
 
-    enum class Tab(val label: String) {
-        HISTORY("History"), BRANCHES("Branches"), STASHES("Stashes"), TAGS("Tags"), REMOTES("Remotes"),
-        REFLOG("Reflog"), SETTINGS("Settings"), BLAME("Blame"), MORE("More"),
+    enum class Tab(val labelRes: Int) {
+        HISTORY(R.string.git_tab_history), BRANCHES(R.string.git_tab_branches), STASHES(R.string.git_tab_stashes),
+        TAGS(R.string.git_tab_tags), REMOTES(R.string.git_tab_remotes), REFLOG(R.string.git_tab_reflog),
+        SETTINGS(R.string.git_tab_settings), BLAME(R.string.git_tab_blame), MORE(R.string.git_tab_more),
     }
 
     private lateinit var palette: AppTheme.Palette
@@ -101,7 +103,7 @@ class GitScreenActivity : Activity() {
         tabScroll.addView(tabStrip)
         for (t in listOf(Tab.HISTORY, Tab.BRANCHES, Tab.MORE)) {
             val v = TextView(this).apply {
-                text = t.label
+                text = getString(t.labelRes)
                 textSize = 14f
                 gravity = Gravity.CENTER
                 setOnClickListener { select(t) }
@@ -135,7 +137,7 @@ class GitScreenActivity : Activity() {
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
-        bar.addView(Icons.button(this, Icon.CLOSE, "Close", palette.text) { onBackPressed() }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        bar.addView(Icons.button(this, Icon.CLOSE, getString(R.string.common_close), palette.text) { onBackPressed() }, LinearLayout.LayoutParams(dp(42), dp(42)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titleView = TextView(this).apply {
             setTextColor(palette.text)
@@ -159,7 +161,7 @@ class GitScreenActivity : Activity() {
                 textSize = 20f
                 gravity = Gravity.CENTER
                 setTextColor(palette.text)
-                contentDescription = "Refresh"
+                contentDescription = getString(R.string.git_refresh)
                 background = AppTheme.pressable(this@GitScreenActivity, palette.surface, palette.ripple, 12f)
                 setOnClickListener { refresh() }
             },
@@ -210,7 +212,7 @@ class GitScreenActivity : Activity() {
             v.setBackgroundColor(if (on) palette.accentSoft else Color.TRANSPARENT)
         }
         tabScroll.visibility = if (tab == Tab.BLAME) View.GONE else View.VISIBLE
-        titleView.text = if (tab == Tab.BLAME) "Blame" else "Git  \u00B7  " + tab.label
+        titleView.text = if (tab == Tab.BLAME) getString(R.string.git_tab_blame) else getString(R.string.git_title_prefix, getString(tab.labelRes))
         subtitleView.text = path ?: repo.cwd
         when (tab) {
             Tab.HISTORY -> showHistory(mine)
@@ -350,8 +352,8 @@ class GitScreenActivity : Activity() {
         moreToLoad = true
         loadingMore = false
         val filtered = grep != null || author != null
-        headerAction(if (filtered) "Filtered \u25BE" else if (allBranches && path == null && rev == null) "All branches \u25BE" else "This branch \u25BE") { filterMenu() }
-        headerAction("Edit commits") { actions.editCommits() }
+        headerAction(if (filtered) getString(R.string.git_filter_filtered) else if (allBranches && path == null && rev == null) getString(R.string.git_filter_all_branches) else getString(R.string.git_filter_this_branch)) { filterMenu() }
+        headerAction(getString(R.string.git_rebase_edit_commits)) { actions.editCommits() }
         val list = ListView(this).apply {
             divider = null
             setBackgroundColor(palette.background)
@@ -389,13 +391,13 @@ class GitScreenActivity : Activity() {
         }
         bar.addView(
             TextView(this).apply {
-                text = "Drag a branch label to move it. Tap \u22EE on a commit for more actions."
+                text = getString(R.string.git_history_hint)
                 setTextColor(palette.text)
                 textSize = 12.5f
             },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
-        bar.addView(GitUi.smallButton(this, palette, "Got it", false) {
+        bar.addView(GitUi.smallButton(this, palette, getString(R.string.git_got_it), false) {
             prefs.edit().putBoolean(GitPrefs.HISTORY_HINT_SEEN, true).apply()
             bar.visibility = View.GONE
         })
@@ -417,12 +419,12 @@ class GitScreenActivity : Activity() {
             loadingMore = false
             if (mine != generation || !alive()) return@query
             when (r) {
-                is GitResult.Failed -> if (commits.isEmpty()) message(r.failure.words().let { if (it.contains("does not have any commits")) "No commits yet." else it })
+                is GitResult.Failed -> if (commits.isEmpty()) message(r.failure.words().let { if (it.contains("does not have any commits")) getString(R.string.git_no_commits_yet) else it })
                 is GitResult.Ok -> {
                     if (r.value.size < limit) moreToLoad = false
                     commits.addAll(r.value)
                     if (commits.isEmpty()) {
-                        message(if (grep != null || author != null) "No commit matches." else "No commits yet.")
+                        message(if (grep != null || author != null) getString(R.string.git_no_commit_matches) else getString(R.string.git_no_commits_yet))
                     } else {
                         rows = if (path == null && grep == null && author == null) GitGraph.layout(commits) else commits.map { c ->
                             GraphRow(c, 0, 0, IntArray(0), IntArray(0), IntArray(0), IntArray(0))
@@ -479,7 +481,7 @@ class GitScreenActivity : Activity() {
                     textSize = 20f
                     gravity = Gravity.CENTER
                     setTextColor(palette.muted)
-                    contentDescription = "Actions for commit ${c.short}"
+                    contentDescription = getString(R.string.git_commit_actions_desc, c.short)
                     setOnClickListener { actions.commitMenu(c) { showCommit(c) } }
                     // Without this the button would take the row's own tap away.
                     isFocusable = false
@@ -509,7 +511,7 @@ class GitScreenActivity : Activity() {
                 ellipsize = TextUtils.TruncateAt.MIDDLE
                 setPadding(dp(8), 0, dp(8), 0)
                 background = AppTheme.rounded(this@GitScreenActivity, palette.surface, 8f, color)
-                contentDescription = "${ref.name}, hold and drag to move it"
+                contentDescription = getString(R.string.git_ref_drag_desc, ref.name)
                 setOnClickListener { showCommit(c) }
             }
             chip.setOnLongClickListener {
@@ -528,24 +530,24 @@ class GitScreenActivity : Activity() {
 
     private fun filterMenu() {
         val items = arrayListOf<Pair<String, () -> Unit>>()
-        items.add((if (allBranches) "Show this branch only" else "Show all branches") to {
+        items.add((if (allBranches) getString(R.string.git_show_this_branch) else getString(R.string.git_show_all_branches)) to {
             allBranches = !allBranches
             if (allBranches) rev = null
             show()
         })
-        items.add("Search the messages\u2026" to {
-            GitUi.ask(this, "Search the messages", listOf(Triple("Words in the message", grep.orEmpty(), false)), "Search") { v ->
+        items.add(getString(R.string.git_search_messages_menu) to {
+            GitUi.ask(this, getString(R.string.git_search_messages_title), listOf(Triple(getString(R.string.git_search_messages_hint), grep.orEmpty(), false)), getString(R.string.git_search)) { v ->
                 grep = v[0].trim().ifEmpty { null }
                 show()
             }
         })
-        items.add("Filter by author\u2026" to {
-            GitUi.ask(this, "Filter by author", listOf(Triple("Name or e-mail", author.orEmpty(), false)), "Filter") { v ->
+        items.add(getString(R.string.git_filter_author_menu) to {
+            GitUi.ask(this, getString(R.string.git_filter_author_title), listOf(Triple(getString(R.string.git_filter_author_hint), author.orEmpty(), false)), getString(R.string.git_filter)) { v ->
                 author = v[0].trim().ifEmpty { null }
                 show()
             }
         })
-        if (grep != null || author != null) items.add("Clear the filters" to {
+        if (grep != null || author != null) items.add(getString(R.string.git_clear_filters) to {
             grep = null
             author = null
             show()
@@ -555,17 +557,17 @@ class GitScreenActivity : Activity() {
 
     /** The pages that are used less. */
     private fun showMore() {
-        fun page(t: Tab, about: String) = Row(t.label, about, tap = {
+        fun page(t: Tab, about: String) = Row(getString(t.labelRes), about, tap = {
             fromMore = true
             select(t)
         })
         val list = listOf(
-            page(Tab.STASHES, "Changes put aside"),
-            page(Tab.TAGS, "Names for releases"),
-            page(Tab.REMOTES, "Where you fetch from and push to"),
-            page(Tab.REFLOG, "Where HEAD has been, to find lost commits"),
-            Row("Pull requests and CI", "GitHub and GitLab", tap = { PullRequestsActivity.open(this, repo.cwd) }),
-            page(Tab.SETTINGS, "Name, e-mail, pulling and line endings"),
+            page(Tab.STASHES, getString(R.string.git_more_stashes_desc)),
+            page(Tab.TAGS, getString(R.string.git_more_tags_desc)),
+            page(Tab.REMOTES, getString(R.string.git_more_remotes_desc)),
+            page(Tab.REFLOG, getString(R.string.git_more_reflog_desc)),
+            Row(getString(R.string.git_more_prs_title), getString(R.string.git_more_prs_desc), tap = { PullRequestsActivity.open(this, repo.cwd) }),
+            page(Tab.SETTINGS, getString(R.string.git_more_settings_desc)),
         )
         body.addView(rowsList(list), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
@@ -583,7 +585,7 @@ class GitScreenActivity : Activity() {
                 view.alpha = 1f
                 val ref = event.localState as? GitRef ?: return false
                 if (target.refs.any { it.name == ref.name && it.kind == ref.kind }) return true
-                if (ref.kind == RefKind.HEAD) actions.run("Check out", GitCommands.detach(target.hash))
+                if (ref.kind == RefKind.HEAD) actions.run(getString(R.string.git_check_out), GitCommands.detach(target.hash))
                 else actions.moveBranch(ref.name, ref.current, target)
             }
         }
@@ -679,8 +681,8 @@ class GitScreenActivity : Activity() {
         body.removeAllViews()
         headerBar.removeAllViews()
         headerBar.visibility = View.GONE
-        titleView.text = "Commit " + c.short
-        message("Loading…")
+        titleView.text = getString(R.string.git_diff_commit_title, c.short)
+        message(getString(R.string.git_loading))
         repo.show(c.hash) { r ->
             if (mine != generation || !alive()) return@show
             if (r is GitResult.Failed) return@show message(r.failure.words())
@@ -723,13 +725,13 @@ class GitScreenActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 setPadding(dp(14), dp(4), dp(14), dp(8))
             }
-            bar.addView(GitUi.smallButton(this, palette, "Actions…", true) { actions.commitMenu(d.commit) })
-            bar.addView(GitUi.smallButton(this, palette, "All changes") {
+            bar.addView(GitUi.smallButton(this, palette, getString(R.string.git_actions_ellipsis), true) { actions.commitMenu(d.commit) })
+            bar.addView(GitUi.smallButton(this, palette, getString(R.string.git_all_changes)) {
                 GitDiffActivity.open(this, repo.cwd, GitDiffActivity.Kind.COMMIT, null, a = d.commit.hash)
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
             col.addView(bar)
             col.addView(TextView(this).apply {
-                this.text = "${d.files.size} FILES CHANGED"
+                this.text = getString(R.string.git_files_changed_header, d.files.size)
                 setTextColor(palette.accent)
                 textSize = 11f
                 setTypeface(Typeface.DEFAULT, Typeface.BOLD)
@@ -745,7 +747,7 @@ class GitScreenActivity : Activity() {
                 )).also {
                     it.setOnClickListener { _ -> GitDiffActivity.open(this, repo.cwd, GitDiffActivity.Kind.COMMIT, f.path, a = d.commit.hash) }
                     it.setOnLongClickListener { _ ->
-                        GitUi.choose(this, f.path.substringAfterLast('/'), listOf("Blame at this commit", "History of this file", "Copy the path")) { k ->
+                        GitUi.choose(this, f.path.substringAfterLast('/'), listOf(getString(R.string.git_blame_at_commit), getString(R.string.git_diff_file_history), getString(R.string.git_copy_path))) { k ->
                             when (k) {
                                 0 -> GitScreenActivity.open(this, repo.cwd, Tab.BLAME, path = f.path, rev = d.commit.hash)
                                 1 -> GitScreenActivity.open(this, repo.cwd, Tab.HISTORY, path = f.path)
@@ -763,8 +765,8 @@ class GitScreenActivity : Activity() {
     // ------------------------------------------------------------------ branches, stashes, tags, remotes, reflog
 
     private fun showBranches(mine: Int) {
-        headerAction("New branch") { actions.newBranch() }
-        headerAction("Fetch") { actions.network("Fetching", GitCommands.fetch()) }
+        headerAction(getString(R.string.git_new_branch)) { actions.newBranch() }
+        headerAction(getString(R.string.git_fetch)) { actions.network(getString(R.string.git_fetching), GitCommands.fetch()) }
         repo.status { st ->
             val title = (st as? GitResult.Ok)?.value?.title() ?: "HEAD"
             repo.branches { r ->
@@ -774,7 +776,7 @@ class GitScreenActivity : Activity() {
                         val sub = buildString {
                             if (b.ahead > 0) append("\u2191${b.ahead} ")
                             if (b.behind > 0) append("\u2193${b.behind} ")
-                            if (b.gone) append("upstream gone  ")
+                            if (b.gone) append(getString(R.string.git_upstream_gone))
                             else if (b.upstream != null && !b.remote) append("\u2192 ${b.upstream}  ")
                             append(b.subject)
                         }
@@ -782,24 +784,24 @@ class GitScreenActivity : Activity() {
                     }
                     list.filter { !it.remote }.forEach(::add)
                     list.filter { it.remote }.forEach(::add)
-                    if (rows.isEmpty()) message("No branches yet. Make the first commit.") else body.addView(rowsList(rows))
+                    if (rows.isEmpty()) message(getString(R.string.git_no_branches_yet)) else body.addView(rowsList(rows))
                 }
             }
         }
     }
 
     private fun showStashes(mine: Int) {
-        headerAction("Stash changes") {
-            GitUi.ask(this, "Stash changes", listOf(Triple("Message (optional)", "", false)), "Stash") { v ->
-                actions.run("Stash", GitCommands.stashPush(v[0].trim(), untracked = true))
+        headerAction(getString(R.string.git_stash_changes)) {
+            GitUi.ask(this, getString(R.string.git_stash_changes), listOf(Triple(getString(R.string.git_stash_message_hint), "", false)), getString(R.string.git_stash)) { v ->
+                actions.run(getString(R.string.git_stash), GitCommands.stashPush(v[0].trim(), untracked = true))
             }
         }
         repo.stashes { r ->
             load(mine, r) { list ->
-                if (list.isEmpty()) return@load message("No stashes. A stash puts changes aside so you can switch branches.")
+                if (list.isEmpty()) return@load message(getString(R.string.git_no_stashes))
                 body.addView(rowsList(list.map { s ->
                     Row(
-                        s.message.ifBlank { "(no message)" }, "${s.ref}  \u00B7  on ${s.branch}  \u00B7  ${GitUi.ago(s.time)}",
+                        s.message.ifBlank { getString(R.string.git_no_message) }, getString(R.string.git_stash_meta, s.ref, s.branch, GitUi.ago(s.time)),
                         tap = { GitDiffActivity.open(this, repo.cwd, GitDiffActivity.Kind.STASH, null, a = s.ref) },
                         long = { stashMenu(s) },
                     )
@@ -809,33 +811,33 @@ class GitScreenActivity : Activity() {
     }
 
     private fun stashMenu(s: GitStash) {
-        GitUi.choose(this, s.ref, listOf("View changes", "Apply (keep the stash)", "Pop (apply and delete)", "New branch from it…", "Delete")) { i ->
+        GitUi.choose(this, s.ref, listOf(getString(R.string.git_stash_view_changes), getString(R.string.git_stash_apply), getString(R.string.git_stash_pop), getString(R.string.git_stash_new_branch), getString(R.string.common_delete))) { i ->
             when (i) {
                 0 -> GitDiffActivity.open(this, repo.cwd, GitDiffActivity.Kind.STASH, null, a = s.ref)
-                1 -> actions.run("Apply", GitCommands.stashApply(s.ref), mayConflict = true)
-                2 -> actions.run("Pop", GitCommands.stashPop(s.ref), mayConflict = true)
-                3 -> GitUi.ask(this, "Branch from stash", listOf(Triple("Name", "", false)), "Create") { v ->
+                1 -> actions.run(getString(R.string.git_rebase_apply), GitCommands.stashApply(s.ref), mayConflict = true)
+                2 -> actions.run(getString(R.string.git_pop), GitCommands.stashPop(s.ref), mayConflict = true)
+                3 -> GitUi.ask(this, getString(R.string.git_stash_branch_title), listOf(Triple(getString(R.string.git_identity_name), "", false)), getString(R.string.common_create)) { v ->
                     val n = v[0].trim()
-                    if (GitCommands.validRefName(n)) actions.run("Branch", GitCommands.stashBranch(n, s.ref)) else GitUi.toast(this, "That is not a valid branch name")
+                    if (GitCommands.validRefName(n)) actions.run(getString(R.string.git_branch), GitCommands.stashBranch(n, s.ref)) else GitUi.toast(this, getString(R.string.git_invalid_branch_name))
                 }
-                else -> GitUi.confirm(this, "Delete ${s.ref}?", "The stashed changes are lost.", "Delete", danger = true) {
-                    actions.run("Delete", GitCommands.stashDrop(s.ref))
+                else -> GitUi.confirm(this, getString(R.string.git_delete_stash_title, s.ref), getString(R.string.git_delete_stash_message), getString(R.string.common_delete), danger = true) {
+                    actions.run(getString(R.string.common_delete), GitCommands.stashDrop(s.ref))
                 }
             }
         }
     }
 
     private fun showTags(mine: Int) {
-        headerAction("New tag") {
-            GitUi.ask(this, "New tag at HEAD", listOf(Triple("Name", "", false), Triple("Message (makes an annotated tag)", "", false)), "Tag") { v ->
+        headerAction(getString(R.string.git_new_tag)) {
+            GitUi.ask(this, getString(R.string.git_new_tag_at_head), listOf(Triple(getString(R.string.git_identity_name), "", false), Triple(getString(R.string.git_tag_message_hint), "", false)), getString(R.string.git_tag)) { v ->
                 val n = v[0].trim()
-                if (!GitCommands.validRefName(n)) GitUi.toast(this, "That is not a valid tag name")
-                else actions.run("Tag", GitCommands.tag(n, null, v[1].trim().ifEmpty { null }))
+                if (!GitCommands.validRefName(n)) GitUi.toast(this, getString(R.string.git_invalid_tag_name))
+                else actions.run(getString(R.string.git_tag), GitCommands.tag(n, null, v[1].trim().ifEmpty { null }))
             }
         }
         repo.tags { r ->
             load(mine, r) { list ->
-                if (list.isEmpty()) return@load message("No tags.")
+                if (list.isEmpty()) return@load message(getString(R.string.git_no_tags))
                 body.addView(rowsList(list.map { t ->
                     Row(t.name, t.subject, if (t.annotated) "\u2691" else "", GitUi.MODIFIED, GitUi.ago(t.time), { tagMenu(t) })
                 }))
@@ -848,21 +850,21 @@ class GitScreenActivity : Activity() {
         val extra = ArrayList<String>()
         val compare = ArrayList<() -> Unit>()
         actions.compareItems(t.name, t.name, extra, compare)
-        val fixed = listOf("Check out (detached)", "Show its history", "Push to the remote", "Delete", "Delete on the remote", "Copy the name")
+        val fixed = listOf(getString(R.string.git_checkout_detached), getString(R.string.git_show_history), getString(R.string.git_push_to_remote), getString(R.string.common_delete), getString(R.string.git_delete_on_remote), getString(R.string.git_copy_name))
         GitUi.choose(this, t.name, fixed + extra) { i ->
             if (i >= fixed.size) {
                 compare[i - fixed.size]()
                 return@choose
             }
             when (i) {
-                0 -> actions.run("Check out", GitCommands.detach(t.name))
+                0 -> actions.run(getString(R.string.git_check_out), GitCommands.detach(t.name))
                 1 -> GitScreenActivity.open(this, repo.cwd, Tab.HISTORY, rev = t.name)
-                2 -> GitCommands.pushTag(remotes.firstOrNull() ?: "origin", t.name).let { actions.network("Pushing", it) }
-                3 -> GitUi.confirm(this, "Delete tag ${t.name}?", "Only here. A tag on the remote stays.", "Delete", danger = true) {
-                    actions.run("Delete", GitCommands.deleteTag(t.name))
+                2 -> GitCommands.pushTag(remotes.firstOrNull() ?: "origin", t.name).let { actions.network(getString(R.string.git_pushing), it) }
+                3 -> GitUi.confirm(this, getString(R.string.git_delete_tag_title, t.name), getString(R.string.git_delete_tag_message), getString(R.string.common_delete), danger = true) {
+                    actions.run(getString(R.string.common_delete), GitCommands.deleteTag(t.name))
                 }
-                4 -> GitUi.confirm(this, "Delete ${t.name} on the remote?", "The tag is removed from the remote repository.", "Delete", danger = true) {
-                    actions.network("Deleting", GitCommands.deleteRemoteTag(remotes.firstOrNull() ?: "origin", t.name))
+                4 -> GitUi.confirm(this, getString(R.string.git_delete_remote_tag_title, t.name), getString(R.string.git_delete_remote_tag_message), getString(R.string.common_delete), danger = true) {
+                    actions.network(getString(R.string.git_deleting), GitCommands.deleteRemoteTag(remotes.firstOrNull() ?: "origin", t.name))
                 }
                 else -> GitUi.copy(this, "tag", t.name)
             }
@@ -870,38 +872,38 @@ class GitScreenActivity : Activity() {
     }
 
     private fun showRemotes(mine: Int) {
-        headerAction("Add remote") {
-            GitUi.ask(this, "Add a remote", listOf(Triple("Name", "origin", false), Triple("Address", "", false)), "Add") { v ->
+        headerAction(getString(R.string.git_add_remote)) {
+            GitUi.ask(this, getString(R.string.git_add_remote_title), listOf(Triple(getString(R.string.git_identity_name), "origin", false), Triple(getString(R.string.git_address), "", false)), getString(R.string.git_add)) { v ->
                 val name = v[0].trim()
                 val url = v[1].trim()
-                if (name.isEmpty() || url.isEmpty()) GitUi.toast(this, "Both are needed") else actions.run("Add remote", GitCommands.addRemote(name, url))
+                if (name.isEmpty() || url.isEmpty()) GitUi.toast(this, getString(R.string.git_both_needed)) else actions.run(getString(R.string.git_add_remote), GitCommands.addRemote(name, url))
             }
         }
         repo.remotes { r ->
             load(mine, r) { list ->
-                if (list.isEmpty()) return@load message("No remotes. Add one to fetch, pull and push.")
+                if (list.isEmpty()) return@load message(getString(R.string.git_no_remotes))
                 body.addView(rowsList(list.map { m ->
-                    Row(m.name, if (m.pushUrl != m.fetchUrl) "${m.fetchUrl}\npush: ${m.pushUrl}" else m.fetchUrl, tap = { remoteMenu(m) })
+                    Row(m.name, if (m.pushUrl != m.fetchUrl) getString(R.string.git_remote_push_url, m.fetchUrl, m.pushUrl) else m.fetchUrl, tap = { remoteMenu(m) })
                 }))
             }
         }
     }
 
     private fun remoteMenu(m: GitRemote) {
-        GitUi.choose(this, m.name, listOf("Fetch", "Test the connection", "Change the address…", "Rename…", "Remove", "Copy the address")) { i ->
+        GitUi.choose(this, m.name, listOf(getString(R.string.git_fetch), getString(R.string.git_test_connection), getString(R.string.git_change_address_ellipsis), getString(R.string.git_rename_ellipsis), getString(R.string.git_remove), getString(R.string.git_copy_address))) { i ->
             when (i) {
-                0 -> actions.network("Fetching", GitCommands.fetch(m.name))
-                1 -> actions.network("Checking ${m.name}", GitCommands.lsRemote(m.name)) { GitUi.toast(this, "The remote answered") }
-                2 -> GitUi.ask(this, "Address of ${m.name}", listOf(Triple("Address", m.fetchUrl, false)), "Save") { v ->
+                0 -> actions.network(getString(R.string.git_fetching), GitCommands.fetch(m.name))
+                1 -> actions.network(getString(R.string.git_checking_remote, m.name), GitCommands.lsRemote(m.name)) { GitUi.toast(this, getString(R.string.git_remote_answered)) }
+                2 -> GitUi.ask(this, getString(R.string.git_address_of, m.name), listOf(Triple(getString(R.string.git_address), m.fetchUrl, false)), getString(R.string.common_save)) { v ->
                     val u = v[0].trim()
-                    if (u.isNotEmpty()) actions.run("Change address", GitCommands.setRemoteUrl(m.name, u))
+                    if (u.isNotEmpty()) actions.run(getString(R.string.git_change_address), GitCommands.setRemoteUrl(m.name, u))
                 }
-                3 -> GitUi.ask(this, "Rename ${m.name}", listOf(Triple("New name", m.name, false)), "Rename") { v ->
+                3 -> GitUi.ask(this, getString(R.string.git_rename_remote_title, m.name), listOf(Triple(getString(R.string.git_new_name), m.name, false)), getString(R.string.common_rename)) { v ->
                     val n = v[0].trim()
-                    if (n.isNotEmpty()) actions.run("Rename", GitCommands.renameRemote(m.name, n))
+                    if (n.isNotEmpty()) actions.run(getString(R.string.common_rename), GitCommands.renameRemote(m.name, n))
                 }
-                4 -> GitUi.confirm(this, "Remove ${m.name}?", "Its branches in this repository are forgotten. Nothing changes on the server.", "Remove", danger = true) {
-                    actions.run("Remove", GitCommands.removeRemote(m.name))
+                4 -> GitUi.confirm(this, getString(R.string.git_remove_remote_title, m.name), getString(R.string.git_remove_remote_message), getString(R.string.git_remove), danger = true) {
+                    actions.run(getString(R.string.git_remove), GitCommands.removeRemote(m.name))
                 }
                 else -> GitUi.copy(this, "address", m.fetchUrl)
             }
@@ -911,7 +913,7 @@ class GitScreenActivity : Activity() {
     private fun showReflog(mine: Int) {
         repo.reflog(200, 0) { r ->
             load(mine, r) { list ->
-                if (list.isEmpty()) return@load message("The reflog is empty.")
+                if (list.isEmpty()) return@load message(getString(R.string.git_reflog_empty))
                 body.addView(rowsList(list.map { e ->
                     Row(e.message, "${e.short}  \u00B7  ${e.ref}", trail = GitUi.ago(e.time), tap = { reflogMenu(e) })
                 }))
@@ -920,18 +922,18 @@ class GitScreenActivity : Activity() {
     }
 
     private fun reflogMenu(e: GitReflogEntry) {
-        GitUi.choose(this, e.short + "  " + e.message.take(40), listOf("Show the commit", "Check out (detached)", "New branch here…", "Reset the branch to here (hard)…", "Copy the hash")) { i ->
+        GitUi.choose(this, e.short + "  " + e.message.take(40), listOf(getString(R.string.git_reflog_show_commit), getString(R.string.git_checkout_detached), getString(R.string.git_reflog_new_branch), getString(R.string.git_reflog_reset_hard), getString(R.string.git_copy_hash))) { i ->
             when (i) {
                 0 -> {
                     tab = Tab.HISTORY
                     repo.show(e.hash) { r ->
-                        if (r is GitResult.Ok) showCommit(r.value.commit) else GitUi.toast(this, "That commit is gone")
+                        if (r is GitResult.Ok) showCommit(r.value.commit) else GitUi.toast(this, getString(R.string.git_commit_gone))
                     }
                 }
-                1 -> actions.run("Check out", GitCommands.detach(e.hash))
+                1 -> actions.run(getString(R.string.git_check_out), GitCommands.detach(e.hash))
                 2 -> actions.newBranch(e.hash)
-                3 -> GitUi.confirm(this, "Hard reset to ${e.short}?", "Changes that are not committed are lost.", "Reset", danger = true) {
-                    actions.run("Reset", GitCommands.reset("hard", e.hash))
+                3 -> GitUi.confirm(this, getString(R.string.git_hard_reset_to_title, e.short), getString(R.string.git_hard_reset_to_message), getString(R.string.git_reset), danger = true) {
+                    actions.run(getString(R.string.git_reset), GitCommands.reset("hard", e.hash))
                 }
                 else -> GitUi.copy(this, "hash", e.hash)
             }
@@ -942,16 +944,16 @@ class GitScreenActivity : Activity() {
 
     private fun showSettings(mine: Int) {
         val keys = listOf(
-            Triple("user.name", "Name on commits", "global"),
-            Triple("user.email", "E-mail on commits", "global"),
-            Triple("init.defaultBranch", "Branch name for new repositories", "global"),
-            Triple("pull.rebase", "Pull rebases (true or false)", "global"),
-            Triple("core.autocrlf", "Line endings (input, true or false)", "global"),
-            Triple("credential.helper", "Remember logins (store keeps them in a file)", "global"),
+            Triple("user.name", getString(R.string.git_setting_user_name), "global"),
+            Triple("user.email", getString(R.string.git_setting_user_email), "global"),
+            Triple("init.defaultBranch", getString(R.string.git_setting_default_branch), "global"),
+            Triple("pull.rebase", getString(R.string.git_setting_pull_rebase), "global"),
+            Triple("core.autocrlf", getString(R.string.git_setting_autocrlf), "global"),
+            Triple("credential.helper", getString(R.string.git_setting_credential_helper), "global"),
         )
         // A setting of the app, not of git.
         val bars = GitEditorMarks.enabled(this)
-        headerAction(if (bars) "Editor change bars: on" else "Editor change bars: off") {
+        headerAction(if (bars) getString(R.string.git_change_bars_on) else getString(R.string.git_change_bars_off)) {
             GitEditorMarks.setEnabled(this, !bars)
             show()
         }
@@ -962,27 +964,27 @@ class GitScreenActivity : Activity() {
             body.removeAllViews()
             val rows = ArrayList<Row>()
             for ((i, k) in keys.withIndex()) {
-                rows.add(Row(k.second, (values[i] ?: "").ifEmpty { "not set" } + "\n" + k.first, tap = {
-                    GitUi.ask(this, k.second, listOf(Triple(k.first, values[i].orEmpty(), false)), "Save", message = "Saved in git's global settings in Termux. Leave it empty to remove it.") { v ->
+                rows.add(Row(k.second, (values[i] ?: "").ifEmpty { getString(R.string.git_not_set) } + "\n" + k.first, tap = {
+                    GitUi.ask(this, k.second, listOf(Triple(k.first, values[i].orEmpty(), false)), getString(R.string.common_save), message = getString(R.string.git_setting_message)) { v ->
                         val t = v[0].trim()
                         val args = if (t.isEmpty()) GitCommands.unsetConfig(k.first) else GitCommands.setConfig(k.first, t)
                         repo.exec(args) { r ->
                             // Removing a setting that was never there ends with 5, which is fine.
                             val code = (r as? GitResult.Ok)?.value?.exit
                             if (r is GitResult.Failed || (code != 0 && !(t.isEmpty() && code == 5))) {
-                                GitUi.showMessage(this, "Could not save", (r as? GitResult.Ok)?.value?.message() ?: (r as GitResult.Failed).failure.words())
+                                GitUi.showMessage(this, getString(R.string.git_could_not_save), (r as? GitResult.Ok)?.value?.message() ?: (r as GitResult.Failed).failure.words())
                             } else show()
                         }
                     }
                 }))
             }
-            rows.add(Row("Git version", "Looking…"))
+            rows.add(Row(getString(R.string.git_version), getString(R.string.git_looking)))
             val list = rowsList(rows)
             body.addView(list)
             GitHub.probe(repo.cwd) { p ->
                 if (mine != generation || !alive()) return@probe
-                val text = (p as? GitResult.Ok)?.value?.version?.ifBlank { "installed" } ?: "unknown"
-                rows[rows.size - 1] = Row("Git version", text)
+                val text = (p as? GitResult.Ok)?.value?.version?.ifBlank { getString(R.string.git_installed) } ?: getString(R.string.git_unknown)
+                rows[rows.size - 1] = Row(getString(R.string.git_version), text)
                 (list.adapter as? BaseAdapter)?.notifyDataSetChanged()
             }
         }
@@ -997,11 +999,11 @@ class GitScreenActivity : Activity() {
     // ------------------------------------------------------------------ blame
 
     private fun showBlame(mine: Int) {
-        val file = path ?: return message("No file.")
-        message("Working out who wrote each line…")
+        val file = path ?: return message(getString(R.string.git_blame_no_file))
+        message(getString(R.string.git_blame_loading))
         repo.blame(file, rev) { r ->
             load(mine, r) { lines ->
-                if (lines.isEmpty()) return@load message("Nothing to show.")
+                if (lines.isEmpty()) return@load message(getString(R.string.git_nothing_to_show))
                 body.removeAllViews()
                 val list = ListView(this).apply {
                     divider = null
@@ -1027,7 +1029,7 @@ class GitScreenActivity : Activity() {
                         }
                         row.addView(
                             TextView(this@GitScreenActivity).apply {
-                                text = if (!first) "" else if (l.uncommitted) "not committed" else "${l.short} ${l.author.take(12)}\n${GitUi.ago(l.time)}"
+                                text = if (!first) "" else if (l.uncommitted) getString(R.string.git_not_committed) else "${l.short} ${l.author.take(12)}\n${GitUi.ago(l.time)}"
                                 setTextColor(if (l.uncommitted) GitUi.MODIFIED else palette.muted)
                                 textSize = 9.5f
                                 typeface = Typeface.MONOSPACE

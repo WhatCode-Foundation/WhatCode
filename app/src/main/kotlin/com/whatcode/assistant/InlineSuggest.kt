@@ -10,6 +10,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.whatcode.ErrorLog
+import com.whatcode.R
 import com.whatcode.editor.CodeEditText
 import com.whatcode.git.GitUi
 import com.whatcode.hosting.HttpsHostHttp
@@ -57,8 +58,8 @@ class InlineSuggest(private val activity: Activity, private val editor: CodeEdit
             setPadding(dp(10), 0, 0, 0)
             visibility = View.GONE
             addView(words, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(button("Accept") { accept() })
-            addView(button("\u2715") { dismiss() }.apply { contentDescription = "Dismiss the suggestion" })
+            addView(button(activity.getString(R.string.common_accept)) { accept() })
+            addView(button("\u2715") { dismiss() }.apply { contentDescription = activity.getString(R.string.asst_inline_dismiss_desc) })
         }
     }
 
@@ -118,7 +119,7 @@ class InlineSuggest(private val activity: Activity, private val editor: CodeEdit
                 answer.onSuccess { show(InlineCompletion.clean(it.text, before), cursor) }
                     .onFailure {
                         ErrorLog.log(activity.applicationContext, "Suggesting code", it as? Exception ?: Exception(it))
-                        if (!told) GitUi.toast(activity, "No suggestion: " + (it.message ?: "the request failed"))
+                        if (!told) GitUi.toast(activity, activity.getString(R.string.asst_inline_failed, it.message ?: activity.getString(R.string.asst_inline_request_failed)))
                         told = true
                     }
             }

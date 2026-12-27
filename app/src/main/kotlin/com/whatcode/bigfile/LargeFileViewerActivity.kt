@@ -20,6 +20,7 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.editor.Highlighter
 import com.whatcode.explorer.logic.ExplorerSort
 import com.whatcode.search.FindLogic
@@ -109,7 +110,7 @@ class LargeFileViewerActivity : Activity() {
         val rawPath = intent.getStringExtra(EXTRA_PATH)
         val f = rawPath?.let(::File)
         if (f == null || !f.isFile || !f.canRead()) {
-            toast("Could not open that file.")
+            toast(getString(R.string.big_open_failed))
             finish()
             return
         }
@@ -136,7 +137,7 @@ class LargeFileViewerActivity : Activity() {
             setPadding(dp(4), dp(4), dp(8), dp(4))
         }
         topBar.addView(
-            Icons.button(this, Icon.PREVIOUS, "Back", palette.text) { handleBack() },
+            Icons.button(this, Icon.PREVIOUS, getString(R.string.common_back), palette.text) { handleBack() },
             LinearLayout.LayoutParams(dp(42), dp(42)),
         )
         val titleCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -151,7 +152,7 @@ class LargeFileViewerActivity : Activity() {
             },
         )
         subtitleView = TextView(this).apply {
-            text = ExplorerSort.sizeLabel(f.length(), decimal = false) + "  ·  Read-only"
+            text = getString(R.string.big_subtitle, ExplorerSort.sizeLabel(f.length(), decimal = false), getString(R.string.big_read_only))
             setTextColor(palette.muted)
             textSize = 11f
             maxLines = 1
@@ -164,24 +165,24 @@ class LargeFileViewerActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        copyButton = actionChip("Copy") { viewer.copySelection() }.apply { visibility = View.GONE }
+        copyButton = actionChip(getString(R.string.common_copy)) { viewer.copySelection() }.apply { visibility = View.GONE }
         tools.addView(copyButton)
-        editButton = actionChip("Edit") { toggleEditMode() }
+        editButton = actionChip(getString(R.string.big_edit)) { toggleEditMode() }
         tools.addView(editButton)
-        undoButton = actionChip("Undo") { applyPieceUndo(redo = false) }.apply { visibility = View.GONE }
+        undoButton = actionChip(getString(R.string.big_undo)) { applyPieceUndo(redo = false) }.apply { visibility = View.GONE }
         tools.addView(undoButton)
-        redoButton = actionChip("Redo") { applyPieceUndo(redo = true) }.apply { visibility = View.GONE }
+        redoButton = actionChip(getString(R.string.big_redo)) { applyPieceUndo(redo = true) }.apply { visibility = View.GONE }
         tools.addView(redoButton)
-        saveButton = actionChip("Save") { savePieceTableAtomic() }.apply { visibility = View.GONE }
+        saveButton = actionChip(getString(R.string.common_save)) { savePieceTableAtomic() }.apply { visibility = View.GONE }
         tools.addView(saveButton)
-        tools.addView(actionChip("Find") { toggleFindBar() })
-        tools.addView(actionChip("Go to") { askGoTo() })
-        wrapButton = actionChip("Wrap") {
+        tools.addView(actionChip(getString(R.string.big_find)) { toggleFindBar() })
+        tools.addView(actionChip(getString(R.string.big_go_to)) { askGoTo() })
+        wrapButton = actionChip(getString(R.string.big_wrap)) {
             viewer.wrapLines = !viewer.wrapLines
             refreshToggleTints()
         }
         tools.addView(wrapButton)
-        tailButton = actionChip("Tail") {
+        tailButton = actionChip(getString(R.string.big_tail)) {
             followEnd = !followEnd
             refreshToggleTints()
             ui.removeCallbacks(tailTask)
@@ -250,7 +251,7 @@ class LargeFileViewerActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         findInput = EditText(this).apply {
-            hint = "Search large file…"
+            hint = getString(R.string.big_search_hint)
             setHintTextColor(palette.muted)
             setTextColor(palette.text)
             textSize = 13f
@@ -278,7 +279,7 @@ class LargeFileViewerActivity : Activity() {
             useRegex = !useRegex
             refreshToggleTints()
         }
-        searchToggleBtn = actionChip("Go") {
+        searchToggleBtn = actionChip(getString(R.string.big_go)) {
             if (searching) cancelSearch() else runSearch()
         }
         row1.addView(caseBtn)
@@ -294,12 +295,12 @@ class LargeFileViewerActivity : Activity() {
         findStatus = TextView(this).apply {
             setTextColor(palette.muted)
             textSize = 12f
-            text = "Ready"
+            text = getString(R.string.big_ready)
         }
         row2.addView(findStatus, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row2.addView(actionChip("<") { stepHit(-1) })
         row2.addView(actionChip(">") { stepHit(1) })
-        row2.addView(actionChip("Close") { toggleFindBar() })
+        row2.addView(actionChip(getString(R.string.common_close)) { toggleFindBar() })
         bar.addView(row2)
         bar.addView(View(this).apply { setBackgroundColor(palette.outline) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
         return bar
@@ -318,20 +319,20 @@ class LargeFileViewerActivity : Activity() {
         caseBtn.setTextColor(if (caseSensitive) palette.accent else palette.muted)
         wordBtn.setTextColor(if (wholeWord) palette.accent else palette.muted)
         regexBtn.setTextColor(if (useRegex) palette.accent else palette.muted)
-        searchToggleBtn.text = if (searching) "Stop" else "Go"
+        searchToggleBtn.text = getString(if (searching) R.string.common_stop else R.string.big_go)
         if (::subtitleView.isInitialized) {
             val len = pt?.totalLength ?: file?.length() ?: 0L
             val modeLabel = when {
-                pt?.isDirty == true -> "● Modified (Piece table)"
-                editMode -> "Edit mode (Tap a line)"
-                else -> "Read-only"
+                pt?.isDirty == true -> getString(R.string.big_modified_piece)
+                editMode -> getString(R.string.big_edit_mode)
+                else -> getString(R.string.big_read_only)
             }
-            subtitleView.text = "${ExplorerSort.sizeLabel(len, decimal = false)}  ·  $modeLabel"
+            subtitleView.text = getString(R.string.big_subtitle, ExplorerSort.sizeLabel(len, decimal = false), modeLabel)
         }
     }
 
     private fun openFileAsync(f: File) {
-        statusView.text = "Opening…"
+        statusView.text = getString(R.string.big_opening)
         Thread {
             val opened = try {
                 PagedFile(f)
@@ -341,7 +342,7 @@ class LargeFileViewerActivity : Activity() {
             if (opened == null) {
                 ui.post {
                     if (!isFinishing && !isDestroyed) {
-                        toast("Open failed")
+                        toast(getString(R.string.big_open_failed_short))
                         finish()
                     }
                 }
@@ -352,13 +353,13 @@ class LargeFileViewerActivity : Activity() {
                 ui.post {
                     if (!isFinishing && !isDestroyed) {
                         AppTheme.dialogBuilder(this)
-                            .setTitle("Not a text file")
-                            .setMessage("This file contains binary bytes. Open it in the read-only Hex viewer instead?")
-                            .setPositiveButton("Open in Hex viewer") { _, _ ->
+                            .setTitle(getString(R.string.big_not_text_title))
+                            .setMessage(getString(R.string.big_not_text_msg))
+                            .setPositiveButton(getString(R.string.big_open_hex)) { _, _ ->
                                 com.whatcode.apk.HexViewerActivity.launch(this, f)
                                 finish()
                             }
-                            .setNegativeButton("Close") { _, _ -> finish() }
+                            .setNegativeButton(getString(R.string.common_close)) { _, _ -> finish() }
                             .setOnCancelListener { finish() }
                             .show().also { AppTheme.styleDialog(it, this) }
                     }
@@ -400,14 +401,14 @@ class LargeFileViewerActivity : Activity() {
     private fun updateStatus() {
         val idx = lineIndex
         if (idx == null) {
-            statusView.text = "Opening…"
+            statusView.text = getString(R.string.big_opening)
             return
         }
         val top = viewer.topLine + 1
         val total = String.format(Locale.US, "%,d", idx.lineCount)
-        val counting = if (idx.completed) "" else " (counting…)"
-        val tail = if (followEnd) "  ·  Following end" else ""
-        statusView.text = "Line ${String.format(Locale.US, "%,d", top)} / $total$counting$tail"
+        val counting = if (idx.completed) "" else getString(R.string.big_counting)
+        val tail = if (followEnd) getString(R.string.big_following_end) else ""
+        statusView.text = getString(R.string.big_status_line, String.format(Locale.US, "%,d", top), total, counting, tail)
     }
 
     private fun toggleFindBar() {
@@ -431,7 +432,7 @@ class LargeFileViewerActivity : Activity() {
         val q = findInput.text.toString()
         val pat = FindLogic.buildPattern(q, caseSensitive, wholeWord, useRegex)
         if (pat == null) {
-            findStatus.text = if (q.isEmpty()) "Type text to find" else "Invalid regular expression"
+            findStatus.text = getString(if (q.isEmpty()) R.string.big_type_find else R.string.big_invalid_regex)
             return
         }
         val pf = paged ?: return
@@ -443,7 +444,7 @@ class LargeFileViewerActivity : Activity() {
         searchTotal = 0L
         searchCapped = false
         searchCursor = -1
-        findStatus.text = "Searching…"
+        findStatus.text = getString(R.string.big_searching)
         refreshToggleTints()
         val cap = largeSettings.viewerSearchCap
         Thread {
@@ -455,7 +456,7 @@ class LargeFileViewerActivity : Activity() {
                         searchCapped = capped
                         val pct = if (pf.length > 0) ((bytes * 100) / pf.length).toInt().coerceIn(0, 100) else 100
                         val plus = if (capped) "+" else ""
-                        findStatus.text = "${hits.size}$plus matches ($pct%)"
+                        findStatus.text = getString(R.string.big_matches_pct, hits.size, plus, pct)
                         if (searchCursor < 0 && hits.isNotEmpty()) {
                             searchCursor = 0
                             viewer.jumpToLine(hits[0].line, hits[0])
@@ -472,7 +473,7 @@ class LargeFileViewerActivity : Activity() {
                     searchCapped = res.capped
                     refreshToggleTints()
                     if (res.hits.isEmpty()) {
-                        findStatus.text = if (stop.get()) "Stopped (0 matches)" else "0 matches"
+                        findStatus.text = getString(if (stop.get()) R.string.big_stopped_zero else R.string.big_zero_matches)
                     } else {
                         if (searchCursor < 0) {
                             searchCursor = 0
@@ -494,15 +495,15 @@ class LargeFileViewerActivity : Activity() {
     }
 
     private fun updateSearchCounter() {
-        val totalStr = if (searchCapped) "${searchHits.size}+ (${String.format(Locale.US, "%,d", searchTotal)} total)" else "${searchHits.size}"
-        findStatus.text = "${searchCursor + 1} of $totalStr"
+        val totalStr = if (searchCapped) getString(R.string.big_total_capped, searchHits.size, String.format(Locale.US, "%,d", searchTotal)) else "${searchHits.size}"
+        findStatus.text = getString(R.string.big_counter, searchCursor + 1, totalStr)
     }
 
     private fun askGoTo() {
         val idx = lineIndex ?: return
         val pf = paged ?: return
         val input = EditText(this).apply {
-            hint = "Line (1..${idx.lineCount}) or 50%"
+            hint = getString(R.string.big_goto_hint, idx.lineCount)
             inputType = InputType.TYPE_CLASS_TEXT
             setSingleLine()
         }
@@ -511,9 +512,9 @@ class LargeFileViewerActivity : Activity() {
             addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val dialog = AppTheme.dialogBuilder(this)
-            .setTitle("Go to line or %")
+            .setTitle(getString(R.string.big_goto_title))
             .setView(box)
-            .setPositiveButton("Go") { _, _ ->
+            .setPositiveButton(getString(R.string.big_go)) { _, _ ->
                 val raw = input.text.toString().trim()
                 if (raw.endsWith("%")) {
                     val pct = raw.dropLast(1).trim().toFloatOrNull()
@@ -523,7 +524,7 @@ class LargeFileViewerActivity : Activity() {
                     if (n != null && n >= 1L) viewer.jumpToLine((n - 1L).coerceIn(0L, maxOf(0L, idx.lineCount - 1L)))
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dialog.show()
@@ -541,11 +542,11 @@ class LargeFileViewerActivity : Activity() {
             return
         }
         AppTheme.dialogBuilder(this)
-            .setTitle("Unsaved changes")
-            .setMessage("Save edits to ${file?.name ?: "file"} before closing?")
-            .setPositiveButton("Save") { _, _ -> savePieceTableAtomic(closeAfter = true) }
-            .setNegativeButton("Discard") { _, _ -> finish() }
-            .setNeutralButton("Cancel", null)
+            .setTitle(getString(R.string.big_unsaved_title))
+            .setMessage(getString(R.string.big_unsaved_msg, file?.name ?: getString(R.string.big_file_fallback)))
+            .setPositiveButton(getString(R.string.common_save)) { _, _ -> savePieceTableAtomic(closeAfter = true) }
+            .setNegativeButton(getString(R.string.big_discard)) { _, _ -> finish() }
+            .setNeutralButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -557,7 +558,7 @@ class LargeFileViewerActivity : Activity() {
             ui.removeCallbacks(tailTask)
         }
         refreshToggleTints()
-        if (editMode) toast("Tap any line to edit it")
+        if (editMode) toast(getString(R.string.big_tap_to_edit))
     }
 
     private fun editLineDialog(line: Long) {
@@ -566,7 +567,7 @@ class LargeFileViewerActivity : Activity() {
         val pt = pieceTable ?: return
         val slice = idx.readLine(pf, line, largeSettings.longLineLimit, expanded = true) ?: return
         if (slice.truncated) {
-            toast("Line is too long for inline dialog editing.")
+            toast(getString(R.string.big_line_too_long))
             return
         }
         val input = EditText(this).apply {
@@ -580,19 +581,19 @@ class LargeFileViewerActivity : Activity() {
             addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val dialog = AppTheme.dialogBuilder(this)
-            .setTitle("Edit line ${line + 1}")
+            .setTitle(getString(R.string.big_edit_line_title, line + 1))
             .setView(box)
-            .setPositiveButton("Apply") { _, _ ->
+            .setPositiveButton(getString(R.string.big_apply)) { _, _ ->
                 val newText = input.text.toString() + slice.ending
                 val newBytes = newText.toByteArray(Charsets.UTF_8)
                 pt.replace(slice.byteStart, slice.nextStart - slice.byteStart, newBytes)
                 reindexAfterPieceEdit()
             }
-            .setNeutralButton("Delete line") { _, _ ->
+            .setNeutralButton(getString(R.string.big_delete_line)) { _, _ ->
                 pt.delete(slice.byteStart, slice.nextStart - slice.byteStart)
                 reindexAfterPieceEdit()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dialog.show()
@@ -632,7 +633,7 @@ class LargeFileViewerActivity : Activity() {
         val pt = pieceTable ?: return
         val target = file ?: return
         val stop = AtomicBoolean(false)
-        val busy = com.whatcode.ui.BusyDialog(this, ui, "Saving ${target.name}…") { stop.set(true) }
+        val busy = com.whatcode.ui.BusyDialog(this, ui, getString(R.string.big_saving, target.name)) { stop.set(true) }
         busy.start()
         Thread {
             var error: String? = null
@@ -641,7 +642,7 @@ class LargeFileViewerActivity : Activity() {
                     ui.post { busy.update(done, total) }
                 }
             } catch (e: Exception) {
-                error = e.message ?: "Save failed"
+                error = e.message ?: getString(R.string.big_save_failed)
             }
             ui.post {
                 busy.end()
@@ -652,7 +653,7 @@ class LargeFileViewerActivity : Activity() {
                     if (paged == null) openFileAsync(target)
                     return@post
                 }
-                toast("Saved")
+                toast(getString(R.string.big_saved))
                 if (closeAfter) {
                     finish()
                 } else {

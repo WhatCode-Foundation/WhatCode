@@ -80,13 +80,24 @@ class SettingsIndexTest {
         assertTrue(SettingsRows.all.all { it.page in pages })
     }
 
-    /** A title must be on its page, so that a renamed or moved setting is noticed. */
+    private fun allStringsXml(): String = File("src/main/res/values").listFiles { f -> f.name.startsWith("strings") && f.name.endsWith(".xml") }
+        .orEmpty()
+        .joinToString("\n") { it.readText() }
+        .replace("\\'", "'")
+        .replace("\\\"", "\"")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+
+    /** A title must be on its page (or in `res/values/strings*.xml`), so that a renamed or moved setting is noticed. */
     @Test
     fun everyListedSettingIsWrittenOnItsPage() {
         val fromEnum = Saving.entries.map { it.label }.toSet() + Tweaks.all.map { it.title }
+        val xml = allStringsXml()
         val missing = SettingsRows.all.filter { row ->
             row.title !in fromEnum &&
-                !Regex("\"" + Regex.escape(row.title) + "[\"\\s:]", RegexOption.IGNORE_CASE).containsMatchIn(source(row.page))
+                !Regex("\"" + Regex.escape(row.title) + "[\"\\s:]", RegexOption.IGNORE_CASE).containsMatchIn(source(row.page)) &&
+                !Regex(">" + Regex.escape(row.title) + "[<\\s:]", RegexOption.IGNORE_CASE).containsMatchIn(xml)
         }
         assertEquals(emptyList<String>(), missing.map { "${it.page.simpleName}: ${it.title}" })
     }

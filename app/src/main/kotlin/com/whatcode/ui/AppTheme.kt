@@ -215,11 +215,23 @@ object AppTheme {
         val p = palette(activity)
         val window = activity.window
         if (Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.let { controller ->
-                val light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                    android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                controller.setSystemBarsAppearance(if (p.isLight) light else 0, light)
+            if (Build.VERSION.SDK_INT < 35) {
+                @Suppress("DEPRECATION")
+                window.setDecorFitsSystemWindows(false)
+            }
+            val light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            val appearance = if (p.isLight) light else 0
+            // Accessing decorView ensures it is installed before querying the insets controller
+            // (applyWindow is often called before setContentView).
+            val decor = window.decorView
+            val controller = decor.windowInsetsController
+            if (controller != null) {
+                controller.setSystemBarsAppearance(appearance, light)
+            } else {
+                decor.post {
+                    decor.windowInsetsController?.setSystemBarsAppearance(appearance, light)
+                }
             }
         } else {
             @Suppress("DEPRECATION")

@@ -3,6 +3,7 @@ package com.whatcode.lsp
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import com.whatcode.R
 import com.whatcode.terminal.BuiltinEnv
 import com.whatcode.terminal.JobClient
 import com.whatcode.terminal.TerminalHub
@@ -38,12 +39,12 @@ object LspInstalls {
                 starters.execute {
                     try {
                         if (job.backend != TerminalHub.settings.backend) {
-                            throw LspException("The terminal was switched to the other environment.")
+                            throw LspException(app.getString(R.string.lsp_env_switched))
                         }
                         ensureTerminalServer()
                         if (pending.stopped) sink.exited(null) else pending.set(jobs.start(job, script, sink))
                     } catch (e: Exception) {
-                        val why = e.message ?: "Could not start"
+                        val why = e.message ?: app.getString(R.string.lsp_could_not_start)
                         sink.output(why + "\n")
                         sink.failed(why)
                     }

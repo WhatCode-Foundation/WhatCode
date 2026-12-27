@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.editor.CodeEditText
 import com.whatcode.editor.EditorTuning
 import com.whatcode.editor.TextEdit
@@ -138,7 +139,7 @@ internal class CompletionController(private val editor: CodeEditText) {
     /** Asks for suggestions now, whatever [minLetters] says (the Complete key and Ctrl+Space). */
     fun trigger() {
         if (!enabled && server() == null && plugged() == null) {
-            Toast.makeText(editor.context, "Word completion is turned off in Settings > Tools > Code editor > Completion", Toast.LENGTH_SHORT).show()
+            Toast.makeText(editor.context, editor.context.getString(R.string.ed_completion_off), Toast.LENGTH_SHORT).show()
             return
         }
         generation++
@@ -289,7 +290,7 @@ internal class CompletionController(private val editor: CodeEditText) {
         shownLength = length
         shown = list
         if (list.isEmpty() && wasManual) {
-            Toast.makeText(editor.context, "No words to suggest", Toast.LENGTH_SHORT).show()
+            Toast.makeText(editor.context, editor.context.getString(R.string.ed_no_words_to_suggest), Toast.LENGTH_SHORT).show()
         }
         popup.show(list, length, cursor, look)
     }

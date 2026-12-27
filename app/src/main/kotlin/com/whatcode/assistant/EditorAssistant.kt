@@ -4,6 +4,7 @@ import android.content.Intent
 import com.whatcode.settings.AssistantActivity
 import android.app.Activity
 import com.whatcode.ErrorLog
+import com.whatcode.R
 import com.whatcode.editor.CodeEditText
 import com.whatcode.git.GitUi
 import com.whatcode.lsp.Lsp
@@ -44,12 +45,12 @@ class EditorAssistant(
     fun commands(): List<Command> {
         if (!Assistant.enabled(activity)) return emptyList()
         return listOf(
-            Command("assistant.explain", "Assistant: explain the selection", needsEditor = true, run = ::explain),
-            Command("assistant.fix", "Assistant: fix a problem", needsEditor = true) { host.pickProblem() },
-            Command("assistant.local", "Assistant: use a server on this phone") {
+            Command("assistant.explain", activity.getString(R.string.asst_cmd_explain), needsEditor = true, run = ::explain),
+            Command("assistant.fix", activity.getString(R.string.asst_cmd_fix), needsEditor = true) { host.pickProblem() },
+            Command("assistant.local", activity.getString(R.string.asst_cmd_local)) {
                 activity.startActivity(Intent(activity, AssistantActivity::class.java).putExtra(AssistantActivity.EXTRA_FIND_LOCAL, true))
             },
-            Command("assistant.review", "Assistant: review proposed changes", needsEditor = true) { host.reviewChanges() },
+            Command("assistant.review", activity.getString(R.string.asst_cmd_review), needsEditor = true) { host.reviewChanges() },
         )
     }
 
@@ -59,14 +60,14 @@ class EditorAssistant(
         val editor = host.editor()
         val a = minOf(editor.selectionStart, editor.selectionEnd)
         val b = maxOf(editor.selectionStart, editor.selectionEnd)
-        if (a < 0 || a == b) return GitUi.toast(activity, "Select some code first")
+        if (a < 0 || a == b) return GitUi.toast(activity, activity.getString(R.string.asst_select_code_first))
         val asked = Prompts.explain(host.fileName(), editor.text.subSequence(a, b).toString(), maxChars())
         Assistant.ask(asked.with(Assistant.codeContext(maxChars() - (b - a))))
     }
 
     private fun fixProblem(problem: Problems.Listed, inThisFile: Boolean) {
         val text = if (inThisFile) host.editor().text.toString() else readFile(problem.uri)
-        if (text == null) return GitUi.toast(activity, "Open that file first, so that the lines around the problem can be read")
+        if (text == null) return GitUi.toast(activity, activity.getString(R.string.asst_open_file_first_problem))
         val name = if (inThisFile) host.fileName() else (Lsp.pathOf(problem.uri) ?: problem.uri).substringAfterLast('/')
         val asked = Prompts.fix(name, problem, text, maxChars())
         // The context is of the file on screen, so it goes only with a problem of that file.

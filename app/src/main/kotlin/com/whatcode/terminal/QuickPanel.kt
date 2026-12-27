@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import com.whatcode.R
 import com.whatcode.settings.TerminalSettings
 import com.whatcode.ui.AppTheme
 
@@ -34,7 +35,7 @@ class QuickPanel(context: Context, palette: AppTheme.Palette, private val screen
 
     private val handle = FrameLayout(context).apply {
         setBackgroundColor(palette.surface)
-        contentDescription = "Drag to resize the terminal"
+        contentDescription = context.getString(R.string.term_drag_resize)
         // Counted as something to tap, so that it is tall enough to take hold of.
         isClickable = true
         addView(

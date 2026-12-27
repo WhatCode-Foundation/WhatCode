@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.editor.Highlighter
 import com.whatcode.editor.SyntaxScheme
 import com.whatcode.ui.AppTheme
@@ -34,8 +35,8 @@ internal class HttpPanel(private val context: Context, private val scheme: () ->
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
     private val environment = word("") { onEnvironment(it) }
-    private val cancel = word("Cancel") { onCancel() }
-    private val copy = word("Copy") {
+    private val cancel = word(context.getString(R.string.common_cancel)) { onCancel() }
+    private val copy = word(context.getString(R.string.common_copy)) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         clipboard?.setPrimaryClip(ClipData.newPlainText("response", shownBody))
     }
@@ -62,7 +63,7 @@ internal class HttpPanel(private val context: Context, private val scheme: () ->
         }
         bar.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         for (v in listOf(environment, cancel, copy)) bar.addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)))
-        bar.addView(Icons.button(context, Icon.CLOSE, "Close the response", palette.muted) { close() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        bar.addView(Icons.button(context, Icon.CLOSE, context.getString(R.string.run_http_close_response), palette.muted) { close() }, LinearLayout.LayoutParams(dp(48), dp(48)))
         addView(bar)
         addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(220)))
     }
@@ -87,10 +88,10 @@ internal class HttpPanel(private val context: Context, private val scheme: () ->
     fun setEnvironment(name: String?) {
         environment.visibility = if (name == null) View.GONE else View.VISIBLE
         environment.text = name.orEmpty()
-        environment.contentDescription = "Environment: $name"
+        environment.contentDescription = context.getString(R.string.run_http_env_desc, name.orEmpty())
     }
 
-    fun sending(what: String) = show("Sending $what", "", running = true)
+    fun sending(what: String) = show(context.getString(R.string.run_http_sending, what), "", running = true)
 
     fun failed(why: String) = show(why, "", running = false)
 

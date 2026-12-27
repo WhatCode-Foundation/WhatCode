@@ -11,6 +11,7 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.widget.Toast
+import com.whatcode.R
 
 /**
  * Hands-free talk with the agent: listen, send, read the answer aloud, listen again. Approvals are never taken by
@@ -34,11 +35,11 @@ class AgentVoice(
         if (on) return stop()
         if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST)
-            return toast("Allow the microphone, then tap Voice again")
+            return toast(activity.getString(R.string.asst_voice_allow_mic))
         }
-        if (!SpeechRecognizer.isRecognitionAvailable(activity)) return toast("This phone has no speech recognition service")
+        if (!SpeechRecognizer.isRecognitionAvailable(activity)) return toast(activity.getString(R.string.asst_voice_no_service))
         on = true
-        label("Voice on")
+        label(activity.getString(R.string.asst_voice_on))
         if (speech == null) speech = TextToSpeech(activity) { ready = it == TextToSpeech.SUCCESS }.apply {
             setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) = Unit
@@ -57,7 +58,7 @@ class AgentVoice(
         speaking = false
         recognizer?.cancel()
         speech?.stop()
-        label("Voice")
+        label(activity.getString(R.string.common_voice))
     }
 
     fun close() {
@@ -72,7 +73,7 @@ class AgentVoice(
     /** Call on every change of the agent: reads what is new, and listens when it is the person's turn. */
     fun update(working: Boolean, approval: Boolean, question: String?, answer: String?) {
         val words = when {
-            approval -> "I need your approval on the screen."
+            approval -> activity.getString(R.string.asst_voice_need_approval)
             question != null -> question
             !working -> answer
             else -> null
@@ -126,7 +127,7 @@ class AgentVoice(
         override fun onError(error: Int) {
             if (!on || !listening) return
             stop()
-            toast("Voice stopped: nothing was heard")
+            toast(activity.getString(R.string.asst_voice_stopped_nothing))
         }
 
         override fun onReadyForSpeech(params: Bundle?) = Unit

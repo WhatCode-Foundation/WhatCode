@@ -11,6 +11,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.editor.Highlighter
 import com.whatcode.editor.Lang
 import com.whatcode.settings.EditorSettings
@@ -79,19 +80,15 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
         renderLanguageSection()
 
         content.addView(
-            muted(
-                "These are the two rows of keys above the keyboard, in the order they appear. " +
-                    "Use ↑ and ↓ to move a key (long-press to send it to the start or end) and × to remove it. " +
-                    "Changes are saved straight away. Each row can be returned to its default keys on its own."
-            )
+            muted(getString(R.string.keys_editor_intro))
         )
 
         for (i in 0..1) renderRow(i)
 
         defaultsSection(
-            question = "Put both rows back to the default keys?",
-            done = "Keys returned to default",
-            label = "Return both rows to default",
+            question = getString(R.string.keys_reset_message),
+            done = getString(R.string.keys_keys_returned_default),
+            label = getString(R.string.keys_return_both_default),
             onAsk = { confirmRow = -1 },
         ) {
             val t = target
@@ -114,7 +111,7 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
 
     /** The switch for keys by language and, when it is on, the choice of which language's keys are shown below. */
     private fun renderLanguageSection() {
-        content.addView(toggle("Change keys by language", settings.keysByLanguage) { on ->
+        content.addView(toggle(getString(R.string.keys_by_language), settings.keysByLanguage) { on ->
             settings.keysByLanguage = on
             if (!on && target != null) {
                 target = null
@@ -125,25 +122,19 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
             pendingText = ""
             render()
         })
-        content.addView(
-            muted(
-                "When on, the rows switch to keys that suit the open file, such as := and <- for Go or </> for HTML. " +
-                    "Pick a language to change its keys; the other languages keep theirs."
-            )
-        )
+        content.addView(muted(getString(R.string.keys_by_language_help)))
         if (!settings.keysByLanguage) return
 
-        content.addView(sectionTitle("EDITING KEYS FOR"))
-        content.addView(wideRow("${target?.name ?: "All languages"}  ▾") { pickTarget() })
+        content.addView(sectionTitle(getString(R.string.keys_editing_for_title)))
+        content.addView(wideRow("${target?.name ?: getString(R.string.keys_all_languages)}  ▾") { pickTarget() })
         val t = target
         content.addView(
             muted(
                 when {
-                    t == null -> "The layout that every language without its own keys uses."
-                    KeyLayout.hasSaved(prefs, t) ->
-                        "You changed the keys for ${t.name}. Return to default gives back its built-in keys."
-                    KeyLayout.hasPreset(t) -> "${t.name} has built-in keys. Change any key to make them your own."
-                    else -> "${t.name} uses the same keys as all languages until you change something here."
+                    t == null -> getString(R.string.keys_all_languages_desc)
+                    KeyLayout.hasSaved(prefs, t) -> getString(R.string.keys_lang_changed, t.name)
+                    KeyLayout.hasPreset(t) -> getString(R.string.keys_lang_preset, t.name)
+                    else -> getString(R.string.keys_lang_same, t.name)
                 }
             ).apply { setPadding(0, dp(8), 0, 0) }
         )
@@ -151,15 +142,15 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
 
     private fun pickTarget() {
         val langs = Highlighter.languages
-        val labels = arrayOf("All languages") + langs.map {
+        val labels = arrayOf(getString(R.string.keys_all_languages)) + langs.map {
             it.name + when {
-                KeyLayout.hasSaved(prefs, it) -> "  ·  changed"
-                KeyLayout.hasPreset(it) -> "  ·  built-in keys"
+                KeyLayout.hasSaved(prefs, it) -> getString(R.string.keys_lang_suffix_changed)
+                KeyLayout.hasPreset(it) -> getString(R.string.keys_lang_suffix_preset)
                 else -> ""
             }
         }
         AppTheme.dialogBuilder(this)
-            .setTitle("Edit keys for")
+            .setTitle(getString(R.string.keys_edit_keys_for))
             .setItems(labels) { _, which ->
                 target = if (which == 0) null else langs[which - 1]
                 loadRows()
@@ -169,7 +160,7 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
                 pendingText = ""
                 render()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -183,9 +174,9 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
 
     private fun renderRow(i: Int) {
         val row = rows[i]
-        content.addView(sectionTitle("ROW ${i + 1}  ·  ${row.size} ${if (row.size == 1) "KEY" else "KEYS"}"))
+        content.addView(sectionTitle(getString(R.string.keys_row_header, i + 1, row.size, getString(if (row.size == 1) R.string.keys_key_upper else R.string.keys_keys_upper))))
 
-        if (row.isEmpty()) content.addView(muted("No keys in this row."))
+        if (row.isEmpty()) content.addView(muted(getString(R.string.keys_row_empty)))
 
         row.forEachIndexed { pos, id ->
             val line = LinearLayout(this).apply {
@@ -206,17 +197,17 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             )
             line.addView(
-                small("↑", "Move up", pos > 0,
+                small("↑", getString(R.string.keys_move_up), pos > 0,
                     { move(i, pos, pos - 1) }, { move(i, pos, 0) }),
                 LinearLayout.LayoutParams(dp(44), dp(44))
             )
             line.addView(
-                small("↓", "Move down", pos < row.size - 1,
+                small("↓", getString(R.string.keys_move_down), pos < row.size - 1,
                     { move(i, pos, pos + 1) }, { move(i, pos, row.size - 1) }),
                 LinearLayout.LayoutParams(dp(44), dp(44))
             )
             line.addView(
-                small("×", "Remove", true, {
+                small("×", getString(R.string.keys_remove), true, {
                     row.removeAt(pos)
                     persist()
                     render()
@@ -229,7 +220,7 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
         // Add key (opens a panel under the list) and Return to default for just this row.
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(
-            half(if (adding == i) "Close add panel" else "Add key") {
+            half(getString(if (adding == i) R.string.keys_close_add_panel else R.string.keys_add_key)) {
                 adding = if (adding == i) -1 else i
                 pendingText = ""
                 confirmRow = -1
@@ -239,13 +230,13 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
             LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(0, 0, dp(8), 0) }
         )
         actions.addView(
-            half(if (confirmRow == i) "Tap again to confirm" else "Return to default") {
+            half(getString(if (confirmRow == i) R.string.keys_tap_again_confirm else R.string.keys_return_to_default)) {
                 if (confirmRow == i) {
                     row.clear()
                     row.addAll(defaultRow(i))
                     adding = -1
                     persist()
-                    toast("Row ${i + 1} returned to default")
+                    toast(getString(R.string.keys_row_returned_default, i + 1))
                 } else {
                     confirmRow = i
                     cancelReset()
@@ -298,7 +289,7 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
             setPadding(dp(12), dp(8), dp(12), dp(12))
         }
         panel.addView(TextView(this).apply {
-            text = "Add to row ${i + 1}"
+            text = getString(R.string.keys_add_to_row, i + 1)
             setTextColor(colorAccent)
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
@@ -307,7 +298,7 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
 
         // A key that types any text or symbol.
         val input = EditText(this).apply {
-            hint = "Text or symbol, e.g. =>"
+            hint = getString(R.string.keys_text_key_hint_short)
             setHintTextColor(colorMuted)
             setTextColor(colorText)
             textSize = 15f
@@ -327,11 +318,11 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
         }
         textLine.addView(input, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         textLine.addView(
-            button("Add") {
+            button(getString(R.string.keys_add)) {
                 if (pendingText.isEmpty()) {
-                    toast("Type what the key should insert")
+                    toast(getString(R.string.keys_type_key_text))
                 } else if (row.size >= KeyLayout.MAX_KEYS) {
-                    toast("A row can have up to ${KeyLayout.MAX_KEYS} keys")
+                    toast(getString(R.string.keys_row_max, KeyLayout.MAX_KEYS))
                 } else {
                     row.add("t:$pendingText")
                     pendingText = ""
@@ -344,7 +335,7 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
         panel.addView(textLine)
 
         panel.addView(TextView(this).apply {
-            text = "Or pick a built-in key"
+            text = getString(R.string.keys_pick_builtin)
             setTextColor(colorMuted)
             textSize = 13f
             setPadding(0, dp(12), 0, dp(6))
@@ -353,7 +344,7 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
             panel.addView(
                 wideRow(name) {
                     if (row.size >= KeyLayout.MAX_KEYS) {
-                        toast("A row can have up to ${KeyLayout.MAX_KEYS} keys")
+                        toast(getString(R.string.keys_row_max, KeyLayout.MAX_KEYS))
                     } else {
                         row.add(id)
                         persist()
@@ -366,7 +357,7 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
             )
         }
         panel.addView(
-            button("Done") {
+            button(getString(R.string.keys_done)) {
                 adding = -1
                 pendingText = ""
                 render()

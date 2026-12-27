@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.run.LanShareActivity
 import com.whatcode.run.LocalUrls
 import com.whatcode.run.PreviewShare
@@ -41,7 +42,7 @@ internal class RunPanel(
     init {
         view.addView(
             TextView(activity).apply {
-                text = "Run and terminal"
+                text = activity.getString(R.string.exp_run_and_terminal)
                 setTextColor(palette.text)
                 textSize = 16f
                 gravity = Gravity.CENTER_VERTICAL
@@ -59,31 +60,31 @@ internal class RunPanel(
         val mine = ++serial
         content.removeAllViews()
 
-        section("RUN")
-        val runRow = row("Run", "Working it out…", mono = true) { host.runFile(false) }
-        row("Change the run command", null) { host.runFile(true) }
+        section(activity.getString(R.string.exp_run_section))
+        val runRow = row(activity.getString(R.string.exp_run), activity.getString(R.string.exp_run_working), mono = true) { host.runFile(false) }
+        row(activity.getString(R.string.exp_run_change_cmd), null) { host.runFile(true) }
         if (PreviewShare.current() != null || TerminalHub.sessions.any { LocalUrls.find(it.emulator.screenText()) != null }) {
-            row("Share on LAN", PreviewShare.share?.url ?: "Let other devices open what is running") { LanShareActivity.open(activity) }
+            row(activity.getString(R.string.exp_run_share_lan), PreviewShare.share?.url ?: activity.getString(R.string.exp_run_share_lan_sub)) { LanShareActivity.open(activity) }
         }
 
         val terminal = host.terminalEnabled()
-        section("TERMINAL")
+        section(activity.getString(R.string.exp_run_terminal_section))
         if (terminal) {
-            row("Open the terminal panel", "Under the editor") { host.openTerminalPanel() }
-            row("Open the terminal screen", null) { host.showTerminal() }
-            row("New terminal tab", "In the open file's folder") { host.newTerminalTab() }
+            row(activity.getString(R.string.exp_run_open_panel), activity.getString(R.string.exp_run_under_editor)) { host.openTerminalPanel() }
+            row(activity.getString(R.string.exp_run_open_screen), null) { host.showTerminal() }
+            row(activity.getString(R.string.exp_run_new_tab), activity.getString(R.string.exp_run_in_folder)) { host.newTerminalTab() }
         } else {
-            note("The terminal is off. Turn it on to run commands and the tools below.")
-            row("Settings", null) { host.explorerAction(ExplorerAction.SETTINGS) }
+            note(activity.getString(R.string.exp_run_terminal_off))
+            row(activity.getString(R.string.exp_settings), null) { host.explorerAction(ExplorerAction.SETTINGS) }
         }
 
         renderTasks(host.tasks())
 
-        section("PROJECT TOOLS")
+        section(activity.getString(R.string.exp_run_tools_section))
         val tools = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         content.addView(tools)
-        tools.addView(Loading.row(activity, palette, "Looking at the project…"))
-        note("Anything else, like installing packages, git or your own scripts, is typed in the terminal.")
+        tools.addView(Loading.row(activity, palette, activity.getString(R.string.exp_run_looking)))
+        note(activity.getString(R.string.exp_run_tools_note))
 
         host.runTools { found ->
             if (mine != serial) return@runTools
@@ -91,7 +92,7 @@ internal class RunPanel(
             tools.removeAllViews()
             val dir = found.dir
             if (dir == null || found.tasks.isEmpty()) {
-                tools.addView(noteView("No tools found for this file's project."))
+                tools.addView(noteView(activity.getString(R.string.exp_run_no_tools)))
                 return@runTools
             }
             for (task in found.tasks) {
@@ -103,34 +104,34 @@ internal class RunPanel(
     /** The commands saved with the project, and what the last runs left. */
     private fun renderTasks(tasks: TaskController) {
         if (tasks.root() == null) return
-        section("TASKS")
+        section(activity.getString(R.string.exp_run_tasks_section))
         val parsed = tasks.load()
         parsed?.error?.let { note("${TasksFile.NAME}: $it") }
         for (task in parsed?.tasks.orEmpty()) {
             val title = when {
                 tasks.isRunning(task) -> running(task.name)
-                task.background -> "${task.name}  ·  background"
+                task.background -> activity.getString(R.string.exp_run_task_bg, task.name)
                 else -> task.name
             }
             row(title, task.command, mono = true) { tasks.run(task) }
             if (task.background && !tasks.isRunning(task) && tasks.hasOutput(task)) {
-                row("Output of ${task.name}", null) { tasks.showOutput(task) }
+                row(activity.getString(R.string.exp_run_task_output, task.name), null) { tasks.showOutput(task) }
             }
         }
         for (entry in tasks.pluginTasks()) {
             val task = entry.task
             val title = if (tasks.isRunning(task)) running(task.name) else task.name
             row(title, task.command, mono = true) { tasks.run(entry) }
-            if (task.background && !tasks.isRunning(task) && tasks.hasOutput(task)) row("Output of ${task.name}", null) { tasks.showOutput(task) }
+            if (task.background && !tasks.isRunning(task) && tasks.hasOutput(task)) row(activity.getString(R.string.exp_run_task_output, task.name), null) { tasks.showOutput(task) }
         }
         val problems = tasks.problemCount()
-        if (problems > 0) row("Problems from tasks ($problems)", null) { tasks.showProblems() }
-        row(if (parsed == null) "Create a tasks file" else "Edit tasks", TasksFile.NAME) { tasks.edit() }
+        if (problems > 0) row(activity.getString(R.string.exp_run_task_problems, problems), null) { tasks.showProblems() }
+        row(activity.getString(if (parsed == null) R.string.exp_run_create_tasks else R.string.exp_run_edit_tasks), TasksFile.NAME) { tasks.edit() }
     }
 
     /** A task's name with a "running" pill; the row itself opens what it prints. */
     private fun running(name: String): CharSequence =
-        Badges.pill(name, "running", palette.accent, palette.onAccent, activity.resources.displayMetrics.density)
+        Badges.pill(name, activity.getString(R.string.exp_run_running_badge), palette.accent, palette.onAccent, activity.resources.displayMetrics.density)
 
     private fun section(title: String) {
         content.addView(TextView(activity).apply {

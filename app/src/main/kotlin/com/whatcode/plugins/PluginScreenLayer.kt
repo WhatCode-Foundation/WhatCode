@@ -21,6 +21,7 @@ import android.widget.TextView
 import android.widget.Toast
 import android.widget.AdapterView
 import com.whatcode.MainActivity
+import com.whatcode.R
 import com.whatcode.assistant.Screen
 import com.whatcode.editor.CodeEditText
 import com.whatcode.plugins.api.ApiError
@@ -108,9 +109,9 @@ object PluginScreenLayer : ScreenSurface {
                 isClickable = true
             }
             val bar = LinearLayout(activity)
-            bar.addView(TextView(activity).apply { text = "Drawn by ${d.plugin}"; setTextColor(palette.muted) }, LinearLayout.LayoutParams(0, -2, 1f))
+            bar.addView(TextView(activity).apply { text = activity.getString(R.string.plg_layer_drawn_by, d.plugin); setTextColor(palette.muted) }, LinearLayout.LayoutParams(0, -2, 1f))
             bar.addView(Button(activity).apply {
-                text = if (d.place == "cover") "Show original" else "Hide"
+                text = activity.getString(if (d.place == "cover") R.string.plg_layer_show_original else R.string.plg_layer_hide)
                 setOnClickListener { hidden.add(key(d)); refresh() }
             })
             box.addView(bar)
@@ -255,7 +256,7 @@ object PluginRecorder {
             made.start()
             recorder = made
             recording = plugin
-            main.post { Toast.makeText(activity, "$plugin is recording audio", Toast.LENGTH_LONG).show() }
+            main.post { Toast.makeText(activity, activity.getString(R.string.plg_recording_toast, plugin), Toast.LENGTH_LONG).show() }
             null
         } catch (e: Exception) {
             made.release()

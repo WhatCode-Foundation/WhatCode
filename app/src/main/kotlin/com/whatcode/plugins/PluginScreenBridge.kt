@@ -11,6 +11,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.whatcode.ErrorLog
+import com.whatcode.R
 import com.whatcode.plugins.api.ActiveFile
 import com.whatcode.plugins.api.ApiError
 import com.whatcode.plugins.api.ApiResult
@@ -103,7 +104,7 @@ class PluginScreenBridge(
             return
         }
         val pad = (20 * activity.resources.displayMetrics.density).toInt()
-        val builder = AppTheme.dialogBuilder(activity).setTitle("Plugin: $name")
+        val builder = AppTheme.dialogBuilder(activity).setTitle(activity.getString(R.string.plg_dialog_title, name))
         var answer: Any? = null
         fun body(text: String, extra: View? = null) {
             val box = LinearLayout(activity).apply {
@@ -122,7 +123,7 @@ class PluginScreenBridge(
             is PluginDialog.Confirm -> {
                 answer = false
                 body(listOf(wanted.title, wanted.message).filter { it.isNotEmpty() }.joinToString("\n\n"))
-                builder.setPositiveButton(wanted.ok) { _, _ -> answer = true }.setNegativeButton("Cancel", null)
+                builder.setPositiveButton(wanted.ok) { _, _ -> answer = true }.setNegativeButton(R.string.common_cancel, null)
             }
             is PluginDialog.Prompt -> {
                 val field = EditText(activity).apply {
@@ -133,13 +134,13 @@ class PluginScreenBridge(
                     setHintTextColor(AppTheme.palette(activity).muted)
                 }
                 body(wanted.title, field)
-                builder.setPositiveButton("OK") { _, _ -> answer = field.text.toString() }.setNegativeButton("Cancel", null)
+                builder.setPositiveButton(R.string.plg_ok) { _, _ -> answer = field.text.toString() }.setNegativeButton(R.string.common_cancel, null)
             }
             is PluginDialog.Pick -> {
                 // A list and a message cannot share a dialog, so the plugin's title goes in under its name.
-                builder.setTitle("Plugin: $name\n${wanted.title}")
+                builder.setTitle(activity.getString(R.string.plg_dialog_pick_title, name, wanted.title))
                 builder.setItems(wanted.items.toTypedArray()) { _, i -> answer = wanted.items[i] }
-                builder.setNegativeButton("Cancel", null)
+                builder.setNegativeButton(R.string.common_cancel, null)
             }
             is PluginDialog.Toast -> return
         }
@@ -172,7 +173,7 @@ class PluginScreenBridge(
                 setPadding(pad, pad / 2, pad, 0)
                 val together = PluginReview.of(plugin).combined
                 if (together != null && permission.name == "net.fetch") {
-                    addView(PluginUi.warningBanner(activity, palette, "Files and internet together", listOf(together)))
+                    addView(PluginUi.warningBanner(activity, palette, activity.getString(R.string.plg_first_use_files_net), listOf(together)))
                 }
                 addView(PluginUi.permissionCard(activity, palette, ReviewLine(permission), false, null))
             }
@@ -184,10 +185,10 @@ class PluginScreenBridge(
                 reply(value)
             }
             val dialog = AppTheme.dialogBuilder(activity)
-                .setTitle("Allow ${plugin.name}?")
+                .setTitle(activity.getString(R.string.plg_first_use_title, plugin.name))
                 .setView(ScrollView(activity).apply { addView(box) })
-                .setPositiveButton("Allow") { _, _ -> answer = true }
-                .setNegativeButton("Don't allow") { _, _ -> answer = false }
+                .setPositiveButton(R.string.plg_allow) { _, _ -> answer = true }
+                .setNegativeButton(R.string.plg_dont_allow) { _, _ -> answer = false }
                 .create()
             dialog.setOnDismissListener {
                 open.remove(dialog)

@@ -8,6 +8,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.bigfile.LargeFileText
 import com.whatcode.editor.CodeEditText
 import com.whatcode.editor.Family
@@ -27,7 +28,7 @@ import com.whatcode.ui.AppTheme
  * The editor's text watcher tells it about edits ([beforeEdit], [onEdit], [afterEdit]); [refresh] draws it again.
  */
 internal class EditorStatus(
-    context: Context,
+    private val context: Context,
     palette: AppTheme.Palette,
     private val handler: Handler,
     private val editor: () -> CodeEditText,
@@ -219,8 +220,8 @@ internal class EditorStatus(
         val text = editor().text
         val pos = editor().selectionStart.coerceIn(0, text.length)
         val at = lineCounter.locate(text, pos)
-        val ro = if (readOnly) "Read-only" else ""
-        val long = if (!longLines) "" else if (lang().family == Family.PLAIN) "Long lines: not wrapped" else "Long lines: not coloured or wrapped"
+        val ro = if (readOnly) context.getString(R.string.status_read_only) else ""
+        val long = if (!longLines) "" else if (lang().family == Family.PLAIN) context.getString(R.string.status_long_lines_plain) else context.getString(R.string.status_long_lines_code)
         val big = if (largeMode) LargeFileText.STATUS else ""
         val scope = scopeText(text, pos).removePrefix(SEPARATOR)
 
@@ -235,8 +236,8 @@ internal class EditorStatus(
             return maxOf(0, from - 1)..line.length
         }
         serverSpot = add(server)
-        positionSpot = add(if (tweaks.on(Tweaks.STATUS_POSITION)) "Ln ${at.line}, Col ${at.column}" else "")
-        add(if (tweaks.on(Tweaks.STATUS_COUNT)) "${text.length} chars" else "")
+        positionSpot = add(if (tweaks.on(Tweaks.STATUS_POSITION)) context.getString(R.string.status_position, at.line, at.column) else "")
+        add(if (tweaks.on(Tweaks.STATUS_COUNT)) context.getString(R.string.status_chars, text.length) else "")
         add(if (tweaks.on(Tweaks.STATUS_LANGUAGE)) lang().name else "")
         endingSpot = add(if (tweaks.on(Tweaks.STATUS_ENDING)) lineEnding?.label.orEmpty() else "")
         encodingSpot = add(if (tweaks.on(Tweaks.STATUS_ENCODING)) encodingLabel else "")

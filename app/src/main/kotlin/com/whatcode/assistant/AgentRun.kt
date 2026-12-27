@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import com.whatcode.ErrorLog
+import com.whatcode.R
 import com.whatcode.hosting.HttpsHostHttp
 import com.whatcode.lsp.Json
 import com.whatcode.plugins.runtime.NativeJsEngine
@@ -74,7 +75,7 @@ object AgentRun {
             return
         }
         val done = runCatching { Git.init().setDirectory(File(path)).call().close() }
-        add(context, "step", if (done.isSuccess) "Initialized a Git repository." else "Git could not be set up: ${done.exceptionOrNull()?.message}")
+        add(context, "step", if (done.isSuccess) context.getString(R.string.asst_run_git_ok) else context.getString(R.string.asst_run_git_fail, done.exceptionOrNull()?.message.orEmpty()))
     }
     private var opened = false
     private var engine: Engine? = null
@@ -184,7 +185,7 @@ object AgentRun {
 
     /** Retries the last request after a stop or error. */
     fun retry(context: Context): String? {
-        val req = lastRequest ?: return "Nothing to retry."
+        val req = lastRequest ?: return context.getString(R.string.asst_run_nothing_retry)
         return ask(context, req)
     }
 
@@ -195,7 +196,7 @@ object AgentRun {
     fun revokePlan(context: Context) {
         activePlan = null
         activeStage?.clearPlan()
-        add(context, "step", "Approved plan revoked.")
+        add(context, "step", context.getString(R.string.asst_run_plan_revoked))
     }
 
     /** Lists files modified in the last task with line-numbered diff previews. */
@@ -237,9 +238,9 @@ object AgentRun {
         if (ok) {
             before.remove(file)
             Assistant.app()?.assistantFilesChanged()
-            add(context, "step", "Put ${file.name} back.")
+            add(context, "step", context.getString(R.string.asst_run_put_back_one, file.name))
         } else {
-            add(context, "step", "Could not put ${file.name} back.")
+            add(context, "step", context.getString(R.string.asst_run_put_back_fail_one, file.name))
         }
     }
 
@@ -261,19 +262,19 @@ object AgentRun {
         val count = before.size
         before.clear()
         Assistant.app()?.assistantFilesChanged()
-        add(context, "step", if (failed == 0) "Put $count files back." else "$failed of $count files could not be put back.")
+        add(context, "step", if (failed == 0) context.getString(R.string.asst_run_put_back_all, count) else context.getString(R.string.asst_run_put_back_fail, failed, count))
     }
 
     /** The engine of the helper that is running, so that Stop reaches it. */
     @Volatile private var helper: Engine? = null
 
     fun ask(context: Context, request: String): String? {
-        if (working != null) return "The agent is still working."
+        if (working != null) return context.getString(R.string.asst_run_still_working)
         val app = context.applicationContext
         val settings = assistantSettings(app)
         settings.missing()?.let { return it }
         open(app)
-        if (folder == null) return "Open a project folder of this phone first."
+        if (folder == null) return app.getString(R.string.asst_run_open_folder_first)
         val history = session.recent(HISTORY)
         before.clear()
         rest = false
@@ -291,7 +292,7 @@ object AgentRun {
         val wire = HttpsHostHttp(if (local) 600_000 else 120_000, loopbackHttp = true)
         sandbox = box
         http = wire
-        working = "Thinking"
+        working = app.getString(R.string.asst_thinking)
         changed()
         val help = assistantHelp(app)
         val tools = AppTools(box, help, commandTimeoutMs = 600_000, keepEnd = true)
@@ -310,7 +311,7 @@ object AgentRun {
                 engine.run(system, body, "${settings.endpoint?.host} (${settings.model})")
             } catch (e: Exception) {
                 ErrorLog.log(app, "Running the agent", e)
-                val words = (e as? IOException)?.message?.ifBlank { null } ?: "That did not work. The error log has the details."
+                val words = (e as? IOException)?.message?.ifBlank { null } ?: app.getString(R.string.asst_failed_log)
                 ui.post {
                     if (id == run) {
                         lastError = words
@@ -650,7 +651,7 @@ object AgentRun {
                 onRetry = { attempt, max, reason ->
                     ui.post {
                         if (id == run) {
-                            working = "Retrying ($attempt/$max): $reason"
+                            working = context.getString(R.string.asst_run_retrying, attempt, max, reason)
                             changed()
                         }
                     }

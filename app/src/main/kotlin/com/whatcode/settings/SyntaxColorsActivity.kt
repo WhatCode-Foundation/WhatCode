@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.editor.SyntaxRole
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.Contrast
@@ -39,17 +40,17 @@ class SyntaxColorsActivity : SettingsPage("Syntax colors") {
         val editorBg = AppTheme.palette(this, light).editor
 
         content.addView(
-            EditorPreviewView(this, mode, settings).apply { contentDescription = "${mode.label} syntax colors preview" },
+            EditorPreviewView(this, mode, settings).apply { contentDescription = getString(R.string.set_b_syntax_preview_desc, mode.label) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         )
 
-        content.addView(sectionTitle("THEME"))
+        content.addView(sectionTitle(getString(R.string.set_b_syntax_section_theme)))
         content.addView(themeChooser(light))
-        content.addView(muted("Colors are kept separately for the light and the dark theme.").apply {
+        content.addView(muted(getString(R.string.set_b_syntax_theme_note)).apply {
             setPadding(dp(4), dp(10), dp(4), 0)
         })
 
-        content.addView(sectionTitle("COLORS"))
+        content.addView(sectionTitle(getString(R.string.set_b_syntax_section_colors)))
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = AppTheme.card(this@SyntaxColorsActivity, palette, 18f)
@@ -67,21 +68,21 @@ class SyntaxColorsActivity : SettingsPage("Syntax colors") {
 
         val changed = settings.ownSyntaxOverrides(light).size
         content.addView(
-            wide(if (changed == 0) "Every color is at its default" else "Reset the $changed changed ${mode.label.lowercase()} color${if (changed == 1) "" else "s"}") {
+            wide(if (changed == 0) getString(R.string.set_b_syntax_all_default) else resources.getQuantityString(R.plurals.set_b_syntax_reset_changed, changed, changed, mode.label.lowercase())) {
                 if (changed > 0) {
                     for (role in settings.ownSyntaxOverrides(light).keys) settings.setSyntaxColor(role, light, null)
                     openRole = null
                     render()
                 }
             }.apply {
-                if (changed == 0) disableRow(this, "No color has been changed.")
+                if (changed == 0) disableRow(this, getString(R.string.set_b_syntax_none_changed))
             },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(12), 0, 0) }
         )
 
         defaultsSection(
-            "Return every syntax color, in both the light and the dark theme, to its default?",
-            "Syntax colors returned to default"
+            getString(R.string.set_b_syntax_reset_question),
+            getString(R.string.set_b_syntax_reset_done)
         ) {
             settings.resetSyntaxColors()
             openRole = null
@@ -101,10 +102,10 @@ class SyntaxColorsActivity : SettingsPage("Syntax colors") {
             }
         }.apply {
             AppTheme.button(this@SyntaxColorsActivity, this, palette, primary = light == forLight)
-            contentDescription = "$label theme${if (light == forLight) ", selected" else ""}"
+            contentDescription = if (light == forLight) getString(R.string.set_b_syntax_theme_desc_selected, label) else getString(R.string.set_b_syntax_theme_desc, label)
         }
-        row.addView(choice("Light", true), LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(0, 0, dp(8), 0) })
-        row.addView(choice("Dark", false), LinearLayout.LayoutParams(0, dp(48), 1f))
+        row.addView(choice(getString(R.string.set_b_syntax_light), true), LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(0, 0, dp(8), 0) })
+        row.addView(choice(getString(R.string.set_b_syntax_dark), false), LinearLayout.LayoutParams(0, dp(48), 1f))
         return row
     }
 
@@ -128,7 +129,8 @@ class SyntaxColorsActivity : SettingsPage("Syntax colors") {
             isClickable = true
             isFocusable = true
             background = AppTheme.pressable(this@SyntaxColorsActivity, if (open) p.accentSoft else p.surface, p.ripple, 0f)
-            contentDescription = "${role.label}, ${if (chosen == null) "default" else Hex.format(chosen)}. ${if (open) "Close" else "Change"} color"
+            val colorDesc = if (chosen == null) getString(R.string.set_b_syntax_default).lowercase() else Hex.format(chosen)
+            contentDescription = if (open) getString(R.string.set_b_syntax_row_desc_close, role.label, colorDesc) else getString(R.string.set_b_syntax_row_desc_change, role.label, colorDesc)
             setOnClickListener {
                 if (open) {
                     openRole = null
@@ -155,7 +157,7 @@ class SyntaxColorsActivity : SettingsPage("Syntax colors") {
             typeface = Typeface.DEFAULT_BOLD
         })
         labels.addView(TextView(this).apply {
-            text = if (chosen == null) "Default" else Hex.format(chosen)
+            text = if (chosen == null) getString(R.string.set_b_syntax_default) else Hex.format(chosen)
             textSize = 13f
             setTextColor(p.muted)
             setPadding(0, dp(2), 0, 0)
@@ -182,9 +184,9 @@ class SyntaxColorsActivity : SettingsPage("Syntax colors") {
             val shown = Contrast.ensure(wanted, editorBg, Contrast.MINIMUM)
             val ratio = Contrast.ratio(wanted, editorBg)
             shown to if (shown != wanted) {
-                "Hard to read on this editor background (contrast %.1f:1). It will be shown as %s instead.".format(ratio, Hex.format(shown))
+                getString(R.string.set_b_syntax_contrast_warn, ratio, Hex.format(shown))
             } else {
-                "Contrast on the editor background: %.1f:1. Easy to read.".format(ratio)
+                getString(R.string.set_b_syntax_contrast_ok, ratio)
             }
         },
         onUse = {

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.plugins.PluginHub
 import com.whatcode.settings.sync.SafTarget
 import com.whatcode.ui.AppTheme
@@ -26,33 +27,19 @@ class BackupActivity : SettingsPage("Import and export") {
     override fun render() {
         content.removeAllViews()
 
-        content.addView(
-            muted(
-                "Save your settings as a zip file, and load them again on this or another device. A backup holds " +
-                    "the Appearance choices including the syntax colors, Typing, Tabs, Autosave, the key rows, the " +
-                    "other settings pages, and the settings and data of your plugins. It does not hold the plugins " +
-                    "themselves, what you allowed them to do, your files, your folder or your open tabs. The clipboard " +
-                    "carries the app's settings only."
-            )
-        )
+        content.addView(muted(getString(R.string.set_a_bak_intro)))
 
-        content.addView(sectionTitle("EXPORT"))
-        content.addView(wide("Save to a file") { saveFile() }, row())
-        content.addView(wide("Copy to the clipboard") { copyToClipboard() }, row())
+        content.addView(sectionTitle(getString(R.string.set_a_bak_section_export)))
+        content.addView(wide(getString(R.string.set_a_bak_save_file)) { saveFile() }, row())
+        content.addView(wide(getString(R.string.set_a_bak_copy_clipboard)) { copyToClipboard() }, row())
 
-        content.addView(sectionTitle("IMPORT"))
-        content.addView(
-            muted(
-                "Importing replaces the settings in the file. A setting the file does not mention goes back to its " +
-                    "default, and the pages of Settings the file has nothing for are left as they are. You are asked " +
-                    "before anything changes."
-            )
-        )
-        content.addView(wide("Open a file") { openFile() }, row())
-        content.addView(wide("Paste from the clipboard") { pasteFromClipboard() }, row())
+        content.addView(sectionTitle(getString(R.string.set_a_bak_section_import)))
+        content.addView(muted(getString(R.string.set_a_bak_import_note)))
+        content.addView(wide(getString(R.string.set_a_bak_open_file)) { openFile() }, row())
+        content.addView(wide(getString(R.string.set_a_bak_paste_clipboard)) { pasteFromClipboard() }, row())
 
         result?.let {
-            content.addView(sectionTitle("LAST RESULT"))
+            content.addView(sectionTitle(getString(R.string.set_a_bak_section_result)))
             content.addView(muted(it))
         }
     }
@@ -81,31 +68,31 @@ class BackupActivity : SettingsPage("Import and export") {
         try {
             startActivityForResult(i, REQ_SAVE)
         } catch (e: Exception) {
-            toast("No app can save a file here")
+            toast(getString(R.string.set_a_no_app_save_file))
         }
     }
 
     private fun copyToClipboard() {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         if (clipboard == null) {
-            toast("The clipboard is not available")
+            toast(getString(R.string.set_a_bak_clipboard_unavailable))
             return
         }
-        clipboard.setPrimaryClip(ClipData.newPlainText("WhatCode settings", json()))
-        result = "Copied your settings to the clipboard."
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.set_a_bak_clip_label), json()))
+        result = getString(R.string.set_a_bak_copied_result)
         render()
-        toast("Copied")
+        toast(getString(R.string.common_copied))
     }
 
     private fun writeFile(uri: Uri) {
         try {
-            val out = contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("The file could not be opened")
+            val out = contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException(getString(R.string.set_a_file_not_opened))
             out.use { it.write(SettingsBackupStore.export(this, appVersion())) }
-            result = "Saved your settings to a file."
-            toast("Saved")
+            result = getString(R.string.set_a_bak_saved_result)
+            toast(getString(R.string.set_a_bak_saved_toast))
         } catch (e: Exception) {
-            result = "Could not save the file: ${e.message ?: e.javaClass.simpleName}"
-            toast("Save failed")
+            result = getString(R.string.set_a_bak_save_error, e.message ?: e.javaClass.simpleName)
+            toast(getString(R.string.set_a_bak_save_failed))
         }
         render()
     }
@@ -120,7 +107,7 @@ class BackupActivity : SettingsPage("Import and export") {
         try {
             startActivityForResult(i, REQ_OPEN)
         } catch (e: Exception) {
-            toast("No app can open a file here")
+            toast(getString(R.string.set_a_no_app_open_file))
         }
     }
 
@@ -128,7 +115,7 @@ class BackupActivity : SettingsPage("Import and export") {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         val text = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
         if (text.isNullOrBlank()) {
-            result = "The clipboard has no text."
+            result = getString(R.string.set_a_bak_clipboard_empty)
             render()
             return
         }
@@ -137,10 +124,10 @@ class BackupActivity : SettingsPage("Import and export") {
 
     private fun readFile(uri: Uri) {
         val parsed = try {
-            val input = contentResolver.openInputStream(uri) ?: throw java.io.IOException("The file could not be opened")
+            val input = contentResolver.openInputStream(uri) ?: throw java.io.IOException(getString(R.string.set_a_file_not_opened))
             input.use { BackupZip.read(it) }
         } catch (e: Exception) {
-            result = "Could not open the file: ${e.message ?: e.javaClass.simpleName}"
+            result = getString(R.string.set_a_bak_open_error, e.message ?: e.javaClass.simpleName)
             render()
             return
         }
@@ -151,32 +138,29 @@ class BackupActivity : SettingsPage("Import and export") {
     private fun confirm(parsed: SettingsBackup.Parsed) {
         val backup = parsed.backup
         if (backup == null) {
-            result = parsed.error ?: "This is not a settings backup."
+            result = parsed.error ?: getString(R.string.set_a_bak_not_backup)
             render()
             return
         }
-        val skipped = if (backup.skipped == 0) "" else "\n\n${backup.skipped} entries it holds are not settings of this version and are ignored."
+        val skipped = if (backup.skipped == 0) "" else getString(R.string.set_a_bak_skipped_note, backup.skipped)
         val installed = PluginHub.store(this).list().map { it.manifest.id }.toSet()
         val replaced = backup.plugins.keys.count { it in installed }
         val waiting = backup.plugins.count { (id, saved) -> id !in installed && !saved.isEmpty }
         val plugins =
-            (if (replaced == 0) "" else "\n\nThe settings and data of $replaced installed plugins are replaced as well.") +
-                (if (waiting == 0) "" else "\n\nData of $waiting plugins that are not installed is kept until you install them.")
+            (if (replaced == 0) "" else getString(R.string.set_a_bak_plugins_replaced, replaced)) +
+                (if (waiting == 0) "" else getString(R.string.set_a_bak_plugins_waiting, waiting))
         AppTheme.dialogBuilder(this)
-            .setTitle("Import settings?")
-            .setMessage(
-                "This replaces your settings with the ${backup.count} in the backup. On the pages the backup covers, " +
-                    "settings it does not mention go back to their defaults.$plugins$skipped"
-            )
-            .setPositiveButton("Import") { _, _ ->
+            .setTitle(R.string.set_a_bak_import_title)
+            .setMessage(getString(R.string.set_a_bak_import_message, backup.count, plugins, skipped))
+            .setPositiveButton(R.string.set_a_bak_import_action) { _, _ ->
                 SettingsBackupStore.import(this, backup)
-                result = "Imported ${backup.count} settings." +
-                    if (backup.skipped == 0) "" else " ${backup.skipped} entries were ignored."
-                toast("Settings imported")
+                result = getString(R.string.set_a_bak_imported_result, backup.count) +
+                    if (backup.skipped == 0) "" else getString(R.string.set_a_bak_imported_skipped, backup.skipped)
+                toast(getString(R.string.set_a_bak_imported_toast))
                 // The theme or the accent may have changed, so this page is drawn again with them.
                 rebuild()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.common_cancel, null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 

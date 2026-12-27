@@ -2,6 +2,7 @@ package com.whatcode.settings
 
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import com.whatcode.R
 import com.whatcode.ui.SettingsPage
 
 /**
@@ -18,39 +19,33 @@ class AutosaveActivity : SettingsPage("Autosave") {
         content.removeAllViews()
         val on = settings.enabled
 
-        content.addView(toggle("Autosave", on) {
+        content.addView(toggle(getString(R.string.set_a_auto_title), on) {
             settings.enabled = it
             render()
         })
-        content.addView(
-            muted(
-                "Saves the open file by itself, so you don't have to tap Save. " +
-                    "A new file that has no name yet is not autosaved; use Save as once first."
-            )
-        )
+        content.addView(muted(getString(R.string.set_a_auto_note)))
 
         // How long to wait after typing stops.
-        content.addView(sectionTitle("SAVE AFTER YOU STOP TYPING FOR"))
+        content.addView(sectionTitle(getString(R.string.set_a_auto_section_delay)))
         for (seconds in AutosaveSettings.DELAYS) {
             content.addView(
-                choice(AutosaveSettings.label(seconds), seconds == settings.delaySeconds, enabled = on, why = "Turn on Autosave first.") {
+                choice(AutosaveSettings.label(seconds), seconds == settings.delaySeconds, enabled = on, why = getString(R.string.set_a_auto_turn_on_first)) {
                     settings.delaySeconds = seconds
                 },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(0, 0, 0, dp(4)) }
             )
         }
-        content.addView(muted("Each key you type starts the wait again, so the file is saved when you pause."))
+        content.addView(muted(getString(R.string.set_a_auto_delay_note)))
 
         // Also when leaving the app.
-        content.addView(sectionTitle("LEAVING THE APP"))
-        content.addView(toggle("Also save when I leave the app", settings.saveOnLeave, enabled = on, why = "Turn on Autosave first.") { settings.saveOnLeave = it })
-        content.addView(muted("Saves straight away when you switch to another app or close this one, without waiting."))
+        content.addView(sectionTitle(getString(R.string.set_a_auto_section_leave)))
+        content.addView(toggle(getString(R.string.set_a_auto_save_on_leave), settings.saveOnLeave, enabled = on, why = getString(R.string.set_a_auto_turn_on_first)) { settings.saveOnLeave = it })
+        content.addView(muted(getString(R.string.set_a_auto_save_on_leave_note)))
 
         // Back to the defaults.
         defaultsSection(
-            question = "Turn autosave off, wait ${AutosaveSettings.label(AutosaveSettings.DEFAULT_DELAY)} " +
-                "and save when leaving the app?",
-            done = "Autosave returned to default",
+            question = getString(R.string.set_a_auto_reset_question, AutosaveSettings.label(AutosaveSettings.DEFAULT_DELAY)),
+            done = getString(R.string.set_a_auto_reset_done),
         ) { settings.resetToDefault() }
     }
 }

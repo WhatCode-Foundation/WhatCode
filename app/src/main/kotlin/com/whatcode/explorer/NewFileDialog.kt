@@ -8,6 +8,7 @@ import android.view.WindowManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.explorer.logic.FileTemplates
 import com.whatcode.files.FileNames
 import com.whatcode.ui.AppTheme
@@ -33,7 +34,7 @@ internal fun askNewFile(
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
     }
     val tplBtn = TextView(activity).apply {
-        text = "Template: ${templates[0].label}  \u25BE"
+        text = activity.getString(R.string.exp_template_label, templates[0].label)
         textSize = 13f
         setTextColor(palette.accent)
         setPadding(dp(4), dp(8), dp(4), dp(8))
@@ -41,11 +42,11 @@ internal fun askNewFile(
     tplBtn.setOnClickListener {
         val labels = templates.map { it.label }.toTypedArray()
         AppTheme.dialogBuilder(activity)
-            .setTitle("Choose template")
+            .setTitle(activity.getString(R.string.exp_choose_template))
             .setItems(labels) { _, which ->
                 chosenIdx = which
                 val tpl = templates[which]
-                tplBtn.text = "Template: ${tpl.label}  \u25BE"
+                tplBtn.text = activity.getString(R.string.exp_template_label, tpl.label)
                 if (input.text.isNullOrBlank() || templates.any { it.defaultName == input.text.toString().trim() }) {
                     input.setText(tpl.defaultName)
                     val dot = tpl.defaultName.lastIndexOf('.')
@@ -62,10 +63,10 @@ internal fun askNewFile(
         addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
     val dialog = AppTheme.dialogBuilder(activity)
-        .setTitle("New file")
+        .setTitle(activity.getString(R.string.exp_new_file))
         .setView(box)
-        .setPositiveButton("Create", null)
-        .setNegativeButton("Cancel", null)
+        .setPositiveButton(activity.getString(R.string.common_create), null)
+        .setNegativeButton(activity.getString(R.string.common_cancel), null)
         .create()
     dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
     dialog.show()

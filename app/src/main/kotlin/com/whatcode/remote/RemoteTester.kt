@@ -6,6 +6,7 @@ import android.text.InputType
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /**
@@ -30,7 +31,7 @@ class RemoteTester(
         running = true
         onBusy(true)
         status.setTextColor(palette.muted)
-        status.text = "Connecting to ${connection.host}\u2026"
+        status.text = activity.getString(R.string.remote_connecting_to, connection.host)
         Thread {
             val result = RemoteCheck(store).run(connection, typed)
             activity.runOnUiThread {
@@ -48,7 +49,7 @@ class RemoteTester(
         running = false
         onBusy(false)
         status.setTextColor(palette.muted)
-        status.text = "Cancelled."
+        status.text = activity.getString(R.string.remote_cancelled)
     }
 
     /** The screen is going away: nothing more is shown. */
@@ -80,19 +81,16 @@ class RemoteTester(
 
     private fun askTrust(c: RemoteConnection, typed: String?, needs: CheckResult.NeedsTrust) {
         status.setTextColor(palette.muted)
-        status.text = "Waiting for you to trust the server."
-        val what = if (needs.ssh) "host key" else "certificate"
+        status.text = activity.getString(R.string.remote_waiting_trust)
+        val what = if (needs.ssh) activity.getString(R.string.remote_host_key) else activity.getString(R.string.remote_certificate)
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle(if (needs.ssh) "Trust this server?" else "Trust this certificate?")
-            .setMessage(
-                "This is the first time you connect to ${c.host}:${c.port}. Its $what is:\n\n${needs.identity.details}\n\n" +
-                    "Trust it only if you know it is your server, for example by comparing it with what the server shows.",
-            )
-            .setPositiveButton("Trust") { _, _ ->
+            .setTitle(if (needs.ssh) activity.getString(R.string.remote_trust_server_title) else activity.getString(R.string.remote_trust_cert_title))
+            .setMessage(activity.getString(R.string.remote_trust_test_message, c.host, c.port, what, needs.identity.details))
+            .setPositiveButton(activity.getString(R.string.remote_trust)) { _, _ ->
                 store.trust(c.id, needs.identity.fingerprint)
                 start(c, typed)
             }
-            .setNegativeButton("Do not trust") { _, _ -> refused() }
+            .setNegativeButton(activity.getString(R.string.remote_do_not_trust)) { _, _ -> refused() }
             .setOnCancelListener { refused() }
             .show()
         AppTheme.styleDialog(dialog, activity)
@@ -100,14 +98,14 @@ class RemoteTester(
 
     private fun refused() {
         status.setTextColor(palette.accent)
-        status.text = "Not trusted, so nothing was sent to the server."
+        status.text = activity.getString(R.string.remote_not_trusted)
     }
 
     private fun askPassword(c: RemoteConnection) {
         status.setTextColor(palette.muted)
-        status.text = "Type the password to continue."
+        status.text = activity.getString(R.string.remote_type_password)
         val input = EditText(activity).apply {
-            hint = "Password for ${c.user.ifBlank { "this server" }}"
+            hint = activity.getString(R.string.remote_password_for, c.user.ifBlank { activity.getString(R.string.remote_this_server) })
             setSingleLine()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
@@ -116,16 +114,16 @@ class RemoteTester(
             setPadding(side, (8 * resources.displayMetrics.density).toInt(), side, 0)
             addView(input)
         }
-        val dialog = AppTheme.dialogBuilder(activity).setTitle("Password").setView(box)
-            .setPositiveButton("Connect") { _, _ ->
+        val dialog = AppTheme.dialogBuilder(activity).setTitle(activity.getString(R.string.remote_password)).setView(box)
+            .setPositiveButton(activity.getString(R.string.remote_connect)) { _, _ ->
                 val typed = input.text.toString()
                 if (typed.isEmpty()) {
-                    status.text = "No password was typed."
+                    status.text = activity.getString(R.string.remote_no_password_typed)
                 } else {
                     start(c, typed)
                 }
             }
-            .setNegativeButton("Cancel") { _, _ -> status.text = "Cancelled." }
+            .setNegativeButton(activity.getString(R.string.common_cancel)) { _, _ -> status.text = activity.getString(R.string.remote_cancelled) }
             .show()
         AppTheme.styleDialog(dialog, activity)
     }
@@ -133,13 +131,10 @@ class RemoteTester(
     /** The server is not who it was: a loud warning, and a deliberate way to look again. */
     private fun warnChanged(c: RemoteConnection, typed: String?, failure: RemoteFailure) {
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Warning: the server has changed")
-            .setMessage(
-                failure.message + "\n\nSomeone may be pretending to be your server. Do not go on unless you know the server " +
-                    "was reinstalled or got a new key. Nothing was sent to it.",
-            )
-            .setPositiveButton("Keep refusing", null)
-            .setNeutralButton("Forget the old one") { _, _ ->
+            .setTitle(activity.getString(R.string.remote_server_changed_title))
+            .setMessage(activity.getString(R.string.remote_server_changed_message, failure.message))
+            .setPositiveButton(activity.getString(R.string.remote_keep_refusing), null)
+            .setNeutralButton(activity.getString(R.string.remote_forget_old)) { _, _ ->
                 store.trust(c.id, null)
                 start(c, typed)
             }

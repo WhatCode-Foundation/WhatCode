@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /**
@@ -47,7 +48,7 @@ class ExtraKeys(
         for (i in state.indices) if (MOD_NAMES[i] !in keys) state[i] = 0
         for (id in keys) {
             val key = TextView(context).apply {
-                text = LABELS[id] ?: id
+                text = if (id == "PASTE") context.getString(R.string.term_paste) else (LABELS[id] ?: id)
                 contentDescription = id
                 textSize = tweaks[Tweaks.TERM_KEY_TEXT].toFloat()
                 gravity = Gravity.CENTER

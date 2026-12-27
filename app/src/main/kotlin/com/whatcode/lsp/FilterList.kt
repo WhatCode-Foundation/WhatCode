@@ -18,6 +18,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /**
@@ -68,7 +69,7 @@ internal object FilterList {
         }
         if (labels.size > FILTER_ABOVE) {
             val filter = EditText(context).apply {
-                hint = "Filter ${labels.size} lines"
+                hint = context.getString(R.string.lsp_filter_lines_hint, labels.size)
                 setSingleLine()
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 setTextColor(palette.text)
@@ -90,7 +91,7 @@ internal object FilterList {
         dialog = AppTheme.dialogBuilder(context)
             .setTitle(title)
             .setView(box)
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(context.getString(R.string.common_cancel), null)
             .create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
         dialog.show()

@@ -19,6 +19,7 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /**
@@ -146,13 +147,13 @@ class ReleaseActivity : Activity() {
         }
         val back = button("\u2039") { finish() }.apply {
             textSize = 26f
-            contentDescription = "Back"
+            contentDescription = getString(R.string.common_back)
             setBackgroundColor(colorBar)
             setPadding(0, 0, 0, 0)
         }
         bar.addView(back, LinearLayout.LayoutParams(dp(44), dp(40)))
         barTitle = TextView(this).apply {
-            text = if (mode == MODE_ABOUT) "What's new" else "Update available"
+            text = getString(if (mode == MODE_ABOUT) R.string.upd_whats_new else R.string.upd_update_available)
             setTextColor(colorText)
             textSize = 19f
             typeface = Typeface.DEFAULT_BOLD
@@ -178,7 +179,7 @@ class ReleaseActivity : Activity() {
         }
         content.addView(meta)
 
-        notesTitle = sectionTitle("WHAT'S NEW")
+        notesTitle = sectionTitle(getString(R.string.upd_whats_new_header))
         content.addView(notesTitle)
         notesView = TextView(this).apply {
             setTextColor(colorText)
@@ -189,7 +190,7 @@ class ReleaseActivity : Activity() {
         }
         content.addView(notesView)
 
-        linksTitle = sectionTitle("LINKS").apply { visibility = View.GONE }
+        linksTitle = sectionTitle(getString(R.string.upd_links_header)).apply { visibility = View.GONE }
         content.addView(linksTitle)
         // Vertical: showLinks() puts the buttons in rows and starts a new row when one would run off the screen.
         linksRow = LinearLayout(this).apply {
@@ -256,7 +257,7 @@ class ReleaseActivity : Activity() {
         if (!::buttons.isInitialized) return
         if (mode == MODE_ABOUT) {
             heading.text = "WhatCode"
-            meta.text = "Version ${updater.installedName} \u00B7 ${updater.channel.label} channel"
+            meta.text = getString(R.string.upd_meta_about, updater.installedName, updater.channel.label)
             return
         }
 
@@ -269,26 +270,26 @@ class ReleaseActivity : Activity() {
         when {
             downloading -> {
                 // The version being downloaded stays on screen; only the buttons change.
-                addButton("Cancel") { cancelled = true }
+                addButton(getString(R.string.common_cancel)) { cancelled = true }
             }
 
             offer -> {
                 heading.text = a!!.versionName
-                meta.text = "${a.channel.label.replaceFirstChar { it.uppercase() }} \u00B7 ${updates.mb(a.size)} \u00B7 you have ${updater.installedName}" +
-                    (p?.let { "\nThis replaces the downloaded ${it.versionName}." } ?: "")
-                showNotes(a.notes.ifBlank { "No release notes were published for this version." })
-                addButton("Later") { finish() }
-                addButton("Download", primary = true) { startDownload(a) }
+                meta.text = getString(R.string.upd_meta_offer, a.channel.label.replaceFirstChar { it.uppercase() }, updates.mb(a.size), updater.installedName) +
+                    (p?.let { getString(R.string.upd_meta_replaces, it.versionName) } ?: "")
+                showNotes(a.notes.ifBlank { getString(R.string.upd_no_notes) })
+                addButton(getString(R.string.upd_later)) { finish() }
+                addButton(getString(R.string.upd_download), primary = true) { startDownload(a) }
             }
 
             p != null -> {
                 heading.text = p.versionName
-                meta.text = "${p.channel.label.replaceFirstChar { it.uppercase() }} \u00B7 downloaded (${updates.mb(p.file.length())}) \u00B7 you have ${updater.installedName}"
-                showNotes(p.notes.ifBlank { "No release notes were published for this version." })
+                meta.text = getString(R.string.upd_meta_pending, p.channel.label.replaceFirstChar { it.uppercase() }, updates.mb(p.file.length()), updater.installedName)
+                showNotes(p.notes.ifBlank { getString(R.string.upd_no_notes) })
                 updater.lastResult?.let { meta.text = "${meta.text}\n$it" }
-                addButton("Delete") { updates.confirmDelete() }
-                addButton("Later") { finish() }
-                addButton("Install", primary = true) { updates.install() }
+                addButton(getString(R.string.common_delete)) { updates.confirmDelete() }
+                addButton(getString(R.string.upd_later)) { finish() }
+                addButton(getString(R.string.upd_install), primary = true) { updates.install() }
             }
 
             else -> finish() // nothing left to offer (installed, or deleted)
@@ -300,7 +301,7 @@ class ReleaseActivity : Activity() {
     private fun startDownload(r: Release) {
         downloading = true
         cancelled = false
-        progressLabel.text = "Starting\u2026"
+        progressLabel.text = getString(R.string.upd_starting)
         progressBar.isIndeterminate = true
         render()
         Thread {
@@ -313,7 +314,7 @@ class ReleaseActivity : Activity() {
                             progressBar.isIndeterminate = false
                             progressBar.progress = (done * 100 / total).toInt()
                         }
-                        progressLabel.text = "Downloading ${r.versionName}: ${updates.mb(done)} of ${updates.mb(total)}"
+                        progressLabel.text = getString(R.string.upd_downloading_progress, r.versionName, updates.mb(done), updates.mb(total))
                     }
                 }
             } catch (e: Exception) {
@@ -323,8 +324,8 @@ class ReleaseActivity : Activity() {
                 downloading = false
                 if (!alive()) return@post
                 when {
-                    cancelled -> toast("Download cancelled.")
-                    error != null -> toast("Download failed: $error")
+                    cancelled -> toast(getString(R.string.upd_download_cancelled))
+                    error != null -> toast(getString(R.string.upd_download_failed, error))
                     else -> updater.setAvailable(null) // now it is a downloaded file waiting to be installed
                 }
                 render()
@@ -336,7 +337,7 @@ class ReleaseActivity : Activity() {
     // -------------------------------------------------------------- about mode
 
     private fun loadAbout() {
-        notesView.text = "Loading\u2026"
+        notesView.text = getString(R.string.upd_loading)
         notesView.setTextColor(colorMuted)
 
         Thread {
@@ -351,8 +352,8 @@ class ReleaseActivity : Activity() {
                 if (!alive()) return@post
                 notesView.setTextColor(colorText)
                 when {
-                    error != null -> notesView.text = "Couldn't load the release notes: $error"
-                    info == null || info.notes.isBlank() -> notesView.text = "No release notes are published for this version."
+                    error != null -> notesView.text = getString(R.string.upd_notes_failed, error)
+                    info == null || info.notes.isBlank() -> notesView.text = getString(R.string.upd_no_notes_installed)
                     else -> showNotes(info.notes)
                 }
             }
@@ -363,18 +364,18 @@ class ReleaseActivity : Activity() {
             val found = mutableListOf<Pair<String, String>>()
             updater.repoUrl?.let { base ->
                 if (updater.reachable(base)) {
-                    found += "GitHub" to base
-                    found += "Releases" to "$base/releases"
+                    found += getString(R.string.upd_link_github) to base
+                    found += getString(R.string.upd_link_releases) to "$base/releases"
                 }
             }
             updater.websiteUrl?.let { site ->
                 if (updater.reachable(site)) {
-                    found += "Website" to site
-                    found += "Docs" to "${site}docs"
+                    found += getString(R.string.upd_link_website) to site
+                    found += getString(R.string.upd_link_docs) to "${site}docs"
                 }
             }
             // The community server is always offered; it doesn't depend on the repository being reachable.
-            found += "Discord" to DISCORD_URL
+            found += getString(R.string.upd_link_discord) to DISCORD_URL
             ui.post { if (alive()) showLinks(found) }
         }.start()
     }
@@ -394,7 +395,7 @@ class ReleaseActivity : Activity() {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                 } catch (_: Exception) {
-                    toast("No app can open $url")
+                    toast(getString(R.string.upd_no_app_url, url))
                 }
             }
             b.measure(

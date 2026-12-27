@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.R
 import com.whatcode.ui.SettingsPage
 
 /**
@@ -14,45 +15,42 @@ class BarsActivity : SettingsPage("Bars and chrome") {
     override fun render() {
         content.removeAllViews()
 
-        content.addView(sectionTitle("EXTRA KEYS"))
+        content.addView(sectionTitle(getString(R.string.set_a_bars_section_keys)))
         switchRow(
-            "Show the extra keys", settings.showKeyRows,
-            note = "The two rows of keys above the keyboard. Off, they are hidden whatever keyboard is used; choose " +
-                "which keys they hold in Settings > Tools > Code editor > Key Editor.",
+            getString(R.string.set_a_bars_show_keys), settings.showKeyRows,
+            note = getString(R.string.set_a_bars_show_keys_note),
         ) {
             settings.showKeyRows = it
             render()
         }
         switchRow(
-            "Hide the extra keys with a hardware keyboard", settings.hideKeysWithKeyboard,
-            note = "Hides the rows while a physical keyboard is connected, and shows them again when it is removed.",
-            enabled = settings.showKeyRows, why = "Turn on Show the extra keys first.",
+            getString(R.string.set_a_bars_hide_hw_kb), settings.hideKeysWithKeyboard,
+            note = getString(R.string.set_a_bars_hide_hw_kb_note),
+            enabled = settings.showKeyRows, why = getString(R.string.set_a_bars_show_keys_why),
         ) { settings.hideKeysWithKeyboard = it }
 
-        content.addView(sectionTitle("STATUS BAR"))
+        content.addView(sectionTitle(getString(R.string.set_a_bars_section_status)))
         switchRow(
-            "Show the status bar", settings.showStatusBar,
-            note = "The bar at the bottom with the line and column, the number of characters, the language and the line ending.",
+            getString(R.string.set_a_bars_show_status), settings.showStatusBar,
+            note = getString(R.string.set_a_bars_show_status_note),
         ) {
             settings.showStatusBar = it
             render()
         }
         switchRow(
-            "Show the current scope", settings.showScope,
-            note = "The status bar names the class and function that contain the cursor, such as Foo \u203a run, or the " +
-                "Markdown heading above it. It is found from the indentation of the lines, and it is not shown in a text " +
-                "of over 200,000 characters or in large file mode.",
-            enabled = settings.showStatusBar, why = "Turn on Show the status bar first.",
+            getString(R.string.set_a_bars_show_scope), settings.showScope,
+            note = getString(R.string.set_a_bars_show_scope_note),
+            enabled = settings.showStatusBar, why = getString(R.string.set_a_bars_show_status_why),
         ) { settings.showScope = it }
 
-        content.addView(sectionTitle("ADVANCED: EXTRA KEYS"))
+        content.addView(sectionTitle(getString(R.string.set_a_bars_section_adv_keys)))
         tweakRows(Tweaks.Group.KEYS)
-        content.addView(sectionTitle("ADVANCED: STATUS BAR"))
+        content.addView(sectionTitle(getString(R.string.set_a_bars_section_adv_status)))
         tweakRows(Tweaks.Group.STATUS)
 
         defaultsSection(
-            "Show the extra keys, the status bar and the current scope, hide the keys with a hardware keyboard, and put every advanced choice back?",
-            "Bars and chrome returned to default",
+            getString(R.string.set_a_bars_reset_question),
+            getString(R.string.set_a_bars_reset_done),
         ) {
             settings.resetBars()
             TweakSettings(this).reset(Tweaks.Group.KEYS, Tweaks.Group.STATUS)

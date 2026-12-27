@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.plugins.PluginTheme
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.SettingsPage
@@ -31,18 +32,18 @@ class ThemesActivity : SettingsPage("Your themes") {
         content.removeAllViews()
         val mine = UserThemes.load(this)
         content.addView(muted(
-            if (mine.isEmpty()) "You have not added a theme yet."
-            else "${mine.size} of ${ThemeFile.MAX_THEMES}. Tap one to use, change, export or delete it."
+            if (mine.isEmpty()) getString(R.string.set_b_themes_empty)
+            else getString(R.string.set_b_themes_count, mine.size, ThemeFile.MAX_THEMES)
         ))
         for (theme in mine) {
             val chosen = settings.accent.key == ThemeFile.keyOf(theme.id)
             content.addView(wide((if (chosen) "✓  " else "     ") + theme.name) { actions(theme) }, rowParams())
         }
-        content.addView(sectionTitle("ADD"))
-        content.addView(wide("New theme") { open(null) }, rowParams())
-        content.addView(wide("Add from JSON") { fromJson("") }, rowParams())
-        content.addView(wide("Import a file") { pickFile() }, rowParams())
-        if (mine.isNotEmpty()) content.addView(wide("Export all to a file") { export(mine, "whatcode-themes.json") }, rowParams())
+        content.addView(sectionTitle(getString(R.string.set_b_themes_section_add)))
+        content.addView(wide(getString(R.string.set_b_themes_new)) { open(null) }, rowParams())
+        content.addView(wide(getString(R.string.set_b_themes_add_json)) { fromJson("") }, rowParams())
+        content.addView(wide(getString(R.string.set_b_themes_import_file)) { pickFile() }, rowParams())
+        if (mine.isNotEmpty()) content.addView(wide(getString(R.string.set_b_themes_export_all)) { export(mine, "whatcode-themes.json") }, rowParams())
     }
 
     private fun rowParams() =
@@ -51,7 +52,13 @@ class ThemesActivity : SettingsPage("Your themes") {
     private fun open(id: String?) = startActivity(Intent(this, ThemeEditActivity::class.java).putExtra(ThemeEditActivity.EXTRA_ID, id))
 
     private fun actions(theme: PluginTheme) {
-        val names = arrayOf("Use this theme", "Edit", "Duplicate", "Export to a file", "Delete")
+        val names = arrayOf(
+            getString(R.string.set_b_themes_action_use),
+            getString(R.string.set_b_remote_edit),
+            getString(R.string.set_b_themes_action_duplicate),
+            getString(R.string.set_b_snip_export),
+            getString(R.string.common_delete),
+        )
         AppTheme.dialogBuilder(this).setTitle(theme.name).setItems(names) { _, i ->
             when (i) {
                 0 -> {
@@ -69,22 +76,22 @@ class ThemesActivity : SettingsPage("Your themes") {
     private fun duplicate(theme: PluginTheme) {
         val mine = UserThemes.load(this)
         if (mine.size >= ThemeFile.MAX_THEMES) return full()
-        val name = "${theme.name.take(35)} copy"
+        val name = getString(R.string.set_b_themes_copy_name, theme.name.take(35))
         UserThemes.save(this, mine + ThemeFile.copy(theme, ThemeFile.freeId(name, mine.map { it.id }), name))
         render()
     }
 
-    private fun full() = toast("You can have up to ${ThemeFile.MAX_THEMES} themes. Delete one first.")
+    private fun full() = toast(getString(R.string.set_b_themes_limit_reached, ThemeFile.MAX_THEMES))
 
     private fun confirmDelete(theme: PluginTheme) {
-        AppTheme.dialogBuilder(this).setTitle("Delete ${theme.name}?")
-            .setMessage("This cannot be undone. If it is in use, the accent goes back to Blue.")
-            .setPositiveButton("Delete") { _, _ ->
+        AppTheme.dialogBuilder(this).setTitle(getString(R.string.set_b_themes_delete_title, theme.name))
+            .setMessage(getString(R.string.set_b_themes_delete_message))
+            .setPositiveButton(getString(R.string.common_delete)) { _, _ ->
                 if (settings.accent.key == ThemeFile.keyOf(theme.id)) settings.accent = com.whatcode.ui.AccentColor.BLUE
                 UserThemes.save(this, UserThemes.load(this).filter { it.id != theme.id })
                 rebuild()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -100,8 +107,8 @@ class ThemesActivity : SettingsPage("Your themes") {
             minLines = 8
             maxLines = 14
         }
-        val dialog = AppTheme.dialogBuilder(this).setTitle("Add from JSON").setView(input)
-            .setPositiveButton("Add", null).setNegativeButton("Cancel", null).create()
+        val dialog = AppTheme.dialogBuilder(this).setTitle(getString(R.string.set_b_themes_add_json)).setView(input)
+            .setPositiveButton(getString(R.string.set_b_themes_add_button), null).setNegativeButton(getString(R.string.common_cancel), null).create()
         dialog.show()
         AppTheme.styleDialog(dialog, this)
         dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -118,14 +125,17 @@ class ThemesActivity : SettingsPage("Your themes") {
         val merged = ThemeFile.merge(UserThemes.load(this), incoming)
         fun add() {
             UserThemes.save(this, merged.list)
-            toast("${merged.added} added, ${merged.replaced} replaced" + if (merged.dropped > 0) ", ${merged.dropped} did not fit" else "")
+            toast(
+                if (merged.dropped > 0) getString(R.string.set_b_themes_merged_dropped, merged.added, merged.replaced, merged.dropped)
+                else getString(R.string.set_b_themes_merged, merged.added, merged.replaced)
+            )
             rebuild()
         }
         if (merged.replaced == 0) return add()
-        AppTheme.dialogBuilder(this).setTitle("Replace ${merged.replaced} of your themes?")
-            .setMessage("A theme with the same id takes the place of yours.")
-            .setPositiveButton("Replace") { _, _ -> add() }
-            .setNegativeButton("Cancel", null)
+        AppTheme.dialogBuilder(this).setTitle(getString(R.string.set_b_themes_replace_title, merged.replaced))
+            .setMessage(getString(R.string.set_b_themes_replace_message))
+            .setPositiveButton(getString(R.string.set_b_themes_replace_button)) { _, _ -> add() }
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -141,7 +151,7 @@ class ThemesActivity : SettingsPage("Your themes") {
         try {
             startActivityForResult(intent, code)
         } catch (_: Exception) {
-            toast("No app can handle a file here")
+            toast(getString(R.string.set_b_themes_no_file_app))
         }
     }
 
@@ -149,11 +159,11 @@ class ThemesActivity : SettingsPage("Your themes") {
         val text = exporting
         Thread {
             val message = try {
-                val out = contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("The file could not be opened")
+                val out = contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException(getString(R.string.set_b_snip_file_unopened))
                 out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-                "Exported"
+                getString(R.string.set_b_themes_exported)
             } catch (e: Exception) {
-                "Could not save the file: ${e.message ?: e.javaClass.simpleName}"
+                getString(R.string.set_b_snip_save_failed, e.message ?: e.javaClass.simpleName)
             }
             runOnUiThread { if (!isFinishing) toast(message) }
         }.start()
@@ -162,7 +172,7 @@ class ThemesActivity : SettingsPage("Your themes") {
     private fun readFile(uri: Uri) {
         Thread {
             val read = try {
-                val input = contentResolver.openInputStream(uri) ?: throw java.io.IOException("The file could not be opened")
+                val input = contentResolver.openInputStream(uri) ?: throw java.io.IOException(getString(R.string.set_b_snip_file_unopened))
                 input.use { stream ->
                     // No more is read than a theme file can hold.
                     val bytes = java.io.ByteArrayOutputStream()
@@ -175,7 +185,7 @@ class ThemesActivity : SettingsPage("Your themes") {
                     ThemeFile.read(String(bytes.toByteArray(), Charsets.UTF_8))
                 }
             } catch (e: Exception) {
-                ThemeFile.Read(emptyList(), "Could not open the file: ${e.message ?: e.javaClass.simpleName}")
+                ThemeFile.Read(emptyList(), getString(R.string.set_b_snip_open_failed, e.message ?: e.javaClass.simpleName))
             }
             runOnUiThread {
                 if (!isFinishing) {

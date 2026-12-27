@@ -16,6 +16,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.accessibility.Modal
 import com.whatcode.adaptive.SidebarDock
 import com.whatcode.files.Workspace
@@ -260,21 +261,21 @@ class Sidebar(
             setBackgroundColor(palette.surface)
         }
         addView(title, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)))
-        addView(row("Settings") { host.explorerAction(ExplorerAction.SETTINGS) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
+        addView(row(activity.getString(R.string.exp_settings)) { host.explorerAction(ExplorerAction.SETTINGS) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
     }
 
     /** The panel beside the strip on the terminal's screen. */
-    private val terminalPanel = simplePanel("Terminal")
+    private val terminalPanel = simplePanel(activity.getString(R.string.exp_terminal))
 
     /** The panel beside the strip on the Termux files screen. */
-    private val termuxPanel = simplePanel("Termux files")
-    private val agentPanel = simplePanel("Agent")
+    private val termuxPanel = simplePanel(activity.getString(R.string.exp_termux_files))
+    private val agentPanel = simplePanel(activity.getString(R.string.exp_agent))
 
     init {
         view.visibility = View.GONE
         scrim.setBackgroundColor(0x99000000.toInt())
         scrim.setOnClickListener { close() }
-        scrim.contentDescription = "Close the sidebar"
+        scrim.contentDescription = activity.getString(R.string.exp_close_sidebar)
         view.addView(scrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         drawer.orientation = LinearLayout.HORIZONTAL
@@ -402,12 +403,12 @@ class Sidebar(
 
     /** The palette's commands for replacing in files. */
     fun searchCommands(): List<Command> = buildList {
-        add(Command("search.replace", "Replace in files", needsEditor = true) {
+        add(Command("search.replace", activity.getString(R.string.exp_cmd_replace), needsEditor = true) {
             open(Panel.SEARCH)
             searchPanel.focusReplace()
         })
         if (searchPanel.canUndoReplace()) {
-            add(Command("search.undoreplace", "Undo the last replace in files") { searchPanel.undoReplace() })
+            add(Command("search.undoreplace", activity.getString(R.string.exp_cmd_undo_replace)) { searchPanel.undoReplace() })
         }
     }
 
@@ -464,7 +465,7 @@ class Sidebar(
 
         // The "<" brings the two options that switch the screen.
         railEditor.addView(
-            Icons.button(activity, Icon.PREVIOUS, "File explorer, Code editor, Terminal and Agent", colorMuted) { setSwitching(true) },
+            Icons.button(activity, Icon.PREVIOUS, activity.getString(R.string.exp_switch_screens_desc), colorMuted) { setSwitching(true) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))
         )
         fun item(panel: Panel, icon: Icon, description: String) {
@@ -477,14 +478,14 @@ class Sidebar(
             railItems[panel] = cell to img
             railEditor.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)))
         }
-        item(Panel.FILES, Icon.FILES, "Files")
-        item(Panel.SEARCH, Icon.FIND, "Search in files")
-        item(Panel.RUN, Icon.TERMINAL, "Run and terminal")
-        item(Panel.GIT, Icon.GIT, "Git")
-        item(Panel.REGISTRY, Icon.PLUGINS, "Find plugins")
+        item(Panel.FILES, Icon.FILES, activity.getString(R.string.exp_files))
+        item(Panel.SEARCH, Icon.FIND, activity.getString(R.string.exp_search_in_files))
+        item(Panel.RUN, Icon.TERMINAL, activity.getString(R.string.exp_run_and_terminal))
+        item(Panel.GIT, Icon.GIT, activity.getString(R.string.exp_git))
+        item(Panel.REGISTRY, Icon.PLUGINS, activity.getString(R.string.exp_find_plugins))
         // Not a panel: it opens the agent's screen on the open project.
         railEditor.addView(
-            Icons.button(activity, Icon.COMMANDS, "Agent", colorMuted) {
+            Icons.button(activity, Icon.COMMANDS, activity.getString(R.string.exp_agent), colorMuted) {
                 close()
                 host.showAgent()
             },
@@ -492,7 +493,7 @@ class Sidebar(
         )
         railEditor.addView(pluginRail, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-        switchBack = Icons.button(activity, Icon.CLOSE, "Back to the editor's panels", colorMuted) { setSwitching(false) }
+        switchBack = Icons.button(activity, Icon.CLOSE, activity.getString(R.string.exp_back_to_panels), colorMuted) { setSwitching(false) }
         railSwitch.addView(switchBack, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)))
 
         fun option(icon: Icon, description: String, caption: String, tap: () -> Unit): Triple<FrameLayout, ImageView, TextView> {
@@ -526,22 +527,22 @@ class Sidebar(
         fun screenOption(screen: Screen, icon: Icon, description: String, caption: String) {
             switchItems[screen] = option(icon, description, caption) { switchScreen(screen) }
         }
-        screenOption(Screen.EXPLORER, Icon.FOLDER, "File explorer", "File\nexplorer")
-        screenOption(Screen.EDITOR, Icon.CODE, "Code editor", "Code\neditor")
-        screenOption(Screen.TERMINAL, Icon.TERMINAL, "Terminal", "Terminal")
-        screenOption(Screen.AGENT, Icon.COMMANDS, "Agent", "Agent")
+        screenOption(Screen.EXPLORER, Icon.FOLDER, activity.getString(R.string.exp_file_explorer), activity.getString(R.string.exp_explorer_caption))
+        screenOption(Screen.EDITOR, Icon.CODE, activity.getString(R.string.exp_code_editor), activity.getString(R.string.exp_code_editor_caption))
+        screenOption(Screen.TERMINAL, Icon.TERMINAL, activity.getString(R.string.exp_terminal), activity.getString(R.string.exp_terminal))
+        screenOption(Screen.AGENT, Icon.COMMANDS, activity.getString(R.string.exp_agent), activity.getString(R.string.exp_agent))
         // Not one of the screens the strip switches between: it opens over whichever of them is showing.
-        val plugins = option(Icon.PLUGINS, "Plugins", "Plugins") {
+        val plugins = option(Icon.PLUGINS, activity.getString(R.string.exp_plugins), activity.getString(R.string.exp_plugins)) {
             close()
             host.showPlugins()
         }
         (plugins.first.tag as View).visibility = View.INVISIBLE
-        val api = option(Icon.API, "API tester", "API") {
+        val api = option(Icon.API, activity.getString(R.string.exp_api_tester), activity.getString(R.string.exp_api_caption)) {
             close()
             host.showApiTester()
         }
         (api.first.tag as View).visibility = View.INVISIBLE
-        val tables = option(Icon.SCHEMA, "SQL schema editor", "SQL") {
+        val tables = option(Icon.SCHEMA, activity.getString(R.string.exp_sql_schema_editor), activity.getString(R.string.exp_sql_caption)) {
             close()
             host.showSchemaEditor()
         }

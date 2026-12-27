@@ -3,6 +3,7 @@ package com.whatcode.plugins
 import android.app.Activity
 import android.os.Bundle
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.plugins.web.PluginLinks
 
 /**
@@ -15,7 +16,7 @@ class PluginLinkActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val repo = intent?.dataString?.let { PluginLinks.fromLink(it) }
-        if (repo == null) Toast.makeText(this, "This is not a plugin link", Toast.LENGTH_LONG).show()
+        if (repo == null) Toast.makeText(this, getString(R.string.plg_link_invalid), Toast.LENGTH_LONG).show()
         else startActivity(PluginAddActivity.intentFor(this, repo.url, review = true))
         finish()
     }

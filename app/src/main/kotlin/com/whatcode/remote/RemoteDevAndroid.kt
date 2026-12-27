@@ -1,6 +1,7 @@
 package com.whatcode.remote
 
 import android.content.Context
+import com.whatcode.R
 import com.whatcode.lsp.LspCatalog
 import com.whatcode.lsp.LspConnection
 import com.whatcode.lsp.LspException
@@ -70,15 +71,15 @@ private fun startOverSsh(
     def: ServerDef,
     dev: RemoteDevSettings,
 ): LspConnection {
-    val connection = remoteStore(context).connection(connectionId) ?: throw LspException("This connection was deleted.")
+    val connection = remoteStore(context).connection(connectionId) ?: throw LspException(context.getString(R.string.remote_dev_deleted))
     val link = remoteLink(context)
     val credentials = try {
         link.credentials(connection)
     } catch (e: RemoteException) {
-        throw LspException("${e.failure.message} Open ${connection.name} in Remote files and log in first.")
+        throw LspException(context.getString(R.string.remote_dev_login_first, e.failure.message, connection.name))
     }
     val trusted = link.trusted(connection.id)
-        ?: throw LspException("Open ${connection.name} in Remote files once, so that its server is trusted.")
+        ?: throw LspException(context.getString(R.string.remote_dev_trust_first, connection.name))
     val session = try {
         SshConnector.open(connection, credentials, trusted)
     } catch (e: RemoteException) {

@@ -10,6 +10,7 @@ import android.text.Spanned
 import android.text.style.BackgroundColorSpan
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.editor.LineDiff
 import com.whatcode.editor.TextEdit
 import com.whatcode.terminal.TerminalHub
@@ -101,7 +102,7 @@ class GitEditorMarks(private val activity: Activity, private val host: Host) {
                     val o = r.value
                     when {
                         !o.ok -> done(null, o.message())
-                        o.truncated -> done(null, "The file is too large to compare.")
+                        o.truncated -> done(null, activity.getString(R.string.git_marks_too_large))
                         else -> done(o.out.removePrefix("\uFEFF"), "")
                     }
                 }
@@ -144,7 +145,7 @@ class GitEditorMarks(private val activity: Activity, private val host: Host) {
                 shown.append(sign).append(l.removeSuffix("\r")).append('\n')
                 shown.setSpan(BackgroundColorSpan(color), start, shown.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            if (body.size > PEEK_LINES) shown.append("\u2026 ${body.size - PEEK_LINES} more lines\n")
+            if (body.size > PEEK_LINES) shown.append(activity.getString(R.string.git_marks_more_lines, body.size - PEEK_LINES))
         }
         add("- ", GitMarkers.baseLines(committed, mark), 0x55F85149)
         add("+ ", lines.subList(mark.start.coerceAtMost(lines.size), (mark.start + mark.count).coerceAtMost(lines.size)), 0x553FB950)
@@ -158,19 +159,19 @@ class GitEditorMarks(private val activity: Activity, private val host: Host) {
             setPadding(pad, GitUi.dp(activity, 8), pad, 0)
         }
         val title = when (mark.kind) {
-            MarkKind.ADDED -> "Added since the last commit"
-            MarkKind.MODIFIED -> "Changed since the last commit"
-            MarkKind.DELETED -> "Removed since the last commit"
+            MarkKind.ADDED -> activity.getString(R.string.git_marks_added)
+            MarkKind.MODIFIED -> activity.getString(R.string.git_marks_changed)
+            MarkKind.DELETED -> activity.getString(R.string.git_marks_removed)
         }
         val builder = AppTheme.dialogBuilder(activity)
             .setTitle(title)
             .setView(ScrollView(activity).apply { addView(view) })
-            .setPositiveButton("Close", null)
-            .setNeutralButton("Whole file") { _, _ -> compareWithHead() }
+            .setPositiveButton(activity.getString(R.string.common_close), null)
+            .setNeutralButton(activity.getString(R.string.git_marks_whole_file)) { _, _ -> compareWithHead() }
         if (host.editable()) {
-            builder.setNegativeButton("Revert") { _, _ ->
+            builder.setNegativeButton(activity.getString(R.string.git_revert)) { _, _ ->
                 if (host.text().toString() != text) {
-                    GitUi.toast(activity, "The text changed. Open the change again.")
+                    GitUi.toast(activity, activity.getString(R.string.git_marks_text_changed))
                 } else {
                     host.apply(GitMarkers.revert(committed, text, mark))
                     compare()
@@ -183,19 +184,19 @@ class GitEditorMarks(private val activity: Activity, private val host: Host) {
 
     /** Opens the differences between the last commit and the editor's text, saved or not, as a read-only file. */
     fun compareWithHead() {
-        val path = host.path() ?: return GitUi.toast(activity, "Git cannot reach this file")
-        if (!connected()) return GitUi.toast(activity, "Connect to Termux in the Git panel first")
+        val path = host.path() ?: return GitUi.toast(activity, activity.getString(R.string.git_marks_cannot_reach))
+        if (!connected()) return GitUi.toast(activity, activity.getString(R.string.git_marks_connect_first))
         val name = path.substringAfterLast('/')
         read(path) { committed, problem ->
             if (committed == null) {
-                GitUi.showMessage(activity, "Nothing to compare with", problem)
+                GitUi.showMessage(activity, activity.getString(R.string.git_marks_nothing_to_compare), problem)
                 return@read
             }
             if (path != host.path()) return@read
             val now = host.text().toString()
             val result = LineDiff.diff(committed, now)
             if (result.identical) {
-                GitUi.toast(activity, "No differences from the last commit")
+                GitUi.toast(activity, activity.getString(R.string.git_marks_no_differences))
             } else {
                 host.openText("$name.diff", LineDiff.formatUnified(result, "$name (HEAD)", "$name (editor)"))
             }

@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.LinearLayout
+import com.whatcode.R
 import com.whatcode.explorer.ExplorerSettings
 import com.whatcode.explorer.logic.ExplorerPaths
 import com.whatcode.settings.ApkSettings
@@ -19,85 +20,85 @@ class ExplorerArchivesActivity : SettingsPage("Archives and APKs") {
     override fun render() {
         content.removeAllViews()
 
-        content.addView(sectionTitle("ARCHIVE EXTRACTION"))
-        val extractValue = settings.extractFolder.ifBlank { "Same folder as archive" }
+        content.addView(sectionTitle(getString(R.string.set_b_ex_arch_section_extract)))
+        val extractValue = settings.extractFolder.ifBlank { getString(R.string.set_b_ex_arch_same_folder) }
         content.addView(
-            wide("Default extract folder   ·   $extractValue") { askExtractFolder() },
+            wide(getString(R.string.set_b_ex_arch_extract_row, extractValue)) { askExtractFolder() },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(4)) },
         )
-        content.addView(muted("Where extracted folders go by default. Leave blank to extract beside the archive."))
+        content.addView(muted(getString(R.string.set_b_ex_arch_extract_note)))
         numberRow(
-            "Archive size limit", settings.zipBombMaxMb, ApkSettings.BOMB_MB_PRESETS,
+            getString(R.string.set_b_ex_arch_size_limit), settings.zipBombMaxMb, ApkSettings.BOMB_MB_PRESETS,
             ApkSettings.MIN_BOMB_MB, ApkSettings.MAX_BOMB_MB,
-            show = { if (it == 0) "No limit" else "$it MB" },
-            note = "Stops extracting if uncompressed bytes pass this limit. 0 is no limit; a zip bomb is still caught by its ratio and by free space.",
+            show = { if (it == 0) getString(R.string.set_b_ex_arch_no_limit) else getString(R.string.set_b_ex_arch_mb, it) },
+            note = getString(R.string.set_b_ex_arch_size_note),
         ) { settings.zipBombMaxMb = it }
         numberRow(
-            "Archive entry limit", settings.zipBombMaxEntries, ApkSettings.BOMB_ENTRY_PRESETS,
+            getString(R.string.set_b_ex_arch_entry_limit), settings.zipBombMaxEntries, ApkSettings.BOMB_ENTRY_PRESETS,
             ApkSettings.MIN_BOMB_ENTRIES, ApkSettings.MAX_BOMB_ENTRIES,
-            show = { if (it == 0) "No limit" else it.toString() },
-            note = "Stops extracting if the archive has more files than this. 0 is no limit.",
+            show = { if (it == 0) getString(R.string.set_b_ex_arch_no_limit) else it.toString() },
+            note = getString(R.string.set_b_ex_arch_entry_note),
         ) { settings.zipBombMaxEntries = it }
 
-        content.addView(sectionTitle("TAPPING AN APK"))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_arch_section_tap)))
         choices(ApkSettings.TapAction.values().toList(), settings.tapAction, { it.label }) {
             settings.tapAction = it
         }
-        content.addView(muted("Ask what to do shows Info, Install, Browse contents, Extract and Share."))
+        content.addView(muted(getString(R.string.set_b_ex_arch_tap_note)))
 
-        content.addView(sectionTitle("INSTALLING"))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_arch_section_install)))
         switchRow(
-            "Ask before installing", settings.confirmInstall,
-            note = "Shows package details and comparison with the installed app before opening Android's installer.",
+            getString(R.string.set_b_ex_arch_confirm_install), settings.confirmInstall,
+            note = getString(R.string.set_b_ex_arch_confirm_install_note),
         ) { settings.confirmInstall = it }
-        content.addView(muted("After installing:"))
+        content.addView(muted(getString(R.string.set_b_ex_arch_after_install)))
         choices(ApkSettings.AfterInstall.values().toList(), settings.afterInstall, { it.label }) {
             settings.afterInstall = it
         }
         switchRow(
-            "Warn on downgrade", settings.warnDowngrade,
-            note = "Highlights when the APK has a lower version code than the installed app.",
+            getString(R.string.set_b_ex_arch_warn_downgrade), settings.warnDowngrade,
+            note = getString(R.string.set_b_ex_arch_warn_downgrade_note),
         ) { settings.warnDowngrade = it }
         switchRow(
-            "Warn on different signature", settings.warnSignature,
-            note = "Highlights when the signing certificate differs from the installed app.",
+            getString(R.string.set_b_ex_arch_warn_sig), settings.warnSignature,
+            note = getString(R.string.set_b_ex_arch_warn_sig_note),
         ) { settings.warnSignature = it }
 
-        content.addView(sectionTitle("APK INFO"))
-        switchRow("Compute SHA-256 hash", settings.showSha256) { settings.showSha256 = it }
-        switchRow("Compute MD5 hash", settings.showMd5) { settings.showMd5 = it }
+        content.addView(sectionTitle(getString(R.string.set_b_ex_arch_section_info)))
+        switchRow(getString(R.string.set_b_ex_arch_sha256), settings.showSha256) { settings.showSha256 = it }
+        switchRow(getString(R.string.set_b_ex_arch_md5), settings.showMd5) { settings.showMd5 = it }
 
-        content.addView(sectionTitle("EXPLORER ROWS"))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_arch_section_rows)))
         switchRow(
-            "Show app icon and name on APK rows", settings.showRowAppInfo,
-            note = "Reads the app icon and label from each APK in the background and keeps them in a bounded cache.",
+            getString(R.string.set_b_ex_arch_row_app_info), settings.showRowAppInfo,
+            note = getString(R.string.set_b_ex_arch_row_app_info_note),
         ) {
             settings.showRowAppInfo = it
             render()
         }
         numberRow(
-            "APK icon cache limit", settings.iconCacheMb, ApkSettings.CACHE_PRESETS,
+            getString(R.string.set_b_ex_arch_cache_limit), settings.iconCacheMb, ApkSettings.CACHE_PRESETS,
             ApkSettings.MIN_CACHE_MB, ApkSettings.MAX_CACHE_MB,
-            show = { "$it MB" },
-            enabled = settings.showRowAppInfo, why = "Turn on Show app icon and name on APK rows first.",
+            show = { getString(R.string.set_b_ex_arch_mb, it) },
+            enabled = settings.showRowAppInfo, why = getString(R.string.set_b_ex_arch_cache_why),
         ) { settings.iconCacheMb = it }
 
-        content.addView(sectionTitle("BUILD SHORTCUT"))
+        content.addView(sectionTitle(getString(R.string.set_b_ex_arch_section_build)))
         switchRow(
-            "Show Latest build shortcut in sidebar", settings.latestBuildShortcut,
-            note = "Pins the newest APK found under app/build/outputs/apk at the top of the project tree.",
+            getString(R.string.set_b_ex_arch_latest_build), settings.latestBuildShortcut,
+            note = getString(R.string.set_b_ex_arch_latest_build_note),
         ) { settings.latestBuildShortcut = it }
 
         defaultsSection(
-            question = "Put every archive and APK setting back to its default?",
-            done = "Archive and APK settings returned to default",
+            question = getString(R.string.set_b_ex_arch_reset_question),
+            done = getString(R.string.set_b_ex_arch_reset_done),
         ) { settings.resetToDefault() }
     }
 
     private fun askExtractFolder() {
         val input = EditText(this).apply {
             setText(settings.extractFolder)
-            hint = "/storage/emulated/0/Extracted (blank = beside archive)"
+            hint = getString(R.string.set_b_ex_arch_extract_hint)
             setSingleLine()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_VARIATION_URI
         }
@@ -106,14 +107,14 @@ class ExplorerArchivesActivity : SettingsPage("Archives and APKs") {
             addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val dialog = AppTheme.dialogBuilder(this)
-            .setTitle("Default extract folder")
+            .setTitle(getString(R.string.set_b_ex_arch_extract_title))
             .setView(box)
-            .setPositiveButton("Save", null)
-            .setNeutralButton("Reset to default") { _, _ ->
+            .setPositiveButton(getString(R.string.common_save), null)
+            .setNeutralButton(getString(R.string.set_b_ex_arch_reset_default)) { _, _ ->
                 settings.extractFolder = ""
                 render()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dialog.show()

@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.accessibility.AccessibilityText
 import com.whatcode.settings.TweakSettings
 import com.whatcode.settings.Tweaks
@@ -107,7 +108,7 @@ internal class TabStrip(
             }
         }
         line.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        val close = Icons.button(context, Icon.CLOSE, "Close", colorMuted) { onClose(index) }
+        val close = Icons.button(context, Icon.CLOSE, context.getString(R.string.common_close), colorMuted) { onClose(index) }
         line.addView(close, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT))
         box.addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 0, 1f))
         val mark = View(context)
@@ -131,6 +132,6 @@ internal class TabStrip(
         cell.name.setTextColor(if (isActive) colorAccent else colorText)
         cell.name.contentDescription = AccessibilityText.tab(label.name, index, count, label.modified)
         cell.name.isSelected = isActive
-        cell.close.contentDescription = "Close ${label.name}"
+        cell.close.contentDescription = context.getString(R.string.tab_close_desc, label.name)
     }
 }

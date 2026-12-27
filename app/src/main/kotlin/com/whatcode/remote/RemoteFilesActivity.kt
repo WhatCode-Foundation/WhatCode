@@ -16,6 +16,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.settings.RemoteActivity
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.BusyDialog
@@ -55,14 +56,14 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
 
     private fun renderConnections() {
         val all = store.connections()
-        content.addView(muted("Browse and edit files on your servers. Connections are made and edited under Settings > Remote connections."))
-        content.addView(sectionTitle("CONNECTIONS"))
-        if (all.isEmpty()) content.addView(muted("No connections yet."))
+        content.addView(muted(getString(R.string.remote_files_intro)))
+        content.addView(sectionTitle(getString(R.string.remote_connections_header)))
+        if (all.isEmpty()) content.addView(muted(getString(R.string.remote_no_connections)))
         for (c in all) {
-            content.addView(row(c.name, RemoteConnection.summary(c) + if (link.isOpen(c.id)) "  \u2022 connected" else "") { open(c) })
+            content.addView(row(c.name, RemoteConnection.summary(c) + if (link.isOpen(c.id)) getString(R.string.remote_connected_suffix) else "") { open(c) })
         }
         content.addView(
-            button("Manage connections", true) { startActivity(Intent(this, RemoteActivity::class.java)) },
+            button(getString(R.string.remote_manage_connections), true) { startActivity(Intent(this, RemoteActivity::class.java)) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) },
         )
     }
@@ -90,30 +91,30 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun add(label: String, onClick: () -> Unit) =
             bar.addView(button(label) { onClick() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
-        add("New file") { askNew(false) }
-        add("New folder") { askNew(true) }
-        add("Upload") { pickUpload() }
-        add("Refresh") { load() }
+        add(getString(R.string.remote_new_file)) { askNew(false) }
+        add(getString(R.string.remote_new_folder)) { askNew(true) }
+        add(getString(R.string.remote_upload)) { pickUpload() }
+        add(getString(R.string.remote_refresh)) { load() }
         content.addView(bar)
         val bar2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        bar2.addView(button("Open folder") { openFolder(c, path) }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(2), dp(4), dp(2), 0) })
+        bar2.addView(button(getString(R.string.remote_open_folder)) { openFolder(c, path) }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(2), dp(4), dp(2), 0) })
         if (c.protocol.usesSsh) {
-            bar2.addView(button("SSH shell") { startShell(c) }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(2), dp(4), dp(2), 0) })
+            bar2.addView(button(getString(R.string.remote_ssh_shell)) { startShell(c) }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(2), dp(4), dp(2), 0) })
         }
-        bar2.addView(button("Disconnect") { disconnect(c) }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(2), dp(4), dp(2), 0) })
+        bar2.addView(button(getString(R.string.remote_disconnect)) { disconnect(c) }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(2), dp(4), dp(2), 0) })
         content.addView(bar2)
-        RemoteConnection.plainWarning(c)?.let { content.addView(TextView(this).apply { text = "Not encrypted"; setTextColor(colorAccent); textSize = 12f; setPadding(0, dp(6), 0, 0) }) }
+        RemoteConnection.plainWarning(c)?.let { content.addView(TextView(this).apply { text = getString(R.string.remote_not_encrypted); setTextColor(colorAccent); textSize = 12f; setPadding(0, dp(6), 0, 0) }) }
         note?.let { content.addView(TextView(this).apply { text = it; setTextColor(colorAccent); textSize = 13f; setPadding(0, dp(8), 0, dp(4)) }) }
-        if (loading) content.addView(muted("Loading\u2026"))
-        RemotePaths.parent(path)?.let { up -> content.addView(row("..", "Up one folder", folder = true) { path = up; load() }) }
+        if (loading) content.addView(muted(getString(R.string.remote_loading)))
+        RemotePaths.parent(path)?.let { up -> content.addView(row("..", getString(R.string.remote_up_one_folder), folder = true) { path = up; load() }) }
         val sorted = entries.sortedWith(compareBy({ !it.isFolder }, { it.name.lowercase() }))
         for (e in sorted) {
-            val meta = (if (e.isFolder) "Folder" else com.whatcode.explorer.logic.ExplorerSort.sizeLabel(e.size)) + (if (e.isLink) "  \u2022 link" else "")
+            val meta = (if (e.isFolder) getString(R.string.remote_folder) else com.whatcode.explorer.logic.ExplorerSort.sizeLabel(e.size)) + (if (e.isLink) getString(R.string.remote_link_suffix) else "")
             content.addView(row(e.name, meta, folder = e.isFolder, onLong = { menu(c, e) }) {
                 if (e.isFolder) { path = e.path; load() } else openFile(c, e)
             })
         }
-        if (!loading && entries.isEmpty() && note == null) content.addView(muted("This folder is empty."))
+        if (!loading && entries.isEmpty() && note == null) content.addView(muted(getString(R.string.remote_folder_empty)))
     }
 
     private fun row(title: String, meta: String, folder: Boolean = false, onLong: (() -> Unit)? = null, onClick: () -> Unit): LinearLayout =
@@ -135,14 +136,14 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
 
     private fun menu(c: RemoteConnection, e: RemoteEntry) {
         val items = ArrayList<Pair<String, () -> Unit>>()
-        if (!e.isFolder) items.add("Open in editor" to { openFile(c, e) })
-        if (e.isFolder) items.add("Open in code editor" to { openFolder(c, e.path) })
-        items.add("Rename" to { askRename(e) })
-        if (!e.isFolder) items.add("Download" to { pickDownload(e) })
-        items.add("Delete" to { askDelete(e) })
+        if (!e.isFolder) items.add(getString(R.string.remote_open_in_editor) to { openFile(c, e) })
+        if (e.isFolder) items.add(getString(R.string.remote_open_in_code_editor) to { openFolder(c, e.path) })
+        items.add(getString(R.string.common_rename) to { askRename(e) })
+        if (!e.isFolder) items.add(getString(R.string.remote_download) to { pickDownload(e) })
+        items.add(getString(R.string.common_delete) to { askDelete(e) })
         val d = AppTheme.dialogBuilder(this).setTitle(e.name)
             .setItems(items.map { it.first }.toTypedArray()) { _, i -> items[i].second() }
-            .setNegativeButton("Cancel", null).show()
+            .setNegativeButton(getString(R.string.common_cancel), null).show()
         AppTheme.styleDialog(d, this)
     }
 
@@ -200,7 +201,7 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
 
     private fun openFile(c: RemoteConnection, e: RemoteEntry) {
         RemoteDocument.tooBig(e.size)?.let { return toast(it) }
-        work(c, "Opening ${e.name}", { openFile(c, e) }, { client, t ->
+        work(c, getString(R.string.remote_opening_file, e.name), { openFile(c, e) }, { client, t ->
             val out = ByteArrayOutputStream()
             client.download(e.path, out, t)
             out.toByteArray() to client.stat(e.path)
@@ -212,19 +213,19 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
                     setResult(Activity.RESULT_OK)
                     finish()
                 }
-                is com.whatcode.termuxfiles.TermuxDocument.Opened.ReadOnly -> toast("${e.name} cannot be edited here without changing it. Download it instead.")
-                else -> toast("${e.name} is not a text file. Download it instead.")
+                is com.whatcode.termuxfiles.TermuxDocument.Opened.ReadOnly -> toast(getString(R.string.remote_cannot_edit_file, e.name))
+                else -> toast(getString(R.string.remote_not_text_file, e.name))
             }
         }
     }
 
     private fun askNew(folder: Boolean) {
         val c = conn ?: return
-        ask(if (folder) "New folder" else "New file", "") { name ->
+        ask(if (folder) getString(R.string.remote_new_folder) else getString(R.string.remote_new_file), "") { name ->
             RemotePaths.nameProblem(name)?.let { return@ask toast(it) }
             val target = RemotePaths.child(path, name)
-            work(c, "Creating $name", { askNew(folder) }, { client, _ ->
-                if (client.stat(target) != null) throw RemoteException(FailureKind.EXISTS, "$name already exists here.")
+            work(c, getString(R.string.remote_creating, name), { askNew(folder) }, { client, _ ->
+                if (client.stat(target) != null) throw RemoteException(FailureKind.EXISTS, getString(R.string.remote_already_exists, name))
                 if (folder) client.makeFolder(target) else client.upload(target, ByteArrayInputStream(ByteArray(0)))
             }) { load() }
         }
@@ -232,11 +233,11 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
 
     private fun askRename(e: RemoteEntry) {
         val c = conn ?: return
-        ask("Rename", e.name) { name ->
+        ask(getString(R.string.common_rename), e.name) { name ->
             RemotePaths.nameProblem(name)?.let { return@ask toast(it) }
             val target = RemotePaths.child(RemotePaths.parent(e.path) ?: "/", name)
-            work(c, "Renaming", { askRename(e) }, { client, _ ->
-                if (client.stat(target) != null) throw RemoteException(FailureKind.EXISTS, "$name already exists here.")
+            work(c, getString(R.string.remote_renaming), { askRename(e) }, { client, _ ->
+                if (client.stat(target) != null) throw RemoteException(FailureKind.EXISTS, getString(R.string.remote_already_exists, name))
                 client.rename(e.path, target)
             }) { load() }
         }
@@ -244,13 +245,13 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
 
     private fun askDelete(e: RemoteEntry) {
         val c = conn ?: return
-        val d = AppTheme.dialogBuilder(this).setTitle("Delete ${e.name}?")
-            .setMessage(if (e.isFolder) "The folder and everything in it are deleted from the server. This cannot be undone." else "The file is deleted from the server. This cannot be undone.")
-            .setPositiveButton("Delete") { _, _ ->
+        val d = AppTheme.dialogBuilder(this).setTitle(getString(R.string.remote_delete_item_title, e.name))
+            .setMessage(if (e.isFolder) getString(R.string.remote_delete_folder_message) else getString(R.string.remote_delete_file_message))
+            .setPositiveButton(getString(R.string.common_delete)) { _, _ ->
                 val cancel = AtomicBoolean(false)
-                work(c, "Deleting ${e.name}", { askDelete(e) }, { client, _ -> RemoteJobs.deleteTree(client, e) { cancel.get() } }) { load() }
+                work(c, getString(R.string.remote_deleting_item, e.name), { askDelete(e) }, { client, _ -> RemoteJobs.deleteTree(client, e) { cancel.get() } }) { load() }
             }
-            .setNegativeButton("Cancel", null).show()
+            .setNegativeButton(getString(R.string.common_cancel), null).show()
         AppTheme.styleDialog(d, this)
     }
 
@@ -259,8 +260,8 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
             val c = conn
             if (c != null) {
                 val target = RemotePaths.child(path, name)
-                work(c, "Uploading $name", { pickUpload() }, { client, t ->
-                    val input = contentResolver.openInputStream(uri) ?: throw RemoteException(FailureKind.FAILED, "That file could not be read.")
+                work(c, getString(R.string.remote_uploading, name), { pickUpload() }, { client, t ->
+                    val input = contentResolver.openInputStream(uri) ?: throw RemoteException(FailureKind.FAILED, getString(R.string.remote_read_failed))
                     input.use { client.upload(target, it, t) }
                 }) { load() }
             }
@@ -271,10 +272,10 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
     private fun pickDownload(e: RemoteEntry) {
         val c = conn ?: return
         pendingDownload = { uri ->
-            work(c, "Downloading ${e.name}", { pickDownload(e) }, { client, t ->
-                val out = contentResolver.openOutputStream(uri, "wt") ?: throw RemoteException(FailureKind.FAILED, "That place could not be written.")
+            work(c, getString(R.string.remote_downloading, e.name), { pickDownload(e) }, { client, t ->
+                val out = contentResolver.openOutputStream(uri, "wt") ?: throw RemoteException(FailureKind.FAILED, getString(R.string.remote_write_failed))
                 out.use { client.download(e.path, it, t) }
-            }) { toast("Downloaded ${e.name}") }
+            }) { toast(getString(R.string.remote_downloaded, e.name)) }
         }
         startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_TITLE, e.name), REQ_DOWNLOAD)
     }
@@ -309,36 +310,36 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
     // ---------------------------------------------------------------- questions
 
     private fun askTrust(c: RemoteConnection, u: UntrustedServer, again: () -> Unit) {
-        val what = if (c.protocol.usesSsh) "host key" else "certificate"
-        val d = AppTheme.dialogBuilder(this).setTitle(if (c.protocol.usesSsh) "Trust this server?" else "Trust this certificate?")
-            .setMessage("This is the first time you connect to ${c.host}:${c.port}. Its $what is:\n\n${u.identity.details}\n\nTrust it only if you know it is your server.")
-            .setPositiveButton("Trust") { _, _ -> store.trust(c.id, u.identity.fingerprint); again() }
-            .setNegativeButton("Do not trust") { _, _ -> note = "Not trusted, so nothing was sent to the server."; render() }
+        val what = if (c.protocol.usesSsh) getString(R.string.remote_host_key) else getString(R.string.remote_certificate)
+        val d = AppTheme.dialogBuilder(this).setTitle(if (c.protocol.usesSsh) getString(R.string.remote_trust_server_title) else getString(R.string.remote_trust_cert_title))
+            .setMessage(getString(R.string.remote_trust_message, c.host, c.port, what, u.identity.details))
+            .setPositiveButton(getString(R.string.remote_trust)) { _, _ -> store.trust(c.id, u.identity.fingerprint); again() }
+            .setNegativeButton(getString(R.string.remote_do_not_trust)) { _, _ -> note = getString(R.string.remote_not_trusted); render() }
             .show()
         AppTheme.styleDialog(d, this)
     }
 
     private fun askPassword(c: RemoteConnection, again: () -> Unit) {
         val input = EditText(this).apply {
-            hint = "Password for ${c.user.ifBlank { "this server" }}"
+            hint = getString(R.string.remote_password_for, c.user.ifBlank { getString(R.string.remote_this_server) })
             setSingleLine()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
-        val d = AppTheme.dialogBuilder(this).setTitle("Password").setView(frame(input))
-            .setPositiveButton("Connect") { _, _ ->
+        val d = AppTheme.dialogBuilder(this).setTitle(getString(R.string.remote_password)).setView(frame(input))
+            .setPositiveButton(getString(R.string.remote_connect)) { _, _ ->
                 val typed = input.text.toString()
                 if (typed.isNotEmpty()) { link.typePassword(c, typed); again() }
             }
-            .setNegativeButton("Cancel") { _, _ -> note = "Cancelled."; render() }
+            .setNegativeButton(getString(R.string.common_cancel)) { _, _ -> note = getString(R.string.remote_cancelled); render() }
             .show()
         AppTheme.styleDialog(d, this)
     }
 
     private fun warnChanged(c: RemoteConnection, f: RemoteFailure, again: () -> Unit) {
-        val d = AppTheme.dialogBuilder(this).setTitle("Warning: the server has changed")
-            .setMessage(f.message + "\n\nSomeone may be pretending to be your server. Do not go on unless you know it was reinstalled or got a new key. Nothing was sent to it.")
-            .setPositiveButton("Keep refusing", null)
-            .setNeutralButton("Forget the old one") { _, _ -> store.trust(c.id, null); link.forget(c.id); again() }
+        val d = AppTheme.dialogBuilder(this).setTitle(getString(R.string.remote_server_changed_title))
+            .setMessage(getString(R.string.remote_server_changed_message, f.message))
+            .setPositiveButton(getString(R.string.remote_keep_refusing), null)
+            .setNeutralButton(getString(R.string.remote_forget_old)) { _, _ -> store.trust(c.id, null); link.forget(c.id); again() }
             .show()
         AppTheme.styleDialog(d, this)
     }
@@ -346,8 +347,8 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
     private fun ask(title: String, initial: String, ok: (String) -> Unit) {
         val input = EditText(this).apply { setSingleLine(); setText(initial); setSelection(initial.length) }
         val d = AppTheme.dialogBuilder(this).setTitle(title).setView(frame(input))
-            .setPositiveButton("OK") { _, _ -> ok(input.text.toString().trim()) }
-            .setNegativeButton("Cancel", null).show()
+            .setPositiveButton(getString(R.string.remote_ok)) { _, _ -> ok(input.text.toString().trim()) }
+            .setNegativeButton(getString(R.string.common_cancel), null).show()
         AppTheme.styleDialog(d, this)
     }
 

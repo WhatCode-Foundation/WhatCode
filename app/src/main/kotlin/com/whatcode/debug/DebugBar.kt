@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 
 /** The strip under the editor while a program is being debugged: where it stands, and the buttons that move it on. */
@@ -37,15 +38,15 @@ internal class DebugBar(
         addView(HorizontalScrollView(context).apply { addView(buttons) })
     }
 
-    private val resume = button(context, "Continue") { session()?.resume() }
-    private val pause = button(context, "Pause") { session()?.pause() }
-    private val over = button(context, "Step over") { session()?.stepOver() }
-    private val into = button(context, "Step into") { session()?.stepInto() }
-    private val out = button(context, "Step out") { session()?.stepOut() }
+    private val resume = button(context, context.getString(R.string.common_continue)) { session()?.resume() }
+    private val pause = button(context, context.getString(R.string.dbg_pause)) { session()?.pause() }
+    private val over = button(context, context.getString(R.string.dbg_step_over)) { session()?.stepOver() }
+    private val into = button(context, context.getString(R.string.dbg_step_into)) { session()?.stepInto() }
+    private val out = button(context, context.getString(R.string.dbg_step_out)) { session()?.stepOut() }
 
     init {
-        button(context, "Stop") { stop() }
-        button(context, "Details") { details() }
+        button(context, context.getString(R.string.common_stop)) { stop() }
+        button(context, context.getString(R.string.dbg_details)) { details() }
     }
 
     private fun button(context: Context, label: String, action: () -> Unit) = TextView(context).apply {
@@ -70,12 +71,13 @@ internal class DebugBar(
         view.visibility = View.VISIBLE
         val stopped = now.status == DapSession.Status.STOPPED
         title.text = when (now.status) {
-            DapSession.Status.STARTING -> "Starting the debugger\u2026"
+            DapSession.Status.STARTING -> view.context.getString(R.string.dbg_starting)
             DapSession.Status.STOPPED -> {
                 val at = now.frame
-                "Stopped (${now.reason})" + if (at != null) " in ${at.name}, line ${at.line}" else ""
+                if (at != null) view.context.getString(R.string.dbg_stopped_in, now.reason, at.name, at.line)
+                else view.context.getString(R.string.dbg_stopped, now.reason)
             }
-            else -> "Running"
+            else -> view.context.getString(R.string.dbg_running)
         }
         for (b in listOf(resume, over, into, out)) {
             b.isEnabled = stopped

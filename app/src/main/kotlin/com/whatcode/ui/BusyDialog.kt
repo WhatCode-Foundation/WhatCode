@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.app.AlertDialog
+import com.whatcode.R
 import com.whatcode.files.IoPlan
 import com.whatcode.files.JobProgress
 
@@ -107,7 +108,7 @@ internal class BusyDialog(
         if (longJob) {
             body.addView(
                 CheckBox(activity).apply {
-                    text = "Keep the screen from turning off"
+                    text = activity.getString(R.string.ui_busy_keep_screen)
                     setTextColor(palette.text)
                     buttonTintList = ColorStateList.valueOf(palette.accent)
                     textSize = 14f
@@ -122,8 +123,8 @@ internal class BusyDialog(
         }
         body.keepScreenOn = keepAwake
         val b = AppTheme.dialogBuilder(activity).setTitle(title).setView(body).setCancelable(false)
-        if (onCancel != null) b.setNegativeButton("Cancel") { _, _ -> onCancel.invoke() }
-        if (longJob) b.setPositiveButton("Hide") { _, _ -> hidden = true }
+        if (onCancel != null) b.setNegativeButton(activity.getString(R.string.common_cancel)) { _, _ -> onCancel.invoke() }
+        if (longJob) b.setPositiveButton(activity.getString(R.string.ui_busy_hide)) { _, _ -> hidden = true }
         dialog = b.show().also { AppTheme.styleDialog(it, activity) }
     }
 

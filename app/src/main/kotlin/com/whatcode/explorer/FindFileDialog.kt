@@ -14,6 +14,7 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.explorer.logic.ExplorerFind
 import com.whatcode.explorer.logic.ExplorerPaths
 import com.whatcode.ui.AppTheme
@@ -34,20 +35,30 @@ internal class FindFileDialog(
     /** Opens the dialog for the folder [from]. [onPick] is called with the file or folder the person taps. */
     fun show(from: File, onPick: (File) -> Unit) {
         val input = EditText(activity).apply {
-            hint = "Part of a file or folder name"
+            hint = activity.getString(R.string.exp_find_name_hint)
             typeface = font
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine()
         }
         val extInput = EditText(activity).apply {
-            hint = "Extensions (e.g. kt, xml)"
+            hint = activity.getString(R.string.exp_find_ext_hint)
             typeface = font
             textSize = 12f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine()
         }
-        val sizePresets = listOf("Any size" to 0L, "> 10 KB" to 10_240L, "> 1 MB" to 1_048_576L, "> 10 MB" to 10_485_760L)
-        val datePresets = listOf("Any date" to 0L, "Last 24h" to 86_400_000L, "Last 7d" to 7 * 86_400_000L, "Last 30d" to 30L * 86_400_000L)
+        val sizePresets = listOf(
+            activity.getString(R.string.exp_find_any_size) to 0L,
+            activity.getString(R.string.exp_find_size_10kb) to 10_240L,
+            activity.getString(R.string.exp_find_size_1mb) to 1_048_576L,
+            activity.getString(R.string.exp_find_size_10mb) to 10_485_760L,
+        )
+        val datePresets = listOf(
+            activity.getString(R.string.exp_find_any_date) to 0L,
+            activity.getString(R.string.exp_find_date_24h) to 86_400_000L,
+            activity.getString(R.string.exp_find_date_7d) to 7 * 86_400_000L,
+            activity.getString(R.string.exp_find_date_30d) to 30L * 86_400_000L,
+        )
         var sizeIdx = 0
         var dateIdx = 0
 
@@ -98,9 +109,9 @@ internal class FindFileDialog(
             addView(results, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (activity.resources.displayMetrics.heightPixels * 0.36).toInt()))
         }
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Find file in ${ExplorerPaths.name(from.path)}")
+            .setTitle(activity.getString(R.string.exp_find_title, ExplorerPaths.name(from.path)))
             .setView(box)
-            .setNegativeButton("Close", null)
+            .setNegativeButton(activity.getString(R.string.common_close), null)
             .create()
 
         var shown: List<File> = emptyList()
@@ -135,19 +146,19 @@ internal class FindFileDialog(
             val mine = ++run
             if (query.isBlank() && !filter.active) {
                 showResults(emptyList())
-                status.text = "Type part of a name or set a filter above."
+                status.text = activity.getString(R.string.exp_find_prompt)
                 return@Runnable
             }
-            status.text = "Searching\u2026"
+            status.text = activity.getString(R.string.exp_searching)
             Thread {
                 val found = ExplorerFind.search(from, query, 200, filter) { mine != run || !alive() }
                 ui.post {
                     if (mine != run || !alive()) return@post
                     showResults(found.files)
                     status.text = when {
-                        found.files.isEmpty() -> "Nothing found."
-                        found.truncated -> "First ${found.files.size} found. Narrow your query or filters."
-                        else -> "${found.files.size} found."
+                        found.files.isEmpty() -> activity.getString(R.string.exp_find_nothing)
+                        found.truncated -> activity.getString(R.string.exp_find_truncated, found.files.size)
+                        else -> activity.getString(R.string.exp_find_count, found.files.size)
                     }
                 }
             }.start()
@@ -166,7 +177,7 @@ internal class FindFileDialog(
         }
         input.addTextChangedListener(watcher)
         extInput.addTextChangedListener(watcher)
-        status.text = "Type part of a name or set a filter above."
+        status.text = activity.getString(R.string.exp_find_prompt)
         results.setOnItemClickListener { _, _, position, _ ->
             val file = shown.getOrNull(position) ?: return@setOnItemClickListener
             dialog.dismiss()

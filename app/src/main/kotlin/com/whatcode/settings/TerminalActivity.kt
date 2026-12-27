@@ -9,6 +9,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.run.runStore
 import com.whatcode.terminal.BuiltinEnv
 import com.whatcode.terminal.CheckOutcome
@@ -85,17 +86,17 @@ class TerminalActivity : SettingsPage("Terminal") {
         content.removeAllViews()
         lockedBecause = null
 
-        content.addView(sectionTitle("TERMINAL"))
-        switchRow("Terminal", settings.enabled, note = "Off hides the Terminal menu entry and the editor's button, and stops the server.") {
+        content.addView(sectionTitle(getString(R.string.set_b_term_section_terminal)))
+        switchRow(getString(R.string.set_b_term_title), settings.enabled, note = getString(R.string.set_b_term_note)) {
             settings.enabled = it
             if (!it) TerminalHub.stopServer { check() }
             render()
         }
-        lockedBecause = "Turn on Terminal first.".takeUnless { settings.enabled }
-        content.addView(muted("Terminal backend"))
+        lockedBecause = getString(R.string.set_b_term_why_enable).takeUnless { settings.enabled }
+        content.addView(muted(getString(R.string.set_b_term_backend_label)))
         choices(TerminalSettings.Backend.values().toList(), settings.backend, { it.label }) { picked ->
             if (picked != settings.backend) {
-                busyWith = "Switching backend…"
+                busyWith = getString(R.string.set_b_term_switching)
                 render()
                 TerminalHub.switchBackend(picked) {
                     busyWith = null
@@ -104,30 +105,30 @@ class TerminalActivity : SettingsPage("Terminal") {
             }
         }
         if (settings.ask == TerminalSettings.Ask.NEVER) {
-            add("Ask me again") {
+            add(getString(R.string.set_b_term_ask_again)) {
                 settings.askAgain()
-                toast("The question is asked at the next start")
+                toast(getString(R.string.set_b_term_ask_again_toast))
                 render()
             }
         }
 
         renderStatus()
         if (settings.backend == TerminalSettings.Backend.BUILTIN) {
-            add("Environment check") { startActivity(android.content.Intent(this, EnvCheckActivity::class.java)) }
+            add(getString(R.string.set_b_term_env_check)) { startActivity(android.content.Intent(this, EnvCheckActivity::class.java)) }
         }
 
-        content.addView(sectionTitle("SESSIONS"))
+        content.addView(sectionTitle(getString(R.string.set_b_term_section_sessions)))
         numberRow(
-            "Keep sessions after closing the app", settings.keepSeconds, TerminalSettings.KEEP_PRESETS,
+            getString(R.string.set_b_term_keep_title), settings.keepSeconds, TerminalSettings.KEEP_PRESETS,
             TerminalSettings.KEEP_RANGE.first, TerminalSettings.KEEP_RANGE.last, TerminalSettings::keepLabel,
-            note = "A custom time is typed in seconds; 0 never ends them.",
+            note = getString(R.string.set_b_term_keep_note),
         ) {
             settings.keepSeconds = it
             TerminalHub.applyKeep()
         }
         switchRow(
-            "Keep running in the background", settings.keepAlive,
-            note = "While a session, a server or a job runs and you leave the app, a notification keeps it alive.",
+            getString(R.string.set_b_term_keep_alive_title), settings.keepAlive,
+            note = getString(R.string.set_b_term_keep_alive_note),
         ) {
             settings.keepAlive = it
             if (it && android.os.Build.VERSION.SDK_INT >= 33 &&
@@ -136,106 +137,105 @@ class TerminalActivity : SettingsPage("Terminal") {
                 requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFICATIONS)
             }
         }
-        add("Close all sessions") {
+        add(getString(R.string.set_b_term_close_all)) {
             AppTheme.dialogBuilder(this)
-                .setTitle("Close all sessions?")
-                .setMessage("Every shell and the programs running in it are ended.")
-                .setPositiveButton("Close all") { _, _ -> TerminalHub.closeAllSessions { toast("All sessions closed") } }
-                .setNegativeButton("Cancel", null)
+                .setTitle(getString(R.string.set_b_term_close_all_title))
+                .setMessage(getString(R.string.set_b_term_close_all_message))
+                .setPositiveButton(getString(R.string.set_b_term_close_all)) { _, _ -> TerminalHub.closeAllSessions { toast(getString(R.string.set_b_term_close_all_toast)) } }
+                .setNegativeButton(getString(R.string.common_cancel), null)
                 .show().also { AppTheme.styleDialog(it, this) }
         }
 
-        content.addView(sectionTitle("SHELL AND FOLDER"))
-        content.addView(muted("Shell (applies to new tabs)"))
-        add((if (settings.shell.isEmpty()) "✓  " else "     ") + "Default") {
+        content.addView(sectionTitle(getString(R.string.set_b_term_section_shell)))
+        content.addView(muted(getString(R.string.set_b_term_shell_label)))
+        add((if (settings.shell.isEmpty()) "✓  " else "     ") + getString(R.string.set_b_syntax_default)) {
             settings.shell = ""
             render()
         }
-        add(if (settings.shell.isEmpty()) "     A path…" else "✓  ${settings.shell}") { askShell() }
-        content.addView(muted("A new tab opens in (applies to new tabs)"))
+        add(if (settings.shell.isEmpty()) "     ${getString(R.string.set_b_term_shell_path)}" else "✓  ${settings.shell}") { askShell() }
+        content.addView(muted(getString(R.string.set_b_term_new_tab_label)))
         choices(TerminalSettings.NewTab.values().toList(), settings.newTab, { it.label }) { settings.newTab = it }
 
-        content.addView(sectionTitle("LOOK"))
+        content.addView(sectionTitle(getString(R.string.set_b_hub_group_look)))
         numberRow(
-            "Font size", settings.fontSize, TerminalSettings.FONT_PRESETS,
-            TerminalSettings.FONT_RANGE.first, TerminalSettings.FONT_RANGE.last, { "$it sp" },
+            getString(R.string.set_b_term_font_size), settings.fontSize, TerminalSettings.FONT_PRESETS,
+            TerminalSettings.FONT_RANGE.first, TerminalSettings.FONT_RANGE.last, { getString(R.string.set_b_term_font_size_sp, it) },
         ) { settings.fontSize = it }
         numberRow(
-            "Scrollback", settings.scrollback, TerminalSettings.SCROLLBACK_PRESETS,
-            TerminalSettings.SCROLLBACK_RANGE.first, TerminalSettings.SCROLLBACK_RANGE.last, { "%,d lines".format(it) },
+            getString(R.string.set_b_term_scrollback), settings.scrollback, TerminalSettings.SCROLLBACK_PRESETS,
+            TerminalSettings.SCROLLBACK_RANGE.first, TerminalSettings.SCROLLBACK_RANGE.last, { getString(R.string.set_b_term_scrollback_lines, it) },
         ) {
             settings.scrollback = it
             TerminalHub.applyScrollback()
         }
-        content.addView(muted("Cursor (a program can choose its own)"))
+        content.addView(muted(getString(R.string.set_b_term_cursor_label)))
         choices(TerminalSettings.CursorChoice.values().toList(), settings.cursor, { it.label }) { settings.cursor = it }
-        switchRow("Blinking cursor", settings.cursorBlink) { settings.cursorBlink = it }
-        content.addView(muted("Colors"))
+        switchRow(getString(R.string.set_b_term_cursor_blink), settings.cursorBlink) { settings.cursorBlink = it }
+        content.addView(muted(getString(R.string.set_b_term_colors_label)))
         choices(TerminalSettings.Colors.values().toList(), settings.colors, { it.label }) { settings.colors = it }
 
-        content.addView(sectionTitle("INPUT"))
-        switchRow("Extra-keys row", settings.extraKeys) {
+        content.addView(sectionTitle(getString(R.string.set_b_term_section_input)))
+        switchRow(getString(R.string.set_b_term_extra_keys), settings.extraKeys) {
             settings.extraKeys = it
             render()
         }
-        add("Keys in the row") { askKeys() }
+        add(getString(R.string.set_b_term_keys_in_row)) { askKeys() }
         if (!settings.extraKeys && lockedBecause == null) {
-            disableRow(content.getChildAt(content.childCount - 1) as Button, "Turn on Extra-keys row first.")
+            disableRow(content.getChildAt(content.childCount - 1) as Button, getString(R.string.set_b_term_why_extra_keys))
         }
-        add("Order of the keys") { askOrder() }
+        add(getString(R.string.set_b_term_order_keys)) { askOrder() }
         if (!settings.extraKeys && lockedBecause == null) {
-            disableRow(content.getChildAt(content.childCount - 1) as Button, "Turn on Extra-keys row first.")
+            disableRow(content.getChildAt(content.childCount - 1) as Button, getString(R.string.set_b_term_why_extra_keys))
         }
-        switchRow("Mouse reporting", settings.mouse, note = "Taps and scrolls reach programs that ask for the mouse.") { settings.mouse = it }
-        switchRow("Bracketed paste", settings.bracketedPaste, note = "Lets a program tell pasted text from typed text.") {
+        switchRow(getString(R.string.set_b_term_mouse), settings.mouse, note = getString(R.string.set_b_term_mouse_note)) { settings.mouse = it }
+        switchRow(getString(R.string.set_b_term_bracketed_paste), settings.bracketedPaste, note = getString(R.string.set_b_term_bracketed_paste_note)) {
             settings.bracketedPaste = it
         }
-        switchRow("Haptic feedback on key presses", settings.haptic) { settings.haptic = it }
-        content.addView(muted("On the terminal bell"))
+        switchRow(getString(R.string.set_b_term_haptic), settings.haptic) { settings.haptic = it }
+        content.addView(muted(getString(R.string.set_b_term_bell_label)))
         choices(TerminalSettings.Bell.values().toList(), settings.bell, { it.label }) { settings.bell = it }
 
-        content.addView(sectionTitle("QUICK PANEL"))
+        content.addView(sectionTitle(getString(R.string.set_b_term_section_panel)))
         numberRow(
-            "Default height", settings.panelHeight, TerminalSettings.PANEL_PRESETS,
-            TerminalSettings.PANEL_RANGE.first, TerminalSettings.PANEL_RANGE.last, { "$it% of the screen" },
+            getString(R.string.set_b_term_panel_height), settings.panelHeight, TerminalSettings.PANEL_PRESETS,
+            TerminalSettings.PANEL_RANGE.first, TerminalSettings.PANEL_RANGE.last, { getString(R.string.set_b_term_panel_height_pct, it) },
         ) { settings.setPanelDefault(it) }
-        switchRow("Reopen where it was", settings.panelReopen, note = "Opens the panel as you left it, and at the height you dragged it to.") {
+        switchRow(getString(R.string.set_b_term_panel_reopen), settings.panelReopen, note = getString(R.string.set_b_term_panel_reopen_note)) {
             settings.panelReopen = it
         }
 
-        content.addView(sectionTitle("RUN"))
+        content.addView(sectionTitle(getString(R.string.set_b_term_section_run)))
         val runs = runStore(this)
         val remembered = runs.count()
         content.addView(
             muted(
-                if (remembered == 0) "Run asks for a project's command once, then remembers it. Nothing is remembered yet."
-                else "Run remembers the command for $remembered ${if (remembered == 1) "project or file" else "projects or files"}. " +
-                    "Long-press Run to change one.",
+                if (remembered == 0) getString(R.string.set_b_term_run_none)
+                else resources.getQuantityString(R.plurals.set_b_term_run_remembered, remembered, remembered),
             ),
         )
         if (remembered > 0) {
-            add("Forget the remembered commands") {
+            add(getString(R.string.set_b_term_forget_runs)) {
                 AppTheme.dialogBuilder(this)
-                    .setTitle("Forget the remembered commands?")
-                    .setMessage("Run asks again the next time each project or file is run.")
-                    .setPositiveButton("Forget") { _, _ ->
+                    .setTitle(getString(R.string.set_b_term_forget_runs_title))
+                    .setMessage(getString(R.string.set_b_term_forget_runs_message))
+                    .setPositiveButton(getString(R.string.set_b_term_forget_button)) { _, _ ->
                         runs.forgetAll()
-                        toast("Run will ask again")
+                        toast(getString(R.string.set_b_term_forget_toast))
                         render()
                     }
-                    .setNegativeButton("Cancel", null)
+                    .setNegativeButton(getString(R.string.common_cancel), null)
                     .show().also { AppTheme.styleDialog(it, this) }
             }
         }
 
-        content.addView(sectionTitle("ADVANCED"))
+        content.addView(sectionTitle(getString(R.string.set_b_tabs_section_advanced)))
         tweakRows(Tweaks.Group.TERMINAL)
 
         lockedBecause = null
         defaultsSection(
-            question = "Put the terminal settings back to their defaults? Termux and the installed server stay as they are.",
-            done = "Terminal settings returned to default",
-            label = "Reset terminal settings",
+            question = getString(R.string.set_b_term_reset_question),
+            done = getString(R.string.set_b_term_reset_done),
+            label = getString(R.string.set_b_term_reset_label),
         ) {
             settings.reset()
             TweakSettings(this).reset(Tweaks.Group.TERMINAL)
@@ -249,88 +249,88 @@ class TerminalActivity : SettingsPage("Terminal") {
             renderBuiltinStatus()
             return
         }
-        content.addView(sectionTitle("TERMUX STATUS"))
+        content.addView(sectionTitle(getString(R.string.set_b_term_section_termux_status)))
         val s = status
         if (s == null) {
-            content.addView(muted("Checking…"))
+            content.addView(muted(getString(R.string.set_b_term_checking)))
             return
         }
-        content.addView(muted("Termux: " + (s.version?.let { "installed, version $it" } ?: "not installed")))
-        if (s.version == null) add("Download Termux") { setup.offerDownload() }
+        content.addView(muted(s.version?.let { getString(R.string.set_b_term_termux_installed, it) } ?: getString(R.string.set_b_term_termux_missing)))
+        if (s.version == null) add(getString(R.string.set_b_term_download_termux)) { setup.offerDownload() }
 
-        content.addView(muted("Run-command permission: " + if (s.permission) "granted" else "not granted"))
-        if (s.version != null && !s.permission) add("Grant permission") { setup.requestPermission() }
+        content.addView(muted(if (s.permission) getString(R.string.set_b_term_perm_granted) else getString(R.string.set_b_term_perm_denied)))
+        if (s.version != null && !s.permission) add(getString(R.string.set_b_term_grant_perm)) { setup.requestPermission() }
 
         val failed = s.outcome as? CheckOutcome.Failed
         val external = when {
-            s.outcome is CheckOutcome.Ready -> "allowed"
-            failed?.problem == TermuxProblem.EXTERNAL_APPS_OFF -> "not allowed"
-            failed != null -> "unknown. ${failed.problem.explanation}"
-            else -> "unknown"
+            s.outcome is CheckOutcome.Ready -> getString(R.string.set_b_term_ext_allowed)
+            failed?.problem == TermuxProblem.EXTERNAL_APPS_OFF -> getString(R.string.set_b_term_ext_denied)
+            failed != null -> getString(R.string.set_b_term_ext_unknown_why, failed.problem.explanation)
+            else -> getString(R.string.set_b_term_ext_unknown)
         }
-        content.addView(muted("Commands from other apps: $external"))
-        if (failed != null) add("Show setup help") { setup.showHelp(failed) }
-        if (s.version != null) add("Open Termux") { setup.openTermux() }
-        content.addView(muted("Server: " + if (s.running != null) "running" else "not running"))
-        add("Check again") { check() }
+        content.addView(muted(getString(R.string.set_b_term_ext_label, external)))
+        if (failed != null) add(getString(R.string.set_b_term_show_help)) { setup.showHelp(failed) }
+        if (s.version != null) add(getString(R.string.set_b_term_open_termux)) { setup.openTermux() }
+        content.addView(muted(if (s.running != null) getString(R.string.set_b_term_server_running) else getString(R.string.set_b_term_server_stopped)))
+        add(getString(R.string.set_b_term_check_again)) { check() }
 
-        content.addView(sectionTitle("SERVER"))
-        val installed = (s.outcome as? CheckOutcome.Ready)?.let { it.installed ?: "none" } ?: "unknown"
-        content.addView(muted("Installed version: $installed   ·   Shipped version: ${s.shipped}"))
+        content.addView(sectionTitle(getString(R.string.set_b_term_section_server)))
+        val installed = (s.outcome as? CheckOutcome.Ready)?.let { it.installed ?: getString(R.string.set_b_term_none) } ?: getString(R.string.set_b_term_ext_unknown)
+        content.addView(muted(getString(R.string.set_b_term_versions, installed, s.shipped)))
         val error = TerminalHub.lastError
-        if (error != null) content.addView(muted("Last error: $error"))
+        if (error != null) content.addView(muted(getString(R.string.set_b_term_last_error, error)))
         val doing = busyWith
         if (doing != null) {
             content.addView(muted(doing))
             return
         }
         // Restarting ends the shells of the running server.
-        add("Reinstall (ends open sessions)") { server("Reinstalling…", reinstall = true) }
-        add("Update (ends open sessions)") { server("Updating…", restart = true) }
-        add("Start") { server("Starting…") }
-        add("Stop (ends open sessions)") {
-            busyWith = "Stopping…"
+        add(getString(R.string.set_b_term_reinstall)) { server(getString(R.string.set_b_term_reinstalling), reinstall = true) }
+        add(getString(R.string.set_b_term_update)) { server(getString(R.string.set_b_term_updating), restart = true) }
+        add(getString(R.string.set_b_term_start)) { server(getString(R.string.set_b_term_starting)) }
+        add(getString(R.string.set_b_term_stop_ends)) {
+            busyWith = getString(R.string.set_b_term_stopping)
             render()
             TerminalHub.stopServer {
                 busyWith = null
                 check()
             }
         }
-        add("Restart (ends open sessions)") { server("Restarting…", restart = true) }
+        add(getString(R.string.set_b_term_restart_ends)) { server(getString(R.string.set_b_term_restarting), restart = true) }
     }
 
     private fun renderBuiltinStatus() {
-        content.addView(sectionTitle("BUILT-IN ENVIRONMENT"))
+        content.addView(sectionTitle(getString(R.string.set_b_term_section_builtin)))
         val alpine = BuiltinEnv.installedRelease(this)
-        val arch = BuiltinEnv.alpineArch() ?: "unsupported"
+        val arch = BuiltinEnv.alpineArch() ?: getString(R.string.set_b_term_unsupported)
         val wctermOk = BuiltinEnv.wctermBinary(this).isFile
         val running = status?.running != null
-        content.addView(muted("Alpine Linux ($arch): " + (alpine?.let { "installed ($it)" } ?: "not installed yet")))
+        content.addView(muted(alpine?.let { getString(R.string.set_b_term_alpine_installed, arch, it) } ?: getString(R.string.set_b_term_alpine_missing, arch)))
         if (BuiltinEnv.needsUpdate(this)) {
-            content.addView(muted("This Linux is older than the app expects (${BuiltinEnv.MINIMUM_SERIES} or newer). Updating sets it up again: open sessions end and programs installed inside it, such as language servers, have to be installed again. Your files and home folder stay."))
+            content.addView(muted(getString(R.string.set_b_term_alpine_old, BuiltinEnv.MINIMUM_SERIES)))
         }
-        content.addView(muted("Server binary: " + if (wctermOk) "ready" else "missing"))
-        content.addView(muted("Server: " + if (running) "running" else "not running"))
+        content.addView(muted(if (wctermOk) getString(R.string.set_b_term_binary_ready) else getString(R.string.set_b_term_binary_missing)))
+        content.addView(muted(if (running) getString(R.string.set_b_term_server_running) else getString(R.string.set_b_term_server_stopped)))
         val error = TerminalHub.lastError
-        if (error != null) content.addView(muted("Last error: $error"))
+        if (error != null) content.addView(muted(getString(R.string.set_b_term_last_error, error)))
         val doing = busyWith
         if (doing != null) {
             content.addView(muted(doing))
             return
         }
-        add(if (alpine == null) "Install Alpine Linux" else "Reinstall Alpine Linux (ends open sessions)") {
-            server("Setting up Alpine Linux…", reinstall = true)
+        add(if (alpine == null) getString(R.string.set_b_term_install_alpine) else getString(R.string.set_b_term_reinstall_alpine)) {
+            server(getString(R.string.set_b_term_setting_up_alpine), reinstall = true)
         }
-        add("Start") { server("Starting…") }
-        add("Stop (ends open sessions)") {
-            busyWith = "Stopping…"
+        add(getString(R.string.set_b_term_start)) { server(getString(R.string.set_b_term_starting)) }
+        add(getString(R.string.set_b_term_stop_ends)) {
+            busyWith = getString(R.string.set_b_term_stopping)
             render()
             TerminalHub.stopServer {
                 busyWith = null
                 check()
             }
         }
-        add("Restart (ends open sessions)") { server("Restarting…", restart = true) }
+        add(getString(R.string.set_b_term_restart_ends)) { server(getString(R.string.set_b_term_restarting), restart = true) }
     }
 
     private fun server(doing: String, reinstall: Boolean = false, restart: Boolean = false) {
@@ -357,13 +357,13 @@ class TerminalActivity : SettingsPage("Terminal") {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(input)
         }
-        val dialog = AppTheme.dialogBuilder(this).setTitle("Shell").setView(box)
-            .setPositiveButton("Set", null).setNegativeButton("Cancel", null).show()
+        val dialog = AppTheme.dialogBuilder(this).setTitle(getString(R.string.set_b_term_shell_dialog_title)).setView(box)
+            .setPositiveButton(getString(R.string.set_b_term_set_button), null).setNegativeButton(getString(R.string.common_cancel), null).show()
         AppTheme.styleDialog(dialog, this)
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val path = input.text.toString().trim()
             if (!TerminalSettings.isShell(path)) {
-                input.error = "Type a full path that starts with /."
+                input.error = getString(R.string.set_b_term_shell_error)
             } else {
                 settings.shell = path
                 dialog.dismiss()
@@ -375,16 +375,16 @@ class TerminalActivity : SettingsPage("Terminal") {
     private fun askOrder() {
         val input = android.widget.EditText(this).apply { setText(settings.keys.joinToString(" ")) }
         AppTheme.dialogBuilder(this)
-            .setTitle("Order of the keys")
-            .setMessage("Key names with spaces between, first key first.")
+            .setTitle(getString(R.string.set_b_term_order_keys))
+            .setMessage(getString(R.string.set_b_term_order_message))
             .setView(input)
-            .setPositiveButton("Set") { _, _ ->
+            .setPositiveButton(getString(R.string.set_b_term_set_button)) { _, _ ->
                 if (!settings.order(input.text.toString())) {
-                    Toast.makeText(this, "Use each key that is in the row, once.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.set_b_term_order_error), Toast.LENGTH_LONG).show()
                 }
                 render()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
@@ -392,12 +392,12 @@ class TerminalActivity : SettingsPage("Terminal") {
         val all = TerminalSettings.ALL_KEYS
         val chosen = settings.keys.toMutableSet()
         AppTheme.dialogBuilder(this)
-            .setTitle("Keys in the row")
+            .setTitle(getString(R.string.set_b_term_keys_in_row))
             .setMultiChoiceItems(all.toTypedArray(), BooleanArray(all.size) { all[it] in chosen }) { _, i, on ->
                 if (on) chosen.add(all[i]) else chosen.remove(all[i])
             }
-            .setPositiveButton("Save") { _, _ -> settings.keys = all.filter { it in chosen } }
-            .setNegativeButton("Cancel", null)
+            .setPositiveButton(getString(R.string.common_save)) { _, _ -> settings.keys = all.filter { it in chosen } }
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }
     }
 

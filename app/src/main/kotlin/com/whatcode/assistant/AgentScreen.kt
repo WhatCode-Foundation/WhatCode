@@ -27,6 +27,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.explorer.ProjectsActivity
 import com.whatcode.git.GitUi
 import com.whatcode.lsp.Json
@@ -93,10 +94,10 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         val path = AgentRun.needsGit() ?: return
         if (asked == path) return
         asked = path
-        val dialog = AppTheme.dialogBuilder(activity).setTitle("Initialize Git?")
-            .setMessage("${File(path).name} is not a Git repository. With Git you can see and undo what the agent changes.")
-            .setPositiveButton("Initialize") { _, _ -> AgentRun.initGit(activity.applicationContext, path, true) }
-            .setNegativeButton("Not now") { _, _ -> AgentRun.initGit(activity.applicationContext, path, false) }
+        val dialog = AppTheme.dialogBuilder(activity).setTitle(str(R.string.agent_git_init_title))
+            .setMessage(str(R.string.agent_git_init_message, File(path).name))
+            .setPositiveButton(str(R.string.agent_git_init_yes)) { _, _ -> AgentRun.initGit(activity.applicationContext, path, true) }
+            .setNegativeButton(str(R.string.agent_git_init_no)) { _, _ -> AgentRun.initGit(activity.applicationContext, path, false) }
             .setOnDismissListener { asked = null }
             .show()
         AppTheme.styleDialog(dialog, activity)
@@ -124,6 +125,12 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             Toast.makeText(activity, it, Toast.LENGTH_LONG).show()
         }
     }
+
+    private fun str(id: Int, vararg args: Any): String =
+        if (args.isEmpty()) activity.getString(id) else activity.getString(id, *args)
+
+    private fun qty(id: Int, count: Int, vararg args: Any): String =
+        activity.resources.getQuantityString(id, count, *args)
 
     private fun dp(v: Int) = GitUi.dp(activity, v)
 
@@ -166,7 +173,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private fun copyText(label: String, content: String) {
         val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText(label, content))
-        Toast.makeText(activity, "Copied", Toast.LENGTH_SHORT).show()
+        Toast.makeText(activity, str(R.string.common_copied), Toast.LENGTH_SHORT).show()
     }
 
     private fun iconView(icon: Icon, sizeDp: Int, color: Int, description: String? = null) = ImageView(activity).apply {
@@ -206,7 +213,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             setPadding(dp(6), dp(8), dp(8), dp(6))
         }
         bar.addView(
-            Icons.button(activity, Icon.MENU, "Sidebar", palette.text) { openMenu() },
+            Icons.button(activity, Icon.MENU, str(R.string.agent_sidebar), palette.text) { openMenu() },
             LinearLayout.LayoutParams(dp(40), dp(40)),
         )
 
@@ -218,8 +225,8 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        titleRow.addView(words("Agent", 17f).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) })
-        statusPill = pill("Ready", palette.accentSoft, palette.accent, size = 10f)
+        titleRow.addView(words(str(R.string.agent_title), 17f).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) })
+        statusPill = pill(str(R.string.agent_status_ready), palette.accentSoft, palette.accent, size = 10f)
         titleRow.addView(statusPill, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
         heading.addView(titleRow)
 
@@ -242,7 +249,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         bar.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
 
         bar.addView(
-            Icons.button(activity, Icon.MORE_VERT, "Projects, sessions and memory", palette.text) { menu() },
+            Icons.button(activity, Icon.MORE_VERT, str(R.string.agent_menu_desc), palette.text) { menu() },
             LinearLayout.LayoutParams(dp(40), dp(40)),
         )
         root.addView(bar)
@@ -254,7 +261,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             setBackgroundColor(palette.surface)
             setPadding(dp(12), 0, dp(12), dp(8))
         }
-        sessionChip = pill("Sessions", palette.key, palette.text, palette.outline, size = 11f).apply {
+        sessionChip = pill(str(R.string.agent_sessions), palette.key, palette.text, palette.outline, size = 11f).apply {
             setOnClickListener { pickSession() }
         }
         chipRow.addView(sessionChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
@@ -309,7 +316,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             setPadding(dp(12), dp(8), dp(8), dp(8))
         }
         input = EditText(activity).apply {
-            hint = "Ask the agent to do something…"
+            hint = str(R.string.agent_input_hint)
             textSize = 14f
             maxLines = 6
             minLines = 1
@@ -326,7 +333,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             gravity = Gravity.CENTER_VERTICAL
         }
         val attachFile = TextView(activity).apply {
-            text = "@file"
+            text = str(R.string.agent_attach_file)
             textSize = 12f
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
             setTextColor(palette.accent)
@@ -338,7 +345,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         actionRow.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
 
         talk = TextView(activity).apply {
-            text = "Voice"
+            text = str(R.string.common_voice)
             textSize = 12f
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
             setTextColor(palette.text)
@@ -349,7 +356,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         actionRow.addView(talk, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
 
         send = TextView(activity).apply {
-            text = "Send"
+            text = str(R.string.common_send)
             textSize = 12f
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
             setTextColor(palette.onAccent)
@@ -384,17 +391,17 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
 
     private fun draw(follow: Boolean = true) {
         val project = AgentRun.project
-        folderLine.text = project?.let { "${it.trimEnd('/').substringAfterLast('/')} · change" }
-            ?: Assistant.app()?.assistantFolderProblem()?.let { "$it Tap to open a folder." }
-            ?: "Tap to open a folder"
+        folderLine.text = project?.let { str(R.string.agent_folder_change, it.trimEnd('/').substringAfterLast('/')) }
+            ?: Assistant.app()?.assistantFolderProblem()?.let { str(R.string.agent_folder_problem, it) }
+            ?: str(R.string.agent_folder_tap_open)
 
         val settingsModel = AgentRun.modelLabel.ifEmpty { assistantSettings(activity.applicationContext).model }
-        modelChip.text = if (settingsModel.isEmpty()) "No model" else settingsModel.substringAfterLast('/').take(24)
-        sessionChip.text = AgentRun.session.title.take(18).ifBlank { "New session" } + " ▾"
+        modelChip.text = if (settingsModel.isEmpty()) str(R.string.agent_no_model) else settingsModel.substringAfterLast('/').take(24)
+        sessionChip.text = AgentRun.session.title.take(18).ifBlank { str(R.string.agent_new_session) } + " ▾"
 
         val parts = ArrayList<String>()
-        if (AgentRun.currentRound > 0) parts.add("Round ${AgentRun.currentRound}/${AgentRun.maxRounds}")
-        if (AgentRun.session.totalTokens > 0) parts.add("${formatTokens(AgentRun.session.totalTokens)} tok")
+        if (AgentRun.currentRound > 0) parts.add(str(R.string.agent_round_progress, AgentRun.currentRound, AgentRun.maxRounds))
+        if (AgentRun.session.totalTokens > 0) parts.add(str(R.string.agent_tokens_short, formatTokens(AgentRun.session.totalTokens)))
         metaBar.text = parts.joinToString(" · ")
 
         val working = AgentRun.working
@@ -402,22 +409,22 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         val asking = AgentRun.asking
         when {
             pending != null -> {
-                statusPill.text = "Approve"
+                statusPill.text = str(R.string.agent_status_approve)
                 statusPill.setTextColor(WARN)
                 statusPill.background = rounded(withAlpha(WARN, 0x26), 999f)
             }
             asking != null -> {
-                statusPill.text = "Waiting"
+                statusPill.text = str(R.string.agent_status_waiting)
                 statusPill.setTextColor(palette.accent)
                 statusPill.background = rounded(palette.accentSoft, 999f)
             }
             working != null -> {
-                statusPill.text = "Working"
+                statusPill.text = str(R.string.agent_status_working)
                 statusPill.setTextColor(palette.accent)
                 statusPill.background = rounded(palette.accentSoft, 999f)
             }
             else -> {
-                statusPill.text = "Ready"
+                statusPill.text = str(R.string.agent_status_ready)
                 statusPill.setTextColor(OK)
                 statusPill.background = rounded(withAlpha(OK, 0x22), 999f)
             }
@@ -474,17 +481,17 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
 
         when {
             asking != null -> {
-                send.text = "Answer"
+                send.text = str(R.string.common_answer)
                 send.setTextColor(palette.onAccent)
                 send.background = rounded(palette.accent, 10f)
             }
             working != null -> {
-                send.text = "Stop"
+                send.text = str(R.string.common_stop)
                 send.setTextColor(0xFFFFFFFF.toInt())
                 send.background = rounded(FAILED, 10f)
             }
             else -> {
-                send.text = "Send"
+                send.text = str(R.string.common_send)
                 send.setTextColor(palette.onAccent)
                 send.background = rounded(palette.accent, 10f)
             }
@@ -508,10 +515,10 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         val failCount = group.count { it.who == "fail" }
         val thinkCount = group.count { it.who == "think" }
         val label = buildString {
-            if (toolCount > 0) append("Ran $toolCount tool${if (toolCount == 1) "" else "s"}")
+            if (toolCount > 0) append(qty(R.plurals.agent_ran_tools, toolCount, toolCount))
             if (thinkCount > 0) {
                 if (isNotEmpty()) append(" · ")
-                append("$thinkCount thought${if (thinkCount == 1) "" else "s"}")
+                append(qty(R.plurals.agent_thoughts_count, thinkCount, thinkCount))
             }
         }
         val wrap = LinearLayout(activity).apply {
@@ -535,7 +542,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, -2, 1f))
         if (failCount > 0) {
-            head.addView(pill("$failCount failed", withAlpha(FAILED, 0x22), FAILED, size = 10f))
+            head.addView(pill(str(R.string.agent_failed_count, failCount), withAlpha(FAILED, 0x22), FAILED, size = 10f))
         } else {
             head.addView(pill("${group.size}", palette.code, palette.muted, size = 10f))
         }
@@ -569,12 +576,12 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 draw(false)
             }
         }
-        head.addView(pill("Plan", palette.accentSoft, palette.accent, size = 10f))
+        head.addView(pill(str(R.string.agent_badge_plan), palette.accentSoft, palette.accent, size = 10f))
         head.addView(words(plan.summary, 12f, palette.text).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
-        head.addView(words("Revoke", 11f, FAILED).apply {
+        head.addView(words(str(R.string.agent_revoke), 11f, FAILED).apply {
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
             setPadding(dp(8), dp(2), dp(6), dp(2))
             setOnClickListener { AgentRun.revokePlan(activity.applicationContext) }
@@ -601,10 +608,10 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             setOnClickListener { showChangedFilesSheet() }
         }
         bar.addView(
-            words("$count file${if (count == 1) "" else "s"} changed · tap to review", 12f, palette.text),
+            words(qty(R.plurals.agent_files_changed_review, count, count), 12f, palette.text),
             LinearLayout.LayoutParams(0, -2, 1f),
         )
-        bar.addView(button("Undo all") { AgentRun.undo(activity.applicationContext) })
+        bar.addView(button(str(R.string.agent_undo_all)) { AgentRun.undo(activity.applicationContext) })
         return bar
     }
 
@@ -616,10 +623,10 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             setPadding(dp(12), dp(8), dp(12), dp(8))
         }
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Changed files (${changed.size})")
+            .setTitle(str(R.string.agent_changed_files_title, changed.size))
             .setView(CappedScrollView(activity, dp(360)).apply { addView(list) })
-            .setPositiveButton("Undo all") { _, _ -> AgentRun.undo(activity.applicationContext) }
-            .setNegativeButton("Close", null)
+            .setPositiveButton(str(R.string.agent_undo_all)) { _, _ -> AgentRun.undo(activity.applicationContext) }
+            .setNegativeButton(str(R.string.common_close), null)
             .show()
         for (item in changed) {
             val row = LinearLayout(activity).apply {
@@ -635,7 +642,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.START
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            if (!item.existed) top.addView(pill("new", withAlpha(OK, 0x22), OK, size = 9.5f))
+            if (!item.existed) top.addView(pill(str(R.string.agent_badge_new), withAlpha(OK, 0x22), OK, size = 9.5f))
             row.addView(top)
 
             val acts = LinearLayout(activity).apply {
@@ -643,7 +650,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 gravity = Gravity.END
                 setPadding(0, dp(6), 0, 0)
             }
-            acts.addView(button("Diff") {
+            acts.addView(button(str(R.string.agent_diff)) {
                 val d = AppTheme.dialogBuilder(activity).setTitle(item.relative)
                     .setView(CappedScrollView(activity, dp(380)).apply {
                         addView(mono(formatDetail(item.diff), 11f, palette.text).apply {
@@ -651,16 +658,16 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                             setPadding(dp(12), dp(10), dp(12), dp(10))
                         })
                     })
-                    .setPositiveButton("Close", null).show()
+                    .setPositiveButton(str(R.string.common_close), null).show()
                 AppTheme.styleDialog(d, activity)
             })
             if (item.file.isFile) {
-                acts.addView(button("Open") {
+                acts.addView(button(str(R.string.common_open)) {
                     dialog.dismiss()
                     Assistant.app()?.assistantOpenFile(item.relative, 0)
                 })
             }
-            acts.addView(button("Undo") {
+            acts.addView(button(str(R.string.agent_undo)) {
                 AgentRun.undoFile(activity.applicationContext, item.file)
                 dialog.dismiss()
             })
@@ -681,21 +688,17 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             background = rounded(palette.surface, 16f, palette.outline)
             setPadding(dp(18), dp(18), dp(18), dp(18))
         }
-        box.addView(words(if (project != null) "What should we build?" else "Open a project to start", 17f).apply {
+        box.addView(words(str(if (project != null) R.string.agent_empty_title else R.string.agent_empty_title_no_project), 17f).apply {
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         })
         box.addView(
-            words(
-                "Describe a task across your files. Inspect every thought, tool input, diff, and command output right here.",
-                13f,
-                palette.muted,
-            ),
+            words(str(R.string.agent_empty_body), 13f, palette.muted),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) },
         )
         val starters = listOf(
-            "Explain the structure of this project",
-            "Find bugs or issues in the main code",
-            "Run the tests and fix any failures",
+            str(R.string.agent_starter_explain),
+            str(R.string.agent_starter_bugs),
+            str(R.string.agent_starter_tests),
         )
         val chips = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -757,20 +760,20 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             else -> palette.accent
         }
         val badgeText = when (state) {
-            "accepted" -> "Accepted UI"
-            "dismissed" -> "Dismissed UI"
-            else -> "Proposed UI"
+            "accepted" -> str(R.string.agent_badge_accepted_ui)
+            "dismissed" -> str(R.string.agent_badge_dismissed_ui)
+            else -> str(R.string.agent_badge_proposed_ui)
         }
         head.addView(pill(badgeText, withAlpha(badgeColor, 0x22), badgeColor, size = 10f))
         head.addView(
-            words(line.text.ifBlank { "UI Proposal" }, 13.5f, palette.text).apply {
+            words(line.text.ifBlank { str(R.string.agent_badge_proposed_ui) }, 13.5f, palette.text).apply {
                 setTypeface(Typeface.DEFAULT, Typeface.BOLD)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             },
             LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) },
         )
-        head.addView(words(if (showCode) "Preview" else "Code", 11.5f, palette.accent).apply {
+        head.addView(words(str(if (showCode) R.string.agent_preview else R.string.agent_code), 11.5f, palette.accent).apply {
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
             setPadding(dp(8), dp(2), dp(2), dp(2))
             setOnClickListener {
@@ -792,13 +795,13 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             val parsed = runCatching { UiParser.parse(Json.parse(line.detail)) }.getOrNull()
             val doc = parsed?.document
             if (doc == null) {
-                card.addView(words("Could not render UI: ${parsed?.error ?: "invalid JSON"}", 12f, FAILED))
+                card.addView(words(str(R.string.agent_ui_render_error, parsed?.error ?: "invalid JSON"), 12f, FAILED))
             } else {
                 val values = uiValues.getOrPut(line) { UiValues() }
                 values.show(doc)
                 val preview = PluginUiView(activity, palette, values) { action, item ->
                     val label = if (item != null) "$action ($item)" else action
-                    Toast.makeText(activity, "Action: $label", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, str(R.string.agent_ui_action_toast, label), Toast.LENGTH_SHORT).show()
                 }.render(doc)
                 card.addView(preview)
             }
@@ -809,26 +812,26 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             gravity = Gravity.END
             setPadding(0, dp(10), 0, 0)
         }
-        footer.addView(button("Copy") { copyText(line.text, line.detail) })
+        footer.addView(button(str(R.string.common_copy)) { copyText(line.text, line.detail) })
         if (AgentRun.project != null) {
-            footer.addView(button("Save") {
+            footer.addView(button(str(R.string.common_save)) {
                 val slug = line.text.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "proposed-ui" }
                 val dir = File(AgentRun.project!!, "ui").apply { mkdirs() }
                 val target = File(dir, "$slug.json")
                 runCatching { target.writeText(line.detail) }
                     .onSuccess {
                         Assistant.app()?.assistantFilesChanged()
-                        Toast.makeText(activity, "Saved ui/${target.name}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(activity, str(R.string.agent_ui_saved, target.name), Toast.LENGTH_SHORT).show()
                     }
-                    .onFailure { Toast.makeText(activity, "Could not save: ${it.message}", Toast.LENGTH_LONG).show() }
+                    .onFailure { Toast.makeText(activity, str(R.string.agent_ui_save_failed, it.message.orEmpty()), Toast.LENGTH_LONG).show() }
             }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
         }
         if (state == null) {
-            footer.addView(button("Dismiss") {
+            footer.addView(button(str(R.string.common_dismiss)) {
                 uiStatus[line] = "dismissed"
                 draw(false)
             }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
-            footer.addView(button("Accept", true) {
+            footer.addView(button(str(R.string.common_accept), true) {
                 uiStatus[line] = "accepted"
                 draw(false)
             }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
@@ -863,9 +866,9 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        head.addView(pill("Agent", palette.accentSoft, palette.accent, size = 10f))
+        head.addView(pill(str(R.string.agent_badge_agent), palette.accentSoft, palette.accent, size = 10f))
         head.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
-        head.addView(words("Copy", 11f, palette.muted).apply {
+        head.addView(words(str(R.string.common_copy), 11f, palette.muted).apply {
             setPadding(dp(6), dp(2), dp(2), dp(2))
             setOnClickListener { copyText("Agent reply", line.text) }
         })
@@ -894,7 +897,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             iconView(if (expanded) Icon.CHEVRON_DOWN else Icon.CHEVRON_RIGHT, 14, palette.muted),
             LinearLayout.LayoutParams(dp(14), dp(14)).apply { marginEnd = dp(6) },
         )
-        head.addView(pill("Thought", palette.code, palette.muted, size = 10f))
+        head.addView(pill(str(R.string.agent_badge_thought), palette.code, palette.muted, size = 10f))
         if (!expanded && preview.isNotEmpty()) {
             head.addView(
                 words(preview, 12f, palette.muted).apply {
@@ -905,7 +908,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             )
         } else {
             head.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
-            head.addView(words("Copy", 11f, palette.muted).apply {
+            head.addView(words(str(R.string.common_copy), 11f, palette.muted).apply {
                 setPadding(dp(6), dp(2), dp(2), dp(2))
                 setOnClickListener { copyText("Thinking", line.text) }
             })
@@ -980,7 +983,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                     if (expanded) Icon.CHEVRON_DOWN else Icon.CHEVRON_RIGHT,
                     14,
                     palette.muted,
-                    if (expanded) "Collapse tool output" else "Expand tool output",
+                    str(if (expanded) R.string.agent_collapse_tool else R.string.agent_expand_tool),
                 ),
                 LinearLayout.LayoutParams(dp(14), dp(14)),
             )
@@ -1006,27 +1009,27 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             setBackgroundColor(palette.code)
             setPadding(dp(10), dp(8), dp(10), dp(10))
         }
-        val content = line.detail.ifEmpty { summary.ifEmpty { "(no output)" } }
+        val content = line.detail.ifEmpty { summary.ifEmpty { str(R.string.agent_no_output) } }
         val toolbar = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, 0, 0, dp(6))
         }
-        toolbar.addView(words(if (ok) "Details" else "Error details", 11f, palette.muted).apply {
+        toolbar.addView(words(str(if (ok) R.string.agent_details else R.string.agent_error_details), 11f, palette.muted).apply {
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, -2, 1f))
         if (filePath != null) {
-            toolbar.addView(words("Open file", 11f, palette.accent).apply {
+            toolbar.addView(words(str(R.string.agent_open_file), 11f, palette.accent).apply {
                 setTypeface(Typeface.DEFAULT, Typeface.BOLD)
                 setPadding(dp(8), dp(2), dp(8), dp(2))
                 setOnClickListener {
                     if (Assistant.app()?.assistantOpenFile(filePath, 0) != true) {
-                        Toast.makeText(activity, "Could not open $filePath", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(activity, str(R.string.agent_open_file_failed, filePath), Toast.LENGTH_SHORT).show()
                     }
                 }
             })
         }
-        toolbar.addView(words("Copy", 11f, palette.accent).apply {
+        toolbar.addView(words(str(R.string.common_copy), 11f, palette.accent).apply {
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
             setPadding(dp(8), dp(2), dp(2), dp(2))
             setOnClickListener { copyText(label, content) }
@@ -1082,7 +1085,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, 0, 0, dp(6))
         }
-        head.addView(words("Tasks", 13f).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) }, LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(words(str(R.string.agent_tasks), 13f).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) }, LinearLayout.LayoutParams(0, -2, 1f))
         head.addView(pill("$doneCount/${tasks.size}", palette.accentSoft, palette.accent, size = 10f))
         card.addView(head)
 
@@ -1123,7 +1126,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             }
         }
         head.addView(View(activity).apply { background = rounded(OK, 999f) }, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(8) })
-        head.addView(pill("Helper", palette.accentSoft, palette.accent, size = 10f))
+        head.addView(pill(str(R.string.agent_badge_helper), palette.accentSoft, palette.accent, size = 10f))
         val info = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), 0, dp(6), 0)
@@ -1147,7 +1150,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         val (shots, body) = parts.drop(2).partition { it.startsWith(AgentRun.SHOT) }
         bodyWrap.addView(mono(body.joinToString("\n"), 11.5f, palette.muted).apply { setTextIsSelectable(true) })
         if (line.detail.isNotEmpty()) {
-            val toggle = words(if (detailsOpen) "Hide tool details" else "Show tool details", 12f, palette.accent).apply {
+            val toggle = words(str(if (detailsOpen) R.string.agent_hide_tool_details else R.string.agent_show_tool_details), 12f, palette.accent).apply {
                 setTypeface(Typeface.DEFAULT, Typeface.BOLD)
                 setPadding(0, dp(8), 0, dp(4))
                 setOnClickListener {
@@ -1174,7 +1177,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 ImageView(activity).apply {
                     setImageBitmap(bitmap)
                     adjustViewBounds = true
-                    contentDescription = "Screenshot"
+                    contentDescription = str(R.string.agent_screenshot)
                 },
                 LinearLayout.LayoutParams(-1, dp(260)).apply { topMargin = dp(8) },
             )
@@ -1201,11 +1204,11 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                     orientation = LinearLayout.HORIZONTAL
                     setPadding(0, dp(6), 0, 0)
                 }
-                actions.addView(button("Continue", primary = true) {
+                actions.addView(button(str(R.string.common_continue), primary = true) {
                     AgentRun.continueTask(activity)?.let { Toast.makeText(activity, it, Toast.LENGTH_LONG).show() }
                 })
                 if (AgentRun.lastRequest != null) {
-                    actions.addView(button("Retry") {
+                    actions.addView(button(str(R.string.common_retry)) {
                         AgentRun.retry(activity)?.let { Toast.makeText(activity, it, Toast.LENGTH_LONG).show() }
                     }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
                 }
@@ -1237,7 +1240,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
 
         if (AgentRun.streamingThinking.isNotBlank()) {
             box.addView(
-                words("Thinking: " + AgentRun.streamingThinking.replace('\n', ' ').takeLast(140), 11.5f, palette.muted).apply {
+                words(str(R.string.agent_thinking_prefix, AgentRun.streamingThinking.replace('\n', ' ').takeLast(140)), 11.5f, palette.muted).apply {
                     maxLines = 2
                     ellipsize = TextUtils.TruncateAt.START
                 },
@@ -1268,7 +1271,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             background = rounded(palette.raised, 14f, palette.accent)
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
-        box.addView(pill("Question", palette.accentSoft, palette.accent, size = 10f))
+        box.addView(pill(str(R.string.agent_badge_question), palette.accentSoft, palette.accent, size = 10f))
         box.addView(words(asking.current.text, 14f).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(8) })
         for (option in asking.current.options) {
             val opt = words(option, 13f, palette.text).apply {
@@ -1292,7 +1295,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        head.addView(pill("Approval", withAlpha(WARN, 0x26), WARN, size = 10f))
+        head.addView(pill(str(R.string.agent_badge_approval), withAlpha(WARN, 0x26), WARN, size = 10f))
         head.addView(words(step.title, 14f).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
         box.addView(head)
 
@@ -1311,12 +1314,12 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             gravity = Gravity.END
             setPadding(0, dp(8), 0, 0)
         }
-        buttons.addView(button("Deny") { AgentRun.answer(Decision.DENY) })
-        if (step.kind.automatable) buttons.addView(button("Always") { AgentRun.answer(Decision.ALWAYS) })
+        buttons.addView(button(str(R.string.common_deny)) { AgentRun.answer(Decision.DENY) })
+        if (step.kind.automatable) buttons.addView(button(str(R.string.common_always)) { AgentRun.answer(Decision.ALWAYS) })
         if (step.kind == ActionKind.REVIEW && step.title.startsWith(AgentRun.REVIEW)) {
-            buttons.addView(button("Accept rest") { AgentRun.acceptRest() })
+            buttons.addView(button(str(R.string.agent_accept_rest)) { AgentRun.acceptRest() })
         }
-        buttons.addView(button("Accept", true) { AgentRun.answer(Decision.ACCEPT) })
+        buttons.addView(button(str(R.string.common_accept), true) { AgentRun.answer(Decision.ACCEPT) })
         box.addView(buttons)
         return box
     }
@@ -1339,7 +1342,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                     gravity = Gravity.CENTER_VERTICAL
                 }
                 top.addView(words(lang ?: "code", 10.5f, palette.muted), LinearLayout.LayoutParams(0, -2, 1f))
-                top.addView(words("Copy", 10.5f, palette.accent).apply {
+                top.addView(words(str(R.string.common_copy), 10.5f, palette.accent).apply {
                     setOnClickListener { copyText("Code", code.trimEnd()) }
                 })
                 codeBox.addView(top)
@@ -1432,7 +1435,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private fun pickContextFile() {
         val rootPath = AgentRun.project
         if (rootPath == null) {
-            Toast.makeText(activity, "Open a project folder first.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, str(R.string.agent_open_folder_first), Toast.LENGTH_SHORT).show()
             return
         }
         val root = File(rootPath)
@@ -1444,10 +1447,10 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         if (activeName != null) items.add("Current file: $activeName")
         items.addAll(files)
         if (items.isEmpty()) {
-            Toast.makeText(activity, "No files found in this project.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, str(R.string.agent_no_files_found), Toast.LENGTH_SHORT).show()
             return
         }
-        GitUi.choose(activity, "Attach file reference", items) { idx ->
+        GitUi.choose(activity, str(R.string.agent_attach_file_title), items) { idx ->
             val picked = items[idx].removePrefix("Current file: ")
             val current = input.text.toString()
             val addition = if (current.isBlank() || current.endsWith(" ")) "@$picked " else " @$picked "
@@ -1458,10 +1461,10 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
 
     private fun pickSession() {
         val all = AgentRun.sessions(activity.applicationContext)
-        val labels = listOf("+ New session") + all.map { it.title }
-        GitUi.choose(activity, "Sessions", labels) { i ->
+        val labels = listOf(str(R.string.agent_new_session_plus)) + all.map { it.title }
+        GitUi.choose(activity, str(R.string.agent_sessions), labels) { i ->
             if (AgentRun.working != null) {
-                Toast.makeText(activity, "Stop the current run first.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, str(R.string.agent_stop_current_first), Toast.LENGTH_SHORT).show()
                 return@choose
             }
             if (i == 0) AgentRun.show(AgentSession(System.currentTimeMillis()))
@@ -1472,8 +1475,16 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private fun menu() {
         GitUi.choose(
             activity,
-            "Agent",
-            listOf("Projects", "Open project", "New project", "New session", "Earlier sessions", "Project memory", "Review proposed changes"),
+            str(R.string.agent_title),
+            listOf(
+                str(R.string.agent_menu_projects),
+                str(R.string.agent_menu_open_project),
+                str(R.string.agent_menu_new_project),
+                str(R.string.agent_new_session),
+                str(R.string.agent_menu_earlier_sessions),
+                str(R.string.agent_memory_title),
+                str(R.string.agent_menu_review),
+            ),
         ) { i ->
             if (i in 1..2 && AgentRun.working != null) return@choose
             when (i) {
@@ -1483,7 +1494,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 3 -> AgentRun.show(AgentSession(System.currentTimeMillis()))
                 4 -> {
                     val all = AgentRun.sessions(activity.applicationContext)
-                    GitUi.choose(activity, "Sessions", all.map { it.title }) { AgentRun.show(all[it]) }
+                    GitUi.choose(activity, str(R.string.agent_sessions), all.map { it.title }) { AgentRun.show(all[it]) }
                 }
                 5 -> memory()
                 else -> Assistant.app()?.assistantReview()
@@ -1494,16 +1505,16 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private fun memory() {
         val box = EditText(activity).apply {
             setText(AgentRun.memory(activity.applicationContext))
-            hint = "Notes the agent reads with every request in this project"
+            hint = str(R.string.agent_memory_hint)
             textSize = 13f
             gravity = Gravity.TOP
             minLines = 8
             maxLines = 14
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         }
-        val dialog = AppTheme.dialogBuilder(activity).setTitle("Project memory").setView(box)
-            .setPositiveButton("Save") { _, _ -> AgentRun.setMemory(activity.applicationContext, box.text.toString()) }
-            .setNegativeButton("Cancel", null).show()
+        val dialog = AppTheme.dialogBuilder(activity).setTitle(str(R.string.agent_memory_title)).setView(box)
+            .setPositiveButton(str(R.string.common_save)) { _, _ -> AgentRun.setMemory(activity.applicationContext, box.text.toString()) }
+            .setNegativeButton(str(R.string.common_cancel), null).show()
         AppTheme.styleDialog(dialog, activity)
     }
 

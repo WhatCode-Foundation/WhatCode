@@ -1,5 +1,6 @@
 package com.whatcode.update
 
+import com.whatcode.R
 import com.whatcode.settings.Tweaks
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -42,29 +43,31 @@ class UpdateAppActivity : SettingsPage("Update App") {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(12), 0, dp(4))
         }
+        val installLabel = getString(R.string.upd_install)
+        val viewLabel = getString(R.string.upd_view_update)
         for ((label, action) in updates.actions()) {
             actions.addView(
-                button(label, primary = label == "Install" || label == "View update", onClick = action),
+                button(label, primary = label == installLabel || label == viewLabel, onClick = action),
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { setMargins(0, 0, dp(8), 0) }
             )
         }
         content.addView(actions)
 
         content.addView(
-            toggle("Check for updates when the app opens", updates.checkOnOpen) { updates.checkOnOpen = it },
+            toggle(getString(R.string.upd_check_on_open), updates.checkOnOpen) { updates.checkOnOpen = it },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 setMargins(0, dp(12), 0, dp(8))
             }
         )
-        content.addView(muted("When this is on, the app looks for a newer build each time it opens and asks before downloading anything."))
+        content.addView(muted(getString(R.string.upd_check_on_open_note)))
 
-        content.addView(sectionTitle("ADVANCED"))
+        content.addView(sectionTitle(getString(R.string.upd_advanced)))
         tweakRows(Tweaks.Group.UPDATES)
-        content.addView(muted("Android does not install an older build over a newer one, so going from nightly back to stable can need a reinstall."))
+        content.addView(muted(getString(R.string.upd_downgrade_note)))
 
         defaultsSection(
-            question = "Check when the app opens again, follow the installed channel and wait 10 minutes between checks? A downloaded update is kept.",
-            done = "Update settings returned to default",
+            question = getString(R.string.upd_defaults_question),
+            done = getString(R.string.upd_defaults_done),
         ) { updates.resetSettings() }
     }
 }

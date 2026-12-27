@@ -12,6 +12,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.git.GitUi
 import com.whatcode.lsp.Json
 import com.whatcode.ui.AppTheme
@@ -65,7 +66,7 @@ class SchemaActivity : Activity() {
     private fun leaving(then: () -> Unit) {
         val old = baseline
         if (old == null || unplaced(old) == unplaced(schema)) then()
-        else GitUi.confirm(this, "Discard the changes?", "They have not been applied to the database.", "Discard", danger = true, then = then)
+        else GitUi.confirm(this, getString(R.string.schema_discard_title), getString(R.string.schema_discard_msg), getString(R.string.schema_discard), danger = true, then = then)
     }
 
     @Deprecated("Deprecated in Java")
@@ -83,7 +84,7 @@ class SchemaActivity : Activity() {
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(8), dp(4))
         }
-        bar.addView(Icons.button(this, Icon.CLOSE, "Close", palette.text) { leaving { finish() } }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        bar.addView(Icons.button(this, Icon.CLOSE, getString(R.string.common_close), palette.text) { leaving { finish() } }, LinearLayout.LayoutParams(dp(42), dp(42)))
         title = TextView(this).apply {
             textSize = 15f
             maxLines = 1
@@ -92,16 +93,16 @@ class SchemaActivity : Activity() {
             setTextColor(palette.text)
         }
         bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-        bar.addView(Icons.button(this, Icon.MORE_VERT, "Open, connect and more", palette.text) { menu() }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        bar.addView(Icons.button(this, Icon.MORE_VERT, getString(R.string.schema_more_desc), palette.text) { menu() }, LinearLayout.LayoutParams(dp(42), dp(42)))
         root.addView(bar)
 
         val tools = LinearLayout(this).apply { setPadding(dp(8), dp(4), dp(8), dp(4)) }
-        viewButton = GitUi.smallButton(this, palette, "Diagram") {
+        viewButton = GitUi.smallButton(this, palette, getString(R.string.schema_diagram)) {
             drawing = !drawing
             refresh()
         }
-        applyButton = GitUi.smallButton(this, palette, "Review changes", true) { review() }
-        tools.addView(GitUi.smallButton(this, palette, "Add table") { addTable() })
+        applyButton = GitUi.smallButton(this, palette, getString(R.string.schema_review_changes), true) { review() }
+        tools.addView(GitUi.smallButton(this, palette, getString(R.string.schema_add_table)) { addTable() })
         tools.addView(viewButton, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
         tools.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         tools.addView(applyButton)
@@ -124,14 +125,14 @@ class SchemaActivity : Activity() {
 
     private fun refresh() {
         schema = schema.laidOut()
-        title.text = target?.label ?: "Schema · ${dialect.label}"
-        viewButton.text = if (drawing) "List" else "Diagram"
-        applyButton.text = if (target == null) "View SQL" else "Review changes"
+        title.text = target?.label ?: getString(R.string.schema_title_default, dialect.label)
+        viewButton.text = getString(if (drawing) R.string.schema_list else R.string.schema_diagram)
+        applyButton.text = getString(if (target == null) R.string.schema_view_sql else R.string.schema_review_changes)
         listScroll.visibility = if (drawing) View.GONE else View.VISIBLE
         diagram.visibility = if (drawing) View.VISIBLE else View.GONE
         diagram.schema = schema
         list.removeAllViews()
-        if (schema.tables.isEmpty()) list.addView(line("No tables yet. Add one, or open a file or a server from ⋮.", palette.muted) {})
+        if (schema.tables.isEmpty()) list.addView(line(getString(R.string.schema_empty), palette.muted) {})
         for (t in schema.tables) {
             list.addView(line(t.name, palette.text) { tableMenu(t) }.apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) })
             for (c in t.columns) {
@@ -142,7 +143,7 @@ class SchemaActivity : Activity() {
                 )
                 list.addView(line("    ${c.name}  ${c.type}  ${notes.joinToString(" · ")}", palette.text) { columnMenu(t.name, c.name) })
             }
-            list.addView(line("    + Add a column", palette.muted) { addColumn(t.name) })
+            list.addView(line(getString(R.string.schema_add_column_row), palette.muted) { addColumn(t.name) })
         }
     }
 
@@ -164,25 +165,25 @@ class SchemaActivity : Activity() {
     private fun edit(table: String, change: (Table) -> Table) = set(Schema(schema.tables.map { if (it.name == table) change(it) else it }))
 
     private fun askName(heading: String, initial: String, taken: List<String>, then: (String) -> Unit) =
-        GitUi.ask(this, heading, listOf(Triple("Name", initial, false)), "OK") { v ->
+        GitUi.ask(this, heading, listOf(Triple(getString(R.string.schema_name), initial, false)), getString(R.string.schema_ok)) { v ->
             val name = v[0].trim()
-            if (name.isEmpty()) GitUi.toast(this, "Type a name")
-            else if (name != initial && taken.any { it.equals(name, true) }) GitUi.toast(this, "$name is taken")
+            if (name.isEmpty()) GitUi.toast(this, getString(R.string.schema_type_name))
+            else if (name != initial && taken.any { it.equals(name, true) }) GitUi.toast(this, getString(R.string.schema_name_taken, name))
             else then(name)
         }
 
-    private fun addTable() = askName("New table", "", schema.tables.map { it.name }) { name ->
+    private fun addTable() = askName(getString(R.string.schema_new_table), "", schema.tables.map { it.name }) { name ->
         val id = Column("id", if (dialect == Dialect.MYSQL) "INT" else "INTEGER", notNull = true, primary = true, autoIncrement = true)
         set(Schema(schema.tables + Table(name, listOf(id))))
     }
 
     private fun tableMenu(t: Table) {
         val columns = t.columns.map { "${it.name}  ${it.type}" }
-        GitUi.choose(this, t.name, listOf("Add a column", "Rename the table", "Delete the table") + columns) { i ->
+        GitUi.choose(this, t.name, listOf(getString(R.string.schema_add_column), getString(R.string.schema_rename_table), getString(R.string.schema_delete_table)) + columns) { i ->
             when (i) {
                 0 -> addColumn(t.name)
-                1 -> askName("Rename ${t.name}", t.name, schema.tables.map { it.name }) { set(schema.renameTable(t.name, it)) }
-                2 -> GitUi.confirm(this, "Delete ${t.name}?", "Foreign keys that point at it are removed too.", "Delete", danger = true) {
+                1 -> askName(getString(R.string.schema_rename_item, t.name), t.name, schema.tables.map { it.name }) { set(schema.renameTable(t.name, it)) }
+                2 -> GitUi.confirm(this, getString(R.string.schema_delete_item, t.name), getString(R.string.schema_delete_table_msg), getString(R.string.common_delete), danger = true) {
                     set(Schema(schema.tables.filter { it.name != t.name }.map { o -> o.copy(keys = o.keys.filter { it.table != t.name }) }))
                 }
                 else -> columnMenu(t.name, t.columns[i - 3].name)
@@ -192,7 +193,7 @@ class SchemaActivity : Activity() {
 
     private fun addColumn(table: String) {
         val t = schema.table(table) ?: return
-        askName("New column", "", t.columns.map { it.name }) { name ->
+        askName(getString(R.string.schema_new_column), "", t.columns.map { it.name }) { name ->
             edit(table) { it.copy(columns = it.columns + Column(name)) }
             chooseType(table, name)
         }
@@ -207,10 +208,10 @@ class SchemaActivity : Activity() {
             Dialect.POSTGRES -> listOf("INTEGER", "BIGINT", "TEXT", "VARCHAR(255)", "BOOLEAN", "NUMERIC(10,2)", "TIMESTAMPTZ", "DATE", "UUID", "JSONB", "BYTEA")
             Dialect.MYSQL -> listOf("INT", "BIGINT", "VARCHAR(255)", "TEXT", "TINYINT(1)", "DECIMAL(10,2)", "DATETIME", "DATE", "JSON", "BLOB")
         }
-        GitUi.choose(this, "Type of $column", types + "Other…") { i ->
+        GitUi.choose(this, getString(R.string.schema_type_of, column), types + getString(R.string.schema_other)) { i ->
             val picked = types.getOrNull(i)
             if (picked != null) column(table, column) { it.copy(type = picked) }
-            else askName("Type of $column", "", emptyList()) { typed -> column(table, column) { it.copy(type = typed) } }
+            else askName(getString(R.string.schema_type_of, column), "", emptyList()) { typed -> column(table, column) { it.copy(type = typed) } }
         }
     }
 
@@ -220,24 +221,24 @@ class SchemaActivity : Activity() {
         fun mark(on: Boolean, words: String) = (if (on) "✓ " else "") + words
         val key = t.keys.firstOrNull { name in it.columns }
         val items = listOf<Pair<String, () -> Unit>>(
-            "Rename" to { askName("Rename $name", name, t.columns.map { it.name }) { set(schema.renameColumn(table, name, it)) } },
-            "Type: ${c.type}" to { chooseType(table, name) },
-            mark(c.primary, "Primary key") to { column(table, name) { it.copy(primary = !it.primary, notNull = it.notNull || !it.primary, autoIncrement = false) } },
-            mark(c.notNull, "Not null") to { column(table, name) { it.copy(notNull = !it.notNull || it.primary) } },
-            mark(c.unique, "Unique") to { column(table, name) { it.copy(unique = !it.unique) } },
-            mark(c.autoIncrement, "Auto increment") to {
-                if (!c.primary && !c.autoIncrement) GitUi.toast(this, "Make it the primary key first")
+            getString(R.string.common_rename) to { askName(getString(R.string.schema_rename_item, name), name, t.columns.map { it.name }) { set(schema.renameColumn(table, name, it)) } },
+            getString(R.string.schema_type_label, c.type) to { chooseType(table, name) },
+            mark(c.primary, getString(R.string.schema_primary_key)) to { column(table, name) { it.copy(primary = !it.primary, notNull = it.notNull || !it.primary, autoIncrement = false) } },
+            mark(c.notNull, getString(R.string.schema_not_null)) to { column(table, name) { it.copy(notNull = !it.notNull || it.primary) } },
+            mark(c.unique, getString(R.string.schema_unique)) to { column(table, name) { it.copy(unique = !it.unique) } },
+            mark(c.autoIncrement, getString(R.string.schema_auto_increment)) to {
+                if (!c.primary && !c.autoIncrement) GitUi.toast(this, getString(R.string.schema_make_pk_first))
                 else column(table, name) { it.copy(autoIncrement = !it.autoIncrement) }
             },
-            "Default value…" to {
-                GitUi.ask(this, "Default, as written in SQL", listOf(Triple("Such as 0 or 'new'", c.default, false)), "OK") { v ->
+            getString(R.string.schema_default_value) to {
+                GitUi.ask(this, getString(R.string.schema_default_sql_title), listOf(Triple(getString(R.string.schema_default_hint), c.default, false)), getString(R.string.schema_ok)) { v ->
                     column(table, name) { it.copy(default = v[0].trim()) }
                 }
             },
-            (if (key == null) "Add a foreign key…" else "Remove the foreign key to ${key.table}") to {
+            (if (key == null) getString(R.string.schema_add_fk) else getString(R.string.schema_remove_fk, key.table)) to {
                 if (key == null) addKey(table, name) else edit(table) { it.copy(keys = it.keys - key) }
             },
-            "Delete the column" to {
+            getString(R.string.schema_delete_column) to {
                 set(Schema(schema.tables.map { o ->
                     o.copy(
                         columns = if (o.name == table) o.columns.filter { it.name != name } else o.columns,
@@ -251,10 +252,14 @@ class SchemaActivity : Activity() {
 
     private fun addKey(table: String, column: String) {
         val targets = schema.tables.flatMap { t -> t.columns.filter { it.primary || it.unique }.map { t.name to it.name } }
-        if (targets.isEmpty()) return GitUi.toast(this, "No table has a primary key or a unique column to point at")
-        GitUi.choose(this, "$column points at", targets.map { "${it.first}.${it.second}" }) { i ->
+        if (targets.isEmpty()) return GitUi.toast(this, getString(R.string.schema_no_fk_target))
+        GitUi.choose(this, getString(R.string.schema_points_at, column), targets.map { "${it.first}.${it.second}" }) { i ->
             val rules = listOf("", "CASCADE", "SET NULL", "RESTRICT")
-            GitUi.choose(this, "When that row is deleted", listOf("Do nothing", "Delete this row too", "Set it to NULL", "Refuse")) { r ->
+            GitUi.choose(
+                this,
+                getString(R.string.schema_on_delete),
+                listOf(getString(R.string.schema_do_nothing), getString(R.string.schema_cascade), getString(R.string.schema_set_null), getString(R.string.schema_restrict)),
+            ) { r ->
                 edit(table) { it.copy(keys = it.keys + ForeignKey(listOf(column), targets[i].first, listOf(targets[i].second), rules[r])) }
             }
         }
@@ -264,13 +269,13 @@ class SchemaActivity : Activity() {
 
     private fun menu() {
         val items = arrayListOf<Pair<String, () -> Unit>>(
-            "New design" to { leaving { start(Schema(), dialect, null) } },
-            "Open a .sql or database file…" to { leaving { openFile() } },
-            "Connect to a server…" to { leaving { connect() } },
-            "View as SQL" to { showSql() },
+            getString(R.string.schema_menu_new) to { leaving { start(Schema(), dialect, null) } },
+            getString(R.string.schema_menu_open_file) to { leaving { openFile() } },
+            getString(R.string.schema_menu_connect) to { leaving { connect() } },
+            getString(R.string.schema_menu_view_sql) to { showSql() },
         )
-        if (target == null) items += "Dialect: ${dialect.label}" to {
-            GitUi.choose(this, "Dialect", Dialect.entries.map { it.label }) {
+        if (target == null) items += getString(R.string.schema_menu_dialect, dialect.label) to {
+            GitUi.choose(this, getString(R.string.schema_dialect), Dialect.entries.map { it.label }) {
                 dialect = Dialect.entries[it]
                 refresh()
             }
@@ -297,26 +302,26 @@ class SchemaActivity : Activity() {
                 busy = false
                 if (isDestroyed) return@post
                 refresh()
-                result.onSuccess(done).onFailure { GitUi.showMessage(this, "That did not work", it.message ?: it.javaClass.simpleName) }
+                result.onSuccess(done).onFailure { GitUi.showMessage(this, getString(R.string.schema_error_title), it.message ?: it.javaClass.simpleName) }
             }
         }.start()
     }
 
-    private fun load(from: SchemaTarget) = background("Reading…", { from.read() }) { start(it, from.dialect, from) }
+    private fun load(from: SchemaTarget) = background(getString(R.string.schema_reading), { from.read() }) { start(it, from.dialect, from) }
 
     private fun openFile() {
         val root = folder
         val found = root?.walkTopDown()?.maxDepth(5)?.onEnter { it.name != ".git" && it.name != "node_modules" && it.name != "build" }
             ?.filter { it.isFile && it.extension.lowercase() in setOf("sql", "db", "sqlite", "sqlite3") }?.take(100)?.toList().orEmpty()
-        val names = found.map { it.relativeTo(root!!).path } + "Another .sql file on this phone…"
-        GitUi.choose(this, "Open", names) { i ->
+        val names = found.map { it.relativeTo(root!!).path } + getString(R.string.schema_another_sql)
+        GitUi.choose(this, getString(R.string.common_open), names) { i ->
             val file = found.getOrNull(i)
             when {
                 file == null -> {
                     @Suppress("DEPRECATION")
                     startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK)
                 }
-                file.extension.equals("sql", true) -> background("Reading…", { readText(file.inputStream()) }) { script(it) }
+                file.extension.equals("sql", true) -> background(getString(R.string.schema_reading), { readText(file.inputStream()) }) { script(it) }
                 else -> load(SqliteTarget(file))
             }
         }
@@ -328,7 +333,7 @@ class SchemaActivity : Activity() {
         while (true) {
             val n = it.read(buffer)
             if (n < 0) break
-            require(bytes.size() + n <= MOST_FILE) { "The file is too big" }
+            require(bytes.size() + n <= MOST_FILE) { getString(R.string.schema_file_too_big) }
             bytes.write(buffer, 0, n)
         }
         bytes.toString("UTF-8")
@@ -336,11 +341,11 @@ class SchemaActivity : Activity() {
 
     private fun script(sql: String) {
         val read = SchemaParser.parse(sql)
-        if (read.schema.tables.isEmpty()) return GitUi.showMessage(this, "No tables", "No CREATE TABLE statement could be read.")
-        GitUi.choose(this, "Written for", Dialect.entries.map { it.label }) {
+        if (read.schema.tables.isEmpty()) return GitUi.showMessage(this, getString(R.string.schema_no_tables_title), getString(R.string.schema_no_create_table))
+        GitUi.choose(this, getString(R.string.schema_written_for), Dialect.entries.map { it.label }) {
             start(read.schema, Dialect.entries[it], null)
             if (read.skipped > 0) {
-                GitUi.showMessage(this, "Tables read", "${read.skipped} other statements, such as inserts or indexes, were left out. Saving makes a new file and does not keep them.")
+                GitUi.showMessage(this, getString(R.string.schema_tables_read), getString(R.string.schema_skipped_msg, read.skipped))
             }
         }
     }
@@ -349,17 +354,17 @@ class SchemaActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         val uri = data?.data
         if (requestCode != PICK || resultCode != RESULT_OK || uri == null) return
-        background("Reading…", { readText(contentResolver.openInputStream(uri)!!) }) { script(it) }
+        background(getString(R.string.schema_reading), { readText(contentResolver.openInputStream(uri)!!) }) { script(it) }
     }
 
     private fun connect() {
         val saved = runCatching { (Json.parse(prefs.getString("servers", "[]")!!) as List<*>).filterIsInstance<Map<*, *>>().map { server(it) } }
             .getOrDefault(emptyList())
-        GitUi.choose(this, "Servers", saved.map { "${it.dialect.label}: ${it.label}" } + "New PostgreSQL…" + "New MySQL or MariaDB…") { i ->
+        GitUi.choose(this, getString(R.string.schema_servers), saved.map { "${it.dialect.label}: ${it.label}" } + getString(R.string.schema_new_postgres) + getString(R.string.schema_new_mysql)) { i ->
             val known = saved.getOrNull(i)
             val d = known?.dialect ?: if (i == saved.size) Dialect.POSTGRES else Dialect.MYSQL
             if (known == null) return@choose details(Server(d, "", if (d == Dialect.POSTGRES) 5432 else 3306, "", "", "require"), saved)
-            GitUi.choose(this, known.label, listOf("Connect", "Edit", "Forget")) { a ->
+            GitUi.choose(this, known.label, listOf(getString(R.string.schema_connect), getString(R.string.schema_edit), getString(R.string.schema_forget))) { a ->
                 when (a) {
                     0 -> password(known)
                     1 -> details(known, saved - known)
@@ -379,13 +384,13 @@ class SchemaActivity : Activity() {
     })).apply()
 
     private fun details(s: Server, others: List<Server>) = GitUi.ask(this, s.dialect.label, listOf(
-        Triple("Host", s.host, false), Triple("Port", s.port.toString(), false), Triple("Database", s.database, false),
-        Triple("User", s.user, false), Triple("TLS: off, require or verify", s.tls, false),
-    ), "Next") { v ->
+        Triple(getString(R.string.schema_host), s.host, false), Triple(getString(R.string.schema_port), s.port.toString(), false), Triple(getString(R.string.schema_database), s.database, false),
+        Triple(getString(R.string.schema_user), s.user, false), Triple(getString(R.string.schema_tls), s.tls, false),
+    ), getString(R.string.schema_next)) { v ->
         val port = v[1].trim().toIntOrNull()
         val tls = v[4].trim().lowercase()
         if (v[0].isBlank() || v[2].isBlank() || port == null || tls !in listOf("off", "require", "verify")) {
-            GitUi.toast(this, "Fill in the host, port and database, and off, require or verify for TLS")
+            GitUi.toast(this, getString(R.string.schema_server_validation))
         } else {
             val made = Server(s.dialect, v[0].trim(), port, v[2].trim(), v[3].trim(), tls)
             save(others + made)
@@ -393,31 +398,31 @@ class SchemaActivity : Activity() {
         }
     }
 
-    private fun password(s: Server) = GitUi.ask(this, "Password for ${s.user}", listOf(Triple("Not saved", "", true)), "Connect") { v ->
+    private fun password(s: Server) = GitUi.ask(this, getString(R.string.schema_password_for, s.user), listOf(Triple(getString(R.string.schema_not_saved), "", true)), getString(R.string.schema_connect)) { v ->
         load(ServerTarget(s, v[0]))
     }
 
     // ------------------------------------------------------------------ SQL and applying
 
     private fun showSql() {
-        val sql = runCatching { SchemaSql.create(schema, dialect) }.getOrElse { return GitUi.showMessage(this, "Not ready", it.message.orEmpty()) }
+        val sql = runCatching { SchemaSql.create(schema, dialect) }.getOrElse { return GitUi.showMessage(this, getString(R.string.schema_not_ready), it.message.orEmpty()) }
         val root = folder
-        val actions = listOf("Read it", "Copy it") + listOfNotNull("Save to a .sql file in the project".takeIf { root != null })
-        GitUi.choose(this, "SQL for ${dialect.label}", actions) { i ->
+        val actions = listOf(getString(R.string.schema_read_it), getString(R.string.schema_copy_it)) + listOfNotNull(getString(R.string.schema_save_to_project).takeIf { root != null })
+        GitUi.choose(this, getString(R.string.schema_sql_for, dialect.label), actions) { i ->
             when (i) {
                 0 -> GitUi.showMessage(this, dialect.label, sql)
                 1 -> GitUi.copy(this, "SQL", sql)
-                else -> GitUi.ask(this, "Save as", listOf(Triple("File name", "schema.sql", false)), "Save") { v ->
+                else -> GitUi.ask(this, getString(R.string.schema_save_as), listOf(Triple(getString(R.string.schema_file_name), "schema.sql", false)), getString(R.string.common_save)) { v ->
                     val name = v[0].trim()
-                    if (name.isEmpty() || '/' in name) return@ask GitUi.toast(this, "Type a file name without folders")
+                    if (name.isEmpty() || '/' in name) return@ask GitUi.toast(this, getString(R.string.schema_filename_only))
                     val file = File(root, name)
                     val write = {
                         runCatching { file.writeText(sql) }
-                            .onSuccess { GitUi.toast(this, "Saved $name") }
-                            .onFailure { GitUi.showMessage(this, "Could not save", it.message.orEmpty()) }
+                            .onSuccess { GitUi.toast(this, getString(R.string.schema_saved_file, name)) }
+                            .onFailure { GitUi.showMessage(this, getString(R.string.schema_could_not_save), it.message.orEmpty()) }
                         Unit
                     }
-                    if (file.exists()) GitUi.confirm(this, "Replace $name?", "The file there now is lost.", "Replace", danger = true, then = write)
+                    if (file.exists()) GitUi.confirm(this, getString(R.string.schema_replace_title, name), getString(R.string.schema_replace_msg), getString(R.string.schema_replace), danger = true, then = write)
                     else write()
                 }
             }
@@ -427,20 +432,20 @@ class SchemaActivity : Activity() {
     private fun review() {
         val to = target ?: return showSql()
         val old = baseline ?: return
-        val plan = runCatching { SchemaSql.migrate(old, schema, dialect) }.getOrElse { return GitUi.showMessage(this, "Cannot do that", it.message.orEmpty()) }
-        if (plan.statements.isEmpty()) return GitUi.toast(this, "Nothing to apply")
+        val plan = runCatching { SchemaSql.migrate(old, schema, dialect) }.getOrElse { return GitUi.showMessage(this, getString(R.string.schema_cannot_do_that), it.message.orEmpty()) }
+        if (plan.statements.isEmpty()) return GitUi.toast(this, getString(R.string.schema_nothing_to_apply))
         val words = plan.warnings.joinToString("") { "⚠ $it\n" } + "\n" + plan.statements.joinToString("\n") { "$it;" }
-        GitUi.confirm(this, "Apply to ${to.label}?", words, "Apply", danger = plan.warnings.isNotEmpty()) {
+        GitUi.confirm(this, getString(R.string.schema_apply_title, to.label), words, getString(R.string.schema_apply), danger = plan.warnings.isNotEmpty()) {
             val wanted = schema
-            background("Applying…", {
+            background(getString(R.string.schema_applying), {
                 // Someone else may have changed the database since it was read.
-                check(unplaced(to.read()) == unplaced(old)) { "The database changed since it was opened. Open it again." }
+                check(unplaced(to.read()) == unplaced(old)) { getString(R.string.schema_changed_error) }
                 to.apply(plan.statements)
                 to.read()
             }) { now ->
                 val placed = Schema(now.tables.map { t -> wanted.table(t.name)?.let { t.copy(x = it.x, y = it.y) } ?: t })
                 start(placed, to.dialect, to)
-                GitUi.toast(this, "Applied")
+                GitUi.toast(this, getString(R.string.schema_applied))
             }
         }
     }

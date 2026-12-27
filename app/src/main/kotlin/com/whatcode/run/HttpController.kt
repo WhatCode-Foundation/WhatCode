@@ -1,5 +1,6 @@
 package com.whatcode.run
 
+import com.whatcode.R
 import com.whatcode.api.ApiRequest
 import android.app.Activity
 import android.os.Handler
@@ -36,7 +37,7 @@ internal class HttpController(
                 token++
                 it.cancel()
                 runner = null
-                panel.failed("Cancelled")
+                panel.failed(activity.getString(R.string.run_http_cancelled))
             }
         }
         panel.onEnvironment = { chooseEnvironment(it) }
@@ -68,7 +69,7 @@ internal class HttpController(
     private fun send(pick: (List<HttpRequest>) -> HttpRequest?) {
         val request = pick(requests())
         if (request == null) {
-            Toast.makeText(activity, "Put the cursor in a request first", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, activity.getString(R.string.run_http_cursor_hint), Toast.LENGTH_SHORT).show()
             return
         }
         request.problem?.let {
@@ -94,18 +95,18 @@ internal class HttpController(
                 used = chosen?.takeIf { it in envs } ?: names.firstOrNull { it == "dev" } ?: names.firstOrNull()
                 val filled = HttpFileParser.fill(request, plain + envs[used].orEmpty())
                 if (filled.missing.isNotEmpty()) {
-                    throw HttpFailure("No value for " + filled.missing.joinToString(", ") { "{{$it}}" } + " in .env or http-client.env.json")
+                    throw HttpFailure(activity.getString(R.string.run_http_no_value, filled.missing.joinToString(", ") { "{{$it}}" }))
                 }
                 // A request that says it is GraphQL is sent as GraphQL.
                 result = current.run(try {
                     ApiRequest.prepared(filled.request)
                 } catch (e: IllegalArgumentException) {
-                    throw HttpFailure(e.message ?: "The request is not complete")
+                    throw HttpFailure(e.message ?: activity.getString(R.string.run_http_incomplete))
                 })
             } catch (e: HttpFailure) {
                 failure = e.message
             } catch (e: Exception) {
-                failure = "The request failed (${e.javaClass.simpleName})"
+                failure = activity.getString(R.string.run_http_failed_type, e.javaClass.simpleName)
             }
             handler.post {
                 if (mine != token || activity.isDestroyed) return@post
@@ -113,7 +114,7 @@ internal class HttpController(
                 environments = names
                 environment = used
                 panel.setEnvironment(used?.takeIf { names.size > 1 })
-                result?.let { panel.answered(it) } ?: panel.failed(failure ?: "The request failed")
+                result?.let { panel.answered(it) } ?: panel.failed(failure ?: activity.getString(R.string.run_http_failed))
             }
         }.start()
     }

@@ -17,6 +17,7 @@ import android.widget.CheckBox
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.explorer.logic.ExplorerSort
 import com.whatcode.files.JobProgress
 import com.whatcode.files.JobSpeed
@@ -85,7 +86,15 @@ object ApkDialogs {
         val title = cached?.label?.let { "$it (${file.name})" } ?: file.name
         AppTheme.dialogBuilder(activity)
             .setTitle(title)
-            .setItems(arrayOf("APK info", "Install", "Browse contents", "Extract", "Share")) { _, which ->
+            .setItems(
+                arrayOf(
+                    activity.getString(R.string.apk_info),
+                    activity.getString(R.string.apk_install),
+                    activity.getString(R.string.apk_browse_contents),
+                    activity.getString(R.string.apk_extract),
+                    activity.getString(R.string.common_share),
+                ),
+            ) { _, which ->
                 when (which) {
                     0 -> showInfo(activity, file, settings, palette, font, onShare, onRefresh)
                     1 -> startInstall(activity, file, settings, palette, font, onShare, onRefresh)
@@ -94,7 +103,7 @@ object ApkDialogs {
                     else -> onShare(file)
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -110,7 +119,15 @@ object ApkDialogs {
     ) {
         AppTheme.dialogBuilder(activity)
             .setTitle(file.name)
-            .setItems(arrayOf("Browse contents", "Extract", "Hex viewer", "Open with", "Share")) { _, which ->
+            .setItems(
+                arrayOf(
+                    activity.getString(R.string.apk_browse_contents),
+                    activity.getString(R.string.apk_extract),
+                    activity.getString(R.string.apk_hex_viewer),
+                    activity.getString(R.string.apk_open_with),
+                    activity.getString(R.string.common_share),
+                ),
+            ) { _, which ->
                 when (which) {
                     0 -> onBrowse(file)
                     1 -> onExtract(file)
@@ -119,7 +136,7 @@ object ApkDialogs {
                     else -> onShare(file)
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -147,7 +164,7 @@ object ApkDialogs {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, dp(activity, 8), pad, dp(activity, 4))
         }
-        box.addView(TextView(activity).apply { text = "Destination folder"; textSize = 12f })
+        box.addView(TextView(activity).apply { text = activity.getString(R.string.apk_destination_folder); textSize = 12f })
         val folderInput = EditText(activity).apply {
             setText(defaultDir.absolutePath)
             setSingleLine()
@@ -156,7 +173,7 @@ object ApkDialogs {
         box.addView(folderInput, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         box.addView(
             TextView(activity).apply {
-                text = "If a file is already there, you will be asked what to do."
+                text = activity.getString(R.string.apk_overwrite_note)
                 textSize = 12f
                 setPadding(0, dp(activity, 10), 0, dp(activity, 4))
             },
@@ -164,12 +181,12 @@ object ApkDialogs {
 
         val what = onlySubPath?.trimEnd('/')?.substringAfterLast('/') ?: archive.name
         AppTheme.dialogBuilder(activity)
-            .setTitle("Extract $what")
+            .setTitle(activity.getString(R.string.apk_extract_title, what))
             .setView(box)
-            .setPositiveButton("Extract") { _, _ ->
+            .setPositiveButton(activity.getString(R.string.apk_extract)) { _, _ ->
                 val targetPath = folderInput.text.toString().trim()
                 if (targetPath.isEmpty()) {
-                    toast(activity, "Choose a destination folder.")
+                    toast(activity, activity.getString(R.string.apk_choose_dest))
                     return@setPositiveButton
                 }
                 val destDir = File(targetPath)
@@ -179,8 +196,8 @@ object ApkDialogs {
                 )
                 val stop = AtomicBoolean(false)
                 val progress = JobProgress()
-                val release = com.whatcode.processes.AppProcesses.task("Extracting $what", destDir.path) { stop.set(true) }
-                val busy = BusyDialog(activity, ui, "Extracting $what…") { stop.set(true) }.withHide()
+                val release = com.whatcode.processes.AppProcesses.task(activity.getString(R.string.apk_extracting_task, what), destDir.path) { stop.set(true) }
+                val busy = BusyDialog(activity, ui, activity.getString(R.string.apk_extracting_ellipsis, what)) { stop.set(true) }.withHide()
                 busy.watch(progress)
                 busy.start()
                 Thread {
@@ -201,11 +218,11 @@ object ApkDialogs {
                             },
                         )
                     } catch (e: PasswordException) {
-                        error = "Extraction stopped: ${e.message}."
+                        error = activity.getString(R.string.apk_extract_stopped, e.message.orEmpty())
                     } catch (e: SecurityException) {
-                        error = e.message ?: "Blocked unsafe archive entry."
+                        error = e.message ?: activity.getString(R.string.apk_blocked_unsafe)
                     } catch (e: Exception) {
-                        error = e.message ?: "Extraction failed."
+                        error = e.message ?: activity.getString(R.string.apk_extract_failed)
                     } finally {
                         release()
                     }
@@ -217,28 +234,28 @@ object ApkDialogs {
                             error != null -> toast(activity, error!!)
                             done == null -> Unit
                             done.error != null -> {
-                                toast(activity, "Stopped after ${done.filesExtracted} files. ${done.error}")
+                                toast(activity, activity.getString(R.string.apk_stopped_after, done.filesExtracted, done.error))
                                 onRefresh()
                             }
                             done.cancelled -> {
-                                toast(activity, "Extraction cancelled after ${done.filesExtracted} files")
+                                toast(activity, activity.getString(R.string.apk_cancelled_after, done.filesExtracted))
                                 onRefresh()
                             }
                             else -> {
                                 val sizeStr = ExplorerSort.sizeLabel(done.bytesExtracted, decimal = false)
                                 val notes = listOfNotNull(
-                                    done.skipped.takeIf { it > 0 }?.let { "$it skipped" },
-                                    done.blocked.takeIf { it > 0 }?.let { "$it unsafe left out" },
+                                    done.skipped.takeIf { it > 0 }?.let { activity.getString(R.string.apk_skipped_count, it) },
+                                    done.blocked.takeIf { it > 0 }?.let { activity.getString(R.string.apk_unsafe_count, it) },
                                 )
                                 val note = if (notes.isEmpty()) "" else " (${notes.joinToString(", ")})"
-                                toast(activity, "Extracted ${done.filesExtracted} files ($sizeStr)$note${JobSpeed.suffix(done.filesExtracted, done.elapsedMs)}")
+                                toast(activity, activity.getString(R.string.apk_extracted_summary, done.filesExtracted, sizeStr, note, JobSpeed.suffix(done.filesExtracted, done.elapsedMs)))
                                 onRefresh()
                             }
                         }
                     }
                 }.start()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -271,24 +288,24 @@ object ApkDialogs {
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(activity, topDp) },
             )
             fun facts(size: Long, time: Long) {
-                val sizeText = if (size >= 0) ExplorerSort.sizeLabel(size, decimal = false) else "Unknown"
-                val timeText = if (time > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(time)) else "Unknown"
-                line("   Size: $sizeText", muted = true)
-                line("   Last modification: $timeText", muted = true)
+                val sizeText = if (size >= 0) ExplorerSort.sizeLabel(size, decimal = false) else activity.getString(R.string.apk_unknown)
+                val timeText = if (time > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(time)) else activity.getString(R.string.apk_unknown)
+                line(activity.getString(R.string.apk_size_label, sizeText), muted = true)
+                line(activity.getString(R.string.apk_mtime_label, timeText), muted = true)
             }
-            line("File ${query.path} already exists.")
-            line("Existing file", topDp = 8)
+            line(activity.getString(R.string.apk_file_exists, query.path))
+            line(activity.getString(R.string.apk_existing_file), topDp = 8)
             facts(query.oldSize, query.oldTime)
-            line("Replace with (from the archive)", topDp = 8)
+            line(activity.getString(R.string.apk_replace_with), topDp = 8)
             facts(query.newSize, query.newTime)
             val all = CheckBox(activity).apply {
-                text = "Apply to all files"
+                text = activity.getString(R.string.apk_apply_all)
                 setTextColor(palette.text)
                 buttonTintList = android.content.res.ColorStateList.valueOf(palette.accent)
                 textSize = 14f
             }
             box.addView(all, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(activity, 8) })
-            val dialog = AppTheme.dialogBuilder(activity).setTitle("Overwrite file?").setView(box).setCancelable(false).create()
+            val dialog = AppTheme.dialogBuilder(activity).setTitle(activity.getString(R.string.apk_overwrite_title)).setView(box).setCancelable(false).create()
             val row = LinearLayout(activity).apply { gravity = Gravity.END }
             fun choice(label: String, action: ArchiveBrowser.ClashAction, color: Int) = row.addView(
                 TextView(activity).apply {
@@ -303,10 +320,10 @@ object ApkDialogs {
                     }
                 },
             )
-            choice("Cancel", ArchiveBrowser.ClashAction.CANCEL, palette.muted)
-            choice("Rename", ArchiveBrowser.ClashAction.RENAME, palette.accent)
-            choice("Skip", ArchiveBrowser.ClashAction.SKIP, palette.accent)
-            choice("Replace", ArchiveBrowser.ClashAction.REPLACE, palette.accent)
+            choice(activity.getString(R.string.common_cancel), ArchiveBrowser.ClashAction.CANCEL, palette.muted)
+            choice(activity.getString(R.string.common_rename), ArchiveBrowser.ClashAction.RENAME, palette.accent)
+            choice(activity.getString(R.string.apk_skip), ArchiveBrowser.ClashAction.SKIP, palette.accent)
+            choice(activity.getString(R.string.apk_replace), ArchiveBrowser.ClashAction.REPLACE, palette.accent)
             box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             shown = dialog
             dialog.show()
@@ -333,7 +350,7 @@ object ApkDialogs {
     ) {
         loadReport(activity, file, needHashes = true, settings = settings) { report ->
             if (report == null) {
-                toast(activity, "Could not read ${file.name}. The file may be damaged or not a valid APK.")
+                toast(activity, activity.getString(R.string.apk_cannot_read, file.name))
                 return@loadReport
             }
             showReportDialog(activity, file, report, settings, palette, font, onShare, onRefresh)
@@ -352,7 +369,7 @@ object ApkDialogs {
     ) {
         loadReport(activity, file, needHashes = false, settings = settings) { report ->
             if (report == null) {
-                toast(activity, "Could not read ${file.name}. The file may be damaged or not a valid APK.")
+                toast(activity, activity.getString(R.string.apk_cannot_read, file.name))
                 return@loadReport
             }
             val warnDown = settings.warnDowngrade && report.compare.relation == ApkCompare.Relation.DOWNGRADE
@@ -373,7 +390,7 @@ object ApkDialogs {
         onDone: (ApkInspector.Report?) -> Unit,
     ) {
         val cancelled = AtomicBoolean(false)
-        val busy = BusyDialog(activity, ui, "Reading ${file.name}…") { cancelled.set(true) }
+        val busy = BusyDialog(activity, ui, activity.getString(R.string.apk_reading_ellipsis, file.name)) { cancelled.set(true) }
         busy.start()
         Thread {
             val report = ApkInspector.inspect(
@@ -449,9 +466,9 @@ object ApkDialogs {
 
         val scroll = ScrollView(activity).apply { addView(body) }
         AppTheme.dialogBuilder(activity)
-            .setTitle("APK info")
+            .setTitle(activity.getString(R.string.apk_info))
             .setView(scroll)
-            .setPositiveButton("Install") { _, _ ->
+            .setPositiveButton(activity.getString(R.string.apk_install)) { _, _ ->
                 if (settings.warnSignature && r.compare.signatureDiffers ||
                     (settings.warnDowngrade && r.compare.relation == ApkCompare.Relation.DOWNGRADE)
                 ) {
@@ -460,12 +477,12 @@ object ApkDialogs {
                     launchInstaller(activity, file, r, settings, onRefresh)
                 }
             }
-            .setNeutralButton("Copy") { _, _ ->
+            .setNeutralButton(activity.getString(R.string.common_copy)) { _, _ ->
                 val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("APK info", details))
-                toast(activity, "APK info copied")
+                toast(activity, activity.getString(R.string.apk_info_copied))
             }
-            .setNegativeButton("Close", null)
+            .setNegativeButton(activity.getString(R.string.common_close), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -493,15 +510,15 @@ object ApkDialogs {
         )
         addComparisonBanner(activity, box, r, settings, palette)
         AppTheme.dialogBuilder(activity)
-            .setTitle("Install ${file.name}?")
+            .setTitle(activity.getString(R.string.apk_install_confirm_title, file.name))
             .setView(box)
-            .setPositiveButton("Install") { _, _ ->
+            .setPositiveButton(activity.getString(R.string.apk_install)) { _, _ ->
                 launchInstaller(activity, file, r, settings, onRefresh)
             }
-            .setNeutralButton("APK info") { _, _ ->
+            .setNeutralButton(activity.getString(R.string.apk_info)) { _, _ ->
                 showInfo(activity, file, settings, palette, font, onShare, onRefresh)
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
@@ -514,12 +531,12 @@ object ApkDialogs {
     ) {
         val cmp = r.compare
         val summary = when (cmp.relation) {
-            ApkCompare.Relation.UPDATE -> "Update from installed ${cmp.installedVersion ?: "?"} (${cmp.installedCode}) → ${r.versionName ?: "?"} (${r.versionCode})"
-            ApkCompare.Relation.SAME -> "Same version already installed: ${cmp.installedVersion ?: "?"} (${cmp.installedCode})"
-            ApkCompare.Relation.DOWNGRADE -> "Downgrade from installed ${cmp.installedVersion ?: "?"} (${cmp.installedCode}) → ${r.versionName ?: "?"} (${r.versionCode})"
+            ApkCompare.Relation.UPDATE -> activity.getString(R.string.apk_cmp_update, cmp.installedVersion ?: "?", cmp.installedCode, r.versionName ?: "?", r.versionCode)
+            ApkCompare.Relation.SAME -> activity.getString(R.string.apk_cmp_same, cmp.installedVersion ?: "?", cmp.installedCode)
+            ApkCompare.Relation.DOWNGRADE -> activity.getString(R.string.apk_cmp_downgrade, cmp.installedVersion ?: "?", cmp.installedCode, r.versionName ?: "?", r.versionCode)
             ApkCompare.Relation.UNKNOWN ->
-                if (cmp.visibilityLimited) "Installed status unavailable on Android 11+ (or not installed)."
-                else "Not currently installed on this device."
+                if (cmp.visibilityLimited) activity.getString(R.string.apk_cmp_visibility)
+                else activity.getString(R.string.apk_cmp_not_installed)
         }
         val box = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -537,7 +554,7 @@ object ApkDialogs {
         if (settings.warnSignature && cmp.signatureDiffers) {
             box.addView(
                 TextView(activity).apply {
-                    text = "Warning: Signing certificate differs from the installed app. Updating in place will fail."
+                    text = activity.getString(R.string.apk_warn_sig)
                     setTextColor(palette.accent)
                     textSize = 12f
                     setPadding(0, dp(activity, 4), 0, 0)
@@ -547,7 +564,7 @@ object ApkDialogs {
         if (settings.warnDowngrade && cmp.relation == ApkCompare.Relation.DOWNGRADE) {
             box.addView(
                 TextView(activity).apply {
-                    text = "Warning: Android normally refuses downgrades unless the existing app is uninstalled first."
+                    text = activity.getString(R.string.apk_warn_downgrade)
                     setTextColor(palette.accent)
                     textSize = 12f
                     setPadding(0, dp(activity, 4), 0, 0)
@@ -573,11 +590,11 @@ object ApkDialogs {
         if (!updater.canInstall()) {
             UpdateController.promptInstallPermission(
                 activity,
-                "Allow this app to install unknown apps in Android settings, then tap Install.",
+                activity.getString(R.string.apk_allow_unknown),
             )
             return
         }
-        val busy = BusyDialog(activity, ui, "Preparing ${r.appName}…", null)
+        val busy = BusyDialog(activity, ui, activity.getString(R.string.apk_preparing_ellipsis, r.appName), null)
         busy.start()
         ApkInstallBus.listen { result ->
             ui.post {
@@ -585,9 +602,9 @@ object ApkDialogs {
                 ApkInstallBus.listen(null)
                 if (!result.success) {
                     AppTheme.dialogBuilder(activity)
-                        .setTitle("Install failed")
-                        .setMessage(result.message ?: "The install did not finish.")
-                        .setPositiveButton("OK", null)
+                        .setTitle(activity.getString(R.string.apk_install_failed_title))
+                        .setMessage(result.message ?: activity.getString(R.string.apk_install_unfinished))
+                        .setPositiveButton(activity.getString(R.string.apk_ok), null)
                         .show().also { AppTheme.styleDialog(it, activity) }
                     return@post
                 }
@@ -598,25 +615,25 @@ object ApkDialogs {
                             ui.post {
                                 if (alive(activity)) {
                                     onRefresh()
-                                    toast(activity, "Installed ${r.appName} and deleted ${file.name}.")
+                                    toast(activity, activity.getString(R.string.apk_installed_and_deleted, r.appName, file.name))
                                 }
                             }
                         }.start()
                     }
                     ApkSettings.AfterInstall.ASK -> {
                         AppTheme.dialogBuilder(activity)
-                            .setTitle("Installed ${r.appName}")
-                            .setMessage("Delete ${file.name}?")
-                            .setPositiveButton("Delete") { _, _ ->
+                            .setTitle(activity.getString(R.string.apk_installed_title, r.appName))
+                            .setMessage(activity.getString(R.string.apk_delete_file_msg, file.name))
+                            .setPositiveButton(activity.getString(R.string.common_delete)) { _, _ ->
                                 Thread {
                                     file.delete()
                                     ui.post { if (alive(activity)) onRefresh() }
                                 }.start()
                             }
-                            .setNegativeButton("Keep", null)
+                            .setNegativeButton(activity.getString(R.string.apk_keep), null)
                             .show().also { AppTheme.styleDialog(it, activity) }
                     }
-                    ApkSettings.AfterInstall.NEVER -> toast(activity, "Installed ${r.appName}.")
+                    ApkSettings.AfterInstall.NEVER -> toast(activity, activity.getString(R.string.apk_installed_only, r.appName))
                 }
             }
             true
@@ -637,7 +654,7 @@ object ApkDialogs {
                 ui.post {
                     ApkInstallBus.listen(null)
                     busy.end()
-                    toast(activity, "Couldn't start the installer: ${e.message ?: e.javaClass.simpleName}")
+                    toast(activity, activity.getString(R.string.apk_installer_error, e.message ?: e.javaClass.simpleName))
                 }
             }
         }.start()

@@ -18,6 +18,7 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.os.Build
 import com.whatcode.MainActivity
+import com.whatcode.R
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicBoolean
 import com.whatcode.plugins.api.TerminalSurface
@@ -49,7 +50,7 @@ class PluginClipboard(private val activity: Activity) : ClipboardSurface {
     override fun read(): String? = manager.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
 
     override fun write(text: String): Boolean = try {
-        manager.setPrimaryClip(ClipData.newPlainText("WhatCode plugin", text))
+        manager.setPrimaryClip(ClipData.newPlainText(activity.getString(R.string.plg_clip_label), text))
         true
     } catch (e: RuntimeException) {
         false
@@ -153,7 +154,7 @@ class PluginNotify(private val context: Context, private val ask: () -> Unit) : 
             return "WhatCode is not allowed to show notifications."
         }
         if (!manager.areNotificationsEnabled()) return "Notifications are switched off for WhatCode."
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Plugins", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.plg_notify_channel), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(
             context, 0,
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK),

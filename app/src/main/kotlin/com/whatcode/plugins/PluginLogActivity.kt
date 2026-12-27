@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.R
 import com.whatcode.plugins.runtime.LogEntry
 import com.whatcode.plugins.runtime.LogKind
 import com.whatcode.plugins.runtime.LogLevel
@@ -52,10 +53,10 @@ class PluginLogActivity : SettingsPage("Plugin log") {
         val all = PluginHub.logs.entries(id)
         val lines = all.filter { only == null || it.kind == only }
 
-        val filter = wide("Show   ·   ${only?.label ?: "Everything"}  ▾") {}
+        val filter = wide(getString(R.string.plg_log_filter, only?.label ?: getString(R.string.plg_log_everything))) {}
         filter.setOnClickListener {
             val popup = ThemedPopup(this, filter)
-            popup.menu.add(0, 0, 0, "Everything")
+            popup.menu.add(0, 0, 0, getString(R.string.plg_log_everything))
             LogKind.values().forEachIndexed { i, kind -> popup.menu.add(0, i + 1, i + 1, kind.label) }
             popup.setOnMenuItemClickListener { item ->
                 only = LogKind.values().getOrNull(item.itemId - 1)
@@ -65,12 +66,12 @@ class PluginLogActivity : SettingsPage("Plugin log") {
             popup.show()
         }
         content.addView(filter, row())
-        content.addView(wide("Copy what is shown") { copy(lines) }, row())
-        content.addView(wide("Clear") { PluginHub.logs.clear(id); render() }, row())
-        content.addView(muted("The log is kept while WhatCode runs."))
+        content.addView(wide(getString(R.string.plg_log_copy_shown)) { copy(lines) }, row())
+        content.addView(wide(getString(R.string.plg_log_clear)) { PluginHub.logs.clear(id); render() }, row())
+        content.addView(muted(getString(R.string.plg_log_kept_note)))
 
         if (lines.isEmpty()) {
-            content.addView(muted("Nothing here.").apply { setPadding(0, dp(16), 0, 0) })
+            content.addView(muted(getString(R.string.plg_log_empty)).apply { setPadding(0, dp(16), 0, 0) })
             return
         }
         for (entry in lines.asReversed()) {
@@ -95,8 +96,8 @@ class PluginLogActivity : SettingsPage("Plugin log") {
 
     private fun copy(lines: List<LogEntry>) {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("Plugin log", lines.joinToString("\n") { line(it) }.take(200_000)))
-        Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.plg_log_clip_label), lines.joinToString("\n") { line(it) }.take(200_000)))
+        Toast.makeText(this, getString(R.string.common_copied), Toast.LENGTH_SHORT).show()
     }
 
     companion object {

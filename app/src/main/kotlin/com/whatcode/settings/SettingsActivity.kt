@@ -9,6 +9,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.whatcode.R
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.Badges
 import com.whatcode.ui.ThemeMode
@@ -57,7 +58,7 @@ class SettingsActivity : SettingsHubPage("Settings") {
     }
 
     private fun searchField() = EditText(this).apply {
-        hint = "Search settings"
+        hint = getString(R.string.set_b_hub_search_hint)
         textSize = 15f
         setTextColor(palette.text)
         setHintTextColor(palette.muted)
@@ -81,25 +82,25 @@ class SettingsActivity : SettingsHubPage("Settings") {
 
     private fun showFound(pages: List<SettingsIndex.Entry>, settings: List<SettingsIndex.Found>) {
         if (pages.isEmpty() && settings.isEmpty()) {
-            list.addView(muted("No setting or page matches.").apply { setPadding(dp(4), dp(22), dp(4), 0) })
+            list.addView(muted(getString(R.string.set_b_hub_no_match)).apply { setPadding(dp(4), dp(22), dp(4), 0) })
             return
         }
         if (pages.isNotEmpty()) {
-            list.addView(groupTitle(if (pages.size == 1) "1 PAGE" else "${pages.size} PAGES"))
+            list.addView(groupTitle(resources.getQuantityString(R.plurals.set_b_hub_pages_count, pages.size, pages.size)))
             val rows = pages.map { entry ->
                 settingRow(entry.glyph, entry.title, "${entry.where} · ${entry.summary}") { open(entry) }
             }
             list.addView(group(*rows.toTypedArray()))
         }
         if (settings.isNotEmpty()) {
-            list.addView(groupTitle(if (settings.size == 1) "1 SETTING" else "${settings.size} SETTINGS"))
+            list.addView(groupTitle(resources.getQuantityString(R.plurals.set_b_hub_settings_count, settings.size, settings.size)))
             val rows = settings.take(MOST_SETTINGS).map { found ->
                 val under = "${found.page.title} · ${found.row.description}"
                 settingRow(found.page.glyph, found.row.title, under) { open(found.page, found.row.part) }
             }
             list.addView(group(*rows.toTypedArray()))
             if (settings.size > MOST_SETTINGS) {
-                list.addView(muted("Type more to narrow the list.").apply { setPadding(dp(4), dp(10), dp(4), 0) })
+                list.addView(muted(getString(R.string.set_b_hub_narrow_list)).apply { setPadding(dp(4), dp(10), dp(4), 0) })
             }
         }
     }
@@ -112,78 +113,78 @@ class SettingsActivity : SettingsHubPage("Settings") {
     }
 
     private fun showGroups() {
-        list.addView(groupTitle("LOOK"))
+        list.addView(groupTitle(getString(R.string.set_b_hub_group_look)))
         list.addView(group(
-            settingRow(SettingsGlyph.APPEARANCE, "Appearance", "Theme, accent, font, line numbers and syntax colors") {
+            settingRow(SettingsGlyph.APPEARANCE, getString(R.string.set_b_hub_appearance_title), getString(R.string.set_b_hub_appearance_desc)) {
                 startActivity(Intent(this, AppearanceActivity::class.java))
             },
         ))
 
-        list.addView(groupTitle("TOOLS"))
+        list.addView(groupTitle(getString(R.string.set_b_hub_group_tools)))
         list.addView(group(
-            settingRow(SettingsGlyph.CODE_EDITOR, "Code editor", "Keys, typing, tabs, navigation, snippets, autosave and large files") {
+            settingRow(SettingsGlyph.CODE_EDITOR, getString(R.string.set_b_hub_editor_title), getString(R.string.set_b_hub_editor_desc)) {
                 startActivity(Intent(this, CodeEditorSettingsActivity::class.java))
             },
-            settingRow(SettingsGlyph.EXPLORER, "File explorer", "View, sorting, start folder and what taps do") {
+            settingRow(SettingsGlyph.EXPLORER, getString(R.string.set_b_hub_explorer_title), getString(R.string.set_b_hub_explorer_desc)) {
                 startActivity(Intent(this, com.whatcode.settings.explorer.ExplorerSettingsActivity::class.java))
             },
-            settingRow(SettingsGlyph.LSP, "Language servers", "Errors, suggestions, hover, go to definition, format and rename from a server") {
+            settingRow(SettingsGlyph.LSP, getString(R.string.set_b_hub_lsp_title), getString(R.string.set_b_hub_lsp_desc)) {
                 startActivity(Intent(this, LspActivity::class.java))
             },
-            settingRow(SettingsGlyph.GIT, "Git", "Pull, diffs and change bars") {
+            settingRow(SettingsGlyph.GIT, getString(R.string.set_b_hub_git_title), getString(R.string.set_b_hub_git_desc)) {
                 startActivity(Intent(this, GitSettingsActivity::class.java))
             },
-            settingRow(SettingsGlyph.HOSTING, "GitHub and GitLab", "Pull requests, merge requests and CI, with your token") {
+            settingRow(SettingsGlyph.HOSTING, getString(R.string.set_b_hub_hosting_title), getString(R.string.set_b_hub_hosting_desc)) {
                 startActivity(Intent(this, GitHostingActivity::class.java))
             },
-            settingRow(SettingsGlyph.ASSISTANT, "Assistant", "A floating button that explains and does things in the app, with your own key") {
+            settingRow(SettingsGlyph.ASSISTANT, getString(R.string.set_b_hub_assistant_title), getString(R.string.set_b_hub_assistant_desc)) {
                 startActivity(Intent(this, AssistantActivity::class.java))
             },
-            settingRow(SettingsGlyph.REMOTE, "Remote connections", "FTP, FTPS, SFTP and SSH servers, and your SSH keys") {
+            settingRow(SettingsGlyph.REMOTE, getString(R.string.set_b_hub_remote_title), getString(R.string.set_b_hub_remote_desc)) {
                 startActivity(Intent(this, RemoteActivity::class.java))
             },
-            settingRow(SettingsGlyph.TERMINAL, "Terminal", "Termux, the server, sessions, look and keys") {
+            settingRow(SettingsGlyph.TERMINAL, getString(R.string.set_b_hub_terminal_title), getString(R.string.set_b_hub_terminal_desc)) {
                 startActivity(Intent(this, TerminalActivity::class.java))
             },
-            settingRow(SettingsGlyph.PLUGINS, "Plugins", "JavaScript plugins, and what each one may do") {
+            settingRow(SettingsGlyph.PLUGINS, getString(R.string.set_b_hub_plugins_title), getString(R.string.set_b_hub_plugins_desc)) {
                 startActivity(Intent(this, PluginsActivity::class.java))
             },
         ))
 
-        list.addView(groupTitle("RUNTIME AND TOOLS"))
+        list.addView(groupTitle(getString(R.string.set_b_hub_group_runtime)))
         list.addView(group(
-            settingRow(SettingsGlyph.DEBUGGER, "Debuggers", "Install or remove the Python and Node.js debuggers") {
+            settingRow(SettingsGlyph.DEBUGGER, getString(R.string.set_b_hub_debuggers_title), getString(R.string.set_b_hub_debuggers_desc)) {
                 startActivity(Intent(this, DebuggersActivity::class.java))
             },
-            settingRow(SettingsGlyph.ENV_CHECK, "Environment check", "Check what the terminal can use") {
+            settingRow(SettingsGlyph.ENV_CHECK, getString(R.string.set_b_hub_env_check_title), getString(R.string.set_b_hub_env_check_desc)) {
                 startActivity(Intent(this, EnvCheckActivity::class.java))
             },
-            settingRow(SettingsGlyph.PROCESSES, "Processes", "See and stop everything the app is running") {
+            settingRow(SettingsGlyph.PROCESSES, getString(R.string.set_b_hub_processes_title), getString(R.string.set_b_hub_processes_desc)) {
                 startActivity(Intent(this, ProcessesActivity::class.java))
             },
         ))
 
-        list.addView(groupTitle("BACKUP"))
+        list.addView(groupTitle(getString(R.string.set_b_hub_group_backup)))
         list.addView(group(
-            settingRow(SettingsGlyph.BACKUP, "Import and export", "Save or restore your settings as JSON") {
+            settingRow(SettingsGlyph.BACKUP, getString(R.string.set_b_hub_backup_title), getString(R.string.set_b_hub_backup_desc)) {
                 startActivity(Intent(this, BackupActivity::class.java))
             },
-            settingRow(SettingsGlyph.SYNC, "Settings sync", "Keep settings and snippets in step through a folder or file") {
+            settingRow(SettingsGlyph.SYNC, getString(R.string.set_b_hub_sync_title), getString(R.string.set_b_hub_sync_desc)) {
                 startActivity(Intent(this, SettingsSyncActivity::class.java))
             },
         ))
 
-        list.addView(groupTitle("ABOUT APP"))
-        val updateRow = settingRow(SettingsGlyph.UPDATE, "Update App", "Check for updates and manage downloads", keepTitle = true) {
+        list.addView(groupTitle(getString(R.string.set_b_hub_group_about)))
+        val updateRow = settingRow(SettingsGlyph.UPDATE, getString(R.string.set_b_hub_update_title), getString(R.string.set_b_hub_update_desc), keepTitle = true) {
             startActivity(Intent(this, UpdateAppActivity::class.java))
         }
         updateTitle = updateRow.tag as TextView
         list.addView(group(
             updateRow,
-            settingRow(SettingsGlyph.DIAGNOSTICS, "Share diagnostics", "The error log and environment check in one file, with secrets taken out") {
+            settingRow(SettingsGlyph.DIAGNOSTICS, getString(R.string.set_b_hub_diagnostics_title), getString(R.string.set_b_hub_diagnostics_desc)) {
                 startActivity(Intent(this, DiagnosticsActivity::class.java))
             },
-            settingRow(SettingsGlyph.ABOUT, "About", "Version, what's new and community") {
+            settingRow(SettingsGlyph.ABOUT, getString(R.string.set_b_hub_about_title), getString(R.string.set_b_hub_about_desc)) {
                 startActivity(Intent(this, ReleaseActivity::class.java).putExtra(ReleaseActivity.EXTRA_MODE, ReleaseActivity.MODE_ABOUT))
             },
         ))
@@ -198,9 +199,9 @@ class SettingsActivity : SettingsHubPage("Settings") {
     private fun renderUpdateButton(needsAttention: Boolean) {
         if (!::updateTitle.isInitialized) return
         updateTitle.text = if (needsAttention) {
-            Badges.dot("Update App", palette.accent, resources.displayMetrics.density, "update available")
+            Badges.dot(getString(R.string.set_b_hub_update_title), palette.accent, resources.displayMetrics.density, getString(R.string.set_b_hub_update_available))
         } else {
-            "Update App"
+            getString(R.string.set_b_hub_update_title)
         }
     }
 }
