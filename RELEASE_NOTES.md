@@ -14,6 +14,8 @@
 
 ## ✨ Newly added
 
+- A **History graph** button in the Git panel, **Edit commits** above the graph and a **⋮** on each commit ([`11b4eac`](https://github.com/theforgottenmanofwild/WhatCode/commit/11b4eace56e3fd0221f27a607b8fd9ba7ed4ffd2))
+
 
 
 ## 🚀 Improved
