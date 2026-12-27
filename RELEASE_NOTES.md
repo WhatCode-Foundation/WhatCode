@@ -15,6 +15,7 @@
 ## ✨ Newly added
 
 - The assistant can add color themes, scroll lists and pages, and press and hold
+- Plugins can give the assistant **skills and tools**, under a new **Teach the assistant** permission; you are asked before every run of a tool
 - Plugins can play short sounds and read text aloud, under a new **Play sounds** permission (SDK 0.6.0)
 - A **SQL schema editor** on the side rail, with a list and a diagram, `.sql` and SQLite files, and PostgreSQL, MySQL and MariaDB servers
 - An **API tester** on the side rail for REST and GraphQL, with collections, history, environments, a schema explorer and cURL and Postman import
