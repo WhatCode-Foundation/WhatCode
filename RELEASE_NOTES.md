@@ -26,6 +26,7 @@
 - The assistant gets the problems, symbols and hierarchy of the code you ask about, and shows them before sending ([`832fdbe`](https://github.com/theforgottenmanofwild/WhatCode/commit/832fdbe9c40c65f1dd57f548d8dd8e3d001c82ff))
 - Use a model that runs on your phone with llama-server or Ollama in the assistant, with no key ([`992c362`](https://github.com/theforgottenmanofwild/WhatCode/commit/992c362aeb7f992a37a358abddae02170a67c29a))
 - Dictate into the editor as prose or code, with spoken names, symbols and arrows ([`f902054`](https://github.com/theforgottenmanofwild/WhatCode/commit/f9020540bb32a40885333fb8fe64cbb271ebbb16))
+- Right-click menus in the editor, the file explorer and on tabs ([`8fc4381`](https://github.com/theforgottenmanofwild/WhatCode/commit/8fc4381277661b1204217ea31bbfc456336e499e))
 
 ## 🚀 Improved
 
