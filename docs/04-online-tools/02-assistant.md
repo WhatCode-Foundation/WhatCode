@@ -5,9 +5,10 @@ Use an optional assistant, with your own API key and any HTTPS OpenAI-compatible
 ## Turning it on
 
 1. Open **Settings > Tools > Assistant** and switch on **Use the assistant**. While it is off, every assistant command and button stays hidden and nothing is sent.
-2. Under **SERVICE**, set **Address** to an `https://` base URL such as `https://host/v1` (requests are sent to `/chat/completions`) and set **Model** to the name of the model you want to use.
-3. Adjust **Most text sent** if needed. The default is `20,000` characters (range `1,000` to `200,000`, with presets at `5,000`, `20,000` and `60,000`). Longer selections and diffs are cut to fit, and the preview notes what was left out.
-4. Under **KEY**, tap **Add a key** and enter your API key. You must set **Address** before saving a key.
+2. Under **SERVICE**, set **Address** to an `https://` base URL such as `https://host/v1` (requests are sent to `/chat/completions`).
+3. Under **KEY**, tap **Add a key** and enter your API key. You must set **Address** before saving a key.
+4. Tap the model button under **SERVICE** (**Set the model**) and pick one. The list is read from the service (`/models`), so it needs the address and, unless the server is on this phone, the key. Type in the box to search it. If the service gives no list, or you want a name that is not on it, type the name yourself.
+5. Adjust **Most text sent** if needed. The default is `20,000` characters (range `1,000` to `200,000`, with presets at `5,000`, `20,000` and `60,000`). Longer selections and diffs are cut to fit, and the preview notes what was left out.
 
 A model name has no spaces and at most 100 characters. **Return to default** at the bottom of the page switches the assistant off and inline suggestions off, revokes every **Always accept** and forgets the address, the model, the small model and its address, and **Most text sent**. A saved key is kept for the address it was typed for; **Remove the key** deletes it.
 
@@ -31,8 +32,10 @@ This documentation ships with the app, so the assistant can open a page of it wh
 
 The orb is for quick help and getting around the app. The **Agent** is for longer work across the whole project. Open it from the side rail; it opens inside the app like the Terminal.
 
-- The header shows the agent's status (**Ready**, **Working**, **Approve** or **Waiting**), the open folder (tap it to change), a **session switcher** pill, the active **model badge**, and a **round and token counter** (`Round N/40 · Xk tok`).
+- The header shows the agent's status (**Ready**, **Working**, **Approve** or **Waiting**), the open folder (tap it to change), a **session switcher** pill, the active **model badge** (tap it to change the model), and a **round and token counter** (`Round N/40 · Xk tok`).
 - Responses stream live over SSE when the service supports `text/event-stream` (falling back automatically to regular JSON), with an elapsed timer and live thinking/reply preview. Transient rate limits (`429`), server errors (`502`–`504`) and timeouts are retried automatically with backoff.
+- The sidebar on this screen has **Model** and **Quick jobs** (the small model) rows that open the same list. Models can be changed only while no task is running.
+- Small mistakes in the JSON of a reply, such as a wrong bracket, an extra comma or an unescaped quote, are repaired. A reply that was cut off is not completed. If a reply still cannot be read, the model is told why and asked again; after three such replies the agent stops and shows the problem and the end of the last one.
 - Model reasoning (`reasoning_content`, `reasoning`, `thinking` fields, and `<think>` / `<thought>` blocks) appears in collapsible **Thought** cards with a preview and copy button.
 - Every tool call shows as an expandable card with its status dot, target, summary, full **Input** / **Output** (with line-numbered `-` / `+` diffs for edits), **Copy**, and **Open file** for file tools. Runs of three or more consecutive tools/thoughts collapse into a **Ran N tools** group.
 - It makes a plan that you approve once; the active approved plan is pinned at the top with a **Revoke** button. Commands that can lose work are still asked about.
@@ -44,7 +47,7 @@ The orb is for quick help and getting around the app. The **Agent** is for longe
 
 ### Proposing native UI
 
-The agent can propose an interactive native UI inside the chat using `propose_ui`, rendered with WhatCode's built-in themed UI schema (`UiDocument` / `PluginUiView`). Each proposal card lets you interact with the live preview, switch between **Preview** and **Code**, **Copy** the JSON, **Save** it to `ui/<name>.json` in the project, or **Accept** / **Dismiss** it.
+The agent can propose an interactive native UI inside the chat using `propose_ui`, rendered with WhatCode's built-in themed UI schema (`UiDocument` / `PluginUiView`). Each proposal card lets you interact with the live preview, switch between **Preview** and **Code**, **Copy** the JSON, **Save** it to `ui/<name>.json` in the project, or **Accept** / **Dismiss** it. Slips in the proposal are corrected before it is shown: a missing or repeated id is made, a percentage becomes a fraction, and what cannot be used is left out. Plugins' screens are still checked strictly.
 
 ### Project, helpers and website testing
 

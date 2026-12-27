@@ -216,6 +216,12 @@ If CI reports that the commit is not on GitHub or GitLab yet, your current local
 
 Open **Settings > Tools > Assistant** and check that **Assistant** is on, the address starts with `https://`, a model name is set and an API key is saved. A server on this phone (`http://127.0.0.1` or `localhost`) takes no key, but must be running. API keys are locked to the exact host of the saved address, so changing the address to another host requires re-entering the key. See [Assistant](../04-online-tools/02-assistant.md).
 
+### Assistant shows no list of models, or its replies cannot be read
+
+The list is read from the `/models` path of **Address**. Check that the address is right and, unless the server is on this phone, that a key is saved for it. A service that offers no list still works: type the model's name.
+
+If the agent says the model's replies could not be read, ask again or pick another model. The message ends with the problem and the last part of the reply, which is worth including in a bug report.
+
 ## Plugins
 
 ### A plugin does nothing

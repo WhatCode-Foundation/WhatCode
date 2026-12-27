@@ -14,6 +14,7 @@
 
 ## ✨ Newly added
 
+- **Pick the model from the service's list** instead of typing it, in **Settings > Tools > Assistant**, on the Agent's model badge or in its sidebar ([`f0cc3df`](https://github.com/theforgottenmanofwild/WhatCode/commit/f0cc3df))
 - A **Projects** page (in the Agent **⋮** menu) to list every project in `WhatCodeProjects` with file count, size, Git badge, **Open**, **Export ZIP**, **Share**, **Copy path**, **Rename**, and **Delete**
 - **Propose UI (`propose_ui`)** in the Agent: renders interactive native WhatCode UI proposals right inside the chat with Preview/Code toggle, Save, Copy, Accept and Dismiss
 - **Vision screenshots** (off by default in **Settings > Tools > Assistant**) and **`web_layout`** CSS/layout audit for the web testing sub-agent
@@ -47,6 +48,8 @@
 
 ## 🧩 Bug fixes
 
+- The Agent repairs small mistakes in a model's JSON replies instead of rejecting them ([`2557293`](https://github.com/theforgottenmanofwild/WhatCode/commit/2557293))
+- **Propose UI** no longer fails over a missing id, a percentage or another slip in the layout ([`4fc22a2`](https://github.com/theforgottenmanofwild/WhatCode/commit/4fc22a2))
 - Fixed an Android 15 crash in `AppTheme.applyWindow` when accessing the window insets controller before `setContentView` ([`cb390c0`](https://github.com/theforgottenmanofwild/WhatCode/commit/cb390c05e31716e8440f072429b1a9a6f8f3617f))
 - Added the **vision** setting to Settings search (`SettingsRows`) so it is indexed and searchable ([`e76b4ae`](https://github.com/theforgottenmanofwild/WhatCode/commit/e76b4ae3bc5b0961e67e1422b2dde8a585392793))
 - **Force push** no longer overwrites commits on the remote that you have not fetched ([`014fe5a`](https://github.com/theforgottenmanofwild/WhatCode/commit/014fe5ac4efe118d60e657c8a913f2b8d119b9a2))
