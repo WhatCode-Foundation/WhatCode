@@ -23,6 +23,7 @@
 - See and revoke **Always accept** choices in the assistant settings ([`6c929a5`](https://github.com/theforgottenmanofwild/WhatCode/commit/6c929a5398d618dcb3a223d8b50cfa6b1458191d))
 - The assistant can look things up in WhatCode's own help pages ([`b979fa4`](https://github.com/theforgottenmanofwild/WhatCode/commit/b979fa4c10f1f23439af704533f504a2aba56dff))
 - Review the assistant's proposed file changes hunk by hunk before they happen ([`4498e7b`](https://github.com/theforgottenmanofwild/WhatCode/commit/4498e7b715a06b514f35398690f874ab9f6c3b52))
+- The assistant gets the problems, symbols and hierarchy of the code you ask about, and shows them before sending ([`832fdbe`](https://github.com/theforgottenmanofwild/WhatCode/commit/832fdbe9c40c65f1dd57f548d8dd8e3d001c82ff))
 
 ## 🚀 Improved
 
