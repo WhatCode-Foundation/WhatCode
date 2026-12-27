@@ -671,6 +671,14 @@ object AgentRun {
             )
         }
 
+        override fun retrying(cut: Boolean) = onMain {
+            if (id == run) {
+                streamingText = ""
+                streamingWriting = ""
+                add(context, "step", context.getString(if (cut) R.string.agent_reply_cut else R.string.agent_reply_unread))
+            }
+        }
+
         override fun say(text: String) = onMain {
             if (id == run) {
                 streamingText = ""

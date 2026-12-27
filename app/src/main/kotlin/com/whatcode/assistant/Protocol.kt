@@ -124,6 +124,7 @@ object Protocol {
                 "options. Put it last\nread_help {page, part}: a help page of the app\n" +
                 "Paths are relative to the project folder. In the request, @name means the file at that path. Always put a tool's " +
                 "arguments inside \"args\", with exactly the names above.\n" +
+                "Send at most one write_file in a reply, so that the reply is not cut off.\n" +
                 "Write \"say\" as Markdown when that helps: short paragraphs, lists and fenced code blocks.\n",
         )
         if (help.isNotEmpty()) append("\nHelp pages:\n").append(help).append('\n')
@@ -168,7 +169,11 @@ object Protocol {
                 val standalone = start >= 0 && end > start && (lead.isEmpty() || lead == "```json" || lead == "```")
                 val trailingActions = start >= 0 && end > start && (tail.isEmpty() || tail == "```") &&
                     "\"actions\"" in clean.substring(start, end + 1)
-                if (!standalone && !trailingActions) return ModelReply(clean, emptyList(), thinking = thinking)
+                if (!standalone && !trailingActions) {
+                    // An object that stops before its end is a cut reply, not words to show.
+                    val unfinished = (clean.startsWith("{") || clean.startsWith("```json")) && "\"actions\"" in clean
+                    return ModelReply(if (unfinished) "" else clean, emptyList(), broken = unfinished, thinking = thinking)
+                }
                 clean.substring(start, end + 1)
             }
         }

@@ -47,19 +47,29 @@ class MarkdownView(private val activity: Activity, private val palette: AppTheme
     }
 
     /** Puts [source] into [into], one view per block, ahead of whatever is added after. */
-    fun render(into: LinearLayout, source: String) {
-        var first = true
-        var last: Markdown.Block? = null
-        for (block in Markdown.blocks(source)) {
+    fun render(into: LinearLayout, source: String) = add(into, Markdown.blocks(source), 0)
+
+    /** For a reply that is growing: the blocks that are as before keep their views, so only the end is built again. */
+    fun update(into: LinearLayout, source: String) {
+        val blocks = Markdown.blocks(source)
+        val before = (into.tag as? List<*>).orEmpty()
+        var same = 0
+        while (same < minOf(before.size, blocks.size) && before[same] == blocks[same]) same++
+        if (same < into.childCount) into.removeViews(same, into.childCount - same)
+        add(into, blocks, same)
+        into.tag = blocks
+    }
+
+    private fun add(into: LinearLayout, blocks: List<Markdown.Block>, from: Int) {
+        for (i in from until blocks.size) {
+            val block = blocks[i]
             val gap = when {
-                first -> 0
-                block is Markdown.Block.Item && last is Markdown.Block.Item -> 4
+                i == 0 -> 0
+                block is Markdown.Block.Item && blocks[i - 1] is Markdown.Block.Item -> 4
                 block is Markdown.Block.Heading -> 16
                 else -> 10
             }
             into.addView(view(block), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(gap) })
-            first = false
-            last = block
         }
     }
 

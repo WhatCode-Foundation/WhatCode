@@ -25,6 +25,9 @@ interface Stage {
     fun say(text: String)
     fun working(title: String)
 
+    /** A reply could not be used, so the model is asked again. [cut] when it ran out of room. */
+    fun retrying(cut: Boolean) {}
+
     /** An action has ended, or was refused. */
     fun did(call: ToolCall, result: String, ok: Boolean) {}
 
@@ -99,6 +102,7 @@ class Engine(
             if (reply.broken) {
                 // Nothing of it runs: what was meant cannot be known.
                 if (++unreadable > 2) return stage.say("The model's replies could not be read. Ask again, or try another model.")
+                stage.retrying(answer.cut)
                 messages.add(ChatMessage("assistant", answer.text))
                 val why = if (answer.cut) {
                     "Your reply was cut off before the JSON finished, so nothing ran. Send a shorter reply with fewer actions as one complete valid JSON object."
@@ -113,6 +117,7 @@ class Engine(
             val calls = if (act) reply.calls else reply.calls.filter { it.tool == HELP_TOOL }
             if (answer.cut && calls.isEmpty()) {
                 if (++continuations <= 2) {
+                    stage.retrying(true)
                     messages.add(ChatMessage("assistant", answer.text))
                     messages.add(ChatMessage("user", "Your last reply was cut off before it finished. Continue where you left off and reply as one valid JSON object."))
                     continue

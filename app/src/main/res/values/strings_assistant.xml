@@ -116,4 +116,6 @@
     <string name="asst_run_open_folder_first">Open a project folder of this phone first.</string>
     <string name="asst_run_retrying">Retrying (%1$d/%2$d): %3$s</string>
     <string name="agent_code_block">Code</string>
+    <string name="agent_reply_cut">The reply was cut off before it finished, so that part did not run. Asking again.</string>
+    <string name="agent_reply_unread">The reply could not be read, so nothing in it ran. Asking again.</string>
 </resources>

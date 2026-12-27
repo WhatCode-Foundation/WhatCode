@@ -52,4 +52,11 @@ class RepliesTest {
         assertEquals("bold and a*b in my__name__", rich.text)
         assertEquals(listOf(Markdown.Style.BOLD, Markdown.Style.CODE), rich.spans.map { it.style })
     }
+
+    @Test
+    fun aReplyCutBeforeItsEndIsBrokenAndNotShown() {
+        val reply = Protocol.parse("""{"say":"","actions":[{"tool":"write_file","args":{"path":"a.js","content":"let a""")
+        assertEquals(true, reply.broken)
+        assertEquals("", reply.say)
+    }
 }

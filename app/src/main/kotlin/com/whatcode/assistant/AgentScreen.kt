@@ -19,6 +19,7 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -55,7 +56,11 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private val ui = Handler(Looper.getMainLooper())
 
     private lateinit var log: LinearLayout
-    private lateinit var scroll: ScrollView
+    private lateinit var scroll: ChatScrollView
+    /** Rows already built, by what they show. A row that did not change stays where it is. */
+    private var rows = HashMap<Any, View>()
+    private var workingView: Pair<String, View>? = null
+    private var session: AgentSession? = null
     private lateinit var planDock: LinearLayout
     private lateinit var card: LinearLayout
     private lateinit var input: EditText
@@ -301,7 +306,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(16))
         }
-        scroll = ScrollView(activity).apply {
+        scroll = ChatScrollView(activity).apply {
             isFillViewport = true
             addView(log)
         }
@@ -442,13 +447,26 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         AgentRun.activePlan?.let { planDock.addView(activePlanCard(it)) }
 
         // Message stream with consecutive tool/think grouping. A person reading further up is left there.
-        val atEnd = atEnd()
-        liveReply = null
-        liveDetail = null
-        log.removeAllViews()
         val lines = AgentRun.session.lines
+        if (session !== AgentRun.session) {
+            session = AgentRun.session
+            rows.clear()
+            scroll.follow = true
+        }
+        val built = HashMap<Any, View>()
+        val shownRows = ArrayList<Pair<View, Int>>()
+        fun row(key: Any, gap: Int, make: () -> View) {
+            val view = rows[key] ?: built[key] ?: make()
+            built[key] = view
+            shownRows.add(view to gap)
+        }
+        // Everything a single line's view is drawn from.
+        fun state(line: AgentLine) = listOf(
+            line, line in open, line in openDetails, line in uiCodeView, uiStatus[line],
+            line.who == "step" && line === lines.lastOrNull() && working == null,
+        )
         if (lines.isEmpty()) {
-            log.addView(emptyState(project))
+            row(listOf("empty", project), 0) { emptyState(project) }
         } else {
             val todo = lines.lastOrNull { it.who == "todo" }
             val visible = lines.filter { !(it.who == "todo" && it !== todo) }
@@ -462,14 +480,15 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                         i++
                     }
                     if (group.size >= 2) {
-                        log.addView(stepGroupCard(group), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+                        val key = listOf("${group.first().hashCode()}" in openGroups) + group.map { state(it) }
+                        row(key, 8) { stepGroupCard(group) }
                     } else {
                         for (g in group) {
-                            log.addView(entry(g), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+                            row(state(g), 8) { entry(g) }
                         }
                     }
                 } else {
-                    log.addView(entry(line), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+                    row(state(line), 8) { entry(line) }
                     i++
                 }
             }
@@ -477,20 +496,33 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
 
         // The reply that is arriving, as words.
         if (working != null) {
-            val live = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+            val live = liveReply ?: LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
             liveReply = live
-            log.addView(live, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+            shownRows.add(live to 14)
+        } else {
+            liveReply = null
         }
+        rows = built
+        place(shownRows)
 
-        // Active dock
-        card.removeAllViews()
-        liveTimerView = null
+        // Active dock. The working bar is kept while it says the same, so its spinner does not start over.
+        val keptBar = workingView?.takeIf { working != null && pending == null && asking == null && it.first == working + AgentRun.live }
+        if (keptBar == null) {
+            card.removeAllViews()
+            liveTimerView = null
+            liveDetail = null
+            workingView = null
+        }
         ui.removeCallbacks(tick)
         when {
             pending != null -> card.addView(approvalCard(pending))
             asking != null -> card.addView(questionCard(asking))
             working != null -> {
-                card.addView(workingBar(working))
+                if (keptBar == null) {
+                    val bar = workingBar(working)
+                    workingView = (working + AgentRun.live) to bar
+                    card.addView(bar)
+                }
                 ui.postDelayed(tick, 1_000L)
             }
             AgentRun.undoable > 0 -> card.addView(changedFilesBar())
@@ -521,25 +553,30 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             lines.lastOrNull { it.who == "agent" }?.text,
         )
         drawStream()
-        if (follow && (atEnd || lines.lastOrNull()?.who == "you")) toEnd()
+        if (lines.lastOrNull()?.who == "you") scroll.follow = true
+        // Opening or closing a card leaves the page where the person has it.
+        if (!follow) scroll.follow = false
     }
 
-    private fun atEnd() = log.height - scroll.height - scroll.scrollY <= dp(96)
-
-    /** Not fullScroll, which would take the focus from the box. */
-    private fun toEnd() = scroll.post { scroll.scrollTo(0, log.height) }
+    /** Makes the page hold [wanted], moving only what differs. */
+    private fun place(wanted: List<Pair<View, Int>>) {
+        val keep = wanted.mapTo(HashSet()) { it.first }
+        for (i in log.childCount - 1 downTo 0) if (log.getChildAt(i) !in keep) log.removeViewAt(i)
+        wanted.forEachIndexed { i, (view, gap) ->
+            if (log.getChildAt(i) !== view) {
+                (view.parent as? ViewGroup)?.removeView(view)
+                log.addView(view, i, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(gap) })
+            }
+        }
+    }
 
     private fun drawStream() {
-        val follow = atEnd()
         val detail = AgentRun.streamingWriting.ifEmpty {
             AgentRun.streamingThinking.replace('\n', ' ').takeLast(140)
         }
         liveDetail?.text = detail
         liveDetail?.visibility = if (detail.isBlank()) View.GONE else View.VISIBLE
-        val live = liveReply ?: return
-        live.removeAllViews()
-        if (AgentRun.streamingText.isNotBlank()) markdown.render(live, AgentRun.streamingText)
-        if (follow) toEnd()
+        liveReply?.let { markdown.update(it, AgentRun.streamingText) }
     }
 
     private fun isGroupable(line: AgentLine) = line.who == "tool" || line.who == "fail" || line.who == "think"
