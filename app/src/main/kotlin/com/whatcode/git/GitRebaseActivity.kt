@@ -29,6 +29,9 @@ class GitRebaseActivity : Activity() {
     private var base = ""
     private var busy = false
 
+    /** The newest commit before anything was edited, which Undo goes back to. */
+    private var original = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppTheme.applyWindow(this)
@@ -72,6 +75,7 @@ class GitRebaseActivity : Activity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 read.onSuccess {
                     steps = it.toMutableList()
+                    original = it.last().hash
                     draw()
                 }.onFailure {
                     list.removeAllViews()
@@ -161,6 +165,7 @@ class GitRebaseActivity : Activity() {
         GitUi.confirm(this, "Rewrite history?", "These commits are made again. If they were already pushed, a force push is needed. The reflog keeps the old ones.", "Apply", danger = true) {
             busy = true
             val plan = ArrayList(steps)
+            val before = original
             Thread {
                 val result = runCatching { NativeRebase.run(cwd, base, plan) }
                 runOnUiThread {
@@ -169,13 +174,51 @@ class GitRebaseActivity : Activity() {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     val problem = result.getOrElse { it.message ?: "The rebase failed." }
                     if (problem == null) {
-                        GitUi.toast(this, "Done")
-                        finish()
+                        offerUndo(before)
                     } else {
                         GitUi.showMessage(this, "Rebase stopped", "$problem\n\nContinue or abort it in the Git panel.")
                     }
                 }
             }.start()
+        }
+    }
+
+    /** Says the edit worked, with a way back while the screen is still open. */
+    private fun offerUndo(before: String) {
+        val repo = GitRepo(cwd)
+        repo.exec(GitCommands.hasCommits()) { head ->
+            val after = (head as? GitResult.Ok)?.value?.out?.trim().orEmpty()
+            if (isFinishing || isDestroyed) return@exec
+            val dialog = AppTheme.dialogBuilder(this)
+                .setTitle("Commits edited")
+                .setMessage("Undo puts the branch back as it was before.")
+                .setPositiveButton("Keep") { _, _ -> finish() }
+                .setNegativeButton("Undo") { _, _ -> undo(repo, before, after) }
+                .setOnCancelListener { finish() }
+                .show()
+            AppTheme.styleDialog(dialog, this)
+        }
+    }
+
+    /** Goes back to [before], but only while the branch is still at [after] with nothing new in the folder. */
+    private fun undo(repo: GitRepo, before: String, after: String) {
+        fun refuse(words: String) {
+            GitUi.showMessage(this, "Could not undo", "$words\n\nThe old commits are still in the reflog.")
+        }
+        repo.exec(GitCommands.hasCommits()) { head ->
+            repo.status { s ->
+                val clean = (s as? GitResult.Ok)?.value?.changes?.none { it.staged || it.unstaged && !it.untracked } == true
+                if ((head as? GitResult.Ok)?.value?.out?.trim() != after || !clean) {
+                    refuse("The branch or its files changed since the edit.")
+                } else {
+                    repo.change(GitCommands.reset("hard", before)) { err ->
+                        if (err != null) refuse(err) else {
+                            GitUi.toast(this, "Put back")
+                            finish()
+                        }
+                    }
+                }
+            }
         }
     }
 

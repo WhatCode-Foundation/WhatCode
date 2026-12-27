@@ -31,6 +31,7 @@ import org.eclipse.jgit.revwalk.RevCommit
 import org.eclipse.jgit.revwalk.RevSort
 import org.eclipse.jgit.revwalk.RevWalk
 import org.eclipse.jgit.storage.file.FileBasedConfig
+import org.eclipse.jgit.transport.RefLeaseSpec
 import org.eclipse.jgit.transport.RefSpec
 import org.eclipse.jgit.transport.URIish
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider
@@ -1353,7 +1354,8 @@ object NativeGitBackend {
         cancelled: AtomicBoolean,
     ): GitOutput {
         val git = Git(repo)
-        val force = "--force" in args || "--force-with-lease" in args
+        val lease = "--force-with-lease" in args
+        val force = "--force" in args
         val tags = "--tags" in args
         val delete = "--delete" in args
         val setUpstream = "-u" in args
@@ -1370,6 +1372,17 @@ object NativeGitBackend {
         if (delete && refArg != null) {
             val full = if (refArg.startsWith("refs/")) refArg else "refs/heads/$refArg"
             cmd.setRefSpecs(RefSpec(":$full"))
+        } else if (lease) {
+            // Forced only over what was last fetched: if someone pushed since, the remote says no.
+            val source = refArg ?: repo.branch
+            val upstream = repo.config.getString("branch", source, "merge")?.removePrefix("refs/heads/")
+            val target = if (refArg == null) upstream ?: source else source
+            val seen = repo.resolve("refs/remotes/$remote/$target")
+            cmd.setRefSpecs(RefSpec("refs/heads/$source:refs/heads/$target"))
+            if (seen != null) {
+                cmd.setForce(true)
+                cmd.setRefLeaseSpecs(RefLeaseSpec("refs/heads/$target", seen.name))
+            }
         } else if (refArg != null) {
             cmd.setRefSpecs(RefSpec(refArg))
         }

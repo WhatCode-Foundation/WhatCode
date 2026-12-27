@@ -561,6 +561,7 @@ internal class GitPanel(
             "Pull\u2026" to { pickPullMode(actions) },
             "Push\u2026" to { pushMenu(r, s, actions) },
             "Stash changes\u2026" to { stash(actions) },
+            "Undo last commit" to { actions.undoLastCommit() },
             "Git settings" to {
                 close()
                 GitScreenActivity.open(activity, r.cwd, GitScreenActivity.Tab.SETTINGS)
@@ -684,7 +685,7 @@ internal class GitPanel(
         }
         bar.addView(GitUi.smallButton(activity, palette, label, true) { doCommit(s, actions) })
         bar.addView(
-            GitUi.smallButton(activity, palette, "\u25BE", false) { commitOptions(r) }.apply { contentDescription = "Commit options" },
+            GitUi.smallButton(activity, palette, "\u25BE", false) { commitOptions(r, actions) }.apply { contentDescription = "Commit options" },
             LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(4) },
         )
         content.addView(bar)
@@ -693,12 +694,17 @@ internal class GitPanel(
         }
     }
 
-    private fun commitOptions(r: GitRepo) {
+    private fun commitOptions(r: GitRepo, actions: GitActions) {
         val labels = listOf(
             if (amend) "Stop amending" else "Amend the last commit",
             if (signoff) "Turn sign-off off" else "Add a sign-off line",
+            "Undo last commit",
         )
         GitUi.choose(activity, "Commit options", labels) { i ->
+            if (i == 2) {
+                actions.undoLastCommit()
+                return@choose
+            }
             if (i == 1) {
                 signoff = !signoff
                 render()

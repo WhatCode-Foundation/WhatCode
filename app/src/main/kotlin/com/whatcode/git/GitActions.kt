@@ -103,6 +103,28 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
         }
     }
 
+    /** Takes the newest commit back off the branch and leaves its changes staged. */
+    fun undoLastCommit() {
+        repo.query(GitCommands.log(1, 0, all = false), parse = { GitParse.log(it, repo.remoteNames) }) { r ->
+            if (!alive()) return@query
+            val last = (r as? GitResult.Ok)?.value?.firstOrNull()
+            when {
+                last == null -> GitUi.showMessage(activity, "Nothing to undo", "There is no commit yet.")
+                last.parents.isEmpty() -> GitUi.showMessage(activity, "Cannot undo", "This is the first commit, so there is nothing to go back to.")
+                last.isMerge -> GitUi.showMessage(activity, "Cannot undo", "The last commit is a merge. Use Reset to here on an older commit if you mean to remove it.")
+                else -> repo.status { s ->
+                    if (!alive()) return@status
+                    val status = (s as? GitResult.Ok)?.value
+                    val pushed = status?.upstream != null && status.ahead == 0
+                    val warning = if (pushed) "\n\nThis commit is already on the remote, so pushing again will need a force push." else ""
+                    GitUi.confirm(activity, "Undo last commit?", "\u201C${last.subject}\u201D is removed and its changes stay staged.$warning", "Undo") {
+                        run("Undo commit", GitCommands.reset("soft", last.parents[0]))
+                    }
+                }
+            }
+        }
+    }
+
     /** Asks for the name and e-mail that go on commits and keeps them in git's global settings. */
     fun askIdentity(then: () -> Unit) {
         repo.exec(GitCommands.getConfig("user.name")) { n ->
@@ -359,6 +381,16 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
                 }
                 message.isEmpty() -> changed()
                 GitUi.needsLogin(message) -> askLogin(title, args, user, then)
+                GitSync.canPullAndPush(args) && GitSync.pushRejected(message) -> {
+                    changed()
+                    GitUi.confirm(
+                        activity, "The remote has newer commits",
+                        "Your push was refused because someone else pushed first. Pull their commits, put yours on top and push again?",
+                        "Pull and push",
+                    ) {
+                        networkWith("Pulling", GitCommands.pull("rebase"), user, pass) { networkWith(title, args, user, pass, then) }
+                    }
+                }
                 else -> {
                     val conflict = GitUi.stoppedAtConflict(message)
                     GitUi.showMessage(activity, if (conflict) "$title stopped at a conflict" else "$title failed", message)
