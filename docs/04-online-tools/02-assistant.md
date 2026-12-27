@@ -21,7 +21,7 @@ While the assistant is on, a round button floats over every screen. Drag it anyw
 
 ## What it can do
 
-It can open screens, settings pages and files, run app commands, tap controls, type into fields, insert code, list, read, create, overwrite and delete files of the open folder, create folders in it, make a new project (in **WhatCodeProjects** on the phone's storage) and open it in the editor, run shell commands in the [built-in terminal](../03-running-code/01-terminal.md)'s Linux, and run JavaScript with no files or network. It cannot change its own settings.
+It can open screens, settings pages and files, run app commands, tap controls, type into fields, insert code, list, read, create, overwrite and delete files of the open folder, create folders in it, make a new project (in **WhatCodeProjects** on the phone's storage) and open it in the editor, run shell commands in the [built-in terminal](../01-basics/05-terminal.md)'s Linux, and run JavaScript with no files or network. It cannot change its own settings.
 
 The older entry points still work: **Assistant: explain the selection** and **Assistant: fix a problem** in the [Command palette](../02-editing/09-command-palette.md), **Ask the assistant** on a problem card (see [Language servers](../02-editing/07-language-servers.md#errors-and-warnings)) and **Write message** in the [Git](../01-basics/07-git.md#the-git-panel) panel.
 
@@ -40,11 +40,15 @@ The orb is for quick help and getting around the app. The **Agent** is for longe
 
 The line under **Agent** names the folder it works on; tap it to open another. It needs a folder of this phone: Termux and server folders are not supported yet.
 
-The agent can start helpers, on the main model or the small one. A helper can read, analyse and edit files, and its changes are asked about and undone like the agent's own. A website tester also opens pages in a hidden browser, clicks and types, reads the console, measures loading and takes screenshots. Each helper shows as one line; tap it for its report.
+The agent can start helpers, on the main model or the small one. A helper can read, analyse and edit files, and its changes are asked about and undone like the agent's own. Helpers cannot start helpers of their own, one task starts at most six, and Stop ends the running one. Each helper shows as one line; tap it for its report.
+
+A website tester also opens a file of the project, a server on this phone or a website in a hidden browser. It clicks and types, reads the console and failed requests, measures loading and takes screenshots for you. The model gets the page's text, not the pictures. A page cannot move to another host, and hidden files of the project are not served to it.
+
+Starting a helper (**Start a helper agent**) and testing pages of the project or this phone (**Test local pages**) are asked about until you choose **Always accept**. Opening or using any other website (**Test other websites**) is asked about every time.
 
 ## Models on this phone
 
-The assistant can use an OpenAI-compatible server that runs on the phone itself, such as `llama-server` or Ollama, in the [built-in terminal](../03-running-code/01-terminal.md)'s Linux or in Termux. WhatCode does not install or start the server or a model. Start it first, for example with `llama-server -m model.gguf --port 8080` or `ollama serve`.
+The assistant can use an OpenAI-compatible server that runs on the phone itself, such as `llama-server` or Ollama, in the [built-in terminal](../01-basics/05-terminal.md)'s Linux or in Termux. WhatCode does not install or start the server or a model. Start it first, for example with `llama-server -m model.gguf --port 8080` or `ollama serve`.
 
 In **Settings > Tools > Assistant**, tap **Use a server on this phone** (also **Assistant: use a server on this phone** in the Command palette). Ports 8080, 11434, 1234 and 8000 are tried, and you pick one of the models found. **Most text sent** is lowered to 6,000 characters if it was higher. For another port, type the address yourself, such as `http://127.0.0.1:9000/v1`.
 
@@ -58,7 +62,7 @@ When something is yours to decide, the assistant can ask you. A card shows one q
 
 ## Small model and inline suggestions
 
-Under **SMALL MODEL** in **Settings > Tools > Assistant** you can name a lighter model for quick jobs: commit messages, **explain the selection**, **fix a problem**, circling something to have it explained, and inline suggestions. It runs on the same service, or on a server on this phone. Left empty, the main model does these. Tasks you type always use the main model.
+Under **SMALL MODEL** in **Settings > Tools > Assistant** you can name a lighter model for quick jobs: commit messages, **explain the selection**, **fix a problem**, circling something to have it explained, and inline suggestions. It runs on the same service, or on a server on this phone. Left empty, the main model does these. Tasks you type always use the main model; a helper the agent starts uses whichever of the two the agent picks, and the card that starts it names it.
 
 **Inline suggestions** is off until you turn it on. When you pause typing at the end of a line, the suggestion shows in a bar under the editor; tap **Accept** or press **Tab**. While it is on, the lines around the cursor are sent without a permission prompt. Files whose names look like they hold secrets (such as `.env` and key files) are not sent. The switch is not part of settings exports or sync.
 

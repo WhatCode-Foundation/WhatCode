@@ -16,6 +16,8 @@
 
 - Plugins can **read, press and draw over screens**, under a new **Change every screen** permission; two that change the same screen cannot both be on unless one names the other as a prerequisite
 - Plugins can **play audio files and record the microphone** (SDK 0.7.0)
+- The Agent can start **helpers** on the main or small model that read and edit files, and can **test websites** in a hidden browser with console messages, load times and screenshots ([`45cf4bb`](https://github.com/theforgottenmanofwild/WhatCode/commit/45cf4bb2fc44b6c0c2d924b5b8fb64f287125077))
+- The Agent screen shows its folder; tap it to open another
 - An **Agent** that plans, edits and tests across your project ([`8f960f1`](https://github.com/theforgottenmanofwild/WhatCode/commit/8f960f11f65d3b34d1ce371440529eead8a68d82))
 - The assistant can add color themes, scroll lists and pages, and press and hold
 - Plugins can give the assistant **skills and tools**, under a new **Teach the assistant** permission; you are asked before every run of a tool
