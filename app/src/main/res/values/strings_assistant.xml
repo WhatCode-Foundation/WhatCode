@@ -118,4 +118,14 @@
     <string name="agent_code_block">Code</string>
     <string name="agent_reply_cut">The reply was cut off before it finished, so that part did not run. Asking again.</string>
     <string name="agent_reply_unread">The reply could not be read, so nothing in it ran. Asking again.</string>
+    <string name="model_pick_title">Model</string>
+    <string name="model_pick_small_title">Model for quick jobs</string>
+    <string name="model_pick_search">Search models</string>
+    <string name="model_pick_type">Type a name</string>
+    <string name="model_pick_loading">Getting the list of models…</string>
+    <string name="model_pick_same">Same as the main model</string>
+    <string name="model_pick_no_address">Set the address of the service first.</string>
+    <string name="model_pick_no_key">Add your key first.</string>
+    <string name="model_row_main">Model\n%1$s</string>
+    <string name="model_row_small">Quick jobs\n%1$s</string>
 </resources>

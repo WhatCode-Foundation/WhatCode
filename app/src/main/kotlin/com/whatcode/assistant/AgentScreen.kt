@@ -278,6 +278,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         modelChip = pill("", palette.code, palette.muted, palette.outline, size = 10.5f).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
+            setOnClickListener { pickModel() }
         }
         chipRow.addView(modelChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
 
@@ -407,7 +408,8 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             ?: Assistant.app()?.assistantFolderProblem()?.let { str(R.string.agent_folder_problem, it) }
             ?: str(R.string.agent_folder_tap_open)
 
-        val settingsModel = AgentRun.modelLabel.ifEmpty { assistantSettings(activity.applicationContext).model }
+        val saved = assistantSettings(activity.applicationContext).model
+        val settingsModel = if (AgentRun.working != null) AgentRun.modelLabel.ifEmpty { saved } else saved
         modelChip.text = if (settingsModel.isEmpty()) str(R.string.agent_no_model) else settingsModel.substringAfterLast('/').take(24)
         sessionChip.text = AgentRun.session.title.take(18).ifBlank { str(R.string.agent_new_session) } + " ▾"
 
@@ -1406,6 +1408,15 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             input.append(addition)
             input.setSelection(input.text.length)
         }
+    }
+
+    /** Changes the model, between tasks only, so that one task is not split between two. */
+    fun pickModel(small: Boolean = false) {
+        if (AgentRun.working != null) {
+            Toast.makeText(activity, str(R.string.agent_stop_current_first), Toast.LENGTH_SHORT).show()
+            return
+        }
+        ModelPicker.show(activity, small) { if (shown) draw() }
     }
 
     private fun pickSession() {

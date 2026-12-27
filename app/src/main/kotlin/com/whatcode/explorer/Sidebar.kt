@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -18,6 +19,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.whatcode.R
 import com.whatcode.accessibility.Modal
+import com.whatcode.assistant.assistantSettings
 import com.whatcode.adaptive.SidebarDock
 import com.whatcode.files.Workspace
 import com.whatcode.palette.Command
@@ -81,6 +83,9 @@ interface SidebarHost {
     fun showApiTester()
     fun showAgent()
     fun agentShowing(): Boolean
+
+    /** Lets the person change the agent's model, or with [small] the one for quick jobs. */
+    fun pickAgentModel(small: Boolean)
 
     /** Opens the SQL schema editor. */
     fun showSchemaEditor()
@@ -269,7 +274,33 @@ class Sidebar(
 
     /** The panel beside the strip on the Termux files screen. */
     private val termuxPanel = simplePanel(activity.getString(R.string.exp_termux_files))
-    private val agentPanel = simplePanel(activity.getString(R.string.exp_agent))
+    private val agentModel = panelRow { host.pickAgentModel(false) }
+    private val agentSmallModel = panelRow { host.pickAgentModel(true) }
+    private val agentPanel = simplePanel(activity.getString(R.string.exp_agent)).apply {
+        // Under the title, above Settings.
+        addView(agentModel, 1, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)))
+        addView(agentSmallModel, 2, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)))
+    }
+
+    private fun panelRow(tap: () -> Unit) = TextView(activity).apply {
+        setTextColor(palette.text)
+        textSize = 14f
+        maxLines = 2
+        ellipsize = TextUtils.TruncateAt.END
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(14), 0, dp(14), 0)
+        background = AppTheme.pressable(activity, palette.background, palette.ripple, 0f)
+        setOnClickListener {
+            close()
+            tap()
+        }
+    }
+
+    private fun showAgentModels() {
+        val settings = assistantSettings(activity)
+        agentModel.text = activity.getString(R.string.model_row_main, settings.model.ifEmpty { activity.getString(R.string.agent_no_model) })
+        agentSmallModel.text = activity.getString(R.string.model_row_small, settings.smallModel.ifEmpty { activity.getString(R.string.model_pick_same) })
+    }
 
     init {
         view.visibility = View.GONE
@@ -359,6 +390,7 @@ class Sidebar(
 
     fun open(panel: Panel? = null) {
         syncScreen()
+        showAgentModels()
         if (panel != null && !host.explorerShowing() && !host.terminalShowing() && !host.termuxFilesShowing() && !host.agentShowing()) showPanel(panel)
         if (dock.docked) {
             dock.reveal()
@@ -651,6 +683,7 @@ class Sidebar(
         LayoutMotion.reveal(terminalPanel, panel == Panel.TERMINAL)
         LayoutMotion.reveal(termuxPanel, panel == Panel.TERMUX)
         LayoutMotion.reveal(agentPanel, panel == Panel.AGENT)
+        if (panel == Panel.AGENT) showAgentModels()
         for ((p, item) in railItems) {
             val on = p == panel
             item.first.setBackgroundColor(if (on) colorRailOn else colorRail)

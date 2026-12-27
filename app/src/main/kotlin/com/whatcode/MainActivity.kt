@@ -1429,6 +1429,8 @@ class MainActivity : Activity(), AssistantApp {
 
         override fun showAgent() = openAgentScreen()
 
+        override fun pickAgentModel(small: Boolean) = agentScreen.pickModel(small)
+
         override fun agentShowing(): Boolean = this@MainActivity.agentShowing
 
         override fun showApiTester() {

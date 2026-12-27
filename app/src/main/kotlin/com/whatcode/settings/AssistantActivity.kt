@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import com.whatcode.R
 import com.whatcode.assistant.LocalServers
+import com.whatcode.assistant.ModelPicker
 import com.whatcode.hosting.HttpsHostHttp
 import com.whatcode.ui.ThemedPopup
 import android.view.ViewGroup
@@ -95,7 +96,7 @@ class AssistantActivity : SettingsPage("Assistant") {
                 }
             }
         }
-        action(settings.model.ifEmpty { getString(R.string.set_a_asst_set_model) }) {
+        action(settings.model.ifEmpty { getString(R.string.set_a_asst_set_model) }) { ModelPicker.show(this) { render() } }) {
             GitUi.ask(this, getString(R.string.set_a_asst_model_title), listOf(Triple(getString(R.string.set_a_asst_model_hint), settings.model, false)), getString(R.string.common_save)) { v ->
                 val text = v[0].trim()
                 if (text.isEmpty() || AssistantSettings.isModel(text)) {
@@ -152,7 +153,7 @@ class AssistantActivity : SettingsPage("Assistant") {
     private fun small() {
         content.addView(sectionTitle(getString(R.string.set_a_asst_section_small)))
         content.addView(muted(getString(R.string.set_a_asst_small_note)))
-        action(settings.smallModel.ifEmpty { getString(R.string.set_a_asst_set_small_model) }) {
+        action(settings.smallModel.ifEmpty { getString(R.string.set_a_asst_set_small_model) }) { ModelPicker.show(this, small = true) { render() } }) {
             GitUi.ask(this, getString(R.string.set_a_asst_small_model_title), listOf(Triple(getString(R.string.set_a_asst_small_model_hint), settings.smallModel, false)), getString(R.string.common_save)) { v ->
                 val text = v[0].trim()
                 if (text.isEmpty() || AssistantSettings.isModel(text)) {
