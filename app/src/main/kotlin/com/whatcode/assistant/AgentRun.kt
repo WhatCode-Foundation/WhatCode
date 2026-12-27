@@ -36,6 +36,15 @@ object AgentRun {
     private var sandbox: Sandbox? = null
     private var http: HttpsHostHttp? = null
     private var run = 0
+    @Volatile private var rest = false
+
+    const val REVIEW = "Review "
+
+    /** Accepts this file and the others the plan names, for the task that runs. */
+    fun acceptRest() {
+        rest = true
+        answer(Decision.ACCEPT)
+    }
 
     /** Each file as it was before the agent first wrote or deleted it in this task; null when it did not exist. */
     private val before = LinkedHashMap<File, ByteArray?>()
@@ -150,6 +159,7 @@ object AgentRun {
         if (folder == null) return "Open a project folder of this phone first."
         val history = session.recent(HISTORY)
         before.clear()
+        rest = false
         add(app, "you", request)
         val id = ++run
         val box = Sandbox(NativeJsEngine)
@@ -228,14 +238,28 @@ object AgentRun {
             val file = if (writes) ProjectFiles(project()).resolve(call.arg("path")) else null
             val approved = plan != null && planFolder == project().path && when (call.tool) {
                 "write_file" -> file?.path in planFiles
-                "run_command" -> call.arg("command").trim() in plan!!.commands
+                "run_command" -> call.arg("command").trim().let { it in plan!!.commands && !AgentPlan.destructive(it) }
                 else -> false
             }
             if (file == null) return step.also { if (approved) it.free = true }
-            return Step(step.kind, step.title, step.detail) {
+            val write = call.tool == "write_file"
+            val title = if (write) REVIEW + file.name else step.title
+            val detail = if (write) changes(file, call.arg("content")) else step.detail
+            return Step(ActionKind.REVIEW, title, detail) {
                 keep(file)
                 step.run()
-            }.also { it.free = approved || step.free }
+            }.also { it.free = write && approved && rest }
+        }
+
+        /** What writing [content] to [file] changes, line by line. */
+        private fun changes(file: File, content: String): String {
+            if (file.isFile && file.length() > MAX_KEPT) return "${file.path}\n\nToo large to compare. New content:\n$content"
+            val old = if (file.isFile) file.readText() else null
+            val text = PendingFile(file.path, old, content).hunks.joinToString("\n\n") { hunk ->
+                (listOf("Line ${hunk.start + 1}") + hunk.removed.map { "- $it" } + hunk.added.map { "+ $it" }).joinToString("\n")
+            }
+            val cut = if (text.length > MAX_SHOWN) "\n… ${text.length - MAX_SHOWN} more characters not shown" else ""
+            return file.path + "\n\n" + text.take(MAX_SHOWN) + cut
         }
 
         /** Remembers what [file] held, so that the task can be undone. */
@@ -306,5 +330,6 @@ object AgentRun {
     private const val HISTORY = 6_000
     private const val MAX_MEMORY = 6_000
     private const val MAX_SESSIONS = 30
+    private const val MAX_SHOWN = 30_000
     private const val MAX_KEPT = 2_000_000L
 }

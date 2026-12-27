@@ -79,6 +79,7 @@ interface SidebarHost {
     /** Opens the API tester, over whichever screen is showing. */
     fun showApiTester()
     fun showAgent()
+    fun agentShowing(): Boolean
 
     /** Opens the SQL schema editor. */
     fun showSchemaEditor()
@@ -172,10 +173,10 @@ class Sidebar(
     private val host: SidebarHost,
     private val palette: AppTheme.Palette,
 ) {
-    enum class Panel { FILES, SEARCH, RUN, GIT, REGISTRY, EXPLORER, TERMINAL, TERMUX, PLUGIN }
+    enum class Panel { FILES, SEARCH, RUN, GIT, REGISTRY, EXPLORER, TERMINAL, TERMUX, AGENT, PLUGIN }
 
     /** The screens the strip switches between. */
-    private enum class Screen { EXPLORER, EDITOR, TERMINAL, TERMUX }
+    private enum class Screen { EXPLORER, EDITOR, TERMINAL, TERMUX, AGENT }
 
     private val colorBg get() = palette.background
     private val colorRail get() = palette.rail
@@ -267,6 +268,7 @@ class Sidebar(
 
     /** The panel beside the strip on the Termux files screen. */
     private val termuxPanel = simplePanel("Termux files")
+    private val agentPanel = simplePanel("Agent")
 
     init {
         view.visibility = View.GONE
@@ -291,6 +293,7 @@ class Sidebar(
         panels.addView(pluginView.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         panels.addView(explorerPanel.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         panels.addView(terminalPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        panels.addView(agentPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         panels.addView(termuxPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         drawer.addView(panels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
 
@@ -355,7 +358,7 @@ class Sidebar(
 
     fun open(panel: Panel? = null) {
         syncScreen()
-        if (panel != null && !host.explorerShowing() && !host.terminalShowing() && !host.termuxFilesShowing()) showPanel(panel)
+        if (panel != null && !host.explorerShowing() && !host.terminalShowing() && !host.termuxFilesShowing() && !host.agentShowing()) showPanel(panel)
         if (dock.docked) {
             dock.reveal()
             renderCurrent()
@@ -461,7 +464,7 @@ class Sidebar(
 
         // The "<" brings the two options that switch the screen.
         railEditor.addView(
-            Icons.button(activity, Icon.PREVIOUS, "File explorer, Code editor and Terminal", colorMuted) { setSwitching(true) },
+            Icons.button(activity, Icon.PREVIOUS, "File explorer, Code editor, Terminal and Agent", colorMuted) { setSwitching(true) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))
         )
         fun item(panel: Panel, icon: Icon, description: String) {
@@ -479,6 +482,14 @@ class Sidebar(
         item(Panel.RUN, Icon.TERMINAL, "Run and terminal")
         item(Panel.GIT, Icon.GIT, "Git")
         item(Panel.REGISTRY, Icon.PLUGINS, "Find plugins")
+        // Not a panel: it opens the agent's screen on the open project.
+        railEditor.addView(
+            Icons.button(activity, Icon.COMMANDS, "Agent", colorMuted) {
+                close()
+                host.showAgent()
+            },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)),
+        )
         railEditor.addView(pluginRail, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         switchBack = Icons.button(activity, Icon.CLOSE, "Back to the editor's panels", colorMuted) { setSwitching(false) }
@@ -518,6 +529,7 @@ class Sidebar(
         screenOption(Screen.EXPLORER, Icon.FOLDER, "File explorer", "File\nexplorer")
         screenOption(Screen.EDITOR, Icon.CODE, "Code editor", "Code\neditor")
         screenOption(Screen.TERMINAL, Icon.TERMINAL, "Terminal", "Terminal")
+        screenOption(Screen.AGENT, Icon.COMMANDS, "Agent", "Agent")
         // Not one of the screens the strip switches between: it opens over whichever of them is showing.
         val plugins = option(Icon.PLUGINS, "Plugins", "Plugins") {
             close()
@@ -529,11 +541,6 @@ class Sidebar(
             host.showApiTester()
         }
         (api.first.tag as View).visibility = View.INVISIBLE
-        val agent = option(Icon.COMMANDS, "Agent", "Agent") {
-            close()
-            host.showAgent()
-        }
-        (agent.first.tag as View).visibility = View.INVISIBLE
         val tables = option(Icon.SCHEMA, "SQL schema editor", "SQL") {
             close()
             host.showSchemaEditor()
@@ -557,6 +564,7 @@ class Sidebar(
 
     private fun showing(): Screen = when {
         host.termuxFilesShowing() -> Screen.TERMUX
+        host.agentShowing() -> Screen.AGENT
         host.terminalShowing() -> Screen.TERMINAL
         host.explorerShowing() -> Screen.EXPLORER
         else -> Screen.EDITOR
@@ -591,6 +599,7 @@ class Sidebar(
                 Screen.TERMINAL -> host.showTerminal()
                 // It has no option of its own: Storage in the explorer's panel opens it.
                 Screen.TERMUX -> Unit
+                Screen.AGENT -> host.showAgent()
             }
         }
         syncScreen()
@@ -607,13 +616,17 @@ class Sidebar(
                 setSwitching(true)
                 showPanel(Panel.TERMINAL)
             }
+            Screen.AGENT -> {
+                setSwitching(true)
+                showPanel(Panel.AGENT)
+            }
             Screen.TERMUX -> {
                 setSwitching(true)
                 showPanel(Panel.TERMUX)
             }
             Screen.EDITOR -> {
                 setSwitching(false)
-                if (current == Panel.EXPLORER || current == Panel.TERMINAL || current == Panel.TERMUX) showPanel(editorPanel)
+                if (current == Panel.EXPLORER || current == Panel.TERMINAL || current == Panel.TERMUX || current == Panel.AGENT) showPanel(editorPanel)
             }
         }
     }
@@ -636,6 +649,7 @@ class Sidebar(
         LayoutMotion.reveal(explorerPanel.view, panel == Panel.EXPLORER)
         LayoutMotion.reveal(terminalPanel, panel == Panel.TERMINAL)
         LayoutMotion.reveal(termuxPanel, panel == Panel.TERMUX)
+        LayoutMotion.reveal(agentPanel, panel == Panel.AGENT)
         for ((p, item) in railItems) {
             val on = p == panel
             item.first.setBackgroundColor(if (on) colorRailOn else colorRail)

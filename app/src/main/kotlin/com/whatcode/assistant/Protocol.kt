@@ -47,6 +47,7 @@ object Protocol {
                 "Colors: ${ThemeColor.values().joinToString { it.key }}. Syntax: ${SyntaxRole.values().joinToString { it.key }}. " +
                 "Give colors for light and dark. use is true to switch to it\n" +
                 "type_text {element, text}: replace the text of a numbered text field\n" +
+                "hand_to_agent {task}: give the agent a job too big for you, such as changes across files or making a build pass\n" +
                 "insert_code {text}: insert at the cursor or over the selection in the editor\n" +
                 "create_project {name}: make a new project folder and open it; needs no open folder. Then add its files " +
                 "with write_file\ncreate_folder {path}\n" +

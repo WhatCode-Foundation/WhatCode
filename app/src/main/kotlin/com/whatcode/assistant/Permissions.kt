@@ -20,6 +20,7 @@ enum class ActionKind(val key: String, val label: String, val about: String, val
     READ_COMMAND("read_command", "Look-only commands", "Commands such as ls, cat and grep"),
     RUN_CODE("run_code", "Run code in the sandbox", "JavaScript with no files and no network"),
     PLAN("plan", "Approve the agent's plan", "The files and commands one task may use without asking again", false),
+    REVIEW("review", "Review the agent's file changes", "Each file the agent writes or deletes is shown first", false),
     CONTROL("control", "Tap a control", "Its effect cannot be known in advance", false),
     SENSITIVE("sensitive", "Other app actions", "Saving, closing, running, Git and plugins", false),
     COMMAND("command", "Run commands", "A command can delete files or use the network", false),

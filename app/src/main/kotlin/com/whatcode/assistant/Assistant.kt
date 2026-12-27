@@ -127,9 +127,8 @@ object Assistant {
     fun refresh() {
         val activity = current.get() ?: return
         if (activity.isFinishing || activity.isDestroyed) return
-        // The agent's screen has its own box to type in, and the orb must not press its buttons.
-        if (!enabled(activity) || activity is AgentActivity) {
-            if (busy() && activity !is AgentActivity) stop()
+        if (!enabled(activity)) {
+            if (busy()) stop()
             active = false
             overlay?.remove()
             overlay = null

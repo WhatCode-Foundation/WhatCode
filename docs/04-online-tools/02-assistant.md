@@ -27,6 +27,15 @@ The older entry points still work: **Assistant: explain the selection** and **As
 
 This documentation ships with the app, so the assistant can open a page of it when you ask how something works or ask it to do something. That needs no permission card. The list of page titles goes with your request, and each page it opens is sent to your service too, which adds to what the request costs.
 
+## The Agent
+
+The orb is for quick help and getting around the app. The **Agent** is for longer work across the whole project. Open it from the side rail; it opens inside the app like the Terminal.
+
+- It makes a plan that you approve once. Commands that can lose work are still asked about.
+- You can review changes, and **Undo file changes** puts back the files the last task wrote or deleted. Commands are not undone.
+- The **⋮** menu has new and earlier sessions and **Project memory**, notes you can edit that it reads with every request.
+- **Voice** lets you talk to it hands-free. Approvals are never taken by voice.
+
 ## Models on this phone
 
 The assistant can use an OpenAI-compatible server that runs on the phone itself, such as `llama-server` or Ollama, in the [built-in terminal](../03-running-code/01-terminal.md)'s Linux or in Termux. WhatCode does not install or start the server or a model. Start it first, for example with `llama-server -m model.gguf --port 8080` or `ollama serve`.

@@ -203,12 +203,6 @@
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize" />
 
         <activity
-            android:name=".assistant.AgentActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize" />
-
-        <activity
             android:name=".api.ApiTesterActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"

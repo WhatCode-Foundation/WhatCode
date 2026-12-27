@@ -1,10 +1,7 @@
 package com.whatcode.assistant
 
 import android.app.Activity
-import android.content.Context
-import android.content.Intent
 import android.graphics.Typeface
-import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.widget.EditText
@@ -18,80 +15,91 @@ import com.whatcode.ui.Icon
 import com.whatcode.ui.Icons
 
 /** The agent: longer work across the whole project, with its plan, questions and steps in one place. */
-class AgentActivity : Activity() {
+class AgentScreen(private val activity: Activity, private val openMenu: () -> Unit) {
 
-    private lateinit var palette: AppTheme.Palette
+
+    private val palette = AppTheme.palette(activity)
     private lateinit var log: LinearLayout
     private lateinit var scroll: ScrollView
     private lateinit var card: LinearLayout
     private lateinit var input: EditText
     private lateinit var send: TextView
+    private lateinit var talk: TextView
+    private var shown = false
+    private val voice = AgentVoice(activity, ::heard) { if (::talk.isInitialized) talk.text = it }
+    val view: LinearLayout = build()
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        AppTheme.applyActivityTheme(this)
-        super.onCreate(savedInstanceState)
-        AppTheme.applyWindow(this)
-        palette = AppTheme.palette(this)
-        build()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        AgentRun.changed = { draw() }
-        AgentRun.open(applicationContext)
+    fun show() {
+        shown = true
+        AgentRun.changed = { if (shown) draw() }
+        AgentRun.open(activity.applicationContext)
         draw()
     }
 
-    override fun onPause() {
-        AgentRun.changed = {}
-        super.onPause()
+    fun hide() {
+        shown = false
+        voice.stop()
     }
 
-    private fun dp(v: Int) = GitUi.dp(this, v)
+    fun close() = voice.close()
 
-    private fun words(text: String, size: Float = 14f) = TextView(this).apply {
+    /** Puts a task from the orb in the box. The person sends it. */
+    fun offer(task: String) = input.setText(task)
+
+    private fun heard(text: String) {
+        if (AgentRun.asking != null) return AgentRun.reply(text)
+        if (AgentRun.working != null) return
+        AgentRun.ask(activity, text)?.let {
+            voice.stop()
+            Toast.makeText(activity, it, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun dp(v: Int) = GitUi.dp(activity, v)
+
+    private fun words(text: String, size: Float = 14f) = TextView(activity).apply {
         this.text = text
         textSize = size
         setTextColor(palette.text)
     }
 
     private fun button(label: String, primary: Boolean = false, tap: () -> Unit) =
-        GitUi.smallButton(this, palette, label, primary, tap)
+        GitUi.smallButton(activity, palette, label, primary, tap)
 
-    private fun build() {
-        val root = LinearLayout(this).apply {
+    private fun build(): LinearLayout {
+        val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(palette.background)
         }
-        val bar = LinearLayout(this).apply {
+        val bar = LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(8), dp(4))
         }
-        bar.addView(Icons.button(this, Icon.CLOSE, "Close", palette.text) { finish() }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        bar.addView(Icons.button(activity, Icon.MENU, "Sidebar", palette.text) { openMenu() }, LinearLayout.LayoutParams(dp(42), dp(42)))
         bar.addView(words("Agent", 16f).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) }, LinearLayout.LayoutParams(0, -2, 1f))
-        bar.addView(Icons.button(this, Icon.MORE_VERT, "Sessions and memory", palette.text) { menu() }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        bar.addView(Icons.button(activity, Icon.MORE_VERT, "Sessions and memory", palette.text) { menu() }, LinearLayout.LayoutParams(dp(42), dp(42)))
         root.addView(bar)
 
-        log = LinearLayout(this).apply {
+        log = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(8), dp(12), dp(12))
         }
-        scroll = ScrollView(this).apply { addView(log) }
+        scroll = ScrollView(activity).apply { addView(log) }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        card = LinearLayout(this).apply {
+        card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(palette.surface)
             setPadding(dp(12), dp(4), dp(12), dp(4))
         }
         root.addView(card)
 
-        val row = LinearLayout(this).apply {
+        val row = LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(4), dp(8), dp(8))
         }
-        input = EditText(this).apply {
+        input = EditText(activity).apply {
             hint = "What should be done in this project?"
             textSize = 14f
             maxLines = 6
@@ -100,11 +108,13 @@ class AgentActivity : Activity() {
             setHintTextColor(palette.muted)
         }
         row.addView(input, LinearLayout.LayoutParams(0, -2, 1f))
+        talk = button("Voice") { voice.toggle() }
+        row.addView(talk)
         send = button("Send", true) { sendOrStop() }
         row.addView(send)
         root.addView(row)
-        AppTheme.fitSystemBars(root)
-        setContentView(root)
+        root.tag = TAG
+        return root
     }
 
     private fun sendOrStop() {
@@ -115,8 +125,8 @@ class AgentActivity : Activity() {
         }
         if (AgentRun.working != null) return AgentRun.stop()
         if (text.isEmpty()) return
-        val refused = AgentRun.ask(this, text)
-        if (refused == null) input.setText("") else Toast.makeText(this, refused, Toast.LENGTH_LONG).show()
+        val refused = AgentRun.ask(activity, text)
+        if (refused == null) input.setText("") else Toast.makeText(activity, refused, Toast.LENGTH_LONG).show()
     }
 
     private fun draw() {
@@ -126,7 +136,7 @@ class AgentActivity : Activity() {
                 setTextIsSelectable(true)
                 setPadding(dp(8), dp(4), dp(8), dp(4))
                 when (line.who) {
-                    "you" -> background = AppTheme.rounded(context, palette.surface, 10f, palette.outline)
+                    "you" -> background = AppTheme.rounded(activity, palette.surface, 10f, palette.outline)
                     "step" -> {
                         textSize = 12f
                         setTextColor(palette.muted)
@@ -146,13 +156,15 @@ class AgentActivity : Activity() {
                 for (option in asking.current.options) card.addView(button(option) { AgentRun.reply(option) })
             }
             AgentRun.working != null -> card.addView(words(AgentRun.working.orEmpty() + "…", 12f))
-            AgentRun.undoable > 0 -> card.addView(button("Undo file changes (${AgentRun.undoable})") { AgentRun.undo(applicationContext) })
+            AgentRun.undoable > 0 -> card.addView(button("Undo file changes (${AgentRun.undoable})") { AgentRun.undo(activity.applicationContext) })
         }
         send.text = when {
             asking != null -> "Answer"
             AgentRun.working != null -> "Stop"
             else -> "Send"
         }
+        voice.update(AgentRun.working != null, AgentRun.pending != null, asking?.current?.text,
+            AgentRun.session.lines.lastOrNull { it.who == "agent" }?.text)
         scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
     }
 
@@ -160,25 +172,27 @@ class AgentActivity : Activity() {
         val step = pending.step
         card.addView(words(step.title).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) })
         val detail = words(step.detail, 12f).apply { typeface = Typeface.MONOSPACE }
-        card.addView(ScrollView(this).apply { addView(detail) }, LinearLayout.LayoutParams(-1, dp(180)))
-        val buttons = LinearLayout(this).apply { gravity = Gravity.END }
+        card.addView(ScrollView(activity).apply { addView(detail) }, LinearLayout.LayoutParams(-1, dp(if (step.kind == ActionKind.REVIEW) 260 else 180)))
+        val buttons = LinearLayout(activity).apply { gravity = Gravity.END }
         buttons.addView(button("Deny") { AgentRun.answer(Decision.DENY) })
         if (step.kind.automatable) buttons.addView(button("Always") { AgentRun.answer(Decision.ALWAYS) })
+        if (step.kind == ActionKind.REVIEW && step.title.startsWith(AgentRun.REVIEW)) {
+            buttons.addView(button("Accept rest") { AgentRun.acceptRest() })
+        }
         buttons.addView(button("Accept", true) { AgentRun.answer(Decision.ACCEPT) })
         card.addView(buttons)
     }
 
     private fun menu() {
-        GitUi.choose(this, "Agent", listOf("New session", "Earlier sessions", "Project memory", "Review proposed changes")) { i ->
+        GitUi.choose(activity, "Agent", listOf("New session", "Earlier sessions", "Project memory", "Review proposed changes")) { i ->
             when (i) {
                 0 -> AgentRun.show(AgentSession(System.currentTimeMillis()))
                 1 -> {
-                    val all = AgentRun.sessions(applicationContext)
-                    GitUi.choose(this, "Sessions", all.map { it.title }) { AgentRun.show(all[it]) }
+                    val all = AgentRun.sessions(activity.applicationContext)
+                    GitUi.choose(activity, "Sessions", all.map { it.title }) { AgentRun.show(all[it]) }
                 }
                 2 -> memory()
                 else -> {
-                    finish()
                     Assistant.app()?.assistantReview()
                 }
             }
@@ -186,8 +200,8 @@ class AgentActivity : Activity() {
     }
 
     private fun memory() {
-        val box = EditText(this).apply {
-            setText(AgentRun.memory(applicationContext))
+        val box = EditText(activity).apply {
+            setText(AgentRun.memory(activity.applicationContext))
             hint = "Notes the agent reads with every request in this project"
             textSize = 13f
             gravity = Gravity.TOP
@@ -195,13 +209,14 @@ class AgentActivity : Activity() {
             maxLines = 14
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         }
-        val dialog = AppTheme.dialogBuilder(this).setTitle("Project memory").setView(box)
-            .setPositiveButton("Save") { _, _ -> AgentRun.setMemory(applicationContext, box.text.toString()) }
+        val dialog = AppTheme.dialogBuilder(activity).setTitle("Project memory").setView(box)
+            .setPositiveButton("Save") { _, _ -> AgentRun.setMemory(activity.applicationContext, box.text.toString()) }
             .setNegativeButton("Cancel", null).show()
-        AppTheme.styleDialog(dialog, this)
+        AppTheme.styleDialog(dialog, activity)
     }
 
     companion object {
-        fun open(context: Context) = context.startActivity(Intent(context, AgentActivity::class.java))
+        /** Marks the screen, so that the orb cannot press what is on it. */
+        const val TAG = "agent-screen"
     }
 }

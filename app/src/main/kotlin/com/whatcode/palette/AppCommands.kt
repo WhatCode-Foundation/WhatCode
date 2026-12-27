@@ -27,7 +27,6 @@ class AppCommands(
             add(Command("app.terminalpanel", "Show or hide the terminal panel", "Ctrl+`", true, "View", toggleTerminalPanel))
             add(Command("app.newterminal", "New terminal tab", needsEditor = !host.terminalShowing()) { host.newTerminalTab() })
         }
-        add(Command("app.agent", "Open the agent") { host.showAgent() })
         add(Command("app.remote", "Remote files") { host.showRemoteFiles() })
         add(Command("app.sharelan", "Share on LAN") { LanShareActivity.open(activity) })
         folder()?.let { cwd -> add(Command("app.pulls", "Pull requests and CI") { PullRequestsActivity.open(activity, cwd) }) }
@@ -53,6 +52,7 @@ class AppCommands(
             Sidebar.Panel.TERMINAL ->
                 if (host.terminalEnabled()) Command("panel.TERMINAL", "Go to the terminal") { host.showTerminal() } else null
             Sidebar.Panel.TERMUX -> Command("panel.TERMUX", "Go to Termux files") { host.showTermuxFiles() }
+            Sidebar.Panel.AGENT -> Command("panel.AGENT", "Open the agent") { host.showAgent() }
             // The panels of plugins are chosen by their own icons; they come and go with the plugins.
             Sidebar.Panel.PLUGIN -> null
         }

@@ -59,6 +59,9 @@ interface AssistantApp {
 
     /** Shows the proposed changes for review. */
     fun assistantReview()
+
+    /** Shows the agent's screen with [task] in its box, not yet sent. */
+    fun assistantShowAgent(task: String)
 }
 
 /** Runs [block] on the main thread and waits for its result. */
@@ -92,7 +95,7 @@ class AppTools(
         Assistant.app()?.assistantCommands().orEmpty().filter { allowedCommand(it.id) }.map { it.id to it.title }
     }
 
-    private fun allowedCommand(id: String) = id != "app.agent" && !id.startsWith("assistant.") && !id.endsWith("AssistantActivity")
+    private fun allowedCommand(id: String) = !id.startsWith("assistant.") && !id.endsWith("AssistantActivity")
 
     fun helpIndex(): String = help.index()
 
@@ -177,6 +180,7 @@ class AppTools(
         "delete_file" -> changing(saved(call.arg("path")).delete(call.arg("path")))
         "run_command" -> shell(call.arg("command"))
         "run_code" -> code(call.arg("code"))
+        "hand_to_agent" -> handOff(call.arg("task").trim())
         SKILL_TOOL -> skill(call.arg("name"))
         else ->
             if (call.tool.startsWith(PLUGIN_PREFIX)) pluginTool(call) else throw ToolError("There is no tool called ${call.tool}.")
@@ -221,6 +225,15 @@ class AppTools(
                 app.assistantReview()
             }
             "Shown to the person for review. Nothing has changed yet."
+        }
+    }
+
+    private fun handOff(task: String): Step {
+        if (task.isEmpty()) throw ToolError("Say what the task is.")
+        return Step(ActionKind.NAVIGATE, "Open the agent with this task", task) {
+            val app = main()
+            act { app.assistantShowAgent(task) }
+            "The task is in the agent's box. It starts when the person taps Send."
         }
     }
 
@@ -322,10 +335,10 @@ class AppTools(
 
     private fun here(element: Element): View {
         if (activity() is AssistantActivity) throw ToolError("The assistant cannot change its own settings.")
-        if (activity() is AgentActivity) throw ToolError("Only the person answers on the agent's screen.")
         val view = element.view
         var above: Any? = view
         while (above is View) {
+            if (above.tag == AgentScreen.TAG) throw ToolError("Only the person answers on the agent's screen.")
             if (above.tag == ReviewBar.TAG) throw ToolError("Only the person decides about proposed changes.")
             above = above.parent
         }
@@ -388,7 +401,7 @@ class AppTools(
                     while (v != null && !scrolls(v, sideways, forward)) v = v.parent as? View
                     v
                 } else {
-                    if (activity() is AssistantActivity || activity() is AgentActivity) throw ToolError("That screen is the person's.")
+                    if (activity() is AssistantActivity) throw ToolError("The assistant cannot change its own settings.")
                     findScrolling(Screen.windows(activity(), Assistant.layer()?.root).last(), sideways, forward)
                 } ?: throw ToolError("Nothing there scrolls further that way.")
                 val by = (if (sideways) view.width else view.height) * 3 / 4 * if (forward) 1 else -1

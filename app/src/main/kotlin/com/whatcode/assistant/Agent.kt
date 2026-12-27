@@ -22,6 +22,12 @@ class AgentPlan(val summary: String, val steps: List<String>, val files: List<St
     companion object {
         const val TOOL = "make_plan"
         private const val MOST = 40
+        private val DESTRUCTIVE = Regex(
+            "(^|[\\s;&|(/])(rm|rmdir|mv|dd|truncate|shred)($|\\s)|-delete\\b|git\\s+(reset|clean|checkout|restore|push)\\b|>",
+        )
+
+        /** Whether [command] can lose work, so that it is asked about even when the plan lists it. */
+        fun destructive(command: String) = DESTRUCTIVE.containsMatchIn(command)
 
         private fun lines(text: String) = text.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
 

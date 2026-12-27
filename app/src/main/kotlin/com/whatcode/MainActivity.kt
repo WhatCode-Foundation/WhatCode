@@ -192,6 +192,7 @@ class MainActivity : Activity(), AssistantApp {
         private var pendingExplorerShowing: Boolean? = null
 
         /** Whether the terminal screen, and before it the explorer, were showing when the screen is built again. */
+        private var pendingAgent = false
         private var pendingTerminal: Pair<Boolean, Boolean>? = null
 
         /** The same for the Termux files screen. */
@@ -232,7 +233,7 @@ class MainActivity : Activity(), AssistantApp {
     private lateinit var adaptive: AdaptiveLayout
     private val hardwareKeys = HardwareKeys(object : HardwareKeys.Host {
         override fun enabled() = editorSettings.hardwareShortcuts
-        override fun editorShowing() = !explorerShowing && !terminalShowing && !termuxShowing
+        override fun editorShowing() = !explorerShowing && !terminalShowing && !termuxShowing && !agentShowing
         override fun terminalFocused() = ::terminalPane.isInitialized && terminalPane.terminal.hasFocus()
         override fun tabCount() = tabs.size
         override fun showTab(index: Int) = switchTo(index)
@@ -268,6 +269,10 @@ class MainActivity : Activity(), AssistantApp {
     private var explorerShowing = true
 
     private var terminalShowing = false
+    private var agentShowing = false
+    private var agentFromExplorer = false
+    private var restoreAgent = false
+    private lateinit var agentScreen: com.whatcode.assistant.AgentScreen
 
     /** The screen Back returns to from the terminal: the explorer, else the editor. */
     private var terminalFromExplorer = false
@@ -342,12 +347,17 @@ class MainActivity : Activity(), AssistantApp {
     override fun assistantUnsaved(path: String): Boolean = tabAt(path)?.let(::isModified) == true
 
     override fun assistantCodeContext(max: Int, tree: com.whatcode.lsp.HierarchyTree?): String {
-        if (explorerShowing || terminalShowing || termuxShowing) return ""
+        if (explorerShowing || terminalShowing || termuxShowing || agentShowing) return ""
         val source = ContextCollector.Source(
             fileName, editor.text, lang, editor.selectionStart.coerceAtLeast(0), editor.problemMarks,
             lsp?.scopeNames(editor.selectionStart.coerceAtLeast(0)), tree, pluginFolder(),
         )
         return ContextCollector.collect(source, max)
+    }
+
+    override fun assistantShowAgent(task: String) {
+        openAgentScreen()
+        agentScreen.offer(task)
     }
 
     override fun assistantReview() {
@@ -360,7 +370,7 @@ class MainActivity : Activity(), AssistantApp {
     private val dictation by lazy {
         Dictation(this, object : Dictation.Host {
             override fun editor() = this@MainActivity.editor
-            override fun target(): Any? = if (explorerShowing || terminalShowing || termuxShowing) null else tabs.getOrNull(activeTab)
+            override fun target(): Any? = if (explorerShowing || terminalShowing || termuxShowing || agentShowing) null else tabs.getOrNull(activeTab)
         })
     }
 
@@ -524,6 +534,8 @@ class MainActivity : Activity(), AssistantApp {
         pendingExplorerShowing = null
         val terminalSnapshot = pendingTerminal
         pendingTerminal = null
+        restoreAgent = pendingAgent
+        pendingAgent = false
         val termuxSnapshot = pendingTermux
         pendingTermux = null
         TerminalHub.init(this)
@@ -674,7 +686,7 @@ class MainActivity : Activity(), AssistantApp {
         // A commit or a checkout may have happened on a git screen or in the terminal.
         if (::editor.isInitialized) gitMarks.refresh()
         // Files may have changed while the app was away, and the access to all files may have been given.
-        if (explorerShowing) explorer.onResume() else if (!terminalShowing && !termuxShowing) checkDiskChanged()
+        if (explorerShowing) explorer.onResume() else if (!terminalShowing && !termuxShowing && !agentShowing) checkDiskChanged()
     }
 
     /** The part of [onResume] that reads the settings again, for a change made while this screen is in front. */
@@ -693,6 +705,7 @@ class MainActivity : Activity(), AssistantApp {
         storeActive()
         pendingExplorerShowing = explorerShowing
         pendingTerminal = terminalShowing to terminalFromExplorer
+        pendingAgent = agentShowing
         pendingTermux = termuxShowing to termuxFromExplorer
         val snapshot = tabs.map { source ->
             Tab(source.uri, source.name).apply {
@@ -887,6 +900,7 @@ class MainActivity : Activity(), AssistantApp {
         lsp?.shutdown()
         http.shutdown()
         if (::terminalPane.isInitialized && TerminalHub.ui === terminalPane) TerminalHub.ui = null
+        if (::agentScreen.isInitialized) agentScreen.close()
         super.onDestroy()
         (getSystemService(Context.INPUT_SERVICE) as? InputManager)?.unregisterInputDeviceListener(deviceListener)
     }
@@ -897,6 +911,7 @@ class MainActivity : Activity(), AssistantApp {
             sidebar.goBack() -> Unit
             sidebar.isOpen -> sidebar.close()
             terminalShowing -> if (terminalFromExplorer) showExplorerScreen() else showEditorScreen()
+            agentShowing -> if (agentFromExplorer) showExplorerScreen() else showEditorScreen()
             // Back goes up a folder in Termux, and leaves the screen from the top.
             termuxShowing -> if (!termuxFiles.back()) { if (termuxFromExplorer) showExplorerScreen() else showEditorScreen() }
             // Back goes from the editor to the explorer. In the explorer it goes up a folder (when that is on in
@@ -1346,15 +1361,20 @@ class MainActivity : Activity(), AssistantApp {
         frame.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         frame.addView(explorer.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         frame.addView(terminalScreen, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        agentScreen = com.whatcode.assistant.AgentScreen(this) { sidebar.toggle() }
+        agentScreen.view.visibility = View.GONE
+        fitInsets(agentScreen.view)
+        frame.addView(agentScreen.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         frame.addView(termuxFiles.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         frame.addView(sidebar.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(frame)
         adaptive = AdaptiveLayout(
-            sidebar, listOf(root, explorer.view, terminalScreen, termuxFiles.view),
+            sidebar, listOf(root, explorer.view, terminalScreen, termuxFiles.view, agentScreen.view),
             { editorSettings.dockSidebar }, { resources.configuration.screenWidthDp }, { splitTabIndex >= 0 }, ::closeSplitView,
         )
         adaptive.apply()
         setScreen(explorerShowing, terminalShowing, termuxShowing)
+        if (restoreAgent) openAgentScreen()
     }
 
     /** What the sidebar asks of this screen: open a file, open it at a match, say which file is open. */
@@ -1393,7 +1413,9 @@ class MainActivity : Activity(), AssistantApp {
             startActivityForResult(Intent(this@MainActivity, RemoteFilesActivity::class.java), REQ_REMOTE)
         }
 
-        override fun showAgent() = com.whatcode.assistant.AgentActivity.open(this@MainActivity)
+        override fun showAgent() = openAgentScreen()
+
+        override fun agentShowing(): Boolean = this@MainActivity.agentShowing
 
         override fun showApiTester() {
             ApiTesterActivity.open(this@MainActivity, (workspace.folderSource as? FolderSource.Phone)?.path)
@@ -1474,7 +1496,7 @@ class MainActivity : Activity(), AssistantApp {
         override fun openPath(path: String, line: Int): Boolean = openGitPath(path, line)
 
         override fun gitChanged() {
-            if (explorerShowing) explorer.onResume() else if (!terminalShowing && !termuxShowing) checkDiskChanged()
+            if (explorerShowing) explorer.onResume() else if (!terminalShowing && !termuxShowing && !agentShowing) checkDiskChanged()
             gitMarks.refresh()
         }
 
@@ -1732,7 +1754,7 @@ class MainActivity : Activity(), AssistantApp {
 
         override fun runInTerminal(dir: String, command: String, after: String, started: (TerminalSession) -> Unit) {
             openTerminal {
-                if (!terminalShowing && !explorerShowing && !termuxShowing && !quickPanel.isOpen) showQuickPanel()
+                if (!terminalShowing && !explorerShowing && !termuxShowing && !agentShowing && !quickPanel.isOpen) showQuickPanel()
                 started(TerminalHub.runIn(dir, command, after))
                 terminalPane.tabsChanged()
             }
@@ -1819,13 +1841,15 @@ class MainActivity : Activity(), AssistantApp {
     }
 
     /** Shows the explorer, the editor or the terminal. Nothing is closed or saved: the tabs stay as they are. */
-    private fun setScreen(explorerOn: Boolean, terminalOn: Boolean = false, termuxOn: Boolean = false) {
+    private fun setScreen(explorerOn: Boolean, terminalOn: Boolean = false, termuxOn: Boolean = false, agentOn: Boolean = false) {
+        val wasAgent = agentShowing
+        agentShowing = agentOn
         val wasTermux = termuxShowing
         explorerShowing = explorerOn
         terminalShowing = terminalOn
         termuxShowing = termuxOn
         if (::explorer.isInitialized) LayoutMotion.reveal(explorer.view, explorerOn)
-        if (::editorScreen.isInitialized) LayoutMotion.reveal(editorScreen, !(explorerOn || terminalOn || termuxOn))
+        if (::editorScreen.isInitialized) LayoutMotion.reveal(editorScreen, !(explorerOn || terminalOn || termuxOn || agentOn))
         if (::terminalScreen.isInitialized) {
             LayoutMotion.reveal(terminalScreen, terminalOn)
             placeTerminal()
@@ -1835,8 +1859,12 @@ class MainActivity : Activity(), AssistantApp {
             // The connection to the server is only held while the screen shows.
             if (termuxOn && !wasTermux) termuxFiles.show() else if (!termuxOn && wasTermux) termuxFiles.hide()
         }
-        if ((explorerOn || terminalOn || termuxOn) && ::editor.isInitialized) {
+        if ((explorerOn || terminalOn || termuxOn || agentOn) && ::editor.isInitialized) {
             (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(editor.windowToken, 0)
+        }
+        if (::agentScreen.isInitialized) {
+            LayoutMotion.reveal(agentScreen.view, agentOn)
+            if (agentOn && !wasAgent) agentScreen.show() else if (!agentOn && wasAgent) agentScreen.hide()
         }
         if (::sidebar.isInitialized) sidebar.syncScreen()
     }
@@ -1848,8 +1876,14 @@ class MainActivity : Activity(), AssistantApp {
     }
 
     private fun showEditorScreen() {
-        if (!explorerShowing && !terminalShowing && !termuxShowing) return
+        if (!explorerShowing && !terminalShowing && !termuxShowing && !agentShowing) return
         setScreen(false)
+    }
+
+    private fun openAgentScreen() {
+        if (agentShowing) return
+        agentFromExplorer = explorerShowing
+        setScreen(explorerOn = false, agentOn = true)
     }
 
     // ---------------------------------------------------------------- terminal
@@ -1973,7 +2007,7 @@ class MainActivity : Activity(), AssistantApp {
     private fun openTermuxFilesScreen() {
         if (termuxShowing || !TerminalHub.settings.enabled) return
         terminalSetup.run {
-            if (!termuxShowing) termuxFromExplorer = explorerShowing || (terminalShowing && terminalFromExplorer)
+            if (!termuxShowing && !agentShowing) termuxFromExplorer = explorerShowing || (terminalShowing && terminalFromExplorer)
             setScreen(explorerOn = false, terminalOn = false, termuxOn = true)
         }
     }
@@ -2014,7 +2048,7 @@ class MainActivity : Activity(), AssistantApp {
     }
 
     private fun toggleQuickPanel() {
-        if (!TerminalHub.settings.enabled || explorerShowing || terminalShowing || termuxShowing) return
+        if (!TerminalHub.settings.enabled || explorerShowing || terminalShowing || termuxShowing || agentShowing) return
         if (quickPanel.isOpen) {
             hideQuickPanel()
             TerminalHub.settings.panelLastOpen = false
@@ -2080,7 +2114,7 @@ class MainActivity : Activity(), AssistantApp {
         }
         if (hardwareKeys.dispatch(event)) return true
         // Ctrl+` shows or hides the terminal under the editor.
-        if (event.keyCode == KeyEvent.KEYCODE_GRAVE && event.isCtrlPressed && !explorerShowing && !terminalShowing && !termuxShowing &&
+        if (event.keyCode == KeyEvent.KEYCODE_GRAVE && event.isCtrlPressed && !explorerShowing && !terminalShowing && !termuxShowing && !agentShowing &&
             !sidebar.isOpen && TerminalHub.settings.enabled
         ) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) toggleQuickPanel()
@@ -2645,7 +2679,7 @@ class MainActivity : Activity(), AssistantApp {
         }
         // Remember the new set of files now, not only when the app is left, so a crash can't lose it.
         guard("session") { saveSession() }
-        if (!explorerShowing && !terminalShowing && !termuxShowing) checkDiskChanged()
+        if (!explorerShowing && !terminalShowing && !termuxShowing && !agentShowing) checkDiskChanged()
     }
 
     private fun switchTo(i: Int) {
