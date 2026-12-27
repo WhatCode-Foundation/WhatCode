@@ -4,7 +4,7 @@ Design database tables as a list or a diagram, for SQLite, PostgreSQL, MySQL and
 
 Open the side menu, show the screen options with **<** if needed, and tap the **SQL** icon. **Add table** starts a design. Tap a table or column to change it, and use **Diagram** to see how they are joined.
 
-## Files
+## Opening SQL scripts and SQLite databases
 
 The **⋮** menu opens `.sql` scripts and SQLite databases in your project. From a script, only tables and their keys are read. **View as SQL** can save the result to a new `.sql` file.
 
