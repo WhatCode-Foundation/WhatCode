@@ -93,3 +93,8 @@ On Android, an app may only read and write files in the folders on your phone's 
 If you tap **Not now**, nothing is lost: the explorer shows what it can reach without it, and a line under the path says that access is off, with **Allow** to ask again. Opening a file with **Open**, or opening a folder with **Open folder** in the editor, never needs it.
 
 What the app can reach without it: the top level of **Phone storage**, and the folders Android gives the app for its own files (`Android/data/com.whatcode`, `Android/media/com.whatcode`).
+
+## SQLite databases
+Tap a `.db`, `.sqlite` or `.sqlite3` file on the phone to open the database viewer. **Rows** shows a table 100 rows at a time, **Schema** how the tables are made, and **Query** runs one statement.
+
+The viewer is read-only: it reads a private copy, so your file is not touched. To change the database, tap **Read-only** and confirm; statements then change the file itself and cannot be undone. Long text is cut at 500 characters, a blob is shown by its size, and up to 50 columns are shown. A damaged database is never deleted or repaired; the viewer says what is wrong and offers the hex viewer.

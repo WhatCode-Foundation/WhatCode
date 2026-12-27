@@ -35,6 +35,8 @@ import com.whatcode.apk.PasswordException
 import com.whatcode.apk.BinaryXml
 import com.whatcode.apk.HexViewerActivity
 import com.whatcode.bigfile.LargeFileViewerActivity
+import com.whatcode.db.SqliteRules
+import com.whatcode.db.SqliteViewerActivity
 import com.whatcode.explorer.logic.ExplorerAccess
 import com.whatcode.ErrorLog
 import com.whatcode.explorer.logic.ExplorerBookmarks
@@ -444,6 +446,11 @@ class FileExplorer(
      * file is read off the main thread to tell which kind it is, and the answer is dropped if the folder changed.
      */
     private fun openTapped(file: File) {
+        if (SqliteRules.isName(file.name)) {
+            recordOpened(file)
+            SqliteViewerActivity.launch(activity, file)
+            return
+        }
         if (ApkNames.isApkFile(file.name)) {
             ApkDialogs.onTap(
                 activity = activity,

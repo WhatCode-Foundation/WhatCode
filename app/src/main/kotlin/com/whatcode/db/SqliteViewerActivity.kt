@@ -1,0 +1,387 @@
+package com.whatcode.db
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Typeface
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
+import android.os.OperationCanceledException
+import android.text.Editable
+import android.text.InputType
+import android.text.TextUtils
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.whatcode.apk.HexViewerActivity
+import com.whatcode.editor.Highlighter
+import com.whatcode.editor.SyntaxScheme
+import com.whatcode.settings.AppearanceSettings
+import com.whatcode.ui.AppTheme
+import com.whatcode.ui.Icon
+import com.whatcode.ui.Icons
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.Executors
+
+/** Looks into an SQLite database: its tables and schema, its rows a page at a time and a box for statements. */
+class SqliteViewerActivity : Activity() {
+    private enum class Mode { ROWS, SCHEMA, QUERY }
+
+    private lateinit var palette: AppTheme.Palette
+    private lateinit var file: File
+    private lateinit var store: SqliteStore
+    private val worker = Executors.newSingleThreadExecutor()
+    private val ui = Handler(Looper.getMainLooper())
+    private var signal: CancellationSignal? = null
+    private var busy = false
+
+    private var objects: List<SqliteObject> = emptyList()
+    private var table: String? = null
+    private var mode = Mode.ROWS
+    private var offset = 0
+
+    private lateinit var writeButton: TextView
+    private lateinit var tableButton: TextView
+    private lateinit var queryBox: EditText
+    private lateinit var queryBar: LinearLayout
+    private lateinit var grid: LinearLayout
+    private lateinit var pager: LinearLayout
+    private lateinit var previous: TextView
+    private lateinit var next: TextView
+    private lateinit var status: TextView
+    private lateinit var cancel: TextView
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        AppTheme.applyWindow(this)
+        palette = AppTheme.palette(this)
+        val path = intent.getStringExtra(EXTRA_PATH)
+        if (path == null) {
+            finish()
+            return
+        }
+        file = File(path)
+        store = SqliteStore(file, File(cacheDir, "sqlite/" + UUID.randomUUID()))
+        build()
+        open(write = false)
+    }
+
+    override fun onDestroy() {
+        signal?.cancel()
+        if (::store.isInitialized) worker.execute { store.close() }
+        worker.shutdown()
+        super.onDestroy()
+    }
+
+    private fun word(words: String, tap: (View) -> Unit) = TextView(this).apply {
+        text = words
+        setTextColor(palette.accent)
+        textSize = 14f
+        gravity = Gravity.CENTER
+        minWidth = dp(48)
+        minimumHeight = dp(48)
+        setPadding(dp(10), 0, dp(10), 0)
+        setOnClickListener { tap(it) }
+    }
+
+    private fun row() = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+
+    private fun wide() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+
+    private fun build() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(palette.background)
+        }
+        val top = row().apply { setBackgroundColor(palette.surface) }
+        top.addView(Icons.button(this, Icon.PREVIOUS, "Back", palette.text) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        top.addView(
+            TextView(this).apply {
+                text = file.name
+                setTextColor(palette.text)
+                textSize = 15f
+                typeface = Typeface.DEFAULT_BOLD
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.MIDDLE
+            },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        writeButton = word("Read-only") { toggleWriting() }
+        top.addView(writeButton)
+        root.addView(top, wide())
+
+        val bar = row()
+        tableButton = word("Table") { chooseTable(it) }.apply {
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.MIDDLE
+        }
+        bar.addView(tableButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        bar.addView(word("Rows") { show(Mode.ROWS) })
+        bar.addView(word("Schema") { show(Mode.SCHEMA) })
+        bar.addView(word("Query") { show(Mode.QUERY) })
+        root.addView(bar, wide())
+
+        val scheme = AppearanceSettings(this).let { SyntaxScheme.of(palette.isLight, palette.editor, it.syntaxOverrides(palette.isLight)) }
+        val sql = Highlighter.languageFor("query.sql")
+        queryBox = EditText(this).apply {
+            hint = "SELECT \u2026"
+            contentDescription = "Statement"
+            typeface = Typeface.MONOSPACE
+            textSize = 14f
+            setTextColor(palette.text)
+            setHintTextColor(palette.muted)
+            setBackgroundColor(palette.editor)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            minLines = 2
+            maxLines = 6
+            gravity = Gravity.TOP
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    if (s != null && s.length <= 20_000) Highlighter.paint(s, Highlighter.tokenize(s.toString(), sql), scheme)
+                }
+            })
+        }
+        queryBar = row().apply {
+            addView(queryBox, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(word("Run") { runQuery() })
+        }
+        root.addView(queryBar, wide())
+
+        grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val across = HorizontalScrollView(this).apply { addView(grid) }
+        root.addView(ScrollView(this).apply { addView(across) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        pager = row().apply { setBackgroundColor(palette.surface) }
+        previous = word("Previous") { turn(-SqliteRules.PAGE) }
+        next = word("Next") { turn(SqliteRules.PAGE) }
+        status = TextView(this).apply {
+            setTextColor(palette.muted)
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        cancel = word("Cancel") { signal?.cancel() }.apply { visibility = View.GONE }
+        pager.addView(previous)
+        pager.addView(status, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        pager.addView(cancel)
+        pager.addView(next)
+        root.addView(pager, wide())
+        AppTheme.fitSystemBars(root)
+        setContentView(root)
+        show(Mode.ROWS, load = false)
+    }
+
+    /** Does [work] off the main thread and hands what it gave to [done]; one piece of work at a time. */
+    private fun <T> background(words: String, work: (CancellationSignal) -> T, failed: () -> Unit = {}, done: (T) -> Unit) {
+        if (busy) return
+        busy = true
+        val stop = CancellationSignal()
+        signal = stop
+        status.text = words
+        cancel.visibility = View.VISIBLE
+        worker.execute {
+            var result: Result<T>
+            try {
+                result = Result.success(work(stop))
+            } catch (e: Throwable) {
+                result = Result.failure(e)
+            }
+            ui.post {
+                if (isDestroyed) return@post
+                busy = false
+                cancel.visibility = View.GONE
+                result.fold(done) { e ->
+                    status.text = when (e) {
+                        is OperationCanceledException -> "Cancelled"
+                        is OutOfMemoryError -> "Not enough memory for this result."
+                        else -> e.message?.take(300) ?: "The database could not be read."
+                    }
+                    failed()
+                }
+            }
+        }
+    }
+
+    private fun open(write: Boolean) {
+        background("Opening\u2026", { store.open(write); store.objects() }, failed = { if (!write) notReadable(status.text.toString()) else open(write = false) }) { found ->
+            objects = found
+            writeButton.text = if (store.writable) "Writing on" else "Read-only"
+            writeButton.contentDescription = if (store.writable) "Writing is on. Tap to turn it off." else "Read-only. Tap to turn writing on."
+            val tables = tables()
+            if (table !in tables) {
+                table = tables.firstOrNull { !it.startsWith("sqlite_") } ?: tables.firstOrNull()
+                offset = 0
+            }
+            show(mode)
+        }
+    }
+
+    private fun notReadable(why: String) {
+        AppTheme.dialogBuilder(this)
+            .setTitle("Cannot read ${file.name}")
+            .setMessage(why)
+            .setPositiveButton("Hex viewer") { _, _ ->
+                HexViewerActivity.launch(this, file)
+                finish()
+            }
+            .setNegativeButton("Close") { _, _ -> finish() }
+            .show().also { AppTheme.styleDialog(it, this) }
+    }
+
+    private fun toggleWriting() {
+        if (busy) return
+        if (store.writable) {
+            open(write = false)
+            return
+        }
+        AppTheme.dialogBuilder(this)
+            .setTitle("Turn writing on?")
+            .setMessage("Statements will change ${file.name} itself, and there is no undo. Close any app that is using this database first.")
+            .setPositiveButton("Turn on") { _, _ -> open(write = true) }
+            .setNegativeButton("Cancel", null)
+            .show().also { AppTheme.styleDialog(it, this) }
+    }
+
+    private fun tables() = objects.filter { it.type == "table" || it.type == "view" }.map { it.name }
+
+    private fun chooseTable(anchor: View) {
+        val names = tables()
+        val popup = AppTheme.popup(this, anchor)
+        names.forEachIndexed { i, name -> popup.menu.add(0, i, i, name).setCheckable(true).isChecked = name == table }
+        popup.setOnMenuItemClickListener { item ->
+            table = names.getOrNull(item.itemId)
+            offset = 0
+            show(if (mode == Mode.QUERY) Mode.ROWS else mode)
+            true
+        }
+        popup.show()
+    }
+
+    private fun show(to: Mode, load: Boolean = true) {
+        if (busy) return
+        mode = to
+        queryBar.visibility = if (to == Mode.QUERY) View.VISIBLE else View.GONE
+        previous.visibility = if (to == Mode.ROWS) View.VISIBLE else View.GONE
+        next.visibility = previous.visibility
+        tableButton.text = (table ?: "No tables") + " \u25BE"
+        grid.removeAllViews()
+        if (!load) return
+        status.text = ""
+        when (to) {
+            Mode.ROWS -> page()
+            Mode.SCHEMA -> schema()
+            Mode.QUERY -> status.text = "One statement at a time"
+        }
+    }
+
+    private fun turn(by: Int) {
+        if (busy) return
+        offset = (offset + by).coerceAtLeast(0)
+        page()
+    }
+
+    private fun page() {
+        val name = table ?: run {
+            status.text = "This database has no tables."
+            return
+        }
+        previous.isEnabled = false
+        next.isEnabled = false
+        val from = offset
+        background("Reading\u2026", { store.page(name, from, it) }) { rows ->
+            fill(rows)
+            previous.isEnabled = from > 0
+            next.isEnabled = rows.more
+            previous.alpha = if (previous.isEnabled) 1f else 0.4f
+            next.alpha = if (next.isEnabled) 1f else 0.4f
+            status.text = if (rows.rows.isEmpty()) "No rows" else "Rows ${from + 1} to ${from + rows.rows.size}"
+        }
+    }
+
+    private fun schema() {
+        grid.removeAllViews()
+        val own = objects.filter { it.name == table }
+        val others = objects.filter { it.name != table && it.sql.isNotEmpty() }
+        for (o in own + others) grid.addView(cell("${o.type} ${o.name}\n${o.sql}", heading = false, width = resources.displayMetrics.widthPixels, lines = 200))
+        status.text = "${tables().size} tables and views"
+    }
+
+    private fun runQuery() {
+        val sql = queryBox.text.toString()
+        grid.removeAllViews()
+        background("Running\u2026", { signal ->
+            val result = store.run(sql, signal)
+            result to store.objects()
+        }) { (result, found) ->
+            objects = found
+            result.first?.let { fill(it) }
+            status.text = result.second
+        }
+    }
+
+    private fun cell(words: String, heading: Boolean, width: Int, lines: Int = 2) = TextView(this).apply {
+        text = words
+        setTextColor(palette.text)
+        textSize = 13f
+        typeface = if (heading) Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) else Typeface.MONOSPACE
+        maxLines = lines
+        ellipsize = TextUtils.TruncateAt.END
+        minimumHeight = dp(48)
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(8), dp(4), dp(8), dp(4))
+        setBackgroundColor(if (heading) palette.surface else palette.background)
+        layoutParams = LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+        setOnClickListener { full(words) }
+    }
+
+    private fun full(words: String) {
+        AppTheme.dialogBuilder(this)
+            .setMessage(words)
+            .setPositiveButton("Copy") { _, _ ->
+                (getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(ClipData.newPlainText("value", words))
+            }
+            .setNegativeButton("Close", null)
+            .show().also { AppTheme.styleDialog(it, this) }
+    }
+
+    private fun fill(rows: SqliteRows) {
+        grid.removeAllViews()
+        val width = dp(140)
+        val head = row()
+        for (c in rows.columns) head.addView(cell(c, heading = true, width = width))
+        grid.addView(head)
+        for (values in rows.rows) {
+            val line = row()
+            for (v in values) line.addView(cell(v, heading = false, width = width))
+            grid.addView(line)
+        }
+    }
+
+    companion object {
+        private const val EXTRA_PATH = "path"
+
+        fun launch(context: Context, file: File) {
+            context.startActivity(Intent(context, SqliteViewerActivity::class.java).putExtra(EXTRA_PATH, file.absolutePath))
+        }
+    }
+}

@@ -21,6 +21,7 @@ The app's code lives in `app/src/main/kotlin/com/whatcode/`, one folder per area
 | optional AI assistant                              | `assistant/`       |
 | keeping terminal, previews and jobs alive          | `background/`      |
 | streaming large-file viewer and editor             | `bigfile/`         |
+| the SQLite database viewer                         | `db/`              |
 | DAP debugging, breakpoints, step bar, variables    | `debug/`           |
 | Share diagnostics report and redaction             | `diagnostics/`     |
 | typing, brackets, indentation, highlighting        | `editor/`          |
