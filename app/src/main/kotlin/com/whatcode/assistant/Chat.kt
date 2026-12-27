@@ -13,12 +13,12 @@ class Answer(val text: String, val cut: Boolean)
 object Chat {
 
     /** The body of a request. Only the model and the messages are sent: nothing about the phone, the person or the app. */
-    fun body(model: String, messages: List<ChatMessage>): String = Json.write(
-        mapOf(
+    fun body(model: String, messages: List<ChatMessage>, maxTokens: Int? = null): String = Json.write(
+        mapOf<String, Any>(
             "model" to model,
             "messages" to messages.map { mapOf("role" to it.role, "content" to it.content) },
             "stream" to false,
-        ),
+        ) + (maxTokens?.let { mapOf<String, Any>("max_tokens" to it) } ?: emptyMap()),
     )
 
     /** The answer in [response], or an [IOException] with words for the person. */

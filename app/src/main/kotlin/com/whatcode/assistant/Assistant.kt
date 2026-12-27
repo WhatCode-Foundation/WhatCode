@@ -215,7 +215,7 @@ object Assistant {
     fun ask(request: String, context: String = "", act: Boolean = true) {
         val tree = attached
         attached = null
-        start { settings, stage, permissions, id ->
+        start(small = !act) { settings, stage, permissions, id ->
             val tools = stage.tools
             val system = Protocol.system(tools.commands(), tools.screens(), tools.helpIndex())
             val where = onMain { describe() }
@@ -232,7 +232,7 @@ object Assistant {
             }
             val engine = Engine(stage, permissions)
             onMain { if (id == run) this.engine = engine else engine.stop() }
-            engine.run(system, body, "${settings.endpoint?.host} (${settings.model})", act, kind)
+            engine.run(system, body, "${stage.endpoint?.host} (${stage.model})", act, kind)
         }
     }
 
@@ -241,9 +241,9 @@ object Assistant {
      * (such as into the commit message box) and also shown.
      */
     fun ask(prepared: Prepared, use: ((String) -> Unit)? = null) {
-        start { settings, stage, permissions, id ->
-            val endpoint = settings.endpoint ?: return@start
-            val send = Step(prepared.kind, prepared.title, prepared.preview(endpoint, settings.model)) { "" }
+        start(small = true) { _, stage, permissions, id ->
+            val endpoint = stage.endpoint ?: return@start
+            val send = Step(prepared.kind, prepared.title, prepared.preview(endpoint, stage.model)) { "" }
             if (!permissions.automatic(send.kind)) {
                 val decision = stage.ask(send)
                 if (decision == Decision.DENY) return@start stage.say("Nothing was sent.")
@@ -257,7 +257,7 @@ object Assistant {
         }
     }
 
-    private fun start(task: (AssistantSettings, AppStage, Permissions, Int) -> Unit) {
+    private fun start(small: Boolean = false, task: (AssistantSettings, AppStage, Permissions, Int) -> Unit) {
         val activity = current.get() ?: return
         val app = activity.applicationContext
         if (busy()) {
@@ -280,13 +280,13 @@ object Assistant {
         }
         val id = ++run
         val box = Sandbox(NativeJsEngine)
-        val local = settings.endpoint?.local == true
+        val local = (if (small) settings.smallEndpoint else settings.endpoint)?.local == true
         val wire = HttpsHostHttp(if (local) LOCAL_READ_MS else READ_MS, loopbackHttp = true)
         sandbox = box
         http = wire
         working = thinking("Thinking", local)
         refresh()
-        val stage = AppStage(id, settings, AppTools(box, helpPages(app)), AssistantClient(settings, wire))
+        val stage = AppStage(id, settings, AppTools(box, helpPages(app)), AssistantClient(settings, wire), small)
         val permissions = assistantPermissions(app)
         Thread {
             try {
@@ -341,7 +341,11 @@ object Assistant {
         val settings: AssistantSettings,
         val tools: AppTools,
         private val client: AssistantClient,
+        private val small: Boolean,
     ) : Stage {
+        val endpoint: Endpoint? get() = if (small) settings.smallEndpoint else settings.endpoint
+        val model: String get() = if (small) settings.smallModel.ifEmpty { settings.model } else settings.model
+
         override fun plan(call: ToolCall): Step = tools.plan(call)
 
         override fun ask(step: Step): Decision {
@@ -372,7 +376,7 @@ object Assistant {
             return if (open.finished) open.answers() else null
         }
 
-        override fun model(messages: List<ChatMessage>): Answer = client.ask(Prepared("", messages))
+        override fun model(messages: List<ChatMessage>): Answer = client.ask(Prepared("", messages), small)
 
         override fun say(text: String) = say(text, keepWhole = false)
 
@@ -387,7 +391,7 @@ object Assistant {
 
         override fun working(title: String) = onMain {
             if (id == run) {
-                working = thinking(title, settings.endpoint?.local == true)
+                working = thinking(title, endpoint?.local == true)
                 refresh()
             }
         }

@@ -70,6 +70,10 @@ class CodeEditText(context: Context) : EditText(context) {
 
     var onHistoryChanged: (() -> Unit)? = null
 
+    /** Tab takes a suggested piece of code when there is one; true when it did. */
+    var acceptSuggestion: (() -> Boolean)? = null
+    var onSuggestionCursor: (() -> Unit)? = null
+
     /** Asked before a change the person makes with an action: pasting, cutting, replacing all, a text tool. */
     interface EditGate {
         /** True when somebody has to be asked. */
@@ -254,6 +258,7 @@ class CodeEditText(context: Context) : EditText(context) {
             multi.tab(outdent)
             return
         }
+        if (!outdent && acceptSuggestion?.invoke() == true) return
         if (snippetSession.tab(outdent)) return
         if (!outdent) {
             if (snippetsOn && snippetsTab && SnippetRunner.expandAtCursor(this)) return
@@ -1870,6 +1875,7 @@ class CodeEditText(context: Context) : EditText(context) {
         pluginHooks?.cursorMoved()
         if (abbreviationsOn) abbreviationHint.changed() else hintField?.cancel()
         onCursorMoved?.invoke()
+        onSuggestionCursor?.invoke()
     }
 
     // ------------------------------------------------------------------ undo / redo

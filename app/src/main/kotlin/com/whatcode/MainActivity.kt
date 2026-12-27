@@ -142,6 +142,7 @@ import com.whatcode.editor.TextToolRunner
 import com.whatcode.adaptive.AdaptiveLayout
 import com.whatcode.adaptive.HardwareKeys
 import com.whatcode.adaptive.WindowSize
+import com.whatcode.assistant.InlineSuggest
 import com.whatcode.assistant.ContextCollector
 import com.whatcode.assistant.Dictation
 import com.whatcode.assistant.ReviewController
@@ -208,6 +209,7 @@ class MainActivity : Activity(), AssistantApp {
     /** The syntax colours for the theme that is showing: the defaults plus the ones chosen in Settings > Appearance. */
     private val syntaxScheme by lazy { SyntaxScheme.of(palette.isLight, palette.editor, appearance.syntaxOverrides(palette.isLight)) }
 
+    private lateinit var inline: InlineSuggest
     private lateinit var editor: CodeEditText
 
     /** The language servers of the editor; see [LspEditor]. */
@@ -1234,6 +1236,7 @@ class MainActivity : Activity(), AssistantApp {
                             handler.postDelayed(recoveryTask, 2000L)
                         }
                     }
+                    if (::inline.isInitialized) if (loading || readOnly) inline.dismiss() else inline.textChanged()
                     handler.removeCallbacks(highlightTask)
                     // Colouring a long text reads only the lines on the screen, so the wait is the same for any length.
                     handler.postDelayed(highlightTask, largeFiles.highlightDelayMs.toLong())
@@ -1282,6 +1285,10 @@ class MainActivity : Activity(), AssistantApp {
         splitRow.addView(splitPane, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         root.addView(splitRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(review.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        inline = InlineSuggest(this, editor) { fileName }
+        editor.acceptSuggestion = inline::accept
+        editor.onSuggestionCursor = inline::cursorMoved
+        root.addView(inline.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(dictation.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         // Find and replace bar, then the two scrollable rows of extra keys (symbols included).

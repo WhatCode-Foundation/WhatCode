@@ -380,6 +380,16 @@ class AssistantTest {
     }
 
     @Test
+    fun aSuggestionKeepsOnlyWhatIsNew() {
+        assertEquals("a + b", InlineCompletion.clean("```kotlin\n    return a + b\n```", "fun f() {\n    return "))
+        assertTrue(InlineCompletion.wanted("foo(", ")\nbar"))
+        assertFalse(InlineCompletion.wanted("fo", "o()"))
+        assertFalse(InlineCompletion.allowed(".env.local"))
+        assertFalse(InlineCompletion.allowed("release.keystore"))
+        assertTrue(InlineCompletion.allowed("Main.kt"))
+    }
+
+    @Test
     fun oneCallAsksAtMostFiveQuestions() {
         val five = List(5) { UserQuestion("q$it", emptyList()) }
         Questions.check(five)

@@ -14,16 +14,17 @@ import java.net.SocketTimeoutException
 class AssistantClient(private val settings: AssistantSettings, private val http: HostHttp) {
 
     /** Blocks until the answer comes. Throws [IOException] with words for the person. */
-    fun ask(prepared: Prepared): Answer {
+    fun ask(prepared: Prepared, small: Boolean = false, maxTokens: Int? = null): Answer {
         settings.missing()?.let { throw IOException(it) }
-        val endpoint = settings.endpoint ?: throw IOException("The address is not set.")
+        val endpoint = (if (small) settings.smallEndpoint else settings.endpoint) ?: throw IOException("The address is not set.")
         val headers = linkedMapOf(
             "Content-Type" to "application/json",
             "Accept" to "application/json",
             "User-Agent" to "WhatCode",
         )
         if (!endpoint.local) headers["Authorization"] = "Bearer " + (settings.key() ?: throw IOException("The key is not set."))
-        val request = HostRequest("POST", endpoint.chatUrl, headers, Chat.body(settings.model, prepared.messages))
+        val model = if (small) settings.smallModel.ifEmpty { settings.model } else settings.model
+        val request = HostRequest("POST", endpoint.chatUrl, headers, Chat.body(model, prepared.messages, maxTokens))
         val response = try {
             http.send(request)
         } catch (e: ConnectException) {

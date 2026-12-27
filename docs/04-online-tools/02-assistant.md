@@ -41,6 +41,12 @@ The first answer can take minutes while the model loads; **Stop** ends the wait.
 
 When something is yours to decide, the assistant can ask you. A card shows one question at a time: tap one of its options, or write your own answer and tap **Next**. **Skip** passes over a question, **Back** returns to the one before and **Stop task** ends the task. One call asks at most five questions. No permission prompt comes first, and your answers are sent to the service.
 
+## Small model and inline suggestions
+
+Under **SMALL MODEL** in **Settings > Tools > Assistant** you can name a lighter model for quick jobs: commit messages, **explain the selection**, **fix a problem**, circling something to have it explained, and inline suggestions. It runs on the same service, or on a server on this phone. Left empty, the main model does these. Tasks you type always use the main model.
+
+**Inline suggestions** is off until you turn it on. When you pause typing at the end of a line, the suggestion shows in a bar under the editor; tap **Accept** or press **Tab**. While it is on, the lines around the cursor are sent without a permission prompt. Files whose names look like they hold secrets (such as `.env` and key files) are not sent. The switch is not part of settings exports or sync.
+
 ## Reviewing changes
 
 The assistant can propose changes to several files of the open folder instead of writing them. Nothing changes until you decide. The editor shows the lines that would go in red and the lines that would come in green, with these buttons under it:

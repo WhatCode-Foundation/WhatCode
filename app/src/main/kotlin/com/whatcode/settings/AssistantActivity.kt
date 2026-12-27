@@ -44,6 +44,7 @@ class AssistantActivity : SettingsPage("Assistant") {
         }
         if (settings.enabled) {
             service()
+            small()
             permissions()
         }
 
@@ -140,6 +141,41 @@ class AssistantActivity : SettingsPage("Assistant") {
             render()
         }
         content.addView(muted("The key is locked with the Android Keystore and left out of backups and settings exports."))
+    }
+
+    private fun small() {
+        content.addView(sectionTitle("SMALL MODEL"))
+        content.addView(muted("A lighter, faster model for quick jobs: commit messages, explaining, fixing a problem and inline suggestions. Left empty, the main model does them. Tasks you type always use the main model."))
+        action(settings.smallModel.ifEmpty { "Set the small model" }) {
+            GitUi.ask(this, "Small model", listOf(Triple("Name, or empty for the main model", settings.smallModel, false)), "Save") { v ->
+                val text = v[0].trim()
+                if (text.isEmpty() || AssistantSettings.isModel(text)) {
+                    settings.smallModel = text
+                    render()
+                } else {
+                    GitUi.toast(this, "A model name has no spaces and at most ${AssistantSettings.MAX_MODEL} characters.")
+                }
+            }
+        }
+        action(settings.smallAddress.ifEmpty { "Runs on the same service" }) {
+            GitUi.ask(this, "Server on this phone", listOf(Triple("http://127.0.0.1:8080/v1, or empty", settings.smallAddress, false)), "Save") { v ->
+                val text = v[0].trim()
+                if (text.isEmpty() || com.whatcode.assistant.Endpoint.parse(text)?.local == true) {
+                    settings.smallAddress = text
+                    render()
+                } else {
+                    GitUi.toast(this, "Type an address of this phone, such as http://127.0.0.1:8080/v1, or leave it empty.")
+                }
+            }
+        }
+        switchRow(
+            "Inline suggestions", settings.inline,
+            "Suggests code when you pause typing; Accept or Tab puts it in. While on, the lines around the cursor are sent " +
+                "to the small model without asking each time. Files that look like they hold secrets are left out.",
+        ) {
+            settings.inline = it
+            render()
+        }
     }
 
     private fun localHttp() = HttpsHostHttp(PROBE_MS, loopbackHttp = true)

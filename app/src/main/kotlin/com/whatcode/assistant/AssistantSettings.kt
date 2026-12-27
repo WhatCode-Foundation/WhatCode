@@ -77,6 +77,32 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
 
     val endpoint: Endpoint? get() = Endpoint.parse(address)
 
+    /** A lighter model for quick jobs; empty means the main [model] does them too. */
+    var smallModel: String
+        get() = (values.get(SMALL_MODEL) as? String)?.takeIf(::isModel) ?: ""
+        set(v) = values.put(SMALL_MODEL, v.trim().takeIf(::isModel))
+
+    /**
+     * A server on this phone for the small model, or empty for the same service as the main one. No other address is
+     * taken, so there is only ever one key, sent to one host.
+     */
+    var smallAddress: String
+        get() = (values.get(SMALL_ENDPOINT) as? String)?.let { Endpoint.parse(it) }?.takeIf { it.local }?.text ?: ""
+        set(v) {
+            val parsed = Endpoint.parse(v)?.takeIf { it.local }
+            values.put(SMALL_ENDPOINT, parsed?.text)
+            secrets.put(SMALL_LOCAL, parsed?.host)
+        }
+
+    /** Where quick jobs go. A server of this phone counts only once it was chosen here, not merely imported. */
+    val smallEndpoint: Endpoint?
+        get() = Endpoint.parse(smallAddress)?.takeIf { secrets.get(SMALL_LOCAL) == it.host } ?: endpoint
+
+    /** Suggest code while typing. It sends without asking each time, so it is kept where no import can switch it on. */
+    var inline: Boolean
+        get() = secrets.get(INLINE) == "on"
+        set(v) = secrets.put(INLINE, if (v) "on" else null)
+
     /** Uses the server on this phone at [server] with [name], and lowers the text limit to what a small model can take. */
     fun useLocal(server: String, name: String) {
         if (Endpoint.parse(server)?.local != true) return
@@ -118,8 +144,8 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
 
     /** Turns the assistant off and forgets the address, the model and the limit. The key stays, tied to its address. */
     fun reset() {
-        for (name in listOf(ENABLED, ENDPOINT, MODEL, MAX_CHARS)) values.put(name, null)
-        secrets.put(LOCAL, null)
+        for (name in listOf(ENABLED, ENDPOINT, MODEL, MAX_CHARS, SMALL_MODEL, SMALL_ENDPOINT)) values.put(name, null)
+        for (name in listOf(LOCAL, SMALL_LOCAL, INLINE)) secrets.put(name, null)
     }
 
     companion object {
@@ -128,6 +154,10 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
         const val ENDPOINT = "endpoint"
         const val MODEL = "model"
         const val MAX_CHARS = "max_chars"
+        const val SMALL_MODEL = "small_model"
+        const val SMALL_ENDPOINT = "small_endpoint"
+        const val SMALL_LOCAL = "assistant.small_local"
+        const val INLINE = "assistant.inline"
         const val KEY = "assistant.key"
         const val LOCAL = "assistant.local"
 
