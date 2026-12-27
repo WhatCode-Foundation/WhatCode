@@ -146,7 +146,10 @@ object AgentRun {
         runCatching {
             File(home(context), "${session.id}.json").writeText(session.write())
             home(context).listFiles { f -> f.name.endsWith(".json") }.orEmpty().sortedByDescending { it.name }
-                .drop(MAX_SESSIONS).forEach { it.delete() }
+                .drop(MAX_SESSIONS).forEach {
+                    File(it.parentFile, it.name.removeSuffix(".json") + ".chat").delete()
+                    it.delete()
+                }
         }
     }
 
@@ -304,17 +307,23 @@ object AgentRun {
         changed()
         val help = assistantHelp(app)
         val tools = AppTools(box, help, commandTimeoutMs = 600_000, keepEnd = true)
-        val stage = AgentStage(app, id, tools, AssistantClient(settings, wire), settings)
+        val stage = AgentStage(app, id, tools, AssistantClient(settings, wire), settings, chat)
         activeStage = stage
         val notes = memory(app)
+        val root = File(folder!!)
+        val chat = File(home(app), "${session.id}.chat")
+        val earlier = if (chat.isFile) ChatMemory.read(chat.readText()) else emptyList()
         val permissions = assistantPermissions(app)
         Thread {
             try {
-                val system = Protocol.agent(tools.helpIndex(), tools.pluginIndex())
+                // The system message is made anew each time, so it has the files and notes as they are now.
+                var system = Protocol.agent(tools.helpIndex(), tools.pluginIndex())
+                system += runCatching { ChatMemory.project(root) }.getOrDefault("")
+                if (notes.isNotBlank()) system += "\n" + Protocol.data("Notes kept about this project", notes)
                 var body = request
-                if (notes.isNotBlank()) body += "\n\n" + Protocol.data("Notes kept about this project", notes)
-                if (history.isNotBlank()) body += "\n\n" + Protocol.data("Earlier in this session", history)
-                val engine = Engine(stage, permissions, ROUNDS, trustDone = false)
+                // A session from before conversations were kept has only the lines that were shown.
+                if (earlier.isEmpty() && history.isNotBlank()) body += "\n\n" + Protocol.data("Earlier in this session", history)
+                val engine = Engine(stage, permissions, ROUNDS, trustDone = false, maxResult = MAX_AGENT_RESULT, earlier = earlier)
                 onMain { if (id == run) this.engine = engine else engine.stop() }
                 engine.run(system, body, "${settings.endpoint?.host} (${settings.model})")
             } catch (e: Exception) {
@@ -346,8 +355,17 @@ object AgentRun {
         private val tools: AppTools,
         private val client: AssistantClient,
         private val settings: AssistantSettings,
+        private val chat: File,
     ) : Stage {
         private var helpers = 0
+
+        override fun remember(messages: List<ChatMessage>) = onMain {
+            // Also after Stop, but not once a newer task has begun.
+            if (run - id <= 1) runCatching { chat.writeText(ChatMemory.write(messages)) }
+            Unit
+        }
+
+        override fun summarize(messages: List<ChatMessage>): String = client.ask(Prepared("", messages)).text
 
         override fun did(call: ToolCall, result: String, ok: Boolean) = onMain {
             // A todo list, a proposed UI and a helper show themselves.
@@ -701,6 +719,7 @@ object AgentRun {
     const val SHOT = "screenshot: "
     private const val ROUNDS = 40
     private const val HISTORY = 6_000
+    private const val MAX_AGENT_RESULT = 30_000
     private const val MAX_MEMORY = 6_000
     private const val MAX_SESSIONS = 30
     private const val MAX_SHOWN = 30_000

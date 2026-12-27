@@ -191,7 +191,8 @@ class AppTools(
             val files = files()
             val full = files.resolve(path).path
             val text = onMain { Assistant.app()?.assistantBuffer(full) }?.take(ReviewController.MAX_BYTES.toInt()) ?: files.read(path)
-            Step(ActionKind.READ_FILES, "Read " + files.resolve(path).name, "${files.resolve(path).path}\n\n$text") { text }
+            val part = Transcript.lines(text, call.arg("offset"), call.arg("limit"))
+            Step(ActionKind.READ_FILES, "Read " + files.resolve(path).name, "${files.resolve(path).path}\n\n$part") { part }
         }
         "search", "glob" -> {
             val root = files().resolve("")

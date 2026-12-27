@@ -48,6 +48,7 @@
 
 ## 🧩 Bug fixes
 
+- The Agent no longer forgets its work between messages: the conversation is kept and summed up when it grows large, long tool results say that they were cut, and it reads `AGENTS.md`
 - The Agent repairs small mistakes in a model's JSON replies instead of rejecting them ([`2557293`](https://github.com/theforgottenmanofwild/WhatCode/commit/2557293))
 - **Propose UI** no longer fails over a missing id, a percentage or another slip in the layout ([`4fc22a2`](https://github.com/theforgottenmanofwild/WhatCode/commit/4fc22a2))
 - Fixed an Android 15 crash in `AppTheme.applyWindow` when accessing the window insets controller before `setContentView` ([`cb390c0`](https://github.com/theforgottenmanofwild/WhatCode/commit/cb390c05e31716e8440f072429b1a9a6f8f3617f))

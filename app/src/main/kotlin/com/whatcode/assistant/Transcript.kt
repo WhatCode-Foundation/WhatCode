@@ -66,6 +66,28 @@ object Transcript {
         if (body.length > MAX_RESULT_DETAIL) append("\n… (${body.length - MAX_RESULT_DETAIL} more characters)")
     }.trimEnd()
 
+    /**
+     * For a model that got the indentation or line ends wrong: replaces the one run of lines that equals [old] apart
+     * from the space around each line. Null when there is none, or more than one.
+     */
+    private fun editLoosely(text: String, old: String, new: String): String? {
+        val lines = text.split('\n')
+        val wanted = old.trim('\n', '\r').split('\n').map { it.trim() }
+        if (wanted.all { it.isEmpty() }) return null
+        val at = (0..lines.size - wanted.size).filter { i -> wanted.indices.all { lines[i + it].trim() == wanted[it] } }
+            .singleOrNull() ?: return null
+        val replacement = new.trimEnd('\n').split('\n')
+        return (lines.take(at) + replacement + lines.drop(at + wanted.size)).joinToString("\n")
+    }
+
+    /** The lines of [text] from line [offset] (1 is the first), at most [limit] of them; all of it when neither is given. */
+    fun lines(text: String, offset: String, limit: String): String {
+        val from = offset.toIntOrNull()
+        val count = limit.toIntOrNull()
+        if (from == null && count == null) return text
+        return text.split('\n').drop(((from ?: 1) - 1).coerceAtLeast(0)).take((count ?: Int.MAX_VALUE).coerceAtLeast(0)).joinToString("\n")
+    }
+
     const val NOTHING = "Nothing found"
     private const val MAX_FOUND = 100
     private const val MAX_ARG_DETAIL = 6_000
@@ -117,7 +139,7 @@ object Transcript {
     fun edit(text: String, old: String, new: String, all: Boolean): String {
         if (old.isEmpty()) throw ToolError("old is empty. Use write_file for a new file.")
         val count = text.split(old).size - 1
-        if (count == 0) throw ToolError("old is not in the file. Read it again.")
+        if (count == 0) return editLoosely(text, old, new) ?: throw ToolError("old is not in the file. Read it again.")
         if (count > 1 && !all) throw ToolError("old is there $count times. Give more of it, or set all to true.")
         return text.replace(old, new)
     }

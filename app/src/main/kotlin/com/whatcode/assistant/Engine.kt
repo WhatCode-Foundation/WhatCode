@@ -1,5 +1,7 @@
 package com.whatcode.assistant
 
+import java.io.IOException
+
 /** One action that is ready: what will happen, in words for the person, and the code that does it. */
 class Step(
     val kind: ActionKind,
@@ -40,6 +42,12 @@ interface Stage {
     /** Base64 data URLs of screenshots queued during the last round's tool calls (for vision-capable models). */
     fun pendingImages(): List<String> = emptyList()
 
+    /** Sends a request whose words are only used by the app, such as summing up the conversation. */
+    fun summarize(messages: List<ChatMessage>): String = model(messages).text
+
+    /** The conversation so far, without the system message, to be kept for the next request. */
+    fun remember(messages: List<ChatMessage>) {}
+
     /** One answer per question, empty for a skipped one; null when they could not be asked or the task was stopped. */
     fun questions(questions: List<UserQuestion>): List<String>? = null
 }
@@ -54,6 +62,10 @@ class Engine(
     private val permissions: Permissions,
     private val rounds: Int = MAX_ROUNDS,
     private val trustDone: Boolean = true,
+    /** The most characters of one tool result that the model is given. */
+    private val maxResult: Int = MAX_RESULT,
+    /** What was said before this request. */
+    private val earlier: List<ChatMessage> = emptyList(),
 ) {
 
     @Volatile var stopped = false
@@ -76,7 +88,6 @@ class Engine(
 
     /** With [act] off only help pages can be read: every other action that comes back is dropped. */
     fun run(system: String, request: String, destination: String, act: Boolean = true, kind: ActionKind = ActionKind.SEND) {
-        val messages = arrayListOf(ChatMessage("system", system), ChatMessage("user", request))
         val send = Step(
             kind, "Send your request",
             "To $destination\nAfter each action, its result is sent too, and so are the help pages of the app that it opens." +
@@ -86,14 +97,44 @@ class Engine(
             if (!stopped) stage.say("Nothing was sent.")
             return
         }
+        val messages = arrayListOf(ChatMessage("system", system))
+        messages.addAll(earlier)
+        // The roles take turns, so a request that follows results joins them.
+        val last = messages.last()
+        if (last.role == "user") messages[messages.lastIndex] = ChatMessage("user", last.content + "\n\n" + request)
+        else messages.add(ChatMessage("user", request))
+        val results = StringBuilder()
+        try {
+            loop(messages, results, act)
+        } finally {
+            // What ran before a stop or an error is remembered too.
+            if (results.isNotEmpty()) messages.add(ChatMessage("user", results.toString()))
+            stage.remember(messages.drop(1))
+        }
+    }
+
+    private fun loop(messages: MutableList<ChatMessage>, results: StringBuilder, act: Boolean) {
         val denied = HashSet<ToolCall>()
+        val seen = HashMap<Pair<ToolCall, String>, Int>()
+        var todo = ""
+        var nudges = 0
+        var shrunk = false
         var unreadable = 0
         var continuations = 0
         for (round in 1..rounds) {
             if (stopped) return
             stage.roundUsage(round, rounds, null)
             stage.working("Thinking")
-            val answer = stage.model(messages)
+            ChatMemory.fit(messages, ChatMemory.BUDGET, todo) { stage.summarize(it) }
+            val answer = try {
+                stage.model(messages.toList())
+            } catch (e: IOException) {
+                // A model with a smaller window than expected: make much more room and try once more.
+                if (shrunk || !TOO_LONG.containsMatchIn(e.message.orEmpty())) throw e
+                shrunk = true
+                ChatMemory.fit(messages, ChatMemory.size(messages) / 3, todo) { stage.summarize(it) }
+                stage.model(messages.toList())
+            }
             if (stopped) return
             stage.roundUsage(round, rounds, answer.usage)
             val reply = Protocol.parse(answer.text, mend = !answer.cut)
@@ -134,9 +175,15 @@ class Engine(
                 return
             }
             if (answer.cut) stage.say("The answer stopped early because the service ran out of room.")
-            if (calls.isEmpty()) return
             messages.add(ChatMessage("assistant", answer.text))
-            val results = StringBuilder()
+            if (calls.isEmpty()) {
+                // A model that only says what it will do next is told to do it.
+                if (act && !reply.done && denied.isEmpty() && UNFINISHED.containsMatchIn(todo) && ++nudges <= 2) {
+                    messages.add(ChatMessage("user", "Your task list still has unfinished items. Do them now with actions. If you cannot, say why and set done to true."))
+                    continue
+                }
+                return
+            }
             // Another round is only worth its wait when the model has something to learn from this one.
             var finished = trustDone && reply.done && calls.none { it.tool in READING_TOOLS || it.tool.startsWith(AppTools.PLUGIN_PREFIX) }
             for (call in calls) {
@@ -160,7 +207,10 @@ class Engine(
                 var refused = false
                 var opened = false
                 var ok = true
-                val result = try {
+                var result = try {
+                    if (call.args.values.any { it.contains(ChatMemory.CLEARED) }) {
+                        throw ToolError("That text was cleared from memory. Read the file and give the real text.")
+                    }
                     val step = stage.plan(call)
                     if (call in denied || !allowed(step)) {
                         refused = true
@@ -182,9 +232,17 @@ class Engine(
                     "Failed: ${e.message ?: e.javaClass.simpleName}"
                 }
                 stage.did(call, result, ok)
+                if (ok && call.tool == "todo_write") todo = call.arg("todos")
+                val times = (seen[call to result] ?: 0) + 1
+                seen[call to result] = times
                 // A command says what went wrong at its end.
-                val kept = if (call.tool == "run_command") result.takeLast(MAX_RESULT) else result.take(MAX_RESULT)
+                var kept = if (call.tool == "run_command") result.takeLast(maxResult) else result.take(maxResult)
+                if (result.length > maxResult) {
+                    kept += "\n[Cut: ${result.length - maxResult} of ${result.length} characters are not shown." +
+                        (if (call.tool == "read_file") " Call read_file with offset and limit to see the rest.]" else "]")
+                }
                 results.append(if (opened) Protocol.skill(kept) else Protocol.data("Result of ${call.tool}", kept)).append('\n')
+                if (times >= 3) results.append("This exact action has given the same result $times times. Do something different, or say what blocks you.\n")
                 // The actions after a refused one were planned as if it had happened, so they are dropped.
                 if (refused) {
                     denied.add(call)
@@ -193,6 +251,8 @@ class Engine(
             }
             if (finished) return
             messages.add(ChatMessage("user", results.toString(), stage.pendingImages()))
+            results.clear()
+            stage.remember(messages.drop(1))
         }
         if (!stopped) stage.say("I stopped after $rounds steps. Ask me again to go on.")
     }
@@ -210,6 +270,8 @@ class Engine(
         const val MAX_ROUNDS = 8
         private val READING_TOOLS = setOf(HELP_TOOL, AppTools.SKILL_TOOL, AgentPlan.TOOL, "read_screen", "read_file", "list_files", "run_command", "run_code", "search", "glob", SubAgent.TOOL) + WEB_TOOLS
         const val MAX_RESULT = 8_000
+        private val UNFINISHED = Regex("(?m)^\\s*(?:[-*]\\s*)?\\[[ ~]]")
+        private val TOO_LONG = Regex("(?i)context.{0,20}(length|window)|too long|maximum.{0,20}tokens|error 413")
         private const val SHOWN_OF_BROKEN = 600
     }
 }
