@@ -675,8 +675,10 @@ class Sidebar(
         } else if (panel == Panel.FILES) {
             hideKeyboard()
             if (shown) files.render()
-        } else {
+        } else if (panel == Panel.SEARCH) {
             searchPanel.focusInput()
+        } else {
+            hideKeyboard()
         }
     }
 }
