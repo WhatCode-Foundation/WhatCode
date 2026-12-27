@@ -174,10 +174,11 @@ object GitUi {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         }
-        android.app.AlertDialog.Builder(activity).setTitle(title).setView(field)
+        val d = AppTheme.dialogBuilder(activity).setTitle(title).setView(field)
             .setPositiveButton(action) { _, _ -> then(field.text.toString()) }
             .setNegativeButton("Cancel", null)
             .show()
+        AppTheme.styleDialog(d, activity)
     }
 
     fun choose(activity: Activity, title: String?, labels: List<String>, pick: (Int) -> Unit) {

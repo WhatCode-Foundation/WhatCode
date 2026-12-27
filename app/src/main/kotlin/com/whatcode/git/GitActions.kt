@@ -188,7 +188,7 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
         GitUi.choose(activity, b.name, items) { k -> acts[k]() }
     }
 
-    /** What can be done with a commit, in a menu. */
+    /** What can be done with a commit: the usual things first, the rest behind More. */
     fun commitMenu(c: GitCommit, open: (() -> Unit)? = null) {
         val items = arrayListOf<String>()
         val acts = arrayListOf<() -> Unit>()
@@ -196,18 +196,31 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
             items.add("Open")
             acts.add(open)
         }
+        items.add("Branch from here\u2026")
+        acts.add { newBranch(c.hash) }
+        items.add("Reset to here\u2026")
+        acts.add { resetTo(c) }
+        if (GitAccess.appCanReach(repo.cwd)) {
+            items.add("Edit the commits after this\u2026")
+            acts.add { GitRebaseActivity.open(activity, repo.cwd, c.hash) }
+        }
+        items.add("More\u2026")
+        acts.add { moreForCommit(c) }
+        GitUi.choose(activity, c.short + "  " + c.subject.take(40), items) { k -> acts[k]() }
+    }
+
+    private fun moreForCommit(c: GitCommit) {
+        val items = arrayListOf<String>()
+        val acts = arrayListOf<() -> Unit>()
         items.add("Show all its changes")
         acts.add { GitDiffActivity.open(activity, repo.cwd, GitDiffActivity.Kind.COMMIT, null, a = c.hash) }
-        items.add("Compare with the working tree")
-        acts.add { GitDiffActivity.open(activity, repo.cwd, GitDiffActivity.Kind.BETWEEN, null, a = c.hash, b = "") }
-        items.add("Compare with HEAD")
-        acts.add { GitDiffActivity.open(activity, repo.cwd, GitDiffActivity.Kind.BETWEEN, null, a = c.hash, b = "HEAD") }
-        compareItems(c.hash, c.short, items, acts)
         items.add("Check out (detached)")
         acts.add { run("Check out", GitCommands.detach(c.hash)) }
-        items.add("New branch here…")
-        acts.add { newBranch(c.hash) }
-        items.add("New tag here…")
+        items.add("Cherry-pick")
+        acts.add { run("Cherry-pick", GitCommands.cherryPick(c.hash), mayConflict = true) }
+        items.add("Revert")
+        acts.add { run("Revert", GitCommands.revert(c.hash), mayConflict = true) }
+        items.add("New tag here\u2026")
         acts.add {
             GitUi.ask(activity, "New tag", listOf(Triple("Name", "", false), Triple("Message (makes an annotated tag)", "", false)), "Tag") { v ->
                 val n = v[0].trim()
@@ -215,26 +228,21 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
                 else run("Tag", GitCommands.tag(n, c.hash, v[1].trim().ifEmpty { null }))
             }
         }
-        items.add("Cherry-pick")
-        acts.add { run("Cherry-pick", GitCommands.cherryPick(c.hash), mayConflict = true) }
-        items.add("Revert")
-        acts.add { run("Revert", GitCommands.revert(c.hash), mayConflict = true) }
-        items.add("Reset the branch to here…")
-        acts.add { resetTo(c) }
-        items.add("Move a branch here…")
+        items.add("Move a branch here\u2026")
         acts.add {
             repo.branches { r ->
                 val local = (r as? GitResult.Ok)?.value?.filter { !it.remote } ?: return@branches
                 GitUi.choose(activity, "Move which branch?", local.map { it.name }) { i -> moveBranch(local[i].name, local[i].current, c) }
             }
         }
-        if (GitAccess.appCanReach(repo.cwd)) {
-            items.add("Edit the commits after this…")
-            acts.add { GitRebaseActivity.open(activity, repo.cwd, c.hash) }
-        }
+        items.add("Compare with the working tree")
+        acts.add { GitDiffActivity.open(activity, repo.cwd, GitDiffActivity.Kind.BETWEEN, null, a = c.hash, b = "") }
+        items.add("Compare with HEAD")
+        acts.add { GitDiffActivity.open(activity, repo.cwd, GitDiffActivity.Kind.BETWEEN, null, a = c.hash, b = "HEAD") }
+        compareItems(c.hash, c.short, items, acts)
         items.add("Copy the hash")
         acts.add { GitUi.copy(activity, "hash", c.hash) }
-        GitUi.choose(activity, c.short + "  " + c.subject.take(40), items) { k -> acts[k]() }
+        GitUi.choose(activity, c.short, items) { k -> acts[k]() }
     }
 
     private fun resetTo(c: GitCommit) {

@@ -41,7 +41,7 @@ class GitScreenActivity : Activity() {
 
     enum class Tab(val label: String) {
         HISTORY("History"), BRANCHES("Branches"), STASHES("Stashes"), TAGS("Tags"), REMOTES("Remotes"),
-        REFLOG("Reflog"), SETTINGS("Settings"), BLAME("Blame"),
+        REFLOG("Reflog"), SETTINGS("Settings"), BLAME("Blame"), MORE("More"),
     }
 
     private lateinit var palette: AppTheme.Palette
@@ -68,11 +68,8 @@ class GitScreenActivity : Activity() {
     private var grep: String? = null
     private var author: String? = null
 
-    /** While on, holding a commit picks up a branch or HEAD to be dragged to another commit. */
-    private var moving = false
-
-    /** Of several heads on one commit, the one chosen to be dragged. */
-    private var picked: String? = null
+    /** A page opened from More, so that Back returns there. */
+    private var fromMore = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -97,33 +94,21 @@ class GitScreenActivity : Activity() {
         root.addView(topBar(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         tabScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
+            isFillViewport = true
             setBackgroundColor(palette.rail)
         }
         tabStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         tabScroll.addView(tabStrip)
-        for (t in Tab.values()) {
-            if (t == Tab.BLAME) continue
+        for (t in listOf(Tab.HISTORY, Tab.BRANCHES, Tab.MORE)) {
             val v = TextView(this).apply {
                 text = t.label
-                textSize = 13f
+                textSize = 14f
                 gravity = Gravity.CENTER
-                setPadding(dp(14), 0, dp(14), 0)
                 setOnClickListener { select(t) }
             }
             tabViews[t] = v
-            tabStrip.addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)))
+            tabStrip.addView(v, LinearLayout.LayoutParams(0, dp(48), 1f))
         }
-        tabStrip.addView(
-            TextView(this).apply {
-                text = "Pull requests & CI"
-                textSize = 13f
-                gravity = Gravity.CENTER
-                setTextColor(palette.muted)
-                setPadding(dp(14), 0, dp(14), 0)
-                setOnClickListener { PullRequestsActivity.open(this@GitScreenActivity, repo.cwd) }
-            },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)),
-        )
         root.addView(tabScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         headerBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -187,6 +172,8 @@ class GitScreenActivity : Activity() {
         if (detailOpen) {
             detailOpen = false
             show()
+        } else if (fromMore && tab in UNDER_MORE) {
+            select(Tab.MORE)
         } else {
             super.onBackPressed()
         }
@@ -217,7 +204,7 @@ class GitScreenActivity : Activity() {
         headerBar.removeAllViews()
         headerBar.visibility = View.GONE
         for ((t, v) in tabViews) {
-            val on = t == tab
+            val on = t == tab || (t == Tab.MORE && tab in UNDER_MORE)
             v.setTextColor(if (on) palette.text else palette.muted)
             v.setTypeface(Typeface.DEFAULT, if (on) Typeface.BOLD else Typeface.NORMAL)
             v.setBackgroundColor(if (on) palette.accentSoft else Color.TRANSPARENT)
@@ -234,6 +221,7 @@ class GitScreenActivity : Activity() {
             Tab.REFLOG -> showReflog(mine)
             Tab.SETTINGS -> showSettings(mine)
             Tab.BLAME -> showBlame(mine)
+            Tab.MORE -> showMore()
         }
     }
 
@@ -361,33 +349,8 @@ class GitScreenActivity : Activity() {
         rows = emptyList()
         moreToLoad = true
         loadingMore = false
-        headerAction(if (allBranches && path == null && rev == null) "All branches" else "This branch") {
-            allBranches = !allBranches
-            if (allBranches) rev = null
-            show()
-        }
-        headerAction(if (moving) "Done moving" else "Move heads") {
-            moving = !moving
-            if (moving) GitUi.toast(this, "Hold a commit with a branch or HEAD on it, then drag it to another commit")
-            show()
-        }
-        headerAction("Search") {
-            GitUi.ask(this, "Search the messages", listOf(Triple("Words in the message", grep.orEmpty(), false)), "Search") { v ->
-                grep = v[0].trim().ifEmpty { null }
-                show()
-            }
-        }
-        headerAction("Author") {
-            GitUi.ask(this, "Filter by author", listOf(Triple("Name or e-mail", author.orEmpty(), false)), "Filter") { v ->
-                author = v[0].trim().ifEmpty { null }
-                show()
-            }
-        }
-        if (grep != null || author != null) headerAction("Clear") {
-            grep = null
-            author = null
-            show()
-        }
+        val filtered = grep != null || author != null
+        headerAction(if (filtered) "Filtered \u25BE" else if (allBranches && path == null && rev == null) "All branches \u25BE" else "This branch \u25BE") { filterMenu() }
         val list = ListView(this).apply {
             divider = null
             setBackgroundColor(palette.background)
@@ -397,10 +360,7 @@ class GitScreenActivity : Activity() {
         list.adapter = adapter
         list.setOnItemClickListener { _, _, i, _ -> rows.getOrNull(i)?.let { showCommit(it.commit) } }
         list.setOnItemLongClickListener { _, _, i, _ ->
-            rows.getOrNull(i)?.let { r ->
-                if (moving) pickUp(r.commit, list.getChildAt(i - list.firstVisiblePosition))
-                else actions.commitMenu(r.commit) { showCommit(r.commit) }
-            }
+            rows.getOrNull(i)?.let { r -> actions.commitMenu(r.commit) { showCommit(r.commit) } }
             true
         }
         list.setOnScrollListener(object : AbsListView.OnScrollListener {
@@ -463,6 +423,8 @@ class GitScreenActivity : Activity() {
             if (graphW > 0) line.addView(GraphView(row, laneW), LinearLayout.LayoutParams(graphW, dp(56)))
             val col = LinearLayout(this@GitScreenActivity).apply { orientation = LinearLayout.VERTICAL }
             val c = row.commit
+            val heads = c.refs.filter { it.kind == RefKind.BRANCH || it.kind == RefKind.HEAD }
+            if (heads.isNotEmpty()) col.addView(headChips(c, heads))
             col.addView(TextView(this@GitScreenActivity).apply {
                 text = titleWithRefs(c)
                 setTextColor(palette.text)
@@ -484,32 +446,87 @@ class GitScreenActivity : Activity() {
                 bottomMargin = dp(4)
             })
             line.minimumHeight = dp(56)
-            if (moving) line.setOnDragListener { v, event -> dragOver(v, event, row.commit) }
+            line.setOnDragListener { v, event -> dragOver(v, event, row.commit) }
             return line
         }
     }
 
-    /** Starts dragging the head on [c]. */
-    private fun pickUp(c: GitCommit, view: View?) {
-        val heads = c.refs.filter { it.kind == RefKind.BRANCH || it.kind == RefKind.HEAD }
-        if (view == null) return
-        if (heads.isEmpty()) return GitUi.toast(this, "No branch or HEAD points at this commit")
-        fun start(ref: GitRef) {
-            val data = ClipData.newPlainText("head", ref.name)
-            val shadow = View.DragShadowBuilder(view)
-            if (Build.VERSION.SDK_INT >= 24) view.startDragAndDrop(data, shadow, ref, 0) else {
-                @Suppress("DEPRECATION")
-                view.startDrag(data, shadow, ref, 0)
+    /** The branches and HEAD on a commit, each of which can be held and dragged to another commit. */
+    private fun headChips(c: GitCommit, heads: List<GitRef>): View {
+        val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for (ref in heads) {
+            val color = if (ref.current) GitUi.ADDED else palette.accent
+            val chip = TextView(this).apply {
+                text = "\u283F " + ref.name
+                textSize = 12f
+                setTextColor(color)
+                setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                minHeight = dp(32)
+                maxLines = 1
+                maxWidth = dp(150)
+                ellipsize = TextUtils.TruncateAt.MIDDLE
+                setPadding(dp(8), 0, dp(8), 0)
+                background = AppTheme.rounded(this@GitScreenActivity, palette.surface, 8f, color)
+                contentDescription = "${ref.name}, hold and drag to move it"
+                setOnClickListener { showCommit(c) }
             }
+            chip.setOnLongClickListener {
+                val data = ClipData.newPlainText("head", ref.name)
+                val shadow = View.DragShadowBuilder(chip)
+                if (Build.VERSION.SDK_INT >= 24) chip.startDragAndDrop(data, shadow, ref, 0) else {
+                    @Suppress("DEPRECATION")
+                    chip.startDrag(data, shadow, ref, 0)
+                }
+                true
+            }
+            line.addView(chip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) })
         }
-        if (heads.size == 1) return start(heads[0])
-        // A drag cannot begin once the finger is up, so the choice is kept and the next hold carries it.
-        val kept = heads.firstOrNull { it.name == picked }
-        if (kept != null) return start(kept)
-        GitUi.choose(this, "Which one will you drag?", heads.map { it.name }) { i ->
-            picked = heads[i].name
-            GitUi.toast(this, "Now hold the commit again and drag ${heads[i].name}")
-        }
+        return line
+    }
+
+    private fun filterMenu() {
+        val items = arrayListOf<Pair<String, () -> Unit>>()
+        items.add((if (allBranches) "Show this branch only" else "Show all branches") to {
+            allBranches = !allBranches
+            if (allBranches) rev = null
+            show()
+        })
+        items.add("Search the messages\u2026" to {
+            GitUi.ask(this, "Search the messages", listOf(Triple("Words in the message", grep.orEmpty(), false)), "Search") { v ->
+                grep = v[0].trim().ifEmpty { null }
+                show()
+            }
+        })
+        items.add("Filter by author\u2026" to {
+            GitUi.ask(this, "Filter by author", listOf(Triple("Name or e-mail", author.orEmpty(), false)), "Filter") { v ->
+                author = v[0].trim().ifEmpty { null }
+                show()
+            }
+        })
+        if (grep != null || author != null) items.add("Clear the filters" to {
+            grep = null
+            author = null
+            show()
+        })
+        GitUi.choose(this, null, items.map { it.first }) { i -> items[i].second() }
+    }
+
+    /** The pages that are used less. */
+    private fun showMore() {
+        fun page(t: Tab, about: String) = Row(t.label, about, tap = {
+            fromMore = true
+            select(t)
+        })
+        val list = listOf(
+            page(Tab.STASHES, "Changes put aside"),
+            page(Tab.TAGS, "Names for releases"),
+            page(Tab.REMOTES, "Where you fetch from and push to"),
+            page(Tab.REFLOG, "Where HEAD has been, to find lost commits"),
+            Row("Pull requests and CI", "GitHub and GitLab", tap = { PullRequestsActivity.open(this, repo.cwd) }),
+            page(Tab.SETTINGS, "Name, e-mail, pulling and line endings"),
+        )
+        body.addView(rowsList(list), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
     private fun dragOver(view: View, event: DragEvent, target: GitCommit): Boolean {
@@ -525,7 +542,6 @@ class GitScreenActivity : Activity() {
                 view.alpha = 1f
                 val ref = event.localState as? GitRef ?: return false
                 if (target.refs.any { it.name == ref.name && it.kind == ref.kind }) return true
-                picked = null
                 if (ref.kind == RefKind.HEAD) actions.run("Check out", GitCommands.detach(target.hash))
                 else actions.moveBranch(ref.name, ref.current, target)
             }
@@ -545,6 +561,8 @@ class GitScreenActivity : Activity() {
     private fun titleWithRefs(c: GitCommit): CharSequence {
         val s = SpannableStringBuilder()
         for (r in c.refs) {
+            // Branches and HEAD are chips of their own, above.
+            if (r.kind == RefKind.BRANCH || r.kind == RefKind.HEAD) continue
             val start = s.length
             s.append(if (r.kind == RefKind.TAG) "\u2691 " + r.name else r.name)
             val color = when {
@@ -1019,6 +1037,8 @@ class GitScreenActivity : Activity() {
         private const val EXTRA_TAB = "tab"
         private const val EXTRA_PATH = "path"
         private const val EXTRA_REV = "rev"
+
+        private val UNDER_MORE = setOf(Tab.STASHES, Tab.TAGS, Tab.REMOTES, Tab.REFLOG, Tab.SETTINGS)
 
         /** The most lanes the graph draws; more are squeezed into the last one. */
         private const val MAX_LANES = 10

@@ -10,21 +10,21 @@ Open the sidebar in the editor and tap the **Git** icon, below **Run and termina
 
 For a folder that is not a repository yet, the panel offers **Create repository** and **Clone**. A clone needs an empty folder, shows its progress, and asks for a user name and password when the remote wants them.
 
-For a repository, the panel shows the current branch, with **Fetch**, **Pull** and **Push**, and under them:
+For a repository, the top line holds the current branch (tap it to switch or make one), one button and **⋮**. The button does what the branch needs: **Fetch**, **Pull**, **Push**, **Sync** (pull, then push) or **Publish** for a branch that is not on a remote yet. **⋮** holds **Fetch**, **Pull…**, **Push…**, **Stash changes…** and **Git settings**. Under them:
 
-- **Commit.** Write a message and tap **Commit**. **Amend** replaces the last commit, and an empty message keeps the old one. **Sign-off** adds a `Signed-off-by` line. When the optional [Assistant](../04-online-tools/02-assistant.md) is enabled, **Write message** generates a commit message from your staged changes (showing what will be sent first). **Commit all** commits every change to tracked files after asking.
+- **Commit.** Write a message and tap **Commit**. The arrow beside it holds **Amend the last commit** (an empty message keeps the old one) and **Add a sign-off line**, which adds `Signed-off-by`. When the optional [Assistant](../04-online-tools/02-assistant.md) is enabled, **Write message** generates a commit message from your staged changes (showing what will be sent first). With nothing staged, **Commit** offers to commit every change to tracked files.
 - **The lists.** Changes are grouped as **Staged**, **Changes**, **Untracked** and, during a merge, **Conflicts**. Tap a file to see its differences, or use its row's buttons to **Stage**, **Unstage**, **Discard** (after asking, because discarded changes cannot be brought back) or **Delete**. **Stage all** and **Unstage all** are at the top of each list. The row menu also has **Open the file**, **History of this file**, **Add to .gitignore** and **Copy the path**.
 - **Stash.** **Stash changes** puts the changes aside, new files included, and cleans the folder.
-- **More.** Branches, tags, stashes, remotes, the reflog, history and settings open the [Git screen](#the-git-screen).
+- **History and branches** opens the [Git screen](#the-git-screen).
 - **Merge, rebase and cherry-pick.** When one of them stops, a bar at the top says which, with **Continue**, **Skip** where git has it, and **Abort**. **Settle the conflicts first, and stage those files** reminds you what is left.
 
-**Pull with** chooses how other commits come in: **Merge (default)**, **Rebase** or **Fast-forward only**. **Push** can also push with tags, and **Force push** uses a lease, so it refuses to overwrite commits you have not seen. It asks first.
+**Pull…** chooses how other commits come in: **Merge (default)**, **Rebase** or **Fast-forward only**. **Push…** can also push with tags, and **Force push** uses a lease, so it refuses to overwrite commits you have not seen. It asks first.
 
 ## The Git screen
 
-**History** and the other tabs open a screen of their own, with a tab bar across the top:
+The screen has three tabs: **History**, **Branches** and **More**, which holds stashes, tags, remotes, the reflog, pull requests and settings.
 
-- **History** draws the commit graph. Search the messages, filter by author, or show all branches. Tap a commit to see its details and changes, copy its hash, start a branch at it, check it out, reset the branch to it, move another branch there or open a file's history. **Move heads** lets you hold a commit that has a branch or HEAD on it and drag that head to another commit: the checked-out branch asks how to reset, another branch is only pointed there, and a detached HEAD checks the commit out. **Edit the commits after this…** opens [Editing commits](#editing-commits).
+- **History** draws the commit graph. The button above it shows this branch or all, searches the messages and filters by author. Tap a commit to see its details and changes. Hold it for **Branch from here…**, **Reset to here…**, **Edit the commits after this…** ([Editing commits](#editing-commits)) and **More…**, with check out, cherry-pick, revert, tag, compare and copy. Branches and HEAD show as chips: hold one and drag it to another commit to move it. The checked-out branch asks how to reset, another branch is only pointed there, and a detached HEAD checks the commit out.
 - **Branches** lists local and remote branches. Create, rename, delete, check out, and delete a branch on the remote too.
 - **Stashes** lists them with **Apply**, **Pop**, **Branch from stash** and delete. **Apply (keep the stash)** leaves the stash where it is.
 - **Tags** creates, pushes and deletes tags. A message makes an annotated tag. Deleting only touches this repository unless you also choose to remove the tag from the remote.

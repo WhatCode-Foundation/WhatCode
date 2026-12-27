@@ -32,6 +32,7 @@ import com.whatcode.git.GitResult
 import com.whatcode.git.GitRunOptions
 import com.whatcode.git.GitScreenActivity
 import com.whatcode.git.GitStatus
+import com.whatcode.git.GitSync
 import com.whatcode.git.GitUi
 import com.whatcode.settings.TerminalSettings
 import com.whatcode.terminal.TerminalHub
@@ -420,18 +421,7 @@ internal class GitPanel(
     private fun showRepo(r: GitRepo, s: GitStatus, op: GitOpState) {
         val actions = GitActions(activity, r) { changed() }
 
-        // The branch, and how it stands to its upstream.
-        val standing = buildString {
-            if (s.upstream != null) {
-                if (s.ahead > 0) append("\u2191${s.ahead}  ")
-                if (s.behind > 0) append("\u2193${s.behind}  ")
-                if (s.ahead == 0 && s.behind == 0) append("up to date  ")
-                append(s.upstream)
-            } else if (!s.detached) {
-                append("no upstream")
-            }
-        }
-        row(s.title(), standing.ifBlank { null }) { branchMenu(r, s, actions) }
+        branchBar(r, s, actions)
 
         // A merge, rebase, cherry-pick or revert that is not finished.
         val label = op.label()
@@ -466,7 +456,6 @@ internal class GitPanel(
             }
         }
 
-        syncRow(r, s, actions)
         commitBox(r, s, actions)
 
         if (s.conflicts.isNotEmpty()) {
@@ -489,46 +478,81 @@ internal class GitPanel(
         }
         if (s.clean) note("No changes. The working tree is clean.")
 
-        section("MORE")
-        for ((title, tab) in listOf(
-            "History" to GitScreenActivity.Tab.HISTORY,
-            "Branches" to GitScreenActivity.Tab.BRANCHES,
-            "Stashes" to GitScreenActivity.Tab.STASHES,
-            "Tags" to GitScreenActivity.Tab.TAGS,
-            "Remotes" to GitScreenActivity.Tab.REMOTES,
-            "Reflog" to GitScreenActivity.Tab.REFLOG,
-            "Git settings" to GitScreenActivity.Tab.SETTINGS,
-        )) {
-            row(title, null) {
-                close()
-                GitScreenActivity.open(activity, r.cwd, tab)
-            }
+        row("History and branches", "Commits, branches, stashes, tags and more") {
+            close()
+            GitScreenActivity.open(activity, r.cwd, GitScreenActivity.Tab.HISTORY)
         }
     }
 
     // ------------------------------------------------------------------ fetch, pull, push
 
-    private fun syncRow(r: GitRepo, s: GitStatus, actions: GitActions) {
+    private fun branchBar(r: GitRepo, s: GitStatus, actions: GitActions) {
         val bar = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(14), dp(2), dp(14), dp(4))
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(6), dp(6), 0)
         }
-        // Each button stays on one line at the same height, so a count such as "Push ↑20" never wraps and gets cut off.
-        // A button that has something to do (commits to pull or to push) is filled with the accent colour.
-        fun add(label: String, primary: Boolean, tap: () -> Unit, long: (() -> Unit)? = null) {
-            val b = GitUi.smallButton(activity, palette, label, primary, tap).apply {
+        bar.addView(
+            TextView(activity).apply {
+                text = s.title() + "  \u25BE"
+                setTextColor(palette.text)
+                textSize = 16f
+                setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = dp(48)
                 maxLines = 1
-                isSingleLine = true
-                textSize = 12.5f
-                setPadding(dp(4), 0, dp(4), 0)
-            }
-            if (long != null) b.setOnLongClickListener { long(); true }
-            bar.addView(b, LinearLayout.LayoutParams(0, dp(40), 1f).apply { if (bar.childCount > 0) marginStart = dp(6) })
+                ellipsize = TextUtils.TruncateAt.MIDDLE
+                setPadding(dp(6), 0, dp(6), 0)
+                contentDescription = "Branch ${s.title()}, tap to change"
+                background = AppTheme.pressable(activity, palette.background, palette.ripple, 10f)
+                setOnClickListener { branchMenu(r, s, actions) }
+            },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        val sync = GitSync.of(s.upstream, s.ahead, s.behind)
+        if (!s.detached) {
+            bar.addView(
+                GitUi.smallButton(activity, palette, sync.label, sync.kind != GitSync.Kind.FETCH) { sync(r, s, actions, sync.kind) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)),
+            )
         }
-        add("Fetch", false, { actions.network("Fetching", GitCommands.fetch()) })
-        add(if (s.behind > 0) "Pull \u2193${s.behind}" else "Pull", s.behind > 0, { pull(actions, pullMode()) }, { pickPullMode(actions) })
-        add(if (s.ahead > 0) "Push \u2191${s.ahead}" else "Push", s.ahead > 0 && s.behind == 0, { push(r, s, actions, force = false) }, { pushMenu(r, s, actions) })
+        bar.addView(
+            TextView(activity).apply {
+                text = "\u22EE"
+                textSize = 22f
+                gravity = Gravity.CENTER
+                setTextColor(palette.text)
+                contentDescription = "More git actions"
+                background = AppTheme.pressable(activity, palette.background, palette.ripple, 12f)
+                setOnClickListener { moreMenu(r, s, actions) }
+            },
+            LinearLayout.LayoutParams(dp(44), dp(48)),
+        )
         content.addView(bar)
+        if (!s.detached) note(s.upstream?.let { "Follows $it" } ?: "Not on a remote yet")
+    }
+
+    private fun sync(r: GitRepo, s: GitStatus, actions: GitActions, kind: GitSync.Kind) {
+        when (kind) {
+            GitSync.Kind.PUBLISH, GitSync.Kind.PUSH -> push(r, s, actions, force = false)
+            GitSync.Kind.FETCH -> actions.network("Fetching", GitCommands.fetch())
+            GitSync.Kind.PULL -> pull(actions, pullMode())
+            GitSync.Kind.BOTH -> actions.network("Pulling", GitCommands.pull(pullMode())) { push(r, s, actions, force = false) }
+        }
+    }
+
+    private fun moreMenu(r: GitRepo, s: GitStatus, actions: GitActions) {
+        val items = listOf<Pair<String, () -> Unit>>(
+            "Fetch" to { actions.network("Fetching", GitCommands.fetch()) },
+            "Pull\u2026" to { pickPullMode(actions) },
+            "Push\u2026" to { pushMenu(r, s, actions) },
+            "Stash changes\u2026" to { stash(actions) },
+            "Git settings" to {
+                close()
+                GitScreenActivity.open(activity, r.cwd, GitScreenActivity.Tab.SETTINGS)
+            },
+        )
+        GitUi.choose(activity, null, items.map { it.first }) { i -> items[i].second() }
     }
 
     private fun pullMode(): String = prefs.getString(GitPrefs.PULL_MODE, GitPrefs.DEFAULT_PULL_MODE) ?: GitPrefs.DEFAULT_PULL_MODE
@@ -633,21 +657,39 @@ internal class GitPanel(
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(2), dp(14), dp(4))
         }
-        fun chip(label: String, on: Boolean, tap: () -> Unit) {
-            bar.addView(
-                TextView(activity).apply {
-                    text = label
-                    textSize = 12f
-                    setTextColor(if (on) palette.onAccent else palette.text)
-                    gravity = Gravity.CENTER
-                    setPadding(dp(10), dp(6), dp(10), dp(6))
-                    background = AppTheme.pressable(activity, if (on) palette.accent else palette.key, palette.ripple, 10f, if (on) null else palette.outline)
-                    setOnClickListener { tap() }
-                },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) },
-            )
+        if (Assistant.enabled(activity)) {
+            bar.addView(GitUi.smallButton(activity, palette, "Write message", false) { writeMessage(r) })
         }
-        chip("Amend", amend) {
+        bar.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
+        val count = s.staged.size
+        val label = when {
+            amend -> "Amend"
+            count == 1 -> "Commit 1 file"
+            count > 1 -> "Commit $count files"
+            else -> "Commit"
+        }
+        bar.addView(GitUi.smallButton(activity, palette, label, true) { doCommit(s, actions) })
+        bar.addView(
+            GitUi.smallButton(activity, palette, "\u25BE", false) { commitOptions(r) }.apply { contentDescription = "Commit options" },
+            LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(4) },
+        )
+        content.addView(bar)
+        if (amend || signoff) {
+            note(listOfNotNull("Amending the last commit".takeIf { amend }, "Sign-off on".takeIf { signoff }).joinToString(" \u00B7 "), GitUi.MODIFIED)
+        }
+    }
+
+    private fun commitOptions(r: GitRepo) {
+        val labels = listOf(
+            if (amend) "Stop amending" else "Amend the last commit",
+            if (signoff) "Turn sign-off off" else "Add a sign-off line",
+        )
+        GitUi.choose(activity, "Commit options", labels) { i ->
+            if (i == 1) {
+                signoff = !signoff
+                render()
+                return@choose
+            }
             amend = !amend
             if (amend && message.isBlank()) {
                 r.exec(GitCommands.lastMessage()) { res ->
@@ -658,14 +700,6 @@ internal class GitPanel(
                 render()
             }
         }
-        chip("Sign-off", signoff) {
-            signoff = !signoff
-            render()
-        }
-        if (Assistant.enabled(activity)) chip("Write message", false) { writeMessage(r) }
-        bar.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
-        bar.addView(GitUi.smallButton(activity, palette, if (amend) "Amend" else "Commit", true) { doCommit(s, actions) })
-        content.addView(bar)
     }
 
     /** Asks the assistant for a message for the staged changes, after showing what would be sent. */
