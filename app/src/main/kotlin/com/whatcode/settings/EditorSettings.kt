@@ -75,6 +75,11 @@ class EditorSettings(context: Context) {
         get() = prefs.getBoolean("hardware_shortcuts", DEFAULT_HARDWARE_SHORTCUTS)
         set(v) = prefs.edit().putBoolean("hardware_shortcuts", v).apply()
 
+    /** Dictation reads trigger words as code; off, it types what is heard. */
+    var codeDictation: Boolean
+        get() = prefs.getBoolean("code_dictation", DEFAULT_CODE_DICTATION)
+        set(v) = prefs.edit().putBoolean("code_dictation", v).apply()
+
     /** Long lines wrap at the right edge of the editor. When off, they run on and the text scrolls sideways. */
     var wordWrap: Boolean
         get() = prefs.getBoolean("word_wrap", DEFAULT_WORD_WRAP)
@@ -338,7 +343,7 @@ class EditorSettings(context: Context) {
         prefs.edit().remove("auto_close").remove("smart_indent").remove("word_wrap").remove("indent_default")
             .remove("close_tags").remove("split_tags").remove("rename_tags").remove("match_highlight")
             .remove("whole_line_clipboard").remove("plain_paste").remove("hardware_shortcuts")
-            .remove("quote_attributes").remove("trim_on_save").apply()
+            .remove("quote_attributes").remove("trim_on_save").remove("code_dictation").apply()
     }
 
     /** Puts pinch to zoom and its limits, on the Appearance page, back to their defaults. */
@@ -382,6 +387,7 @@ class EditorSettings(context: Context) {
 
     companion object {
         const val DEFAULT_AUTO_CLOSE = true
+        const val DEFAULT_CODE_DICTATION = true
         const val DEFAULT_SMART_INDENT = true
         const val DEFAULT_CLOSE_TAGS = true
         const val DEFAULT_SPLIT_TAGS = true

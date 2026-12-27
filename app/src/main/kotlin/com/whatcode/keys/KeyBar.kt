@@ -46,6 +46,9 @@ interface KeyActions {
     /** Opens the find bar; with [replace], its replace row too. */
     fun openFind(replace: Boolean = false)
 
+    /** Opens the dictation bar and starts listening. */
+    fun dictate()
+
     /** Closes the find bar if it is open and returns true; returns false if there was nothing to close. */
     fun closeFind(): Boolean
 
@@ -277,6 +280,7 @@ class KeyBar(
             "run" -> key("Run", "Run the file or project", action = act)
             "readonly" -> key("R/O", "Toggle read-only", action = act)
             "diff" -> key("Diff", "Compare with saved file", action = act)
+            "dictate" -> key("Mic", "Dictate", action = act)
             else -> TextTool.fromKey(id)?.let { tool -> key(tool.keyLabel, tool.label, action = act) }
         }
     }
@@ -322,6 +326,7 @@ class KeyBar(
         "run" -> { { actions.runFile() } }
         "readonly" -> { { actions.toggleReadOnly() } }
         "diff" -> { { actions.compareWithSaved() } }
+        "dictate" -> { { actions.dictate() } }
         else -> TextTool.fromKey(id)?.let { tool -> { textTool(tool) } }
     }
 

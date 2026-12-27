@@ -41,7 +41,7 @@ object SettingsIndex {
         Entry(SyntaxColorsActivity::class.java, SettingsGlyph.APPEARANCE, "Syntax colors", "The colors of code", "Appearance", "highlighting theme"),
         Entry(CodeEditorSettingsActivity::class.java, SettingsGlyph.CODE_EDITOR, EDITOR, "Keys, typing, tabs, bars, layout, navigation, snippets, autosave and large files", TOOLS),
         Entry(KeyEditorActivity::class.java, SettingsGlyph.KEYS, "Key Editor", "Choose the extra keys above the keyboard", EDITOR, "key row"),
-        Entry(TypingActivity::class.java, SettingsGlyph.TYPING, "Typing", "Brackets, tags, indentation, clipboard and keyboard", EDITOR, "quotes wrap long lines save shortcuts html xml"),
+        Entry(TypingActivity::class.java, SettingsGlyph.TYPING, "Typing", "Brackets, tags, indentation, clipboard, dictation and keyboard", EDITOR, "quotes wrap long lines save shortcuts html xml voice speech microphone"),
         Entry(TabsActivity::class.java, SettingsGlyph.TABS, "Tabs", "Open files, and reopening them on start", EDITOR),
         Entry(LayoutActivity::class.java, SettingsGlyph.LAYOUT, "Layout and sidebar", "Split view, the docked sidebar and what it lists", EDITOR, "wide screens tablet bookmarks recent files storage volumes sd card usb"),
         Entry(FilesRecoveryActivity::class.java, SettingsGlyph.RECOVERY, "Files and recovery", "Crash recovery and changes made on disk", EDITOR, "journal restore unsaved external reload"),

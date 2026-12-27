@@ -67,6 +67,7 @@ object KeyLayout {
         "run" to "Run the file or project",
         "readonly" to "Toggle read-only",
         "diff" to "Compare tab with saved file",
+        "dictate" to "Dictate",
     ) + TextTool.values().map { it.key to it.label }
 
     private fun symbols(s: String) = s.split(" ").filter { it.isNotEmpty() }.map { "t:$it" }

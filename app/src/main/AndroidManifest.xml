@@ -28,8 +28,16 @@
     -->
     <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
 
+    <!-- Only used by dictation into the editor, and only asked for when it is first used. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <queries>
         <package android:name="com.termux" />
+        <!-- Lets the app see the phone's speech recognition service. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 
     <application

@@ -223,7 +223,7 @@ object SettingsBackup {
         "auto_close", "smart_indent", "close_tags", "split_tags", "rename_tags", "match_highlight",
         "whole_line_clipboard", "plain_paste", "hardware_shortcuts", "word_wrap", "hide_keys",
         "keys_by_language", "open_in_tabs", "reopen_last", "show_keys", "show_status_bar", "quote_attributes",
-        "trim_on_save", "show_scope", "bookmarks", "jump_history", "code_folding", "fold_markers", "text_tools", "sort_ignore_case", "sort_natural",
+        "trim_on_save", "code_dictation", "show_scope", "bookmarks", "jump_history", "code_folding", "fold_markers", "text_tools", "sort_ignore_case", "sort_natural",
         "unique_ignore_case", "snippets", "snippets_tab", "snippets_builtin",
         "abbreviations", "completion", "completion_other", "completion_enter", "multi_cursor", "multi_cursor_case",
         "multi_cursor_word", "multi_cursor_lines",

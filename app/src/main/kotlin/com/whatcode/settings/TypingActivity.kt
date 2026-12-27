@@ -134,6 +134,16 @@ class TypingActivity : SettingsPage("Typing") {
             )
         )
 
+        content.addView(sectionTitle("DICTATION"))
+        content.addView(toggle("Code dictation", settings.codeDictation) { settings.codeDictation = it })
+        content.addView(
+            muted(
+                "On, spoken trigger words become code: camel case, snake case, open paren, arrow and more. Say literal " +
+                    "before one to type its words. Off, dictation types natural prose. Start it with Dictate in the " +
+                    "command palette, or add the Mic key to the key rows.",
+            )
+        )
+
         content.addView(sectionTitle("HARDWARE KEYBOARD"))
         content.addView(toggle("Keyboard shortcuts", settings.hardwareShortcuts) { settings.hardwareShortcuts = it })
         content.addView(
@@ -170,7 +180,7 @@ class TypingActivity : SettingsPage("Typing") {
         defaultsSection(
             "Turn on closing brackets and quotes, smart indentation, closing, splitting and renaming tags, attribute quotes, " +
                 "match highlighting, both clipboard options, word wrap and keyboard shortcuts, set indentation to Automatic, " +
-                "and turn off trimming whitespace on save?",
+                "turn on code dictation, and turn off trimming whitespace on save?",
             "Typing returned to default"
         ) { settings.resetTyping() }
     }

@@ -140,6 +140,7 @@ import com.whatcode.adaptive.AdaptiveLayout
 import com.whatcode.adaptive.HardwareKeys
 import com.whatcode.adaptive.WindowSize
 import com.whatcode.assistant.ContextCollector
+import com.whatcode.assistant.Dictation
 import com.whatcode.assistant.ReviewController
 import com.whatcode.assistant.AssistantApp
 import com.whatcode.assistant.EditorAssistant
@@ -344,6 +345,13 @@ class MainActivity : Activity(), AssistantApp {
     }
 
     private fun tabAt(path: String): Tab? = tabs.firstOrNull { t -> uriOf(t)?.let { pathOf(it) } == path }
+
+    private val dictation by lazy {
+        Dictation(this, object : Dictation.Host {
+            override fun editor() = this@MainActivity.editor
+            override fun target(): Any? = if (explorerShowing || terminalShowing || termuxShowing) null else tabs.getOrNull(activeTab)
+        })
+    }
 
     /** Proposed changes in the editor, decided one hunk at a time. */
     private val review by lazy {
@@ -711,6 +719,7 @@ class MainActivity : Activity(), AssistantApp {
         PluginScreens.gone(this)
         PluginHub.settingsChanged = null
         lsp?.dismissPopups()
+        if (::editor.isInitialized) dictation.stop()
         SettingsSync.onScreenLeft(this)
         // Leaving the app (or opening another screen of it): save now if autosave is set to. Not after the person
         // chose Discard in the "Unsaved changes" question, or the changes they threw away would be written anyway.
@@ -1258,12 +1267,14 @@ class MainActivity : Activity(), AssistantApp {
         splitRow.addView(splitPane, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         root.addView(splitRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(review.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        root.addView(dictation.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         // Find and replace bar, then the two scrollable rows of extra keys (symbols included).
         findBar = FindBar(this, editor, colorBar, colorBg, colorText, colorAccent)
         root.addView(findBar.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         keyBar = KeyBar(this, editor, colorBar, colorKey, colorText, colorAccent, object : KeyActions {
             override fun openCommandPalette() = commandPalette.open()
+            override fun dictate() = dictation.open()
             override fun toggleIndentGuides() = changeGuides { appearance.indentGuides = !appearance.indentGuides }
 
             override fun toggleRuler() = changeGuides { appearance.ruler = !appearance.ruler }
@@ -2024,6 +2035,7 @@ class MainActivity : Activity(), AssistantApp {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         terminalSetup.onPermissionResult(requestCode)
+        dictation.onPermissionResult(requestCode, grantResults)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -2125,6 +2137,7 @@ class MainActivity : Activity(), AssistantApp {
         commands.register("search") { sidebar.searchCommands() }
         commands.register("tasks") { tasks.commands() }
         commands.register("assistant") { assistant.commands() }
+        commands.register("dictation") { dictation.commands() }
         commands.register("tabs") {
             buildList {
                 if (tabs.size > 1) {

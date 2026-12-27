@@ -52,6 +52,21 @@ These are the keys for all languages. The tools are the same in every file, but 
 
 Every line tool is a single undo step.
 
+## Dictation
+
+Run **Dictate** from the [Command palette](09-command-palette.md), or add the **Mic** key in the Key Editor (it is not in the default rows). Tap **Speak**, say one phrase, and it is typed at the cursor. The microphone is asked for the first time. Recognition runs on the phone when Android offers that; otherwise the bar says that the speech service may use the network. It works with the assistant off.
+
+The **Code** / **Prose** button (also **Settings > Tools > Code editor > Typing > Code dictation**) chooses how the words are read. **Prose** types what was heard. **Code** reads English trigger words:
+
+- **Names:** camel case, pascal case, snake case, kebab case, constant case. They take the words that follow, up to the next trigger word or **end case**. "camel case user id" types `userId`.
+- **Brackets and quotes:** open/close paren, bracket, brace, angle; quote, single quote, backtick.
+- **Punctuation:** dot, comma, colon, semicolon, question mark, underscore, slash, backslash, hash, dollar, at sign, bang, ampersand, pipe.
+- **Operators:** equals, double equals, not equals, plus, minus, times, divided by, percent, less than, greater than (and "or equal"), plus equals, minus equals, and and, or or.
+- **Arrow** types `->` or `=>` as the file's language writes it; **fat arrow** is always `=>`.
+- **Layout:** new line, tab key, space bar.
+
+Say **literal** before a trigger word to type it as a word: "literal open paren" types `open paren`.
+
 ## Shortcuts
 
 With **CTRL** lit, type a letter on the keyboard to run a shortcut (all of them on one page: [Keyboard shortcuts](../07-reference/01-keyboard-shortcuts.md)):

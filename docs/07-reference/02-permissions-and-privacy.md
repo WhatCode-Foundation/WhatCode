@@ -7,13 +7,14 @@ What WhatCode asks Android for, why, and where your data goes. It asks for each 
 | Permission | What for | When it is asked |
 | --- | --- | --- |
 | **All files access** (before Android 11, the storage permission) | The [file explorer](../01-basics/03-file-explorer.md) shows and manages the folders on the phone's storage. | The first time you open a folder that needs it, never when the app starts. The explorer still shows what it can reach if you say no. |
+| **Microphone** (`RECORD_AUDIO`) | [Dictation](../02-editing/01-key-rows.md#dictation) into the editor. Speech is turned into text by the phone's speech service, on the phone where it can; otherwise that service may send the audio over the network. | The first time you use dictation. |
 | **Internet** | Checks for and downloads updates, downloads Alpine Linux / Termux, language servers or debuggers when asked, and connects to [Remote files](../01-basics/08-remote-files.md), remote language servers, [Pull requests and CI](../04-online-tools/01-pull-requests-and-ci.md), [Assistant](../04-online-tools/02-assistant.md) and pages in the [web view](../03-running-code/02-web-view.md). | Granted when the app is installed; nothing is downloaded or sent until you ask or use those features. |
 | **Install unknown apps** | Installing a downloaded update, a downloaded Termux, or an `.apk` file you open. | The first time you tap **Install**. |
 | **Run commands in Termux environment** | The [terminal](../01-basics/05-terminal.md) and [Run](../03-running-code/01-run.md) send commands to the Termux app. | The first time the terminal is used. |
 | **Notifications** (`POST_NOTIFICATIONS` on Android 13 and later) | Shows the status notification that keeps background terminal sessions, servers and jobs alive while you are away from the app. | Requested only when **Keep running in the background** is turned on in **Settings > Tools > Terminal**, or when it is first needed for running sessions, servers or jobs. |
 | **Foreground service** (`FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_SPECIAL_USE`) | Keeps terminal sessions, preview servers, debuggers, language servers and background jobs alive after you leave the editor screen. | Granted when the app is installed; starts only when **Keep running in the background** is on and work is running. |
 
-WhatCode also lets Android show whether Termux is installed, so the terminal's setup can tell you what is missing. It has no permission for the camera, microphone, contacts, location or your phone number.
+WhatCode also lets Android show whether Termux is installed, so the terminal's setup can tell you what is missing. It has no permission for the camera, contacts, location or your phone number.
 
 ## What stays on the phone
 

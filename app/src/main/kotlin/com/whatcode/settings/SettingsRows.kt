@@ -82,6 +82,7 @@ object SettingsRows {
             "Indentation" to "Tabs or a number of spaces for a new file",
             "Word wrap" to "Long lines continue on the next row",
             "Trim trailing whitespace on save" to "Removes spaces at the ends of lines",
+            "Code dictation" to "Voice input that turns trigger words into code",
             "Keyboard shortcuts" to "Ctrl shortcuts on a physical keyboard",
         )
         on(
