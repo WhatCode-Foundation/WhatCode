@@ -37,7 +37,7 @@ object Risk {
 
     private val MOVES = setOf(
         "app.sidebar", "app.terminalpanel", "app.remote", "app.trash", "app.pulls",
-        "menu.files", "menu.findfile", "menu.recent", "menu.settings", "task.problems",
+        "menu.files", "menu.quickjump", "menu.findfile", "menu.recent", "menu.settings", "task.problems",
     )
     private val HARMLESS = setOf("app.bookmarkfolder", "app.newterminal", "menu.readonly", "menu.split", "menu.preview", "menu.new")
 

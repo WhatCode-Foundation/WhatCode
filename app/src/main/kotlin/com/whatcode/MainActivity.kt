@@ -5,6 +5,7 @@ import com.whatcode.lsp.LspTuning
 import com.whatcode.adaptive.savedWidths
 import com.whatcode.adaptive.HardwareShortcuts
 import com.whatcode.palette.MenuGroups
+import com.whatcode.run.HttpController
 import com.whatcode.run.RunController
 import com.whatcode.run.Task
 import com.whatcode.run.WebViewActivity
@@ -356,6 +357,10 @@ class MainActivity : Activity(), AssistantApp {
     }
 
     /** Proposed changes in the editor, decided one hunk at a time. */
+    private val http by lazy {
+        HttpController(this, editor, handler, { syntaxScheme }, { fileName }, { pathOf(fileUri) }, { workspace.localPath })
+    }
+
     private val review by lazy {
         ReviewController(this, object : ReviewController.Host {
             override fun editor() = this@MainActivity.editor
@@ -872,6 +877,7 @@ class MainActivity : Activity(), AssistantApp {
         jobCancelled?.set(true)
         busy?.end()
         lsp?.shutdown()
+        http.shutdown()
         if (::terminalPane.isInitialized && TerminalHub.ui === terminalPane) TerminalHub.ui = null
         super.onDestroy()
         (getSystemService(Context.INPUT_SERVICE) as? InputManager)?.unregisterInputDeviceListener(deviceListener)
@@ -1212,6 +1218,7 @@ class MainActivity : Activity(), AssistantApp {
                 override fun afterTextChanged(s: Editable?) {
                     editSerial++
                     if (loading) lsp?.textReplaced() else lsp?.textChanged()
+                    http.schedule()
                     if (!loading && !readOnly && !modified) {
                         modified = true
                         refreshTitle()
@@ -1305,6 +1312,7 @@ class MainActivity : Activity(), AssistantApp {
         editor.editGate = pluginEditGate
         editor.lang = lang
         keyBar.setLanguage(lang)
+        root.addView(http.panel.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(debug.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(keyBar.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
@@ -2084,6 +2092,7 @@ class MainActivity : Activity(), AssistantApp {
             add(Command("menu.$id", title, shortcut, onFile, run = run))
         item("new", "New") { newFile() }
         item("quickjump", "Quick jump") { quickJump() }
+        if (http.applies()) item("httpsend", "Send the request at the cursor") { http.sendAtCursor() }
         item("open", "Open") { openPicker() }
         item("recent", "Recent files") { showRecentFiles() }
         item("folder", "Open folder", onFile = false) { workspace.pickFolder() }
@@ -2522,6 +2531,7 @@ class MainActivity : Activity(), AssistantApp {
         val dot = modified && tabStrip.view.visibility != View.VISIBLE
         titleView.text = (if (dot) "\u25CF " else "") + fileName
         guard("plugins") { pluginFilesChanged() }
+        if (::editor.isInitialized) http.schedule()
     }
 
     private fun quickJump() = QuickJumpPopup.show(

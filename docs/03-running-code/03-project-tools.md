@@ -59,3 +59,26 @@ Everything the panel does not offer is done in the terminal, using the tools of 
 | See what is running | `htop` (after `apk add htop` or `pkg install htop`) |
 
 The Run tab is the terminal like any other: when a run ends, type there to carry on. To step through Python or Node.js code with breakpoints instead, see [Debugging](./05-debugging.md).
+
+## HTTP requests in .http and .rest files
+A file ending in `.http` or `.rest` gets a **Run** word over each request. Tap it, or put the cursor in the request and run **Send the request at the cursor** from the command palette. The answer (status, headers, time and body) opens in a panel under the editor, where **Cancel** stops a request and **Copy** copies the body.
+
+```
+@name list
+GET https://{{host}}/items
+Accept: application/json
+
+### Make one
+POST https://{{host}}/items
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{"name": "a"}
+```
+
+- **GET**, **POST**, **PUT**, **PATCH** and **DELETE** are supported, and `###` separates requests.
+- `{{name}}` is filled from `.env` and `http-client.env.json` in the file's folder and the folders above it, up to the open folder. With several environments, tap the environment's name in the panel to choose one.
+- A request has 30 seconds, and the first 2 MB of an answer are kept.
+- Redirects are shown and not followed, so a key in a header never goes to another address.
+- Plain `http` works only for this phone (`localhost` and `127.0.0.1`); every other address needs `https`.
+- Variables work for files stored on this phone, not for files on a server.

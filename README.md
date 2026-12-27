@@ -63,6 +63,9 @@ app/src/main/kotlin/com/whatcode/
   CrashActivity.kt     the WhatCode stopped screen with the report and Copy report, in plain system views and its own process
   editor/              the text view and what it does with text
     CodeEditText.kt      the editor view (undo, shortcuts, smart typing hooks)
+    ContextActions.kt, EditorContextMenu.kt   the editor's right-click menu and which entries it has (the first is plain logic, unit tested)
+    TwoFingerSwipe.kt, SwipeIndent.kt   the two-finger swipe that indents the selected lines (the first is plain logic, unit tested)
+    QuickJump.kt, QuickJumpPopup.kt   the list of open tabs and symbols opened from the status bar (the first is plain logic, unit tested)
     TypingLogic.kt       auto-closing brackets and smart indentation (plain logic, unit tested)
     EditorTuning.kt      the limits and lists set on the Editor advanced page
     IndentDefault.kt     the indentation chosen for files that show no pattern (plain logic, unit tested)
@@ -182,7 +185,7 @@ app/src/main/kotlin/com/whatcode/
     StorageAccess.kt     the access to all files: whether it is given, and the settings page for it
     SessionStore.kt      remembers the open files for the next start
     SessionPlan.kt       how the remembered tabs are brought back, the Termux and server ones last (plain logic, unit tested)
-  run/                 Run and the web view: what to run, the page server, the web view screen, and the console (the script sent into the page, results as rows that open, the log and the history of typed lines; plain logic is unit tested)
+  run/                 `.http` and `.rest` files (HttpFileParser, HttpRunner, HttpShown, HttpPanel, HttpController); Run and the web view: what to run, the page server, the web view screen, and the console (the script sent into the page, results as rows that open, the log and the history of typed lines; plain logic is unit tested)
   terminal/            the terminal: the emulator (plain logic, unit tested), its view, tabs and quick panel, the built-in Alpine Linux setup (BuiltinEnv, TarExtractor, Proot), the environment check (EnvCheck), the optional Termux bridge (TermuxBridge), the server connection and the messages of its file view (plain logic, unit tested)
   git/                 Git: the built-in Eclipse JGit backend (NativeGitBackend), the client, the parsers, diffs, hunk patches, conflicts and the commit graph (plain logic, unit tested), the diff, conflict and Git screens, and the editor's change bars
   remote/              remote files: the saved connections and keys (plain logic, unit tested), the FTP, FTPS and SFTP clients, the SSH shell, remote language servers over SSH (`RemoteLsp`, `RemoteDevSettings`, `SshExec`, `RemoteServerSet`), the Keystore lock, the Remote files screen and what it hands to the editor
@@ -229,6 +232,7 @@ app/src/main/kotlin/com/whatcode/
     AppTheme.kt          colors, light/dark mode and drawing helpers
     BusyDialog.kt        the progress box for a job that runs in the background: file name, bar, Cancel and Hide
     ThemedPopup.kt       pop-up menus drawn in the current theme's colors
+    RightClick.kt        a mouse or touchpad right click on a view
     Accents.kt, Contrast.kt   accent colors and the readability checks
     ThemeColors.kt       the screen colors a theme changes, kept readable (plain logic, unit tested)
     ThemeFile.kt         the JSON of themes a person adds (plain logic, unit tested)

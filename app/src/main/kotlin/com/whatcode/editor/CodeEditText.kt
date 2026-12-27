@@ -369,7 +369,10 @@ class CodeEditText(context: Context) : EditText(context) {
         if (l != null) drawProblems(canvas, l)
         // The hints go first, then the lenses: the words of a problem start after both.
         if (l != null) inlay.draw(canvas, l)
-        if (l != null) lens.draw(canvas, l)
+        if (l != null) {
+            lens.draw(canvas, l)
+            requestLens.draw(canvas, l)
+        }
         if (l != null) drawProblemWords(canvas, l)
         if (l != null) marksField?.drawOver(canvas, l, ::filledTo)
         if (l != null) drawProblemEdge(canvas, l)
@@ -380,7 +383,7 @@ class CodeEditText(context: Context) : EditText(context) {
 
     /** How far [row] is filled after its text by hints, lenses and the words of a problem, or -1. */
     private fun filledTo(row: Int): Float {
-        var end = maxOf(inlay.endOfRow(row), lens.endOfRow(row))
+        var end = maxOf(inlay.endOfRow(row), lens.endOfRow(row), requestLens.endOfRow(row))
         val l = layout ?: return end
         val top = l.getLineTop(row) + totalPaddingTop
         for ((rect, _) in inlineHits) if (Math.abs(rect.top - top) < 4f * resources.displayMetrics.density) end = maxOf(end, rect.right)
@@ -1089,6 +1092,10 @@ class CodeEditText(context: Context) : EditText(context) {
     /** The small tappable lines a language server gives for a place (`3 references`, `Run test`), drawn after the hints (see [LensLayer]). */
     val lens = LensLayer(this)
 
+    /** The Run words over the requests of a `.http` file: drawn as code lens is, but not a language server's. */
+    val requestLens = LensLayer(this).apply { hideTyping = false }
+    var onRequestLens: ((offset: Int) -> Unit)? = null
+
     /** Proposed changes waiting for review (see [ReviewLayer]). */
     val review = ReviewLayer(this)
 
@@ -1124,6 +1131,13 @@ class CodeEditText(context: Context) : EditText(context) {
             MotionEvent.ACTION_UP -> {
                 if (!tapValid) return
                 tapValid = false
+                val run = requestLens.hits.firstOrNull { it.first.contains(event.x + scrollX, event.y + scrollY) }
+                if (run != null) {
+                    if (event.eventTime - event.downTime < android.view.ViewConfiguration.getLongPressTimeout()) {
+                        onRequestLens?.invoke(run.second.placed.offset)
+                    }
+                    return
+                }
                 val h = hooks
                 val p = pluginHooks
                 if (h == null && p == null) return
@@ -1685,7 +1699,7 @@ class CodeEditText(context: Context) : EditText(context) {
             best = null
             val row = l.getLineForOffset(bestEnd.coerceIn(0, t.length))
             if (row < firstRow || row > lastRow) return
-            val hintEnd = maxOf(inlay.endOfRow(row), lens.endOfRow(row))
+            val hintEnd = maxOf(inlay.endOfRow(row), lens.endOfRow(row), requestLens.endOfRow(row))
             val x = maxOf(
                 l.getLineRight(row) + totalPaddingLeft + gap, scrollX + compoundPaddingLeft + gap,
                 if (hintEnd >= 0f) hintEnd + gap else 0f,
@@ -1906,6 +1920,7 @@ class CodeEditText(context: Context) : EditText(context) {
                 if (nameUses.isNotEmpty()) nameUses = emptyList()
                 inlay.edited(start, count, after)
                 lens.edited(start, count, after)
+                requestLens.edited(start, count, after)
                 navigation.edited(start, count, after)
                 guideStepCache = 0
                 pendingRemoved = if (replaying) "" else s.subSequence(start, start + count).toString()
