@@ -66,7 +66,7 @@ object ModelPicker {
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(search)
-            addView(view, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(view, LinearLayout.LayoutParams(-1, -2, 1f))
         }
         val dialog: AlertDialog = builder
             .setTitle(activity.getString(if (small) R.string.model_pick_small_title else R.string.model_pick_title))
