@@ -252,6 +252,9 @@ object GitCommands {
         return a
     }
 
+    /** Points a branch that is not checked out at another commit. */
+    fun moveBranch(name: String, target: String): List<String> = listOf("branch", "-f", name, target)
+
     fun deleteBranch(name: String, force: Boolean): List<String> = listOf("branch", if (force) "-D" else "-d", name)
 
     fun deleteRemoteBranch(remote: String, branch: String): List<String> = listOf("push", "--progress", remote, "--delete", branch)

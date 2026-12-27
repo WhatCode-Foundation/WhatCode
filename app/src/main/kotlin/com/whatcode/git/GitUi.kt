@@ -163,6 +163,23 @@ object GitUi {
     }
 
     /** A list of choices in a dialog. */
+    /** A dialog to write or change several lines of text. */
+    fun editText(activity: Activity, title: String, initial: String, action: String, then: (String) -> Unit) {
+        if (!alive(activity)) return
+        val field = android.widget.EditText(activity).apply {
+            setText(initial)
+            minLines = 4
+            maxLines = 12
+            gravity = android.view.Gravity.TOP
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        }
+        android.app.AlertDialog.Builder(activity).setTitle(title).setView(field)
+            .setPositiveButton(action) { _, _ -> then(field.text.toString()) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     fun choose(activity: Activity, title: String?, labels: List<String>, pick: (Int) -> Unit) {
         if (!alive(activity)) return
         val b = AppTheme.dialogBuilder(activity)

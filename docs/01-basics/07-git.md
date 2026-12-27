@@ -24,7 +24,7 @@ For a repository, the panel shows the current branch, with **Fetch**, **Pull** a
 
 **History** and the other tabs open a screen of their own, with a tab bar across the top:
 
-- **History** draws the commit graph. Search the messages, filter by author, or show all branches. Tap a commit to see its details and changes, copy its hash, start a branch at it, check it out, reset the branch to it or open a file's history.
+- **History** draws the commit graph. Search the messages, filter by author, or show all branches. Tap a commit to see its details and changes, copy its hash, start a branch at it, check it out, reset the branch to it, move another branch there or open a file's history. **Move heads** lets you hold a commit that has a branch or HEAD on it and drag that head to another commit: the checked-out branch asks how to reset, another branch is only pointed there, and a detached HEAD checks the commit out. **Edit the commits after this…** opens [Editing commits](#editing-commits).
 - **Branches** lists local and remote branches. Create, rename, delete, check out, and delete a branch on the remote too.
 - **Stashes** lists them with **Apply**, **Pop**, **Branch from stash** and delete. **Apply (keep the stash)** leaves the stash where it is.
 - **Tags** creates, pushes and deletes tags. A message makes an annotated tag. Deleting only touches this repository unless you also choose to remove the tag from the remote.
@@ -32,6 +32,10 @@ For a repository, the panel shows the current branch, with **Fetch**, **Pull** a
 - **Reflog** lists where HEAD has been, so a lost commit can be found and checked out again.
 - **Settings** holds the name and e-mail used on commits, the new-repository branch name, whether pull rebases, whether logins are remembered, and line endings. Global Git settings are saved in WhatCode's `.gitconfig`, and an empty field removes the setting.
 - **Pull requests & CI** opens [Pull requests and CI](../04-online-tools/01-pull-requests-and-ci.md) for GitHub pull requests, GitLab merge requests and CI status.
+
+## Editing commits
+
+The list shows the commits after the one you picked, oldest first. Hold a commit and drag it, or use the arrows, to reorder. Tap its action to **Pick**, **Reword**, **Squash**, **Fixup** or **Drop** it, then tap **Apply**. A conflict stops the rebase; settle it and tap **Continue** in the Git panel. It needs a clean folder and a straight line of commits without merges, and works for folders WhatCode can open itself, not those only Termux can.
 
 ## Differences
 
@@ -45,7 +49,7 @@ Tap a changed file, or a commit's file, to open its differences. A diff shows th
 
 ## Settling conflicts
 
-A file with conflict blocks opens in **Resolve conflicts**. Each block shows **Ours** and **Theirs**, and the common ancestor when you ask for it. Choose **Keep ours**, **Keep theirs**, **Both** or **Both, theirs first** for each block, or **All ours** and **All theirs** for the whole file. A file that one side deleted offers **Keep** or **Delete it**. **Start over** brings the blocks back. When no blocks are left, **Mark as resolved** stages the file. Files that are too large, or are not text, can only keep one side; open them in the editor to settle them by hand.
+A file with conflict blocks opens in **Resolve conflicts**. Each block shows **Ours** and **Theirs**, and the common ancestor when you ask for it. Choose **Keep ours**, **Keep theirs**, **Both**, **Both, theirs first** or **Write it yourself** for each block, or **All ours** and **All theirs** for the whole file. A file that one side deleted offers **Keep** or **Delete it**. **Start over** brings the blocks back. When no blocks are left, **Mark as resolved** stages the file. Files that are too large, or are not text, can only keep one side; open them in the editor to settle them by hand.
 
 ## In the editor
 

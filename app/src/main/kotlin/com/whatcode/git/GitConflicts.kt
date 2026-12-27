@@ -85,7 +85,12 @@ object GitConflicts {
     fun conflictCount(parts: List<ConflictPart>): Int = parts.count { it is ConflictPart.Conflict }
 
     /** The file with the conflict numbered [index] (counting conflicts only) settled as [choice]. */
-    fun resolveOne(text: String, index: Int, choice: ConflictChoice): String {
+    fun resolveOne(text: String, index: Int, choice: ConflictChoice): String = settle(text, index) { chosen(it, choice) }
+
+    /** The same, with [lines] written by the person in place of the block. */
+    fun replaceOne(text: String, index: Int, lines: List<String>): String = settle(text, index) { lines }
+
+    private fun settle(text: String, index: Int, pick: (ConflictPart.Conflict) -> List<String>): String {
         val parts = parse(text)
         var n = 0
         val out = ArrayList<String>()
@@ -93,7 +98,7 @@ object GitConflicts {
             when (p) {
                 is ConflictPart.Text -> out.addAll(p.lines)
                 is ConflictPart.Conflict -> {
-                    if (n++ == index) out.addAll(chosen(p, choice)) else out.addAll(p.raw)
+                    if (n++ == index) out.addAll(pick(p)) else out.addAll(p.raw)
                 }
             }
         }

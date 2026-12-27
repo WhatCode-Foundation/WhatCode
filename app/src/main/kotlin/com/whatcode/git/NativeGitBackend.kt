@@ -624,6 +624,8 @@ object NativeGitBackend {
         val map = HashMap<ObjectId, MutableList<String>>()
         val head = repo.exactRef(Constants.HEAD)
         val headBranch = if (head != null && head.isSymbolic) head.target.name else null
+        // A detached HEAD is a head of its own; on a branch it is named with the branch below.
+        if (head != null && !head.isSymbolic) head.objectId?.let { map.getOrPut(it) { ArrayList() }.add(Constants.HEAD) }
         for (ref in repo.refDatabase.refs) {
             if (ref.name == Constants.HEAD || ref.name.endsWith("/HEAD")) continue
             val id = ref.peeledObjectId ?: ref.objectId ?: continue
@@ -1145,7 +1147,7 @@ object NativeGitBackend {
                 val positional = args.drop(1).filter { !it.startsWith("-") }
                 val name = positional.firstOrNull() ?: return GitOutput(1, "", "Missing branch name")
                 val start = positional.getOrNull(1)
-                val cmd = git.branchCreate().setName(name)
+                val cmd = git.branchCreate().setName(name).setForce("-f" in args)
                 if (!start.isNullOrBlank()) cmd.setStartPoint(start)
                 cmd.call()
                 GitOutput(0, "", "")
@@ -1176,6 +1178,15 @@ object NativeGitBackend {
 
     private fun cmdRebase(repo: Repository, args: List<String>): GitOutput {
         val git = Git(repo)
+        val resumed = when {
+            "--continue" in args -> NativeRebase.resume(repo, RebaseCommand.Operation.CONTINUE)
+            "--skip" in args -> NativeRebase.resume(repo, RebaseCommand.Operation.SKIP)
+            else -> null
+        }
+        if (resumed != null) {
+            return if (resumed.status.isSuccessful) GitOutput(0, resumed.status.toString(), "")
+            else GitOutput(1, "", "Rebase ${resumed.status}")
+        }
         val cmd = git.rebase()
         when {
             "--continue" in args -> cmd.setOperation(RebaseCommand.Operation.CONTINUE)

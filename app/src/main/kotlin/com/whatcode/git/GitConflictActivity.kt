@@ -236,13 +236,19 @@ class GitConflictActivity : Activity() {
         add("Theirs") { one(index, ConflictChoice.THEIRS) }
         add("Both") { one(index, ConflictChoice.BOTH) }
         add("More") {
-            val labels = arrayListOf("Both, theirs first")
+            val labels = arrayListOf("Write it yourself", "Both, theirs first")
             val choices = arrayListOf(ConflictChoice.BOTH_REVERSED)
             if (c.base != null) {
                 labels.add("The common ancestor")
                 choices.add(ConflictChoice.BASE)
             }
-            GitUi.choose(this, "Conflict ${index + 1}", labels) { i -> one(index, choices[i]) }
+            GitUi.choose(this, "Conflict ${index + 1}", labels) { i ->
+                if (i == 0) {
+                    GitUi.editText(this, "Conflict ${index + 1}", (c.ours + c.theirs).joinToString("\n"), "Use this") { own -> ownWords(index, own) }
+                } else {
+                    one(index, choices[i - 1])
+                }
+            }
         }
         content.addView(row)
     }
@@ -250,6 +256,11 @@ class GitConflictActivity : Activity() {
     private fun one(index: Int, choice: ConflictChoice) {
         val old = text ?: return
         write(old, GitConflicts.resolveOne(old, index, choice))
+    }
+
+    private fun ownWords(index: Int, own: String) {
+        val old = text ?: return
+        write(old, GitConflicts.replaceOne(old, index, if (own.isEmpty()) emptyList() else own.removeSuffix("\n").split('\n')))
     }
 
     private fun all(choice: ConflictChoice) {

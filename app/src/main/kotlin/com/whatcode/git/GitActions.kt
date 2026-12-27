@@ -220,21 +220,42 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
         items.add("Revert")
         acts.add { run("Revert", GitCommands.revert(c.hash), mayConflict = true) }
         items.add("Reset the branch to here…")
+        acts.add { resetTo(c) }
+        items.add("Move a branch here…")
         acts.add {
-            GitUi.choose(activity, "Reset to ${c.short}", listOf("Soft: keep the changes staged", "Mixed: keep the changes, unstaged", "Hard: throw the changes away")) { i ->
-                val mode = listOf("soft", "mixed", "hard")[i]
-                if (mode == "hard") {
-                    GitUi.confirm(activity, "Hard reset?", "Every change that is not committed is lost, and commits after ${c.short} leave the branch (the reflog still has them).", "Reset", danger = true) {
-                        run("Reset", GitCommands.reset(mode, c.hash))
-                    }
-                } else {
-                    run("Reset", GitCommands.reset(mode, c.hash))
-                }
+            repo.branches { r ->
+                val local = (r as? GitResult.Ok)?.value?.filter { !it.remote } ?: return@branches
+                GitUi.choose(activity, "Move which branch?", local.map { it.name }) { i -> moveBranch(local[i].name, local[i].current, c) }
             }
+        }
+        if (GitAccess.appCanReach(repo.cwd)) {
+            items.add("Edit the commits after this…")
+            acts.add { GitRebaseActivity.open(activity, repo.cwd, c.hash) }
         }
         items.add("Copy the hash")
         acts.add { GitUi.copy(activity, "hash", c.hash) }
         GitUi.choose(activity, c.short + "  " + c.subject.take(40), items) { k -> acts[k]() }
+    }
+
+    private fun resetTo(c: GitCommit) {
+        GitUi.choose(activity, "Reset to ${c.short}", listOf("Soft: keep the changes staged", "Mixed: keep the changes, unstaged", "Hard: throw the changes away")) { i ->
+            val mode = listOf("soft", "mixed", "hard")[i]
+            if (mode == "hard") {
+                GitUi.confirm(activity, "Hard reset?", "Every change that is not committed is lost, and commits after ${c.short} leave the branch (the reflog still has them).", "Reset", danger = true) {
+                    run("Reset", GitCommands.reset(mode, c.hash))
+                }
+            } else {
+                run("Reset", GitCommands.reset(mode, c.hash))
+            }
+        }
+    }
+
+    /** A branch's head moved to [c]: the checked out one is reset, any other is only pointed there. */
+    fun moveBranch(name: String, current: Boolean, c: GitCommit) {
+        if (current) return resetTo(c)
+        GitUi.confirm(activity, "Move $name to ${c.short}?", "Commits only on $name can be left behind. The reflog keeps them.", "Move", danger = true) {
+            run("Move", GitCommands.moveBranch(name, c.hash))
+        }
     }
 
     // ------------------------------------------------------------------ network

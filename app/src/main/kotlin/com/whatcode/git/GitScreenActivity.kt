@@ -3,12 +3,15 @@ package com.whatcode.git
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.ClipData
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
+import android.view.DragEvent
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextUtils
@@ -64,6 +67,12 @@ class GitScreenActivity : Activity() {
     private var allBranches = true
     private var grep: String? = null
     private var author: String? = null
+
+    /** While on, holding a commit picks up a branch or HEAD to be dragged to another commit. */
+    private var moving = false
+
+    /** Of several heads on one commit, the one chosen to be dragged. */
+    private var picked: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -357,6 +366,11 @@ class GitScreenActivity : Activity() {
             if (allBranches) rev = null
             show()
         }
+        headerAction(if (moving) "Done moving" else "Move heads") {
+            moving = !moving
+            if (moving) GitUi.toast(this, "Hold a commit with a branch or HEAD on it, then drag it to another commit")
+            show()
+        }
         headerAction("Search") {
             GitUi.ask(this, "Search the messages", listOf(Triple("Words in the message", grep.orEmpty(), false)), "Search") { v ->
                 grep = v[0].trim().ifEmpty { null }
@@ -383,7 +397,10 @@ class GitScreenActivity : Activity() {
         list.adapter = adapter
         list.setOnItemClickListener { _, _, i, _ -> rows.getOrNull(i)?.let { showCommit(it.commit) } }
         list.setOnItemLongClickListener { _, _, i, _ ->
-            rows.getOrNull(i)?.let { r -> actions.commitMenu(r.commit) { showCommit(r.commit) } }
+            rows.getOrNull(i)?.let { r ->
+                if (moving) pickUp(r.commit, list.getChildAt(i - list.firstVisiblePosition))
+                else actions.commitMenu(r.commit) { showCommit(r.commit) }
+            }
             true
         }
         list.setOnScrollListener(object : AbsListView.OnScrollListener {
@@ -467,7 +484,60 @@ class GitScreenActivity : Activity() {
                 bottomMargin = dp(4)
             })
             line.minimumHeight = dp(56)
+            if (moving) line.setOnDragListener { v, event -> dragOver(v, event, row.commit) }
             return line
+        }
+    }
+
+    /** Starts dragging the head on [c]. */
+    private fun pickUp(c: GitCommit, view: View?) {
+        val heads = c.refs.filter { it.kind == RefKind.BRANCH || it.kind == RefKind.HEAD }
+        if (view == null) return
+        if (heads.isEmpty()) return GitUi.toast(this, "No branch or HEAD points at this commit")
+        fun start(ref: GitRef) {
+            val data = ClipData.newPlainText("head", ref.name)
+            val shadow = View.DragShadowBuilder(view)
+            if (Build.VERSION.SDK_INT >= 24) view.startDragAndDrop(data, shadow, ref, 0) else {
+                @Suppress("DEPRECATION")
+                view.startDrag(data, shadow, ref, 0)
+            }
+        }
+        if (heads.size == 1) return start(heads[0])
+        // A drag cannot begin once the finger is up, so the choice is kept and the next hold carries it.
+        val kept = heads.firstOrNull { it.name == picked }
+        if (kept != null) return start(kept)
+        GitUi.choose(this, "Which one will you drag?", heads.map { it.name }) { i ->
+            picked = heads[i].name
+            GitUi.toast(this, "Now hold the commit again and drag ${heads[i].name}")
+        }
+    }
+
+    private fun dragOver(view: View, event: DragEvent, target: GitCommit): Boolean {
+        when (event.action) {
+            DragEvent.ACTION_DRAG_ENTERED -> view.alpha = 0.5f
+            DragEvent.ACTION_DRAG_EXITED, DragEvent.ACTION_DRAG_ENDED -> view.alpha = 1f
+            DragEvent.ACTION_DRAG_LOCATION -> historyList?.let { list ->
+                // Near an edge the list scrolls, so that a commit off the screen can be reached.
+                val y = view.top + event.y
+                if (y < dp(64)) list.smoothScrollBy(-dp(56), 100) else if (y > list.height - dp(64)) list.smoothScrollBy(dp(56), 100)
+            }
+            DragEvent.ACTION_DROP -> {
+                view.alpha = 1f
+                val ref = event.localState as? GitRef ?: return false
+                if (target.refs.any { it.name == ref.name && it.kind == ref.kind }) return true
+                picked = null
+                if (ref.kind == RefKind.HEAD) actions.run("Check out", GitCommands.detach(target.hash))
+                else actions.moveBranch(ref.name, ref.current, target)
+            }
+        }
+        return true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (GitRebaseActivity.changed && ::actions.isInitialized) {
+            GitRebaseActivity.changed = false
+            refresh()
         }
     }
 
