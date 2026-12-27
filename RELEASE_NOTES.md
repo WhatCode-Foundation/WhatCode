@@ -30,6 +30,7 @@
 - Swipe with two fingers to indent, and long-press the status bar to jump to a tab or symbol ([`aaeae3d`](https://github.com/theforgottenmanofwild/WhatCode/commit/aaeae3d07d2dffb84ab144f0e5492406983845d1))
 - Send the requests in `.http` and `.rest` files with a tap on **Run**, with variables from `.env` ([`e413e1f`](https://github.com/theforgottenmanofwild/WhatCode/commit/e413e1fcf79d03e8c774efd4cc8e2cf3fbc3ce80))
 - Look into `.db`, `.sqlite` and `.sqlite3` files: tables, schema, rows and queries, read-only unless you turn writing on ([`7429d19`](https://github.com/theforgottenmanofwild/WhatCode/commit/7429d199193bf944b2453574fb5351f850541b03))
+- Open a web preview on another device on your network with **Share on LAN** and a QR code ([`54ade7e`](https://github.com/theforgottenmanofwild/WhatCode/commit/54ade7e2e435986d6a1dd9e31283cf78a843073c))
 
 ## 🚀 Improved
 
