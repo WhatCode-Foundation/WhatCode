@@ -12,7 +12,9 @@ import java.net.Socket
 import java.net.URLDecoder
 import java.util.Collections
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Serves a folder over HTTP on this phone only (127.0.0.1, a port the system picks), so that a page opened in the
@@ -41,23 +43,32 @@ class StaticServer(
     private val base = root.canonicalFile
 
     @Volatile private var closed = false
+    private val acceptDone = CountDownLatch(1)
 
     val port: Int get() = server.localPort
 
     init {
         pool.execute {
-            while (!closed) {
-                val socket = try {
-                    server.accept()
-                } catch (_: IOException) {
-                    break
+            try {
+                while (!closed) {
+                    val socket = try {
+                        server.accept()
+                    } catch (_: IOException) {
+                        break
+                    }
+                    if (closed) {
+                        runCatching { socket.close() }
+                        break
+                    }
+                    if (shared != null && open.size >= MAX_SHARED_REQUESTS) {
+                        runCatching { socket.close() }
+                        continue
+                    }
+                    open.add(socket)
+                    runCatching { pool.execute { serve(socket) } }.onFailure { runCatching { socket.close() } }
                 }
-                if (shared != null && open.size >= MAX_SHARED_REQUESTS) {
-                    runCatching { socket.close() }
-                    continue
-                }
-                open.add(socket)
-                runCatching { pool.execute { serve(socket) } }.onFailure { runCatching { socket.close() } }
+            } finally {
+                acceptDone.countDown()
             }
         }
     }
@@ -68,6 +79,8 @@ class StaticServer(
         // Closing the sockets ends the requests that are being answered too.
         synchronized(open) { open.forEach { runCatching { it.close() } } }
         pool.shutdownNow()
+        // Wait briefly so the accept thread wakes and releases the listening socket fd before close() returns.
+        runCatching { acceptDone.await(1, TimeUnit.SECONDS) }
     }
 
     private fun serve(socket: Socket) {
