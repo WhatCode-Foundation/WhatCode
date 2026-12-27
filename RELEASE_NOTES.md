@@ -15,8 +15,10 @@
 ## ✨ Newly added
 
 - A **History graph** button in the Git panel, **Edit commits** above the graph and a **⋮** on each commit ([`11b4eac`](https://github.com/theforgottenmanofwild/WhatCode/commit/11b4eace56e3fd0221f27a607b8fd9ba7ed4ffd2))
-
-
+- **Pull and push** when a push is refused because the remote has newer commits ([`014fe5a`](https://github.com/theforgottenmanofwild/WhatCode/commit/014fe5ac4efe118d60e657c8a913f2b8d119b9a2))
+- **Undo last commit**, and **Undo** right after editing commits ([`014fe5a`](https://github.com/theforgottenmanofwild/WhatCode/commit/014fe5ac4efe118d60e657c8a913f2b8d119b9a2))
+- Use a saved SSH key for Git remotes, under **Settings > Tools > Git** ([`b9cf896`](https://github.com/theforgottenmanofwild/WhatCode/commit/b9cf896e7bc995452b7908c28c8481e5d6486dd9))
+- Edit commits in folders only Termux can open ([`e87d029`](https://github.com/theforgottenmanofwild/WhatCode/commit/e87d0296f6ab848de6f5f5019c08f983643f16f6))
 
 ## 🚀 Improved
 
@@ -28,7 +30,7 @@
 
 ## 🧩 Bug fixes
 
-
+- **Force push** no longer overwrites commits on the remote that you have not fetched ([`014fe5a`](https://github.com/theforgottenmanofwild/WhatCode/commit/014fe5ac4efe118d60e657c8a913f2b8d119b9a2))
 
 ## 🧹 Removed
 
