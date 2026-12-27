@@ -9,8 +9,12 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.whatcode.run.LanShareActivity
+import com.whatcode.run.LocalUrls
+import com.whatcode.run.PreviewShare
 import com.whatcode.tasks.TaskController
 import com.whatcode.tasks.TasksFile
+import com.whatcode.terminal.TerminalHub
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.Badges
 import com.whatcode.ui.Loading
@@ -58,6 +62,9 @@ internal class RunPanel(
         section("RUN")
         val runRow = row("Run", "Working it out…", mono = true) { host.runFile(false) }
         row("Change the run command", null) { host.runFile(true) }
+        if (PreviewShare.current() != null || TerminalHub.sessions.any { LocalUrls.find(it.emulator.screenText()) != null }) {
+            row("Share on LAN", PreviewShare.share?.url ?: "Let other devices open what is running") { LanShareActivity.open(activity) }
+        }
 
         val terminal = host.terminalEnabled()
         section("TERMINAL")

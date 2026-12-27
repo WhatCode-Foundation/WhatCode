@@ -5,6 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -13,6 +15,9 @@ import android.os.IBinder
 import android.os.Looper
 import com.whatcode.ErrorLog
 import com.whatcode.MainActivity
+import com.whatcode.run.LanShare
+import com.whatcode.run.LanShareActivity
+import com.whatcode.run.PreviewShare
 import com.whatcode.terminal.terminalSettings
 import java.util.concurrent.Executors
 
@@ -31,6 +36,7 @@ class BackgroundService : Service() {
     private val poll = object : Runnable {
         override fun run() {
             work.execute {
+                if (PreviewShare.share != null) PreviewShare.dropIfMoved(LanShare.cards())
                 val load = try {
                     BackgroundKeeper.measure(applicationContext)
                 } catch (e: Exception) {
@@ -47,15 +53,25 @@ class BackgroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            // Without the notification nothing would show that the page is shared.
+            PreviewShare.stop()
             BackgroundKeeper.letGo()
             end()
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_COPY || intent?.action == ACTION_UNSHARE) {
+            if (intent.action == ACTION_UNSHARE) PreviewShare.stop() else PreviewShare.share?.let {
+                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Address", it.url))
+            }
+            if (running) updated(BackgroundKeeper.lastLoad) else stopSelf()
             return START_NOT_STICKY
         }
         if (!running) {
             running = true
             emptyLooks = 0
-            shownText = BackgroundLogic.summary(BackgroundKeeper.lastLoad)
-            val n = notification(shownText)
+            val text = BackgroundLogic.summary(BackgroundKeeper.lastLoad)
+            shownText = key(text)
+            val n = notification(text)
             if (Build.VERSION.SDK_INT >= 34) {
                 startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             } else {
@@ -86,11 +102,14 @@ class BackgroundService : Service() {
         }
         emptyLooks = 0
         val text = BackgroundLogic.summary(load)
-        if (text != shownText) {
-            shownText = text
+        if (key(text) != shownText) {
+            shownText = key(text)
             runCatching { getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(text)) }
         }
     }
+
+    /** What the notification shows, to tell when it has to be made again. */
+    private fun key(text: String) = "$text|${PreviewShare.share?.url}|${PreviewShare.current() != null}"
 
     private fun end() {
         running = false
@@ -116,16 +135,34 @@ class BackgroundService : Service() {
             this, 1, Intent(this, BackgroundService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return Notification.Builder(this, CHANNEL)
+        fun action(words: String, intent: PendingIntent) = Notification.Action.Builder(null, words, intent).build()
+        fun command(request: Int, name: String) = PendingIntent.getService(
+            this, request, Intent(this, BackgroundService::class.java).setAction(name),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val share = PreviewShare.share
+        val builder = Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle("WhatCode is running")
-            .setContentText("Keeping $text")
+            .setContentText(share?.url ?: "Keeping $text")
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_SERVICE)
-            .addAction(Notification.Action.Builder(null, "Stop keeping alive", stop).build())
-            .build()
+        if (share != null) {
+            // The address opens the files, so it is not shown on the lock screen.
+            builder.setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setStyle(Notification.BigTextStyle().bigText("Sharing on the network: ${share.url}\nKeeping $text"))
+                .addAction(action("Copy address", command(2, ACTION_COPY)))
+                .addAction(action("Stop sharing", command(3, ACTION_UNSHARE)))
+        } else if (PreviewShare.current() != null) {
+            val ask = PendingIntent.getActivity(
+                this, 4, Intent(this, LanShareActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            builder.addAction(action("Share on LAN", ask))
+        }
+        return builder.addAction(action("Stop keeping alive", stop)).build()
     }
 
     companion object {
@@ -133,6 +170,8 @@ class BackgroundService : Service() {
         private const val NOTIFICATION_ID = 41
         private const val POLL_MS = 5000L
         const val ACTION_STOP = "com.whatcode.background.STOP"
+        private const val ACTION_COPY = "com.whatcode.background.COPY_ADDRESS"
+        private const val ACTION_UNSHARE = "com.whatcode.background.STOP_SHARING"
 
         /** True while the service is up. */
         @Volatile var running = false

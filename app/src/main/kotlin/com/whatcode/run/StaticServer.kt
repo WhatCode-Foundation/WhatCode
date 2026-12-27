@@ -10,6 +10,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
+import java.util.Collections
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -17,11 +18,25 @@ import java.util.concurrent.Executors
  * Serves a folder over HTTP on this phone only (127.0.0.1, a port the system picks), so that a page opened in the
  * in-app web view finds its own styles, scripts and images next to it. It never leaves [root]. When [token] is
  * given, only a request that carries the cookie `wc_run=<token>` is answered, so another app on the phone cannot read
- * the folder through the port. No Android here (unit tested).
+ * the folder through the port.
+ *
+ * With [shared], the server listens on that address instead, for other devices to reach (Share on LAN). It then needs
+ * a [token], which the first request may carry in its address (`?wc_token=`) and is answered with the cookie; files
+ * that tend to hold secrets ([isPrivate]) are not served, and only a few requests are answered at once.
+ * No Android here (unit tested).
  */
-class StaticServer(private val root: File, private val token: String? = null) : Closeable {
+class StaticServer(
+    private val root: File,
+    private val token: String? = null,
+    private val shared: InetAddress? = null,
+) : Closeable {
 
-    private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
+    init {
+        require(shared == null || !token.isNullOrEmpty()) { "A shared server needs a token" }
+    }
+
+    private val server = ServerSocket(0, 50, shared ?: InetAddress.getByName("127.0.0.1"))
+    private val open = Collections.synchronizedSet(HashSet<Socket>())
     private val pool = Executors.newCachedThreadPool { Thread(it, "static-server").apply { isDaemon = true } }
     private val base = root.canonicalFile
 
@@ -37,7 +52,12 @@ class StaticServer(private val root: File, private val token: String? = null) : 
                 } catch (_: IOException) {
                     break
                 }
-                pool.execute { serve(socket) }
+                if (shared != null && open.size >= MAX_SHARED_REQUESTS) {
+                    runCatching { socket.close() }
+                    continue
+                }
+                open.add(socket)
+                runCatching { pool.execute { serve(socket) } }.onFailure { runCatching { socket.close() } }
             }
         }
     }
@@ -45,6 +65,8 @@ class StaticServer(private val root: File, private val token: String? = null) : 
     override fun close() {
         closed = true
         runCatching { server.close() }
+        // Closing the sockets ends the requests that are being answered too.
+        synchronized(open) { open.forEach { runCatching { it.close() } } }
         pool.shutdownNow()
     }
 
@@ -58,28 +80,37 @@ class StaticServer(private val root: File, private val token: String? = null) : 
                 val parts = request.lineSequence().first().split(' ')
                 if (parts.size < 2) return respond(out, 400, "Bad Request", "text/plain", "Bad request".toByteArray(), true)
                 val head = parts[0] == "HEAD"
-                if (token != null && !carriesToken(request, token)) {
+                val fromAddress = shared != null && token != null && addressToken(parts[1]) == token
+                if (token != null && !fromAddress && !carriesToken(request, token)) {
                     return respond(out, 403, "Forbidden", "text/plain", "Forbidden".toByteArray(), head)
                 }
                 if (parts[0] != "GET" && !head) {
                     return respond(out, 405, "Method Not Allowed", "text/plain", "Only GET and HEAD".toByteArray(), false)
                 }
-                answer(out, parts[1], head)
+                answer(out, parts[1], head, if (fromAddress) "Set-Cookie: $COOKIE=$token; Path=/; HttpOnly; SameSite=Strict\r\n" else "")
             } catch (_: IOException) {
+            } finally {
+                open.remove(socket)
             }
         }
     }
 
-    private fun answer(out: OutputStream, target: String, head: Boolean) {
+    private fun addressToken(target: String): String? =
+        target.substringAfter('?', "").substringBefore('#').split('&')
+            .firstOrNull { it.startsWith("$QUERY=") }?.substringAfter('=')
+
+    private fun answer(out: OutputStream, target: String, head: Boolean, extra: String) {
         val file = resolve(target)
         when {
             file == null -> respond(out, 404, "Not Found", "text/plain", "Not found".toByteArray(), head)
             file.isDirectory -> {
                 val index = listOf("index.html", "index.htm").map { File(file, it) }.firstOrNull { it.isFile }
-                if (index != null) send(out, index, head)
-                else respond(out, 200, "OK", "text/html; charset=utf-8", listing(file, target).toByteArray(), head)
+                // Resolved again, so that an index that is a link to a private file is not served.
+                val shown = index?.let { resolve(target.substringBefore('?').trimEnd('/') + "/" + it.name) }
+                if (shown != null) send(out, shown, head, extra)
+                else respond(out, 200, "OK", "text/html; charset=utf-8", listing(file, target).toByteArray(), head, extra)
             }
-            else -> send(out, file, head)
+            else -> send(out, file, head, extra)
         }
     }
 
@@ -99,25 +130,28 @@ class StaticServer(private val root: File, private val token: String? = null) : 
         if (path.contains('\u0000')) return null
         val file = File(base, path.trimStart('/')).canonicalFile
         val inside = file.path == base.path || file.path.startsWith(base.path.trimEnd('/') + "/")
-        return if (inside && file.exists()) file else null
+        if (!inside || !file.exists()) return null
+        if (shared != null && file.path != base.path && file.path.removePrefix(base.path).split('/').any(::isPrivate)) return null
+        return file
     }
 
-    private fun send(out: OutputStream, file: File, head: Boolean) {
+    private fun send(out: OutputStream, file: File, head: Boolean, extra: String) {
         val length = file.length()
-        out.write(header(200, "OK", mime(file.name), length).toByteArray())
+        out.write(header(200, "OK", mime(file.name), length, extra).toByteArray())
         if (!head) file.inputStream().use { copy(it, out) }
         out.flush()
     }
 
-    private fun respond(out: OutputStream, code: Int, text: String, type: String, body: ByteArray, head: Boolean) {
-        out.write(header(code, text, type, body.size.toLong()).toByteArray())
+    private fun respond(out: OutputStream, code: Int, text: String, type: String, body: ByteArray, head: Boolean, extra: String = "") {
+        out.write(header(code, text, type, body.size.toLong(), extra).toByteArray())
         if (!head) out.write(body)
         out.flush()
     }
 
-    private fun header(code: Int, text: String, type: String, length: Long) =
+    private fun header(code: Int, text: String, type: String, length: Long, extra: String) =
         "HTTP/1.1 $code $text\r\nContent-Type: $type\r\nContent-Length: $length\r\nCache-Control: no-store\r\n" +
-            "Connection: close\r\n\r\n"
+            // The address may hold the token, so it is not passed on to other sites.
+            (if (shared != null) "Referrer-Policy: no-referrer\r\n" else "") + extra + "Connection: close\r\n\r\n"
 
     private fun copy(input: InputStream, out: OutputStream) {
         val buffer = ByteArray(16 * 1024)
@@ -130,7 +164,8 @@ class StaticServer(private val root: File, private val token: String? = null) : 
 
     private fun readHead(input: InputStream): String? {
         val text = StringBuilder()
-        while (text.length < 16 * 1024) {
+        val end = System.nanoTime() + 15_000_000_000L
+        while (text.length < 16 * 1024 && System.nanoTime() < end) {
             val b = input.read()
             if (b < 0) return null
             text.append(b.toChar())
@@ -141,7 +176,8 @@ class StaticServer(private val root: File, private val token: String? = null) : 
 
     private fun listing(folder: File, target: String): String {
         val shown = target.substringBefore('?').let { if (it.endsWith("/")) it else "$it/" }
-        val rows = (folder.listFiles() ?: emptyArray()).sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase(Locale.ROOT) }))
+        val files = (folder.listFiles() ?: emptyArray()).filter { shared == null || !isPrivate(it.name) }
+        val rows = files.sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase(Locale.ROOT) }))
             .joinToString("\n") { f ->
                 val name = f.name + if (f.isDirectory) "/" else ""
                 "<li><a href=\"${escape(shown)}${escape(java.net.URLEncoder.encode(f.name, "UTF-8").replace("+", "%20"))}${if (f.isDirectory) "/" else ""}\">${escape(name)}</a></li>"
@@ -155,6 +191,18 @@ class StaticServer(private val root: File, private val token: String? = null) : 
     companion object {
         /** The cookie that must carry the token. */
         const val COOKIE = "wc_run"
+
+        /** The part of a shared address that carries the token. */
+        const val QUERY = "wc_token"
+
+        private const val MAX_SHARED_REQUESTS = 32
+
+        /** A file or folder a shared server does not hand out: hidden ones, keys and the HTTP client's variables. */
+        fun isPrivate(name: String): Boolean {
+            val lower = name.lowercase(Locale.ROOT)
+            return lower.startsWith(".") || lower.startsWith("http-client") && lower.endsWith(".env.json") ||
+                listOf(".pem", ".key", ".jks", ".keystore", ".p12").any { lower.endsWith(it) }
+        }
 
         private val TYPES = mapOf(
             "html" to "text/html; charset=utf-8", "htm" to "text/html; charset=utf-8", "css" to "text/css; charset=utf-8",

@@ -9,9 +9,20 @@ Open an HTML or SVG file and tap **Run**. The page opens in the web view with it
 - The folder served is the one opened in the sidebar when the page is inside it, or else the page's [project folder](./01-run.md#how-the-project-is-found). Links between pages of that folder work, and so do paths that start with `/`.
 - A folder address with no `index.html` or `index.htm` shows a list of its files.
 - Changes you save show after **↻** (reload).
-- The page is served only to the web view, and only while it is open: other apps on the phone cannot read the folder through it, and **Open in browser** cannot open it.
+- Unless you share it, the page is served only to the web view, and only while it is open: other apps on the phone cannot read the folder through it, and **Open in browser** cannot open it.
 
 A page that is not saved in a folder yet opens in the [preview](../01-basics/02-using-the-editor.md#running-and-previewing) instead.
+
+## Share on LAN
+
+To open a page of a folder on another device on the same Wi-Fi or hotspot, choose **Share on LAN** in the web view's menu, then confirm. It is also in the command palette, in the sidebar's Run panel while something is running, and on the background notification while a page is open.
+
+The screen shows the address, **Copy address**, a QR code to scan and **Stop sharing**.
+
+- Sharing is off until you choose it, and it ends when you close the web view, leave that network or tap **Stop keeping alive**.
+- The address carries a random token. Anyone who has the whole address can read the files of the shared folder. Hidden files and folders, key files (`.pem`, `.key`, `.jks`, `.keystore`, `.p12`) and `http-client` variable files are not served.
+- The connection is not encrypted, so share only on a network you trust.
+- A dev server started in the terminal is not shared by WhatCode. If it listens only on this phone, other devices cannot reach it. If it already listens on the network, the screen shows its address; it has no token, and only stopping the program closes it.
 
 ## Programs that serve a page
 

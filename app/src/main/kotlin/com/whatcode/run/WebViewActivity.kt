@@ -42,6 +42,7 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.background.BackgroundKeeper
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.Icon
 import com.whatcode.ui.Icons
@@ -76,6 +77,8 @@ class WebViewActivity : Activity() {
     private var server: StaticServer? = null
     /** Takes the server off the Processes list. */
     private var unlist: (() -> Unit)? = null
+    /** Takes the page off what can be shared on the network, and stops sharing it. */
+    private var unshare: (() -> Unit)? = null
     private var startUrl = ""
     private var failed: String? = null
     private var errors = 0
@@ -160,6 +163,8 @@ class WebViewActivity : Activity() {
         }
         server = s
         unlist = AppProcesses.preview(this, root, s.port) { runOnUiThread { s.close(); if (!isFinishing) finish() } }
+        unshare = PreviewShare.add(File(root), page)
+        BackgroundKeeper.poke()
         val origin = "http://127.0.0.1:${s.port}"
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
@@ -238,6 +243,7 @@ class WebViewActivity : Activity() {
         popup.menu.add(0, 2, 1, "Open in browser")
         popup.menu.add(0, 3, 2, "Copy address")
         popup.menu.add(0, 4, 3, "Back to the first page")
+        popup.menu.add(0, 5, 4, "Share on LAN")
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> showConsole(consoleBox.visibility != View.VISIBLE)
@@ -248,6 +254,7 @@ class WebViewActivity : Activity() {
                     toast("Address copied")
                 }
                 4 -> web.loadUrl(startUrl)
+                5 -> LanShareActivity.open(this)
             }
             true
         }
@@ -657,6 +664,7 @@ class WebViewActivity : Activity() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         if (::web.isInitialized) web.destroy()
+        unshare?.invoke()
         unlist?.invoke()
         server?.close()
         server = null

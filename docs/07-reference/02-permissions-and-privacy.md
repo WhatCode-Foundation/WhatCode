@@ -44,6 +44,8 @@ WhatCode also lets Android show whether Termux is installed, so the terminal's s
 
 Apart from remote language servers and plain FTP connections you chose, everything WhatCode itself sends is encrypted or uses `https`. Plain `http` is allowed only for addresses on the phone (`localhost` and `127.0.0.1`), which is what the web view needs for the pages Run serves and the dev servers you start. The app has no ads, no analytics and no tracking.
 
+[Share on LAN](../03-running-code/02-web-view.md#share-on-lan) is the one time WhatCode answers other devices: only after you confirm it, over plain `http`, to whoever on the network has the address with its token.
+
 ## Turning things off
 
 - Turn off **Check for updates when the app opens** on the **Update App** page, and the app stops looking for updates by itself.
