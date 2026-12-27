@@ -44,6 +44,8 @@ When a folder has nothing to list, the middle of the screen says why and offers 
 
 Tap the round **+** at the bottom right. It opens two smaller buttons above it, **New folder** and **New file**. **New file** lets you pick a starter template (Empty, Kotlin, Java, Python, HTML, CSS, JSON, Markdown or Shell) and asks for a name; **New folder** creates an empty folder. Tap the **+** again (it has turned into an x) to close them without making anything.
 
+In the editor, **+ New** at the top of the sidebar's **Files** tree makes a **New file** or **New folder** in the open folder; long press a folder to make one inside it. These two are for folders of this phone. **New project**, there and on the button shown when no folder is open, makes a folder with a `README.md` in **WhatCodeProjects** on the phone's storage and opens it.
+
 ## Working with files and folders
 
 Tap the **⋮** at the end of a row for its menu (the **⋮** can be hidden in **Settings > Tools > File explorer > Taps**). The menu has these actions, and **Settings > Tools > File explorer > Row menu** chooses which of them show and in what order:

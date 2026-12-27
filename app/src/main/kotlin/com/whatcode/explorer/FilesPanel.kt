@@ -18,6 +18,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.whatcode.apk.ApkDialogs
 import com.whatcode.apk.BuildOutputLocator
+import com.whatcode.files.FolderSource
 import com.whatcode.files.Workspace
 import com.whatcode.settings.ApkSettings
 import com.whatcode.ui.AppTheme
@@ -89,6 +90,9 @@ internal class FilesPanel(
             setPadding(dp(10), 0, dp(4), 0)
         }
         header.addView(folderTitle, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val add = smallButton("+ New") {}
+        add.setOnClickListener { addMenu(add, workspace.rootId) }
+        header.addView(add, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)))
         header.addView(
             smallButton("Refresh") {
                 cache.clear()
@@ -119,6 +123,50 @@ internal class FilesPanel(
         minimumWidth = 0
         setPadding(dp(10), 0, dp(10), 0)
         setOnClickListener { onClick() }
+    }
+
+    /** New file and New folder inside [parentId] (when a folder is open), and New project. */
+    private fun addMenu(anchor: View, parentId: String?) {
+        val popup = AppTheme.popup(activity, anchor, Gravity.END)
+        val source = workspace.folderSource
+        if (workspace.hasFolder && parentId != null && (source == null || source is FolderSource.Phone)) {
+            popup.menu.add(0, 1, 0, "New file")
+            popup.menu.add(0, 2, 1, "New folder")
+        }
+        popup.menu.add(0, 3, 2, "New project")
+        popup.setOnMenuItemClickListener { item ->
+            if (item.itemId == 3) newProject(activity, workspace)
+            else if (parentId != null) create(parentId, isDir = item.itemId == 2)
+            true
+        }
+        popup.show()
+    }
+
+    private fun create(parentId: String, isDir: Boolean) {
+        askName(activity, Typeface.DEFAULT, if (isDir) "New folder" else "New file", "", "Create") { name ->
+            Thread {
+                val result = runCatching { workspace.create(parentId, name.trim(), isDir) }
+                ui.post {
+                    if (!alive()) return@post
+                    result.onSuccess { uri ->
+                        if (parentId != workspace.rootId) expanded.add(parentId)
+                        refresh()
+                        if (!isDir && uri != null) {
+                            close()
+                            host.openFile(uri)
+                        }
+                    }.onFailure { Toast.makeText(activity, it.message ?: "Couldn't create it.", Toast.LENGTH_LONG).show() }
+                }
+            }.start()
+        }
+    }
+
+    /** Reads the folders again, keeping the open ones open. */
+    fun refresh() {
+        cache.clear()
+        errors.clear()
+        loading.clear()
+        render()
     }
 
     private fun note(text: String, depth: Int = 0) = TextView(activity).apply {
@@ -402,6 +450,12 @@ internal class FilesPanel(
                 host.openFile(uri)
             }
         }
+        if (e.isDir) {
+            row.setOnLongClickListener {
+                addMenu(row, e.id)
+                true
+            }
+        }
         row.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40))
         return row
     }
@@ -428,6 +482,17 @@ internal fun noFolderView(activity: Activity, palette: AppTheme.Palette, workspa
                 setOnClickListener { workspace.pickFolder() }
             },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(0, dp(12), 0, 0) }
+        )
+        addView(
+            Button(activity).apply {
+                text = "New project"
+                isAllCaps = false
+                textSize = 14f
+                setTextColor(palette.text)
+                AppTheme.button(activity, this, palette)
+                setOnClickListener { newProject(activity, workspace) }
+            },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(0, dp(8), 0, 0) }
         )
     }
 }

@@ -33,6 +33,8 @@ object Protocol {
                 "tap {element}: tap a numbered element\n" +
                 "type_text {element, text}: replace the text of a numbered text field\n" +
                 "insert_code {text}: insert at the cursor or over the selection in the editor\n" +
+                "create_project {name}: make a new project folder and open it; needs no open folder. Then add its files " +
+                "with write_file\ncreate_folder {path}\n" +
                 "open_file {path, line}\nlist_files {path}\nread_file {path}\nwrite_file {path, content}\n" +
                 "propose_edit {path, content}: the whole new content of a file, for the person to review change by change; " +
                 "use one per file, and prefer it to write_file for changing files\ndelete_file {path}\n" +

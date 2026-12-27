@@ -219,6 +219,9 @@ class Sidebar(
     private var editorPanel = Panel.FILES
 
     private val files = FilesPanel(activity, workspace, host, palette, close = { close() }, isShowing = { current == Panel.FILES })
+    /** Files were made or removed from outside the sidebar. */
+    fun filesChanged() = files.refresh()
+
     private val searchPanel = SearchPanel(activity, workspace, host, palette, prefs, close = { close() }, hideKeyboard = { hideKeyboard() })
     private val explorerPanel = ExplorerOptionsPanel(activity, palette, host) { close() }
     private val runPanel = RunPanel(activity, palette, host) { close() }

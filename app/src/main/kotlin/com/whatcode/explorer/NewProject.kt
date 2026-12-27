@@ -1,0 +1,31 @@
+package com.whatcode.explorer
+
+import android.app.Activity
+import android.graphics.Typeface
+import android.os.Environment
+import android.widget.Toast
+import com.whatcode.files.FolderSource
+import com.whatcode.files.Projects
+import com.whatcode.files.StorageAccess
+import com.whatcode.files.Workspace
+import java.io.File
+
+/** The folder new projects are made in. */
+internal fun projectsHome(): File = File(Environment.getExternalStorageDirectory(), Projects.HOME)
+
+/** Asks for a name, makes the project and opens it in the editor. */
+internal fun newProject(activity: Activity, workspace: Workspace) {
+    fun toast(message: String) = Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
+    if (!StorageAccess.granted(activity)) {
+        toast("Turn on access to all files, then try New project again.")
+        StorageAccess.openSettings(activity)
+        return
+    }
+    askName(activity, Typeface.DEFAULT, "New project", "", "Create") { name ->
+        try {
+            workspace.openSource(FolderSource.Phone(Projects.create(projectsHome(), name).absolutePath))
+        } catch (e: Exception) {
+            toast(e.message ?: "Couldn't create the project.")
+        }
+    }
+}

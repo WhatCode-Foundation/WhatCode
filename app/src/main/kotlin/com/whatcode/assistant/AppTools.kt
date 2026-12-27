@@ -7,6 +7,9 @@ import android.os.Looper
 import android.view.View
 import android.widget.EditText
 import com.whatcode.editor.CodeEditText
+import com.whatcode.explorer.projectsHome
+import com.whatcode.files.Projects
+import com.whatcode.files.StorageAccess
 import com.whatcode.palette.Command
 import com.whatcode.palette.SettingsPages
 import com.whatcode.plugins.runtime.NativeJsEngine
@@ -37,6 +40,12 @@ interface AssistantApp {
 
     /** See [ContextCollector]; empty when no file is on screen. */
     fun assistantCodeContext(max: Int, tree: com.whatcode.lsp.HierarchyTree?): String
+
+    /** Opens the folder at [path] in the editor. */
+    fun assistantOpenFolder(path: String)
+
+    /** Files or folders were made or removed: the file list is read again. */
+    fun assistantFilesChanged()
 
     /** Shows the proposed changes for review. */
     fun assistantReview()
@@ -96,9 +105,11 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
             val text = onMain { Assistant.app()?.assistantBuffer(full) }?.take(ReviewController.MAX_BYTES.toInt()) ?: files.read(path)
             Step(ActionKind.READ_FILES, "Read " + files.resolve(path).name, "${files.resolve(path).path}\n\n$text") { text }
         }
-        "write_file" -> saved(call.arg("path")).write(call.arg("path"), call.arg("content"))
+        "write_file" -> changing(saved(call.arg("path")).write(call.arg("path"), call.arg("content")))
+        "create_folder" -> changing(files().createFolder(call.arg("path")))
+        "create_project" -> project(call.arg("name"))
         "propose_edit" -> propose(call.arg("path"), call.arg("content"))
-        "delete_file" -> saved(call.arg("path")).delete(call.arg("path"))
+        "delete_file" -> changing(saved(call.arg("path")).delete(call.arg("path")))
         "run_command" -> shell(call.arg("command"))
         "run_code" -> code(call.arg("code"))
         else -> throw ToolError("There is no tool called ${call.tool}.")
@@ -114,7 +125,7 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
 
     private fun app(): AssistantApp = Assistant.app() ?: throw ToolError("The code editor is not open.")
 
-    private fun files() = ProjectFiles(File(onMain { app().assistantFolder() } ?: throw ToolError("Open a folder of this phone first.")))
+    private fun files() = ProjectFiles(File(onMain { app().assistantFolder() } ?: throw ToolError("No folder is open. Use create_project, or ask the person to open a folder of this phone.")))
 
     /** The folder's files, once [path] is known not to hold unsaved changes that writing to the disk would lose. */
     private fun saved(path: String): ProjectFiles {
@@ -143,6 +154,28 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
                 app.assistantReview()
             }
             "Shown to the person for review. Nothing has changed yet."
+        }
+    }
+
+    /** [step], after which the file list is read again. */
+    private fun changing(step: Step) = Step(step.kind, step.title, step.detail) {
+        val result = step.run()
+        onMain { Assistant.app()?.assistantFilesChanged() }
+        result
+    }
+
+    private fun project(name: String): Step {
+        if (name.isBlank()) throw ToolError("Give the project a name.")
+        if (!StorageAccess.granted(activity())) {
+            throw ToolError("WhatCode needs access to all files first. Turn it on in the system settings, then ask again.")
+        }
+        val home = projectsHome()
+        return Step(ActionKind.CREATE_FILE, "Create project $name", "Makes ${File(home, name.trim()).path} and opens it.") {
+            val folder = Projects.create(home, name)
+            val app = main()
+            act { app.assistantOpenFolder(folder.absolutePath) }
+            settle()
+            "Created and opened ${folder.path}. Paths are now relative to it."
         }
     }
 

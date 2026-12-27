@@ -102,6 +102,25 @@ class Workspace(
         return children(tree, parentId)
     }
 
+    /**
+     * Makes an empty file or folder inside [parentId] and gives back its address. Only for folders of this phone.
+     * Writes to storage, so call it off the main thread.
+     */
+    fun create(parentId: String, name: String, isDir: Boolean): Uri? {
+        FileNames.problem(name)?.let { throw FileOpException(it) }
+        val s = source
+        if (s != null) {
+            if (s !is FolderSource.Phone) throw FileOpException("Use the Termux or Remote files screen to create it there.")
+            val made = if (isDir) FileOps.createFolder(File(parentId), name) else FileOps.createFile(File(parentId), name)
+            return uriFor(made.absolutePath)
+        }
+        val tree = treeUri ?: throw FileOpException("No folder open")
+        if (children(tree, parentId).any { it.name.equals(name, ignoreCase = true) }) throw FileOpException("$name already exists")
+        val type = if (isDir) DocumentsContract.Document.MIME_TYPE_DIR else "application/octet-stream"
+        return DocumentsContract.createDocument(activity.contentResolver, docUri(tree, parentId), type, name)
+            ?: throw FileOpException("Couldn't create $name")
+    }
+
     /** Folders from the root down to where the Files list currently is: (document id, name). */
     private val browse = ArrayList<Pair<String, String>>()
 

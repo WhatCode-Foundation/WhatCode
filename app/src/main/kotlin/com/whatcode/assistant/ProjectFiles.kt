@@ -46,6 +46,15 @@ class ProjectFiles(folder: File) {
         }
     }
 
+    fun createFolder(path: String): Step {
+        val file = resolve(path)
+        if (file.exists()) throw ToolError("That already exists.")
+        return Step(ActionKind.CREATE_FILE, "Create folder ${file.name}", file.path) {
+            if (resolve(path) != file || !file.mkdirs()) throw ToolError("The folder could not be created.")
+            "Created."
+        }
+    }
+
     fun delete(path: String): Step {
         val file = resolve(path)
         if (!file.isFile) throw ToolError("Only a single file can be deleted.")

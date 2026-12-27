@@ -324,6 +324,10 @@ class MainActivity : Activity(), AssistantApp {
 
     override fun assistantShowEditor() = showEditorScreen()
 
+    override fun assistantOpenFolder(path: String) = openFolderInEditor(FolderSource.Phone(path))
+
+    override fun assistantFilesChanged() = sidebar.filesChanged()
+
     override fun assistantOpenFile(path: String, line: Int): Boolean = openGitPath(path, line)
 
     override fun assistantBuffer(path: String): String? {

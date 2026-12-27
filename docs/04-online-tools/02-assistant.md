@@ -21,7 +21,7 @@ While the assistant is on, a round button floats over every screen. Drag it anyw
 
 ## What it can do
 
-It can open screens, settings pages and files, run app commands, tap controls, type into fields, insert code, list, read, create, overwrite and delete files of the open folder, run shell commands in the [built-in terminal](../03-running-code/01-terminal.md)'s Linux, and run JavaScript with no files or network. It cannot change its own settings.
+It can open screens, settings pages and files, run app commands, tap controls, type into fields, insert code, list, read, create, overwrite and delete files of the open folder, create folders in it, make a new project (in **WhatCodeProjects** on the phone's storage) and open it in the editor, run shell commands in the [built-in terminal](../03-running-code/01-terminal.md)'s Linux, and run JavaScript with no files or network. It cannot change its own settings.
 
 The older entry points still work: **Assistant: explain the selection** and **Assistant: fix a problem** in the [Command palette](../02-editing/09-command-palette.md), **Ask the assistant** on a problem card (see [Language servers](../02-editing/07-language-servers.md#errors-and-warnings)) and **Write message** in the [Git](../01-basics/07-git.md#the-git-panel) panel.
 
