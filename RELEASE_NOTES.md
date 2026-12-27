@@ -14,6 +14,8 @@
 
 ## ✨ Newly added
 
+- The assistant can add color themes, scroll lists and pages, and press and hold
+- Plugins can play short sounds and read text aloud, under a new **Play sounds** permission (SDK 0.6.0)
 - A **SQL schema editor** on the side rail, with a list and a diagram, `.sql` and SQLite files, and PostgreSQL, MySQL and MariaDB servers
 - An **API tester** on the side rail for REST and GraphQL, with collections, history, environments, a schema explorer and cURL and Postman import
 - A **History graph** button in the Git panel, **Edit commits** above the graph and a **⋮** on each commit ([`11b4eac`](https://github.com/theforgottenmanofwild/WhatCode/commit/11b4eace56e3fd0221f27a607b8fd9ba7ed4ffd2))
@@ -24,6 +26,7 @@
 
 ## 🚀 Improved
 
+- The assistant can now choose items in menus and lists, such as **POST** in the API tester
 
 
 ## ⚙️ Changed
