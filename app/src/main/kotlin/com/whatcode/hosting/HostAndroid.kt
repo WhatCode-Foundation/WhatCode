@@ -1,5 +1,6 @@
 package com.whatcode.hosting
 
+import com.whatcode.assistant.Endpoint
 import android.content.Context
 import com.whatcode.remote.KeystoreLock
 import com.whatcode.remote.RemoteStore
@@ -7,6 +8,7 @@ import com.whatcode.settings.ValueStore
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.Proxy
 import java.net.URL
 
 /** One saved file of the app as a [ValueStore]: a Boolean is kept as one, an Int as an Int, anything else as text. */
@@ -35,7 +37,11 @@ fun hostSettings(context: Context): HostSettings =
  * Requests over https. Redirects are not followed, so that a token never goes to an address it was not meant for.
  * [readTimeoutMs] is how long to wait for an answer; [cancel] ends a request that is waiting.
  */
-class HttpsHostHttp(private val readTimeoutMs: Int = TIMEOUT_MS) : HostHttp {
+class HttpsHostHttp(
+    private val readTimeoutMs: Int = TIMEOUT_MS,
+    /** Also allows plain http to a server on this phone, for the assistant's local models. */
+    private val loopbackHttp: Boolean = false,
+) : HostHttp {
 
     @Volatile private var live: HttpURLConnection? = null
 
@@ -45,8 +51,11 @@ class HttpsHostHttp(private val readTimeoutMs: Int = TIMEOUT_MS) : HostHttp {
     }
 
     override fun send(request: HostRequest): HostResponse {
-        if (!request.url.startsWith("https://")) throw IOException("Only https is used.")
-        val c = URL(request.url).openConnection() as HttpURLConnection
+        val local = loopbackHttp && Endpoint.parse(request.url)?.local == true
+        if (!local && !request.url.startsWith("https://")) throw IOException("Only https is used.")
+        val url = URL(request.url)
+        // A request to this phone must not leave it through a proxy.
+        val c = (if (local) url.openConnection(Proxy.NO_PROXY) else url.openConnection()) as HttpURLConnection
         live = c
         try {
             c.instanceFollowRedirects = false

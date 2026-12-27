@@ -1,5 +1,7 @@
 package com.whatcode.assistant
 
+import android.content.Intent
+import com.whatcode.settings.AssistantActivity
 import android.app.Activity
 import com.whatcode.ErrorLog
 import com.whatcode.editor.CodeEditText
@@ -44,6 +46,9 @@ class EditorAssistant(
         return listOf(
             Command("assistant.explain", "Assistant: explain the selection", needsEditor = true, run = ::explain),
             Command("assistant.fix", "Assistant: fix a problem", needsEditor = true) { host.pickProblem() },
+            Command("assistant.local", "Assistant: use a server on this phone") {
+                activity.startActivity(Intent(activity, AssistantActivity::class.java).putExtra(AssistantActivity.EXTRA_FIND_LOCAL, true))
+            },
             Command("assistant.review", "Assistant: review proposed changes", needsEditor = true) { host.reviewChanges() },
         )
     }

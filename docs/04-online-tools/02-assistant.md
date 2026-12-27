@@ -27,6 +27,16 @@ The older entry points still work: **Assistant: explain the selection** and **As
 
 This documentation ships with the app, so the assistant can open a page of it when you ask how something works or ask it to do something. That needs no permission card. The list of page titles goes with your request, and each page it opens is sent to your service too, which adds to what the request costs.
 
+## Models on this phone
+
+The assistant can use an OpenAI-compatible server that runs on the phone itself, such as `llama-server` or Ollama, in the [built-in terminal](../03-running-code/01-terminal.md)'s Linux or in Termux. WhatCode does not install or start the server or a model. Start it first, for example with `llama-server -m model.gguf --port 8080` or `ollama serve`.
+
+In **Settings > Tools > Assistant**, tap **Use a server on this phone** (also **Assistant: use a server on this phone** in the Command palette). Ports 8080, 11434, 1234 and 8000 are tried, and you pick one of the models found. **Most text sent** is lowered to 6,000 characters if it was higher. For another port, type the address yourself, such as `http://127.0.0.1:9000/v1`.
+
+Plain `http` is accepted only for `127.0.0.1` and `localhost`, and no key is needed or sent. Other apps on your phone can also listen on these ports, so choose a server you started. A local address that arrives by importing settings or by sync is not used until you choose it on this phone.
+
+The first answer can take minutes while the model loads; **Stop** ends the wait. A small model may follow the assistant's instructions poorly, and a server set to a short context can cut the request. If answers are confused, raise the server's context size (`-c` for `llama-server`).
+
 ## Reviewing changes
 
 The assistant can propose changes to several files of the open folder instead of writing them. Nothing changes until you decide. The editor shows the lines that would go in red and the lines that would come in green, with these buttons under it:
@@ -54,6 +64,6 @@ Under **Settings > Tools > Assistant > ALWAYS ACCEPT** you can see, change and r
 
 ## Privacy and backups
 
-Your API key is encrypted in the Android Keystore (in `remote_private`) and locked to the exact host in **Address**; changing **Address** requires entering the key again so a different host never receives it. Requests go over HTTPS only without following redirects, and only the model name and the messages of your request and the results of actions you allowed (with your key in the `Authorization` header) are sent. No telemetry or usage data is collected or sent.
+Your API key is encrypted in the Android Keystore (in `remote_private`) and locked to the exact host in **Address**; changing **Address** requires entering the key again so a different host never receives it. Requests go over HTTPS, or plain `http` to a server on this phone, without following redirects, and only the model name and the messages of your request and the results of actions you allowed (with your key in the `Authorization` header) are sent. No telemetry or usage data is collected or sent.
 
 The key is excluded from JSON exports ([Import and export](../05-the-app/04-import-and-export.md)), [Settings sync](../05-the-app/08-settings-sync.md) and Android backups. **Always accept** choices are excluded too, so an imported file cannot grant anything. Only **Use the assistant**, **Address**, **Model** and **Most text sent** are included in settings exports and sync. See [Permissions and privacy](../07-reference/02-permissions-and-privacy.md#what-goes-over-the-network).

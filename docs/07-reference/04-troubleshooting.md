@@ -214,7 +214,7 @@ If CI reports that the commit is not on GitHub or GitLab yet, your current local
 
 ### Assistant says not ready or key lost after changing address
 
-Open **Settings > Tools > Assistant** and check that **Assistant** is on, the address starts with `https://`, a model name is set and an API key is saved. API keys are locked to the exact host of the saved address, so changing the address to another host requires re-entering the key. See [Assistant](../04-online-tools/02-assistant.md).
+Open **Settings > Tools > Assistant** and check that **Assistant** is on, the address starts with `https://`, a model name is set and an API key is saved. A server on this phone (`http://127.0.0.1` or `localhost`) takes no key, but must be running. API keys are locked to the exact host of the saved address, so changing the address to another host requires re-entering the key. See [Assistant](../04-online-tools/02-assistant.md).
 
 ## Plugins
 

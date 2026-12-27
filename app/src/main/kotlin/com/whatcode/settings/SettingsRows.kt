@@ -368,6 +368,7 @@ object SettingsRows {
             AssistantActivity::class.java,
             "Use the assistant" to "Explains code and writes commit messages",
             "Most text sent" to "Limit on what is sent to the service",
+            "Use a server on this phone" to "Local models with llama-server or Ollama",
         )
         on(
             TerminalActivity::class.java,

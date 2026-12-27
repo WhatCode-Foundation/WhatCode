@@ -1,5 +1,11 @@
 package com.whatcode.settings
 
+import android.app.AlertDialog
+import android.os.Bundle
+import android.view.View
+import com.whatcode.assistant.LocalServers
+import com.whatcode.hosting.HttpsHostHttp
+import com.whatcode.ui.ThemedPopup
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.whatcode.assistant.AssistantSettings
@@ -15,8 +21,18 @@ class AssistantActivity : SettingsPage("Assistant") {
 
     private val settings by lazy { assistantSettings(this) }
 
+    private var localButton: View? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_FIND_LOCAL, false)) {
+            localButton?.let { it.post { findLocal(it) } }
+        }
+    }
+
     override fun render() {
         content.removeAllViews()
+        localButton = null
         switchRow(
             "Use the assistant", settings.enabled,
             "Off until you turn it on. A round button floats over the app: tap it, then circle something to have it " +
@@ -62,15 +78,21 @@ class AssistantActivity : SettingsPage("Assistant") {
 
     private fun service() {
         content.addView(sectionTitle("SERVICE"))
-        content.addView(muted("Any service that accepts chat completion requests over https. Type its address (such as https://host/v1), the name of a model and your own key."))
+        content.addView(muted("Any service that accepts chat completion requests over https. Type its address (such as https://host/v1), the name of a model and your own key. A server on this phone needs no key."))
+        localButton = wide("Use a server on this phone") {}.apply {
+            isAllCaps = false
+            setOnClickListener { findLocal(it) }
+            content.addView(this, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(4)) })
+        }
         action(settings.address.ifEmpty { "Set the address" }) {
             GitUi.ask(this, "Address", listOf(Triple("https://host/v1", settings.address, false)), "Save") { v ->
                 val text = v[0].trim()
                 if (text.isEmpty() || com.whatcode.assistant.Endpoint.parse(text) != null) {
                     settings.address = text
                     render()
+                    fillModel()
                 } else {
-                    GitUi.toast(this, "Type an https address, such as https://host/v1.")
+                    GitUi.toast(this, "Type an https address, such as https://host/v1, or one of this phone, such as http://127.0.0.1:8080/v1.")
                 }
             }
         }
@@ -95,6 +117,10 @@ class AssistantActivity : SettingsPage("Assistant") {
         ) { settings.maxChars = it }
 
         content.addView(sectionTitle("KEY"))
+        if (settings.endpoint?.local == true) {
+            content.addView(muted("No key is needed or sent to a server on this phone."))
+            return
+        }
         val saved = settings.key() != null
         content.addView(muted(if (saved) "A key is saved." else "No key is saved."))
         action(if (saved) "Replace the key" else "Add a key") {
@@ -116,8 +142,73 @@ class AssistantActivity : SettingsPage("Assistant") {
         content.addView(muted("The key is locked with the Android Keystore and left out of backups and settings exports."))
     }
 
+    private fun localHttp() = HttpsHostHttp(PROBE_MS, loopbackHttp = true)
+
+    /** Looks for model servers on the usual ports, off the screen's thread, and lets the person pick a model. */
+    private fun findLocal(anchor: View) {
+        GitUi.toast(this, "Looking for a server on this phone")
+        anchor.isEnabled = false
+        Thread {
+            val servers = LocalServers.scan(::localHttp)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                anchor.isEnabled = true
+                pick(anchor, servers)
+            }
+        }.start()
+    }
+
+    private fun pick(anchor: View, servers: List<LocalServers.Server>) {
+        val choices = servers.flatMap { server -> server.models.take(MAX_CHOICES).map { server to it } }
+        if (choices.isEmpty()) {
+            val why = when {
+                servers.any { it.loading } -> "A server is still loading its model. Try again in a moment."
+                servers.isNotEmpty() -> "A server is running but lists no model. Add one to it, then try again."
+                else -> "Nothing answered on ports ${LocalServers.PORTS.joinToString(", ")}. In the built-in terminal or Termux, start " +
+                    "llama-server -m model.gguf --port 8080, or ollama serve. For another port, set the address yourself."
+            }
+            AlertDialog.Builder(this).setTitle("No model found").setMessage(why).setPositiveButton("OK", null).show()
+            return
+        }
+        val popup = ThemedPopup(this, anchor)
+        choices.forEachIndexed { i, (server, model) ->
+            popup.menu.add(0, i, i, "$model (port ${server.address.substringAfterLast(':').substringBefore('/')})")
+        }
+        popup.setOnMenuItemClickListener { item ->
+            val (server, model) = choices[item.itemId]
+            settings.useLocal(server.address, model)
+            render()
+            GitUi.toast(this, "Using $model. Most text sent is ${String.format("%,d", settings.maxChars)} characters.")
+            true
+        }
+        popup.show()
+    }
+
+    /** After an address of this phone was typed: takes the model's name from the server. */
+    private fun fillModel() {
+        val address = settings.endpoint?.takeIf { it.local }?.text ?: return
+        settings.useLocal(address, settings.model)
+        render()
+        Thread {
+            val name = LocalServers.probe(localHttp(), address)?.models?.firstOrNull()
+            runOnUiThread {
+                if (isFinishing || isDestroyed || settings.address != address) return@runOnUiThread
+                if (name == null) return@runOnUiThread GitUi.toast(this, "No server answered there yet.")
+                settings.model = name
+                render()
+            }
+        }.start()
+    }
+
     private fun action(label: String, run: () -> Unit) = content.addView(
         wide(label, run).apply { isAllCaps = false },
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(4)) },
     )
+
+    companion object {
+        /** Starts looking for a server on this phone as the page opens. */
+        const val EXTRA_FIND_LOCAL = "find_local"
+        private const val PROBE_MS = 3_000
+        private const val MAX_CHOICES = 20
+    }
 }

@@ -134,6 +134,7 @@ class AssistantTest {
         val endpoint = section.kindOf(AssistantSettings.ENDPOINT)!!
         assertEquals("https://h.org/v1", endpoint.fromFile("https://h.org/v1"))
         assertNull(endpoint.fromFile("http://h.org"))
+        assertNull(section.kindOf(AssistantSettings.LOCAL))
         assertNull(section.kindOf(AssistantSettings.MAX_CHARS)!!.fromFile(5L))
     }
 

@@ -262,10 +262,11 @@ object Assistant {
         }
         val id = ++run
         val box = Sandbox(NativeJsEngine)
-        val wire = HttpsHostHttp(READ_MS)
+        val local = settings.endpoint?.local == true
+        val wire = HttpsHostHttp(if (local) LOCAL_READ_MS else READ_MS, loopbackHttp = true)
         sandbox = box
         http = wire
-        working = "Thinking"
+        working = thinking("Thinking", local)
         refresh()
         val stage = AppStage(id, settings, AppTools(box, helpPages(app)), AssistantClient(settings, wire))
         val permissions = assistantPermissions(app)
@@ -354,11 +355,17 @@ object Assistant {
 
         override fun working(title: String) = onMain {
             if (id == run) {
-                working = title
+                working = thinking(title, settings.endpoint?.local == true)
                 refresh()
             }
         }
     }
 
     private const val READ_MS = 120_000
+
+    /** A model on the phone may first have to be read from storage, and then writes slowly. */
+    private const val LOCAL_READ_MS = 600_000
+
+    private fun thinking(title: String, local: Boolean) =
+        if (local && title == "Thinking") "Thinking. A model on this phone can take minutes" else title
 }

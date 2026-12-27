@@ -3,8 +3,11 @@ package com.whatcode.assistant
 import com.whatcode.remote.SecretLock
 import com.whatcode.settings.ValueStore
 
-/** The address of a service, as the assistant needs it: https only, a host, and an optional path such as `/v1`. */
-class Endpoint(val text: String, val host: String) {
+/**
+ * The address of a service, as the assistant needs it: a host and an optional path such as `/v1`. It is https, except
+ * for a server on this phone ([local]), which may be plain http and takes no key.
+ */
+class Endpoint(val text: String, val host: String, val local: Boolean = false) {
 
     /** Where a chat request is sent. */
     val chatUrl: String get() = "$text/chat/completions"
@@ -13,18 +16,29 @@ class Endpoint(val text: String, val host: String) {
         private val AUTHORITY = Regex("""[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?""")
         private const val MAX_PATH = 200
 
-        /** The address [raw] stands for, or null when it is not an https address of a server (no user name, query or odd path). */
+        private val LOOPBACK = setOf("127.0.0.1", "localhost")
+
+        /**
+         * The address [raw] stands for, or null when it is not an https address of a server, or a plain http address of
+         * 127.0.0.1 or localhost (no user name, query or odd path).
+         */
         fun parse(raw: String): Endpoint? {
             val all = raw.trim().trimEnd('/')
-            if (!all.startsWith("https://")) return null
-            val rest = all.removePrefix("https://")
+            val plain = all.startsWith("http://")
+            val scheme = if (plain) "http://" else "https://"
+            if (!all.startsWith(scheme)) return null
+            val rest = all.removePrefix(scheme)
             val authority = rest.substringBefore('/')
             val path = rest.substring(authority.length)
             if (!AUTHORITY.matches(authority)) return null
             if (path.length > MAX_PATH || path.any { it.isWhitespace() || it == '?' || it == '#' || it == '\\' || it == '%' }) return null
             if (path.split('/').any { it == ".." || it == "." }) return null
             val host = authority.lowercase()
-            return Endpoint("https://$host$path", host)
+            if (plain) {
+                if (host.substringBefore(':') !in LOOPBACK) return null
+                if (':' in host && host.substringAfter(':').toInt() !in 1..65535) return null
+            }
+            return Endpoint("$scheme$host$path", host, plain)
         }
     }
 }
@@ -32,8 +46,9 @@ class Endpoint(val text: String, val host: String) {
 /**
  * The choices for the assistant. [values] may be part of a settings backup; [secrets] never is. The key is locked
  * together with the host it was typed for and is only given back for that host, so changing the address (by hand or by
- * importing settings) never sends it somewhere else. The assistant is off until the person turns it on. No Android
- * here (unit tested).
+ * importing settings) never sends it somewhere else. A server on this phone takes no key, so which one the person chose
+ * is kept in [secrets] too: an imported address of one is not used until it is chosen here. The assistant is off until
+ * the person turns it on. No Android here (unit tested).
  */
 class AssistantSettings(private val values: ValueStore, private val secrets: ValueStore, private val lock: SecretLock) {
 
@@ -44,7 +59,12 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
     /** The saved address, or an empty text when none is saved or the saved one is no good. */
     var address: String
         get() = (values.get(ENDPOINT) as? String)?.let { Endpoint.parse(it)?.text } ?: ""
-        set(v) = values.put(ENDPOINT, Endpoint.parse(v)?.text)
+        set(v) {
+            val parsed = Endpoint.parse(v)
+            values.put(ENDPOINT, parsed?.text)
+            // Typed or picked on this phone, which is what allows a server without a key.
+            secrets.put(LOCAL, parsed?.takeIf { it.local }?.host)
+        }
 
     var model: String
         get() = (values.get(MODEL) as? String)?.takeIf(::isModel) ?: ""
@@ -57,6 +77,14 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
 
     val endpoint: Endpoint? get() = Endpoint.parse(address)
 
+    /** Uses the server on this phone at [server] with [name], and lowers the text limit to what a small model can take. */
+    fun useLocal(server: String, name: String) {
+        if (Endpoint.parse(server)?.local != true) return
+        address = server
+        model = name
+        maxChars = minOf(maxChars, LocalServers.LOCAL_CHARS)
+    }
+
     /** Locks [key] for the present address and saves it; null (or empty) removes it. False when there is no address to lock it to. */
     fun setKey(key: String?): Boolean {
         val clean = key?.trim().orEmpty()
@@ -64,14 +92,14 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
             secrets.put(KEY, null)
             return true
         }
-        val host = endpoint?.host ?: return false
+        val host = endpoint?.takeIf { !it.local }?.host ?: return false
         secrets.put(KEY, lock.lock("$host\n$clean".toByteArray(Charsets.UTF_8)))
         return true
     }
 
-    /** The key for the present address, or null. */
+    /** The key for the present address, or null. Always null for a server on this phone. */
     fun key(): String? {
-        val host = endpoint?.host ?: return null
+        val host = endpoint?.takeIf { !it.local }?.host ?: return null
         val locked = secrets.get(KEY) as? String ?: return null
         val plain = lock.open(locked)?.toString(Charsets.UTF_8) ?: return null
         return if (plain.substringBefore('\n') == host) plain.substringAfter('\n').takeIf { it.isNotEmpty() } else null
@@ -82,13 +110,16 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
         !enabled -> "The assistant is off. Turn it on in Settings > Tools > Assistant."
         endpoint == null -> "Type the address of the service in Settings > Tools > Assistant."
         model.isEmpty() -> "Type the name of the model in Settings > Tools > Assistant."
-        key() == null -> "Add your key in Settings > Tools > Assistant."
+        endpoint?.local == true && secrets.get(LOCAL) != endpoint?.host ->
+            "Choose the server on this phone again in Settings > Tools > Assistant."
+        endpoint?.local != true && key() == null -> "Add your key in Settings > Tools > Assistant."
         else -> null
     }
 
     /** Turns the assistant off and forgets the address, the model and the limit. The key stays, tied to its address. */
     fun reset() {
         for (name in listOf(ENABLED, ENDPOINT, MODEL, MAX_CHARS)) values.put(name, null)
+        secrets.put(LOCAL, null)
     }
 
     companion object {
@@ -98,6 +129,7 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
         const val MODEL = "model"
         const val MAX_CHARS = "max_chars"
         const val KEY = "assistant.key"
+        const val LOCAL = "assistant.local"
 
         const val MAX_MODEL = 100
         const val DEFAULT_CHARS = 20_000

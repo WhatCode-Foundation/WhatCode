@@ -3,6 +3,8 @@ package com.whatcode.assistant
 import com.whatcode.hosting.HostHttp
 import com.whatcode.hosting.HostRequest
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
 
 /**
  * Sends one prepared request to the service the person chose and reads the answer. It does nothing at all, and sends
@@ -15,14 +17,22 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
     fun ask(prepared: Prepared): Answer {
         settings.missing()?.let { throw IOException(it) }
         val endpoint = settings.endpoint ?: throw IOException("The address is not set.")
-        val key = settings.key() ?: throw IOException("The key is not set.")
-        val headers = mapOf(
-            "Authorization" to "Bearer $key",
+        val headers = linkedMapOf(
             "Content-Type" to "application/json",
             "Accept" to "application/json",
             "User-Agent" to "WhatCode",
         )
-        val body = Chat.body(settings.model, prepared.messages)
-        return Chat.parse(http.send(HostRequest("POST", endpoint.chatUrl, headers, body)))
+        if (!endpoint.local) headers["Authorization"] = "Bearer " + (settings.key() ?: throw IOException("The key is not set."))
+        val request = HostRequest("POST", endpoint.chatUrl, headers, Chat.body(settings.model, prepared.messages))
+        val response = try {
+            http.send(request)
+        } catch (e: ConnectException) {
+            if (!endpoint.local) throw e
+            throw IOException("No server is answering at ${endpoint.host}. Start it, then try again.")
+        } catch (e: SocketTimeoutException) {
+            if (!endpoint.local) throw e
+            throw IOException("The model on this phone took too long to answer. A smaller model or less text is faster.")
+        }
+        return Chat.parse(response)
     }
 }
