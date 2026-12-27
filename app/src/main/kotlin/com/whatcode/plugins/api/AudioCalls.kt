@@ -8,7 +8,15 @@ interface AudioSurface {
     /** Plays the short sound called [name]. Returns why it could not, or null when it played. */
     fun tone(name: String): String?
 
-    /** Stops what [plugin] is saying. */
+    /** Plays the sound file. Returns why it could not. */
+    fun play(plugin: String, file: java.io.File): String? = "Files cannot be played here."
+
+    /** Records the microphone into [file] for at most [seconds]. Returns why it could not. */
+    fun record(plugin: String, file: java.io.File, seconds: Int): String? = "Sound cannot be recorded here."
+
+    fun stopRecording(plugin: String): String? = "Sound cannot be recorded here."
+
+    /** Stops what [plugin] is saying, playing or recording. */
     fun stop(plugin: String)
 }
 

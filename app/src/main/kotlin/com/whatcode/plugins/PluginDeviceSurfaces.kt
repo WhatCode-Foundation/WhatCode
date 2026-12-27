@@ -228,8 +228,13 @@ class PluginAudio(private val context: Context) : AudioSurface {
         }
     }
 
+    override fun play(plugin: String, file: java.io.File) = PluginRecorder.play(plugin, file)
+    override fun record(plugin: String, file: java.io.File, seconds: Int) = PluginRecorder.record(plugin, file, seconds)
+    override fun stopRecording(plugin: String) = PluginRecorder.stopRecording(plugin)
+
     @Synchronized
     override fun stop(plugin: String) {
+        PluginRecorder.stop(plugin)
         if (speaker != plugin) return
         waiting = null
         voice?.stop()

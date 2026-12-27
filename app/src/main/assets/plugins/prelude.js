@@ -448,6 +448,19 @@
       speak: function (text) { return call('audio.speak', { text: text }); },
       tone: function (name) { return call('audio.tone', { name: name }); },
       stop: function () { return call('audio.stop', {}); },
+      // play needs fs.read too; record needs audio.record and fs.write.
+      play: function (path) { return call('audio.play', { path: path }); },
+      record: function (path, options) { return call('audio.record', { path: path, maxSeconds: (options || {}).maxSeconds }); },
+      stopRecording: function () { return call('audio.stopRecording', {}); },
+    },
+
+    // Needs ui.screens.
+    screens: {
+      read: function () { return call('screens.read', {}); },
+      press: function (number) { return call('screens.press', { number: number }); },
+      type: function (number, text) { return call('screens.type', { number: number, text: text }); },
+      set: function (spec) { var s = spec || {}; return call('screens.set', { id: s.id, screen: s.screen, place: s.place, body: s.body }); },
+      remove: function (id) { return call('screens.remove', { id: id }); },
     },
 
     // Needs assistant.extend.

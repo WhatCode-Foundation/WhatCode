@@ -21,6 +21,7 @@ import com.whatcode.plugins.api.PluginSkill
 import com.whatcode.plugins.api.PluginTool
 import com.whatcode.plugins.api.AudioCalls
 import com.whatcode.plugins.api.AudioLimiter
+import com.whatcode.plugins.api.ScreenCalls
 import com.whatcode.plugins.api.NotificationCalls
 import com.whatcode.plugins.api.GitRun
 import com.whatcode.plugins.api.GitCalls
@@ -314,6 +315,7 @@ class PluginHost(
         surfaces?.clear(id)
         decorations?.clearPlugin(id)
         app.audio()?.stop(id)
+        app.screens()?.clear(id)
         stopCommand?.invoke()
         engine?.interrupt()
         post {
@@ -495,6 +497,18 @@ class PluginHost(
                 need(SecretCalls.PERMISSION, { secretCall(call) }, refuse(SecretCalls.PERMISSION))
             "notifications.post", "notifications.cancel" ->
                 need(NotificationCalls.PERMISSION, { notificationCall(call) }, refuse(NotificationCalls.PERMISSION))
+            "audio.play" -> audioFile(call, "audio.play", "fs.read")
+            "audio.record" -> audioFile(call, "audio.record", "fs.write")
+            "audio.stopRecording" -> need("audio.record", {
+                val why = app.audio()?.stopRecording(id)
+                answer(call.id, if (why == null) ApiResult.Ok() else ApiResult.Err(ApiError.UNAVAILABLE, why))
+            }, refuse("audio.record"))
+            "screens.read", "screens.press", "screens.type", "screens.set", "screens.remove" ->
+                need(ScreenCalls.PERMISSION, {
+                    ScreenCalls.run(call.method, call.args, id, app.screens(), { drawn, a, item, values -> action("screen", drawn, a, item, values) }) { result ->
+                        post { answer(call.id, result) }
+                    }
+                }, refuse(ScreenCalls.PERMISSION))
             "audio.speak", "audio.tone", "audio.stop" ->
                 need(AudioCalls.PERMISSION, { audioCall(call) }, refuse(AudioCalls.PERMISSION))
             "assistant.addTool", "assistant.addSkill", "assistant.remove" ->
@@ -814,6 +828,42 @@ class PluginHost(
         answer(call.id, result)
     }
 
+    /** Plays or records a file of the open project: it needs the sound permission and the matching file permission. */
+    private fun audioFile(call: PluginCall, permission: String, files: String) {
+        val refuse = { name: String -> { message: String? -> answer(call.id, ApiResult.denied(name, message.orEmpty())) } }
+        need(permission, {
+            need(files, {
+                app.projectFolder { root ->
+                    post {
+                        val map = call.args as? Map<*, *> ?: emptyMap<Any, Any?>()
+                        val path = map["path"]
+                        val record = permission == "audio.record"
+                        var found = FileCalls.locate(files, path, root, keptFolder())
+                        var error = found.error
+                        if (record && found.file == null) {
+                            val made = FileCalls.run("fs.write", mapOf("path" to path, "text" to ""), root, keptFolder())
+                            error = made as? ApiResult.Err
+                            if (error == null) {
+                                found = FileCalls.locate(files, path, root, keptFolder())
+                                error = found.error
+                            }
+                        }
+                        val file = found.file
+                        val surface = app.audio()
+                        val result = if (file == null || surface == null) {
+                            error ?: ApiResult.Err(ApiError.UNAVAILABLE, "Sounds cannot be used here.")
+                        } else {
+                            val seconds = ((map["maxSeconds"] as? Number)?.toInt() ?: 60).coerceIn(1, 300)
+                            val why = if (record) surface.record(id, file, seconds) else surface.play(id, file)
+                            if (why == null) ApiResult.Ok() else ApiResult.Err(ApiError.UNAVAILABLE, why)
+                        }
+                        answer(call.id, result)
+                    }
+                }
+            }, refuse(files))
+        }, refuse(permission))
+    }
+
     private val sounds = AudioLimiter({ System.nanoTime() / 1_000_000 })
 
     private fun audioCall(call: PluginCall) {
@@ -1055,6 +1105,7 @@ class PluginHost(
         surfaces?.clear(id)
         decorations?.clearPlugin(id)
         app.audio()?.stop(id)
+        app.screens()?.clear(id)
         stopCommand?.invoke()
         log(kind, LogLevel.ERROR, reason)
         engine?.interrupt()

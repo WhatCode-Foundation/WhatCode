@@ -37,6 +37,8 @@ declare namespace WhatCode {
     | "secrets"
     | "notifications.post"
     | "audio.play"
+    | "audio.record"
+    | "ui.screens"
     | "assistant.extend"
     | "ui.commands"
     | "ui.panels"
@@ -963,6 +965,15 @@ declare namespace WhatCode {
     readonly secrets: SecretsApi;
     readonly notifications: NotificationsApi;
     readonly audio: AudioApi;
+  /** Needs "ui.screens". Settings, plugin, account and update screens cannot be reached. */
+  readonly screens: {
+    read(): Promise<Result<{ screen: string; elements: { number: number; role: string; label: string }[] }>>;
+    press(number: number): Promise<Result<null>>;
+    type(number: number, text: string): Promise<Result<null>>;
+    /** Draws on one screen (by the name read() gives) or on all ("*"). Its actions reach ui.onAction. */
+    set(spec: { id: string; screen?: string; place?: "top" | "bottom" | "cover"; body: unknown }): Promise<Result<null>>;
+    remove(id: string): Promise<Result<null>>;
+  };
     readonly assistant: AssistantApi;
     readonly storage: StorageApi;
     readonly config: ConfigApi;
@@ -1000,6 +1011,12 @@ declare namespace WhatCode {
   interface ThemeFile {
     themes: Theme[];
   }
+  /** Plays a sound file of the project. Also needs "fs.read". */
+  play(path: string): Promise<Result<null>>;
+  /** Records the microphone to an .m4a file (60 seconds unless said, at most 300). Needs "audio.record" and "fs.write". */
+  record(path: string, options?: { maxSeconds?: number }): Promise<Result<null>>;
+  /** Ends the recording and finishes the file. Needs "audio.record". */
+  stopRecording(): Promise<Result<null>>;
 }
 
 declare const whatcode: WhatCode.Api;

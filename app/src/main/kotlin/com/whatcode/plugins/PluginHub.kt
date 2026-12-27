@@ -113,6 +113,8 @@ object PluginHub {
 
         override fun audio(): AudioSurface? = sound
 
+        override fun screens(): com.whatcode.plugins.api.ScreenSurface = PluginScreenLayer
+
         override fun appSettings(): AppSettingsStore? = this@PluginHub.appSettings
 
         override fun projectFolder(reply: (String?) -> Unit) {

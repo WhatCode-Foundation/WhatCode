@@ -23,6 +23,7 @@ class WhatCodeApp : Application() {
         // The process that shows a report has a colon in its name; only the app's own process looks for one.
         if (Build.VERSION.SDK_INT < 28 || getProcessName() == packageName) CrashReport.showLastExit(this)
         Assistant.install(this)
+        com.whatcode.plugins.PluginScreenLayer.install(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) = TouchTargets.watch(activity.window.decorView)
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}

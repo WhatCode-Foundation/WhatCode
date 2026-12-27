@@ -1867,6 +1867,7 @@ class MainActivity : Activity(), AssistantApp {
             if (agentOn && !wasAgent) agentScreen.show() else if (!agentOn && wasAgent) agentScreen.hide()
         }
         if (::sidebar.isInitialized) sidebar.syncScreen()
+        com.whatcode.plugins.PluginScreenLayer.refresh()
     }
 
     private fun showExplorerScreen() {
@@ -1878,6 +1879,15 @@ class MainActivity : Activity(), AssistantApp {
     private fun showEditorScreen() {
         if (!explorerShowing && !terminalShowing && !termuxShowing && !agentShowing) return
         setScreen(false)
+    }
+
+    /** Which of this activity's screens shows, as plugins name it. */
+    fun screenName(): String = when {
+        agentShowing -> "agent"
+        terminalShowing -> "terminal"
+        termuxShowing -> "termux"
+        explorerShowing -> "explorer"
+        else -> "editor"
     }
 
     private fun openAgentScreen() {

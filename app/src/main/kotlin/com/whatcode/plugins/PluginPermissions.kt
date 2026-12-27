@@ -140,6 +140,11 @@ object PermissionCatalog {
         PermissionDef("secrets", "Keep secrets") { "Keep passwords and tokens of its own, encrypted on this device" },
         PermissionDef("notifications.post", "Show notifications") { "Show notifications under the plugin's name" },
         PermissionDef("audio.play", "Play sounds") { "Play short sounds and read text aloud" },
+        PermissionDef("audio.record", "Record audio", alwaysStrong = true, warning = "It can record what the microphone hears while WhatCode is open.") { "Record the microphone into files of the project" },
+        PermissionDef(
+            "ui.screens", "Change every screen", alwaysStrong = true,
+            warning = "It can read what is shown, press buttons, type, and draw over screens. It cannot reach settings or plugin screens.",
+        ) { "Read, control and draw over the app's screens" },
         PermissionDef(
             "assistant.extend", "Teach the assistant",
             alwaysStrong = true,

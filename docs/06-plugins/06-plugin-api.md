@@ -112,6 +112,12 @@ whatcode.ui.onAction(async (event) => {
 });
 ```
 
+## Every screen
+
+`whatcode.screens` needs `ui.screens`. `read()` lists what the screen in front shows, `press(number)` and `type(number, text)` act on it, and `set({ id, screen, place, body })` draws over a screen (`top`, `bottom` or `cover`; `screen: "*"` is every screen) until `remove(id)`. The person can always hide a drawing or show the original. Settings, plugin, account and update screens are closed, dialogs are left to the person, and nothing can be pressed or typed in the terminal or the Agent.
+
+`audio.play(path)` plays a file of the project (`audio.play`, `fs.read`). `audio.record(path, { maxSeconds })` and `audio.stopRecording()` record the microphone to an `.m4a` file (`audio.record`, `fs.write`).
+
 ## Files and the internet
 
 | Call | Needs | What it does |
