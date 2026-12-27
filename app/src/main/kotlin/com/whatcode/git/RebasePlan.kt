@@ -16,6 +16,18 @@ object RebasePlan {
         steps.add(to, steps.removeAt(from))
     }
 
+    /**
+     * The commits of [log], newest first from HEAD, that can be edited: the straight line down to the first merge or
+     * the first commit of all, neither of which is included.
+     */
+    fun editable(log: List<GitCommit>, most: Int = 100): List<GitCommit> {
+        val byHash = log.associateBy { it.hash }
+        return generateSequence(log.firstOrNull()) { byHash[it.parents.single()] }
+            .takeWhile { it.parents.size == 1 }
+            .take(most)
+            .toList()
+    }
+
     /** Why [steps] cannot be run, or null when they can. */
     fun problem(steps: List<RebaseStep>): String? {
         val kept = steps.filter { it.action != RebaseAction.DROP }

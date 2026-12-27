@@ -181,7 +181,7 @@ object GitUi {
         AppTheme.styleDialog(d, activity)
     }
 
-    fun choose(activity: Activity, title: String?, labels: List<String>, pick: (Int) -> Unit) {
+    fun choose(activity: Activity, title: String?, labels: List<CharSequence>, pick: (Int) -> Unit) {
         if (!alive(activity)) return
         val b = AppTheme.dialogBuilder(activity)
         if (title != null) b.setTitle(title)

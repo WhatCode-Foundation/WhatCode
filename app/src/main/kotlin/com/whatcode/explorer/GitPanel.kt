@@ -422,6 +422,7 @@ internal class GitPanel(
         val actions = GitActions(activity, r) { changed() }
 
         branchBar(r, s, actions)
+        historyButton(r)
 
         // A merge, rebase, cherry-pick or revert that is not finished.
         val label = op.label()
@@ -482,6 +483,19 @@ internal class GitPanel(
             close()
             GitScreenActivity.open(activity, r.cwd, GitScreenActivity.Tab.HISTORY)
         }
+    }
+
+    /** Kept at the top, so that a long list of changes never pushes the way to the graph off the screen. */
+    private fun historyButton(r: GitRepo) {
+        content.addView(
+            GitUi.smallButton(activity, palette, "History graph", false) {
+                close()
+                GitScreenActivity.open(activity, r.cwd, GitScreenActivity.Tab.HISTORY)
+            },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(dp(14), dp(4), dp(14), dp(4))
+            },
+        )
     }
 
     // ------------------------------------------------------------------ fetch, pull, push

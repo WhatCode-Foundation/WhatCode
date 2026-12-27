@@ -10,7 +10,7 @@ Open the sidebar in the editor and tap the **Git** icon, below **Run and termina
 
 For a folder that is not a repository yet, the panel offers **Create repository** and **Clone**. A clone needs an empty folder, shows its progress, and asks for a user name and password when the remote wants them.
 
-For a repository, the top line holds the current branch (tap it to switch or make one), one button and **⋮**. The button does what the branch needs: **Fetch**, **Pull**, **Push**, **Sync** (pull, then push) or **Publish** for a branch that is not on a remote yet. **⋮** holds **Fetch**, **Pull…**, **Push…**, **Stash changes…** and **Git settings**. Under them:
+For a repository, the top line holds the current branch (tap it to switch or make one), one button and **⋮**. The button does what the branch needs: **Fetch**, **Pull**, **Push**, **Sync** (pull, then push) or **Publish** for a branch that is not on a remote yet. **⋮** holds **Fetch**, **Pull…**, **Push…**, **Stash changes…** and **Git settings**. **History graph**, just below, opens the [History tab](#the-git-screen). Under it:
 
 - **Commit.** Write a message and tap **Commit**. The arrow beside it holds **Amend the last commit** (an empty message keeps the old one) and **Add a sign-off line**, which adds `Signed-off-by`. When the optional [Assistant](../04-online-tools/02-assistant.md) is enabled, **Write message** generates a commit message from your staged changes (showing what will be sent first). With nothing staged, **Commit** offers to commit every change to tracked files.
 - **The lists.** Changes are grouped as **Staged**, **Changes**, **Untracked** and, during a merge, **Conflicts**. Tap a file to see its differences, or use its row's buttons to **Stage**, **Unstage**, **Discard** (after asking, because discarded changes cannot be brought back) or **Delete**. **Stage all** and **Unstage all** are at the top of each list. The row menu also has **Open the file**, **History of this file**, **Add to .gitignore** and **Copy the path**.
@@ -24,7 +24,7 @@ For a repository, the top line holds the current branch (tap it to switch or mak
 
 The screen has three tabs: **History**, **Branches** and **More**, which holds stashes, tags, remotes, the reflog, pull requests and settings.
 
-- **History** draws the commit graph. The button above it shows this branch or all, searches the messages and filters by author. Tap a commit to see its details and changes. Hold it for **Branch from here…**, **Reset to here…**, **Edit the commits after this…** ([Editing commits](#editing-commits)) and **More…**, with check out, cherry-pick, revert, tag, compare and copy. Branches and HEAD show as chips: hold one and drag it to another commit to move it. The checked-out branch asks how to reset, another branch is only pointed there, and a detached HEAD checks the commit out.
+- **History** draws the commit graph. The button above it shows this branch or all, searches the messages and filters by author. **Edit commits** asks for the oldest commit to change and opens [the editor](#editing-commits). Tap a commit to see its details and changes. Tap its **⋮**, or hold it, for **Branch from here…**, **Reset to here…**, **Edit the commits after this…** ([Editing commits](#editing-commits)) and **More…**, with check out, cherry-pick, revert, tag, compare and copy. Branches and HEAD show as chips: hold one and drag it to another commit to move it. The checked-out branch asks how to reset, another branch is only pointed there, and a detached HEAD checks the commit out.
 - **Branches** lists local and remote branches. Create, rename, delete, check out, and delete a branch on the remote too.
 - **Stashes** lists them with **Apply**, **Pop**, **Branch from stash** and delete. **Apply (keep the stash)** leaves the stash where it is.
 - **Tags** creates, pushes and deletes tags. A message makes an annotated tag. Deleting only touches this repository unless you also choose to remove the tag from the remote.
@@ -35,7 +35,7 @@ The screen has three tabs: **History**, **Branches** and **More**, which holds s
 
 ## Editing commits
 
-The list shows the commits after the one you picked, oldest first. Hold a commit and drag it, or use the arrows, to reorder. Tap its action to **Pick**, **Reword**, **Squash**, **Fixup** or **Drop** it, then tap **Apply**. A conflict stops the rebase; settle it and tap **Continue** in the Git panel. It needs a clean folder and a straight line of commits without merges, and works for folders WhatCode can open itself, not those only Termux can.
+The list shows the commit you picked with **Edit commits** and everything newer, or the commits after the one whose menu you used, oldest first. Hold a commit and drag it, or use the arrows, to reorder. Tap its action to **Pick**, **Reword**, **Squash**, **Fixup** or **Drop** it, then tap **Apply**. A conflict stops the rebase; settle it and tap **Continue** in the Git panel. It needs a clean folder and a straight line of commits without merges, and works for folders WhatCode can open itself, not those only Termux can. There the menu entry is greyed out, and tapping it says why.
 
 ## Differences
 

@@ -351,6 +351,7 @@ class GitScreenActivity : Activity() {
         loadingMore = false
         val filtered = grep != null || author != null
         headerAction(if (filtered) "Filtered \u25BE" else if (allBranches && path == null && rev == null) "All branches \u25BE" else "This branch \u25BE") { filterMenu() }
+        headerAction("Edit commits") { actions.editCommits() }
         val list = ListView(this).apply {
             divider = null
             setBackgroundColor(palette.background)
@@ -369,8 +370,36 @@ class GitScreenActivity : Activity() {
                 if (total > 0 && first + visible >= total - 10) loadMore(mine)
             }
         })
-        body.addView(list, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        historyHint()?.let { page.addView(it) }
+        page.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        body.addView(page, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         loadMore(mine)
+    }
+
+    /** A tip on the two things the graph does not show by itself, until the person closes it. */
+    private fun historyHint(): View? {
+        val prefs = getSharedPreferences(GitPrefs.FILE, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(GitPrefs.HISTORY_HINT_SEEN, false)) return null
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(palette.accentSoft)
+            setPadding(dp(14), dp(6), dp(8), dp(6))
+        }
+        bar.addView(
+            TextView(this).apply {
+                text = "Drag a branch label to move it. Tap \u22EE on a commit for more actions."
+                setTextColor(palette.text)
+                textSize = 12.5f
+            },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        bar.addView(GitUi.smallButton(this, palette, "Got it", false) {
+            prefs.edit().putBoolean(GitPrefs.HISTORY_HINT_SEEN, true).apply()
+            bar.visibility = View.GONE
+        })
+        return bar
     }
 
     private fun loadMore(mine: Int) {
@@ -441,10 +470,22 @@ class GitScreenActivity : Activity() {
             })
             line.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = if (graphW > 0) dp(2) else dp(14)
-                marginEnd = dp(10)
                 topMargin = dp(4)
                 bottomMargin = dp(4)
             })
+            line.addView(
+                TextView(this@GitScreenActivity).apply {
+                    text = "\u22EE"
+                    textSize = 20f
+                    gravity = Gravity.CENTER
+                    setTextColor(palette.muted)
+                    contentDescription = "Actions for commit ${c.short}"
+                    setOnClickListener { actions.commitMenu(c) { showCommit(c) } }
+                    // Without this the button would take the row's own tap away.
+                    isFocusable = false
+                },
+                LinearLayout.LayoutParams(dp(44), dp(48)),
+            )
             line.minimumHeight = dp(56)
             line.setOnDragListener { v, event -> dragOver(v, event, row.commit) }
             return line

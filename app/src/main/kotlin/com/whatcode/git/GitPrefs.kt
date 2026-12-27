@@ -15,6 +15,9 @@ object GitPrefs {
     /** Bars beside the lines of the editor that differ from the last commit. */
     const val CHANGE_BARS = "change_bars"
 
+    /** Set once the tip above the history graph was closed. Not a setting, so it is not in [KEYS]. */
+    const val HISTORY_HINT_SEEN = "history_hint_seen"
+
     const val DEFAULT_PULL_MODE = "merge"
     const val DEFAULT_CONTEXT = 3
     const val MIN_CONTEXT = 0
