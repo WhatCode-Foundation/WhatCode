@@ -169,6 +169,9 @@ internal class EditorStatus(
     /** Called when the line ending in the bar is tapped. Returns false if it does nothing, so [onTap] runs instead. */
     var onLineEndingTap: (() -> Boolean)? = null
 
+    /** Called by a long press anywhere on the bar. */
+    var onLongPress: (() -> Unit)? = null
+
     /** Called when the encoding label in the bar is tapped. */
     var onEncodingTap: (() -> Boolean)? = null
 
@@ -183,6 +186,12 @@ internal class EditorStatus(
         label.setOnTouchListener { _, event ->
             if (event.actionMasked == MotionEvent.ACTION_UP) tappedAt = label.getOffsetForPosition(event.x, event.y)
             false
+        }
+        label.setOnLongClickListener {
+            tappedAt = -1
+            val open = onLongPress
+            open?.invoke()
+            open != null
         }
         label.setOnClickListener {
             val at = tappedAt

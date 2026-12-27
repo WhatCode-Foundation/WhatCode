@@ -62,6 +62,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.whatcode.editor.QuickJumpPopup
 import com.whatcode.editor.EditorContextMenu
 import com.whatcode.editor.BackgroundEdit
 import com.whatcode.editor.CodeEditText
@@ -1248,6 +1249,7 @@ class MainActivity : Activity(), AssistantApp {
         status.onTap = { if (largePlan.active) showLargeFileInfo() }
         status.onPositionTap = { keyBar.shortcut('g', ctrl = true, alt = false, shift = false) }
         status.onServerTap = { lsp?.showStatus() }
+        status.onLongPress = { quickJump() }
         status.serverScope = { offset -> lsp?.scopeNames(offset) }
         status.onScopeTap = { lsp?.showBreadcrumbs() == true }
         status.onLineEndingTap = {
@@ -2081,6 +2083,7 @@ class MainActivity : Activity(), AssistantApp {
         fun item(id: String, title: String, shortcut: String? = null, onFile: Boolean = true, run: () -> Unit) =
             add(Command("menu.$id", title, shortcut, onFile, run = run))
         item("new", "New") { newFile() }
+        item("quickjump", "Quick jump") { quickJump() }
         item("open", "Open") { openPicker() }
         item("recent", "Recent files") { showRecentFiles() }
         item("folder", "Open folder", onFile = false) { workspace.pickFolder() }
@@ -2520,6 +2523,11 @@ class MainActivity : Activity(), AssistantApp {
         titleView.text = (if (dot) "\u25CF " else "") + fileName
         guard("plugins") { pluginFilesChanged() }
     }
+
+    private fun quickJump() = QuickJumpPopup.show(
+        this, status.view, editor, lang,
+        tabs.map { (if (isModified(it)) "\u25CF " else "") + nameOf(it) }, activeTab,
+    ) { switchTo(it) }
 
     private fun tabMenu(t: Tab, anchor: View) {
         val popup = AppTheme.popup(this, anchor)
@@ -4008,6 +4016,10 @@ class MainActivity : Activity(), AssistantApp {
         val pane = splitPane ?: return
         val se = splitEditor ?: return
         splitTabIndex = tabIndex
+        se.pinchZoom = editorSettings.pinchZoom
+        se.zoomMinSp = editorSettings.zoomMinSp
+        se.zoomMaxSp = editorSettings.zoomMaxSp
+        se.onZoomChanged = editor.onZoomChanged
         val content = if (tabIndex == activeTab) editor.text.toString() else t.text
         val title = if (tabIndex == activeTab) fileName else t.name
         splitTitle?.text = "$title (Split · Read-only)"

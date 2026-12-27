@@ -186,3 +186,8 @@ The theme, accent color, font, font size, spacing, line numbers and whitespace m
 
 ## Mouse and touchpad
 A right click in the editor opens a menu with **Cut**, **Copy**, **Paste**, **Go to definition**, **Rename symbol** and **Format**, showing only what can be done at that place. A click inside a selection keeps it; a click anywhere else moves the cursor there first. A right click on a file in the file explorer opens its row menu, and on a tab opens the tab menu. Resting the pointer on a name shows what its language server says about it; how long it waits is set in **Settings > Tools > Language servers > Mouse or pen rest**.
+
+## Gestures and quick jump
+Select some lines and swipe across them with two fingers to indent them (to the right) or take a level of indentation away (to the left). Pinching still changes the font size, and the size is remembered.
+
+Long-press the status bar, or choose **Quick jump** in the menu or the command palette, to get one list of the open tabs and the symbols of the file.

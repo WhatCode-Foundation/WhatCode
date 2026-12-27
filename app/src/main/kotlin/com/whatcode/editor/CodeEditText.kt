@@ -1166,11 +1166,17 @@ class CodeEditText(context: Context) : EditText(context) {
         }
     }
 
+    private val swipeIndent = SwipeIndent(this)
+
     private fun handleTouch(event: MotionEvent): Boolean {
         if (pinchZoom) {
             scaleDetector.onTouchEvent(event)
-            if (scaleDetector.isInProgress) return true
+            if (scaleDetector.isInProgress) {
+                swipeIndent.cancel()
+                return true
+            }
         }
+        if (swipeIndent.onTouch(event) { super.onTouchEvent(it) }) return true
         if (changeTouch(event)) return true
         if (clickableLinks && event.actionMasked == MotionEvent.ACTION_UP && onOpenUrl != null) {
             val tapPos = getOffsetForPosition(event.x, event.y)
