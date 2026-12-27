@@ -44,7 +44,7 @@ When a folder has nothing to list, the middle of the screen says why and offers 
 
 Tap the round **+** at the bottom right. It opens two smaller buttons above it, **New folder** and **New file**. **New file** lets you pick a starter template (Empty, Kotlin, Java, Python, HTML, CSS, JSON, Markdown or Shell) and asks for a name; **New folder** creates an empty folder. Tap the **+** again (it has turned into an x) to close them without making anything.
 
-In the editor, **+ New** at the top of the sidebar's **Files** tree makes a **New file** or **New folder** in the open folder; long press a folder to make one inside it. These two are for folders of this phone. **New project**, there and on the button shown when no folder is open, makes a folder with a `README.md` in **WhatCodeProjects** on the phone's storage and opens it.
+In the editor, **+ New** at the top of the sidebar's **Files** tree makes a **New file** or **New folder** in the open folder; long press a folder to make one inside it. These two are for folders of this phone. **New project**, there and on the button shown when no folder is open, makes a folder with a `README.md` in **WhatCodeProjects** on the phone's storage, opens it and shows where it was created. To browse, open, export as ZIP, share, rename, copy the path of, or delete all projects in **WhatCodeProjects**, open **Projects** from the Agent's **⋮** menu.
 
 ## Working with files and folders
 

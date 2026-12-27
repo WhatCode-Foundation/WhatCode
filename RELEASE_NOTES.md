@@ -14,6 +14,9 @@
 
 ## ✨ Newly added
 
+- A **Projects** page (in the Agent **⋮** menu) to list every project in `WhatCodeProjects` with file count, size, Git badge, **Open**, **Export ZIP**, **Share**, **Copy path**, **Rename**, and **Delete**
+- **Propose UI (`propose_ui`)** in the Agent: renders interactive native WhatCode UI proposals right inside the chat with Preview/Code toggle, Save, Copy, Accept and Dismiss
+- **Vision screenshots** (off by default in **Settings > Tools > Assistant**) and **`web_layout`** CSS/layout audit for the web testing sub-agent
 - Plugins can **read, press and draw over screens**, under a new **Change every screen** permission; two that change the same screen cannot both be on unless one names the other as a prerequisite
 - Plugins can **play audio files and record the microphone** (SDK 0.7.0)
 - The Agent can start **helpers** on the main or small model that read and edit files, and can **test websites** in a hidden browser with console messages, load times and screenshots ([`45cf4bb`](https://github.com/theforgottenmanofwild/WhatCode/commit/45cf4bb2fc44b6c0c2d924b5b8fb64f287125077))
@@ -32,6 +35,9 @@
 
 ## 🚀 Improved
 
+- Redesigned the **Agent** screen with collapsible **Thought** cards, expandable tool cards (inputs, outputs, line-numbered diffs, **Open file**, copy), grouped tool steps, live SSE streaming with elapsed timer, automatic retries on transient errors, token/round counters, session switcher and model badges, an `@file` picker, pinned approved plans with **Revoke**, per-file undo previews, **Continue** / **Retry** recovery buttons, and richer markdown rendering
+- Fixed premature agent stopping caused by `<think>` tags or prose before JSON action blocks, truncated replies, and `"done": true` on edit steps
+- Polished **ReviewBar** styling and modernized window inset / icon tinting APIs in `AppTheme` and `Icons`
 - The assistant can now choose items in menus and lists, such as **POST** in the API tester
 
 

@@ -28,7 +28,7 @@ The files that are open when you leave the app are opened again the next time yo
 
 Files opened this way can be saved back with **Save**.
 
-**+ New** at the top of **Files** makes a **New file** or **New folder** in the opened folder; long press a folder to make one inside it. These two are for folders of this phone. **New project** makes a folder with a `README.md` in **WhatCodeProjects** on the phone's storage and opens it. It needs access to all files.
+**+ New** at the top of **Files** makes a **New file** or **New folder** in the opened folder; long press a folder to make one inside it. These two are for folders of this phone. **New project** makes a folder with a `README.md` in **WhatCodeProjects** on the phone's storage, opens it and confirms its path. It needs access to all files. To list all created projects and export them as ZIP, share, rename, copy their path or delete them, open **Projects** from the Agent's **⋮** menu.
 
 ### A folder on a server or in Termux
 

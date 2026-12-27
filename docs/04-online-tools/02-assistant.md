@@ -31,22 +31,32 @@ This documentation ships with the app, so the assistant can open a page of it wh
 
 The orb is for quick help and getting around the app. The **Agent** is for longer work across the whole project. Open it from the side rail; it opens inside the app like the Terminal.
 
-- It makes a plan that you approve once. Commands that can lose work are still asked about.
-- You can review changes, and **Undo file changes** puts back the files the last task wrote or deleted. Commands are not undone.
-- The **⋮** menu opens or creates a project, and has new and earlier sessions and **Project memory**, notes you can edit that it reads with every request.
+- The header shows the agent's status (**Ready**, **Working**, **Approve** or **Waiting**), the open folder (tap it to change), a **session switcher** pill, the active **model badge**, and a **round and token counter** (`Round N/40 · Xk tok`).
+- Responses stream live over SSE when the service supports `text/event-stream` (falling back automatically to regular JSON), with an elapsed timer and live thinking/reply preview. Transient rate limits (`429`), server errors (`502`–`504`) and timeouts are retried automatically with backoff.
+- Model reasoning (`reasoning_content`, `reasoning`, `thinking` fields, and `<think>` / `<thought>` blocks) appears in collapsible **Thought** cards with a preview and copy button.
+- Every tool call shows as an expandable card with its status dot, target, summary, full **Input** / **Output** (with line-numbered `-` / `+` diffs for edits), **Copy**, and **Open file** for file tools. Runs of three or more consecutive tools/thoughts collapse into a **Ran N tools** group.
+- It makes a plan that you approve once; the active approved plan is pinned at the top with a **Revoke** button. Commands that can lose work are still asked about.
+- After files change, the changed-files bar opens a review sheet with per-file **Diff**, **Open**, and **Undo** (plus **Undo all**). Commands are not undone.
+- Stopped or failed runs show inline **Continue** and **Retry** buttons.
+- The composer includes an **`@file`** picker to attach the current file or any project file reference.
+- The **⋮** menu opens the **Projects** page, opens or creates a project, and has new and earlier sessions, **Project memory** (notes it reads with every request), and **Review proposed changes**.
 - **Voice** lets you talk to it hands-free. Approvals are never taken by voice.
+
+### Proposing native UI
+
+The agent can propose an interactive native UI inside the chat using `propose_ui`, rendered with WhatCode's built-in themed UI schema (`UiDocument` / `PluginUiView`). Each proposal card lets you interact with the live preview, switch between **Preview** and **Code**, **Copy** the JSON, **Save** it to `ui/<name>.json` in the project, or **Accept** / **Dismiss** it.
 
 ### Project, helpers and website testing
 
 When the folder is in no Git repository, the Agent offers to initialize one. **Not now** goes on without it.
 
-Each action shows as one line with its result, such as `Read(index.html)`, and longer tasks keep a task list. The agent can find files, search their text and change part of a file.
+Each action shows as an expandable card with its label and result, such as `Read(index.html)`, and longer tasks keep a task list card showing progress (`done/total`). The agent can find files, search their text and change part of a file.
 
 The line under **Agent** names the folder it works on; tap it to open another. It needs a folder of this phone: Termux and server folders are not supported yet.
 
-The agent can start helpers, on the main model or the small one. A helper can read, analyse and edit files, and its changes are asked about and undone like the agent's own. Helpers cannot start helpers of their own, one task starts at most six, and Stop ends the running one. Each helper shows as one line; tap it for its report.
+The agent can start helpers, on the main model or the small one. A helper can read, analyse and edit files, and its changes are asked about and undone like the agent's own. Helpers cannot start helpers of their own, one task starts at most six, and Stop ends the running one. Each helper shows as an expandable card; tap it for its actions, full tool details, report and screenshots.
 
-A website tester also opens a file of the project, a server on this phone or a website in a hidden browser. It clicks and types, reads the console and failed requests, measures loading and takes screenshots for you. The model gets the page's text, not the pictures. A page cannot move to another host, and hidden files of the project are not served to it.
+A website tester also opens a file of the project, a server on this phone or a website in a hidden browser. It clicks and types, reads the console and failed requests, measures loading, runs a text-based layout/CSS audit (`web_layout`: horizontal overflow, clipped elements, broken images, tiny text, low contrast and overlapping controls) and takes screenshots. By default the screenshots are saved only for you; if your model supports images, turn on **Send screenshots to model (vision)** under **Settings > Tools > Assistant > SERVICE** so downscaled JPEG screenshots are attached to the next turn for visual inspection too. A page cannot move to another host, and hidden files of the project are not served to it.
 
 Starting a helper (**Start a helper agent**) and testing pages of the project or this phone (**Test local pages**) are asked about until you choose **Always accept**. Opening or using any other website (**Test other websites**) is asked about every time.
 
