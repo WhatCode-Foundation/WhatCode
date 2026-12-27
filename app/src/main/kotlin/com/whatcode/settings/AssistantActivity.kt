@@ -96,17 +96,7 @@ class AssistantActivity : SettingsPage("Assistant") {
                 }
             }
         }
-        action(settings.model.ifEmpty { getString(R.string.set_a_asst_set_model) }) { ModelPicker.show(this) { render() } }) {
-            GitUi.ask(this, getString(R.string.set_a_asst_model_title), listOf(Triple(getString(R.string.set_a_asst_model_hint), settings.model, false)), getString(R.string.common_save)) { v ->
-                val text = v[0].trim()
-                if (text.isEmpty() || AssistantSettings.isModel(text)) {
-                    settings.model = text
-                    render()
-                } else {
-                    GitUi.toast(this, getString(R.string.set_a_asst_model_invalid, AssistantSettings.MAX_MODEL))
-                }
-            }
-        }
+        action(settings.model.ifEmpty { getString(R.string.set_a_asst_set_model) }) { ModelPicker.show(this) { render() } }
         if (settings.address.isNotEmpty()) content.addView(muted(getString(R.string.set_a_asst_key_address_note)))
 
         numberRow(
@@ -153,17 +143,7 @@ class AssistantActivity : SettingsPage("Assistant") {
     private fun small() {
         content.addView(sectionTitle(getString(R.string.set_a_asst_section_small)))
         content.addView(muted(getString(R.string.set_a_asst_small_note)))
-        action(settings.smallModel.ifEmpty { getString(R.string.set_a_asst_set_small_model) }) { ModelPicker.show(this, small = true) { render() } }) {
-            GitUi.ask(this, getString(R.string.set_a_asst_small_model_title), listOf(Triple(getString(R.string.set_a_asst_small_model_hint), settings.smallModel, false)), getString(R.string.common_save)) { v ->
-                val text = v[0].trim()
-                if (text.isEmpty() || AssistantSettings.isModel(text)) {
-                    settings.smallModel = text
-                    render()
-                } else {
-                    GitUi.toast(this, getString(R.string.set_a_asst_model_invalid, AssistantSettings.MAX_MODEL))
-                }
-            }
-        }
+        action(settings.smallModel.ifEmpty { getString(R.string.set_a_asst_set_small_model) }) { ModelPicker.show(this, small = true) { render() } }
         action(settings.smallAddress.ifEmpty { getString(R.string.set_a_asst_same_service) }) {
             GitUi.ask(this, getString(R.string.set_a_asst_local_server_title), listOf(Triple(getString(R.string.set_a_asst_local_server_hint), settings.smallAddress, false)), getString(R.string.common_save)) { v ->
                 val text = v[0].trim()
