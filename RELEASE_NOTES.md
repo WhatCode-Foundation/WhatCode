@@ -14,6 +14,7 @@
 
 ## ✨ Newly added
 
+- The assistant can ask you up to five questions at a time, with options to tap or your own answer ([`644cca8`](https://github.com/theforgottenmanofwild/WhatCode/commit/644cca82e3cfa960b65f55c25bfd50d469383d86))
 - **New file**, **New folder** and **New project** in the code editor's sidebar ([`4cebcb6`](https://github.com/theforgottenmanofwild/WhatCode/commit/4cebcb6e52b45f383bb77fac71a3ce52f868ec4c))
 - The assistant can create folders and projects, and open a new project in the editor ([`4cebcb6`](https://github.com/theforgottenmanofwild/WhatCode/commit/4cebcb6e52b45f383bb77fac71a3ce52f868ec4c))
 - Your own themes, under **Settings > Appearance > Your themes** ([`6aa0656`](https://github.com/theforgottenmanofwild/WhatCode/commit/6aa0656fdb6c8ef69bd68dbb96a03c49350d137c))
