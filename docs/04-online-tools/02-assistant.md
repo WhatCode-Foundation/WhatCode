@@ -1,6 +1,6 @@
 # Assistant
 
-Use an optional assistant, with your own API key and any HTTPS OpenAI-compatible chat service, to explain what is on screen and to do things in the app for you. It is off by default, and it asks before it sends or does anything, unless you have told it to always accept that type of action.
+Use an optional assistant, with your own API key and any HTTPS OpenAI-compatible chat service, to explain what is on screen and to do things in the app for you. It is off by default, and it asks before it sends or does anything, unless you have told it to always accept that type of action or turned on [inline suggestions](#small-model-and-inline-suggestions).
 
 ## Turning it on
 
@@ -9,7 +9,7 @@ Use an optional assistant, with your own API key and any HTTPS OpenAI-compatible
 3. Adjust **Most text sent** if needed. The default is `20,000` characters (range `1,000` to `200,000`, with presets at `5,000`, `20,000` and `60,000`). Longer selections and diffs are cut to fit, and the preview notes what was left out.
 4. Under **KEY**, tap **Add a key** and enter your API key. You must set **Address** before saving a key.
 
-A model name has no spaces and at most 100 characters. **Return to default** at the bottom of the page switches the assistant off, revokes every **Always accept** and forgets the address, the model and **Most text sent**. A saved key is kept for the address it was typed for; **Remove the key** deletes it.
+A model name has no spaces and at most 100 characters. **Return to default** at the bottom of the page switches the assistant off and inline suggestions off, revokes every **Always accept** and forgets the address, the model, the small model and its address, and **Most text sent**. A saved key is kept for the address it was typed for; **Remove the key** deletes it.
 
 ## The floating button
 
@@ -76,4 +76,4 @@ Under **Settings > Tools > Assistant > ALWAYS ACCEPT** you can see, change and r
 
 Your API key is encrypted in the Android Keystore (in `remote_private`) and locked to the exact host in **Address**; changing **Address** requires entering the key again so a different host never receives it. Requests go over HTTPS, or plain `http` to a server on this phone, without following redirects, and only the model name and the messages of your request and the results of actions you allowed (with your key in the `Authorization` header) are sent. No telemetry or usage data is collected or sent.
 
-The key is excluded from JSON exports ([Import and export](../05-the-app/04-import-and-export.md)), [Settings sync](../05-the-app/08-settings-sync.md) and Android backups. **Always accept** choices are excluded too, so an imported file cannot grant anything. Only **Use the assistant**, **Address**, **Model** and **Most text sent** are included in settings exports and sync. See [Permissions and privacy](../07-reference/02-permissions-and-privacy.md#what-goes-over-the-network).
+The key is excluded from JSON exports ([Import and export](../05-the-app/04-import-and-export.md)), [Settings sync](../05-the-app/08-settings-sync.md) and Android backups. **Always accept** choices are excluded too, so an imported file cannot grant anything. Only **Use the assistant**, **Address**, **Model**, **Most text sent** and the small model with its address on this phone are included in settings exports and sync. See [Permissions and privacy](../07-reference/02-permissions-and-privacy.md#what-goes-over-the-network).
