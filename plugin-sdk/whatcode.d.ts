@@ -37,6 +37,7 @@ declare namespace WhatCode {
     | "secrets"
     | "notifications.post"
     | "audio.play"
+    | "assistant.extend"
     | "ui.commands"
     | "ui.panels"
     | "ui.webview"
@@ -774,6 +775,19 @@ declare namespace WhatCode {
     stop(): Promise<Result<null>>;
   }
 
+  /** Needs "assistant.extend". Up to 10 tools and 10 skills, while the plugin runs. Names are a to z, 0 to 9 and _. */
+  interface AssistantApi {
+    /** The person is asked before every run. The arguments arrive as text, and what you return is shown to the assistant. */
+    addTool(
+      tool: { name: string; description: string; args?: Record<string, string> },
+      handler: (args: Record<string, string>) => unknown,
+    ): Promise<Result<null>>;
+    /** Guidance of up to 8000 characters that the assistant opens when a request matches the description. */
+    addSkill(skill: { name: string; description: string; text: string }): Promise<Result<null>>;
+    /** Takes away the tool and the skill of that name. */
+    remove(name: string): Promise<Result<null>>;
+  }
+
   // ---------------------------------------------------------------- the API
 
   interface PermissionsApi {
@@ -949,6 +963,7 @@ declare namespace WhatCode {
     readonly secrets: SecretsApi;
     readonly notifications: NotificationsApi;
     readonly audio: AudioApi;
+    readonly assistant: AssistantApi;
     readonly storage: StorageApi;
     readonly config: ConfigApi;
     readonly settings: SettingsApi;

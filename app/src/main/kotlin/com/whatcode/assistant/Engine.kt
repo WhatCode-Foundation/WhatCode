@@ -80,7 +80,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
             messages.add(ChatMessage("assistant", answer.text))
             val results = StringBuilder()
             // Another round is only worth its wait when the model has something to learn from this one.
-            var finished = reply.done && calls.none { it.tool in READING_TOOLS }
+            var finished = reply.done && calls.none { it.tool in READING_TOOLS || it.tool.startsWith(AppTools.PLUGIN_PREFIX) }
             for (call in calls) {
                 if (stopped) return
                 // Asking the person needs no permission card: answering is their say.
@@ -100,6 +100,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
                     break
                 }
                 var refused = false
+                var opened = false
                 val result = try {
                     val step = stage.plan(call)
                     if (call in denied || !allowed(step)) {
@@ -109,7 +110,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
                     } else {
                         if (stopped) return
                         stage.working(step.title)
-                        step.run()
+                        step.run().also { opened = call.tool == AppTools.SKILL_TOOL }
                     }
                 } catch (e: ToolError) {
                     finished = false
@@ -118,7 +119,8 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
                     finished = false
                     "Failed: ${e.message ?: e.javaClass.simpleName}"
                 }
-                results.append(Protocol.data("Result of ${call.tool}", result.take(MAX_RESULT))).append('\n')
+                val kept = result.take(MAX_RESULT)
+                results.append(if (opened) Protocol.skill(kept) else Protocol.data("Result of ${call.tool}", kept)).append('\n')
                 // The actions after a refused one were planned as if it had happened, so they are dropped.
                 if (refused) {
                     denied.add(call)
@@ -142,7 +144,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
     companion object {
         const val HELP_TOOL = "read_help"
         const val MAX_ROUNDS = 8
-        private val READING_TOOLS = setOf(HELP_TOOL, "read_screen", "read_file", "list_files", "run_command", "run_code")
+        private val READING_TOOLS = setOf(HELP_TOOL, AppTools.SKILL_TOOL, "read_screen", "read_file", "list_files", "run_command", "run_code")
         const val MAX_RESULT = 8_000
     }
 }

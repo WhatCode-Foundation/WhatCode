@@ -217,7 +217,7 @@ object Assistant {
         attached = null
         start(small = !act) { settings, stage, permissions, id ->
             val tools = stage.tools
-            val system = Protocol.system(tools.commands(), tools.screens(), tools.helpIndex())
+            val system = Protocol.system(tools.commands(), tools.screens(), tools.helpIndex(), tools.pluginIndex())
             val where = onMain { describe() }
             var body = request + "\n\n" + Protocol.data("Where the person is", where)
             if (context.isNotEmpty()) body += "\n\n" + Protocol.data("What the person pointed at", context.take(settings.maxChars))

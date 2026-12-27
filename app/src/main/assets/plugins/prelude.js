@@ -30,6 +30,7 @@
   var handlers = new Map();
   var listeners = new Map();
   var hooks = new Map();
+  var tools = new Map();
   var uiAction = null;
   var uiPage = null;
   var configChanged = null;
@@ -187,6 +188,31 @@
     if (!fn) { answer(null); return; }
     try {
       var result = fn(event);
+      if (result && typeof result.then === 'function') result.then(answer, failed);
+      else answer(result);
+    } catch (e) {
+      failed(e);
+    }
+  }
+
+  // ---- tools of the assistant ----
+
+  function runTool(id, name, args) {
+    var failed = function (e) {
+      log('error', 'The tool "' + name + '" failed: ' + text(e), true);
+      send('hooks.answer', { id: id, failed: true });
+    };
+    var answer = function (value) {
+      try {
+        send('hooks.answer', { id: id, result: value === undefined ? null : text(value) });
+      } catch (e) {
+        failed(e);
+      }
+    };
+    var fn = tools.get(name);
+    if (!fn) { failed('it has no function'); return; }
+    try {
+      var result = fn(args || {});
       if (result && typeof result.then === 'function') result.then(answer, failed);
       else answer(result);
     } catch (e) {
@@ -424,6 +450,29 @@
       stop: function () { return call('audio.stop', {}); },
     },
 
+    // Needs assistant.extend.
+    assistant: {
+      addTool: function (spec, handler) {
+        var s = spec || {};
+        if (typeof handler !== 'function') return Promise.resolve(fail('invalid_argument', 'addTool needs a function.'));
+        var name = String(s.name);
+        var before = tools.get(name);
+        tools.set(name, handler);
+        return call('assistant.addTool', { name: s.name, description: s.description, args: s.args }).then(function (result) {
+          if (!result.ok) { if (before) tools.set(name, before); else tools.delete(name); }
+          return result;
+        });
+      },
+      addSkill: function (spec) {
+        var s = spec || {};
+        return call('assistant.addSkill', { name: s.name, description: s.description, text: s.text });
+      },
+      remove: function (name) {
+        tools.delete(String(name));
+        return call('assistant.remove', { name: String(name) });
+      },
+    },
+
     // What the plugin keeps: any JSON value under a text key, within a quota. It needs no permission.
     storage: {
       // The value of the key, or null when there is none.
@@ -531,6 +580,7 @@
       case 'event':
         emit(message.name, message.e);
         break;
+      case 'tool': runTool(message.id, message.name, message.args); break;
       case 'hook':
         runHook(message.id, String(message.name), message.e);
         break;

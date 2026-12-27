@@ -140,6 +140,11 @@ object PermissionCatalog {
         PermissionDef("secrets", "Keep secrets") { "Keep passwords and tokens of its own, encrypted on this device" },
         PermissionDef("notifications.post", "Show notifications") { "Show notifications under the plugin's name" },
         PermissionDef("audio.play", "Play sounds") { "Play short sounds and read text aloud" },
+        PermissionDef(
+            "assistant.extend", "Teach the assistant",
+            alwaysStrong = true,
+            warning = "Its words guide what the assistant does with your requests, and the assistant can send its tools what it has read.",
+        ) { "Add skills and tools to the assistant" },
         PermissionDef("ui.commands", "Add commands") { "Add commands to the command palette" },
         PermissionDef("ui.panels", "Add panels and screens") { "Add panels and screens that are drawn by the app" },
         PermissionDef(

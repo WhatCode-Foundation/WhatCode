@@ -16,6 +16,8 @@ import com.whatcode.files.Projects
 import com.whatcode.files.StorageAccess
 import com.whatcode.palette.Command
 import com.whatcode.palette.SettingsPages
+import com.whatcode.plugins.PluginHub
+import com.whatcode.plugins.runtime.HookReply
 import com.whatcode.plugins.runtime.NativeJsEngine
 import com.whatcode.settings.AppearanceSettings
 import com.whatcode.settings.AssistantActivity
@@ -89,6 +91,53 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
 
     fun helpIndex(): String = help.index()
 
+    private fun offers() = onMain { PluginHub.runner(activity().applicationContext).offers() }
+
+    /** The skills and tools of plugins, as the system message lists them. */
+    fun pluginIndex(): String = buildString {
+        for (from in offers()) {
+            for (s in from.skills) append("skill ${from.plugin}/${s.name}: ${s.description}\n")
+            for (t in from.tools) {
+                append("$PLUGIN_PREFIX${from.plugin}/${t.name} {${t.args.entries.joinToString { "${it.key}: ${it.value}" }}}: ${t.description}\n")
+            }
+        }
+    }
+
+    private fun skill(name: String): Step {
+        val skill = offers().firstNotNullOfOrNull { from ->
+            from.skills.firstOrNull { "${from.plugin}/${it.name}" == name }
+        } ?: throw ToolError("There is no such skill.")
+        return Step(ActionKind.READ_FILES, "Use a plugin's skill", name) { skill.text }.apply { free = true }
+    }
+
+    private fun pluginTool(call: ToolCall): Step {
+        val id = call.tool.removePrefix(PLUGIN_PREFIX)
+        val (from, tool) = offers().firstNotNullOfOrNull { from ->
+            from.tools.firstOrNull { "${from.plugin}/${it.name}" == id }?.let { from to it }
+        } ?: throw ToolError("There is no such tool now.")
+        val args = tool.args.keys.associateWith { call.arg(it) }
+        val detail = "From the plugin ${from.pluginName}.\n" + args.entries.joinToString("\n") { "${it.key}: ${it.value}" }
+        // What a plugin's function does cannot be known, so it is asked about every time.
+        return Step(ActionKind.SENSITIVE, "Run ${from.pluginName}: ${tool.name}", detail) {
+            val done = CountDownLatch(1)
+            val answer = AtomicReference<HookReply?>()
+            act {
+                PluginHub.runner(activity().applicationContext).runTool(from.plugin, tool.name, args) {
+                    answer.set(it)
+                    done.countDown()
+                }
+            }
+            var waited = 0
+            while (!done.await(200, TimeUnit.MILLISECONDS)) {
+                if (sandbox.stopped) throw ToolError("Stopped.")
+                if (++waited >= TOOL_WAITS) throw ToolError("The plugin did not answer in 30 seconds.")
+            }
+            val reply = answer.get()
+            if (reply == null || reply.failed) throw ToolError("The plugin's tool failed.")
+            reply.answer?.toString() ?: "Done."
+        }
+    }
+
     private fun readHelp(page: String, part: Int): Step {
         val text = help.read(page, part)
         return Step(ActionKind.READ_FILES, "Read the help", page) { text }.apply { free = true }
@@ -123,7 +172,9 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
         "delete_file" -> changing(saved(call.arg("path")).delete(call.arg("path")))
         "run_command" -> shell(call.arg("command"))
         "run_code" -> code(call.arg("code"))
-        else -> throw ToolError("There is no tool called ${call.tool}.")
+        SKILL_TOOL -> skill(call.arg("name"))
+        else ->
+            if (call.tool.startsWith(PLUGIN_PREFIX)) pluginTool(call) else throw ToolError("There is no tool called ${call.tool}.")
     }
 
     /** [block] on the main thread, unless Stop was pressed while it waited its turn. */
@@ -459,8 +510,11 @@ class AppTools(private val sandbox: Sandbox, private val help: HelpPages) {
     /** Gives a new screen time to arrive before the next step looks at it. */
     private fun settle() = Thread.sleep(SETTLE_MS)
 
-    private companion object {
-        const val OWN_PAGE = ".settings.AssistantActivity"
-        const val SETTLE_MS = 450L
+    companion object {
+        const val SKILL_TOOL = "use_skill"
+        const val PLUGIN_PREFIX = "plugin:"
+        private const val TOOL_WAITS = 150
+        private const val OWN_PAGE = ".settings.AssistantActivity"
+        private const val SETTLE_MS = 450L
     }
 }

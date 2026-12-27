@@ -16,6 +16,9 @@ import com.whatcode.plugins.api.DialogCalls
 import com.whatcode.plugins.api.SecretCalls
 import com.whatcode.plugins.api.PluginSecrets
 import com.whatcode.plugins.api.NotificationLimiter
+import com.whatcode.plugins.api.AssistantCalls
+import com.whatcode.plugins.api.PluginSkill
+import com.whatcode.plugins.api.PluginTool
 import com.whatcode.plugins.api.AudioCalls
 import com.whatcode.plugins.api.AudioLimiter
 import com.whatcode.plugins.api.NotificationCalls
@@ -97,7 +100,57 @@ class PluginHost(
     private val commands: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val hooks: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    /** The hooks asked and not yet answered, by number. */
+    private val tools = ConcurrentHashMap<String, PluginTool>()
+    private val skills = ConcurrentHashMap<String, PluginSkill>()
+
+    /** What this plugin offers the assistant now; nothing once it stops or loses the permission. */
+    fun offers(): PluginOffers? {
+        if (status != Status.RUNNING || AssistantCalls.PERMISSION !in granted()) return null
+        if (tools.isEmpty() && skills.isEmpty()) return null
+        return PluginOffers(id, plugin.manifest.name, tools.values.sortedBy { it.name }, skills.values.sortedBy { it.name })
+    }
+
+    /** Runs the plugin's tool [name]. [reply] gets its answer, or null when the plugin can no longer give one. */
+    fun runTool(name: String, args: Map<String, String>, reply: (HookReply?) -> Unit) {
+        val number = hookNumbers.incrementAndGet()
+        asked[number] = reply
+        post {
+            if (offers()?.tools?.any { it.name == name } != true) {
+                asked.remove(number)?.invoke(null)
+                return@post
+            }
+            turn(PluginProtocol.tool(number, name, args))
+        }
+        if (status == Status.STOPPED) giveUp()
+    }
+
+    private fun assistantCall(call: PluginCall) {
+        fun <T> add(into: ConcurrentHashMap<String, T>, name: String, value: T) {
+            if (!into.containsKey(name) && into.size >= AssistantCalls.MAX_EACH) {
+                return answer(call.id, ApiResult.Err(ApiError.QUOTA_EXCEEDED, "A plugin can add ${AssistantCalls.MAX_EACH} of each."))
+            }
+            into[name] = value
+            answer(call.id, ApiResult.Ok())
+        }
+        try {
+            when (call.method) {
+                "assistant.addTool" -> AssistantCalls.tool(call.args).let { add(tools, it.name, it) }
+                "assistant.addSkill" -> AssistantCalls.skill(call.args).let { add(skills, it.name, it) }
+                else -> {
+                    val name = (call.args as? Map<*, *>)?.get("name") as? String
+                    if (name != null) {
+                        tools.remove(name)
+                        skills.remove(name)
+                    }
+                    answer(call.id, ApiResult.Ok())
+                }
+            }
+        } catch (e: AssistantCalls.Invalid) {
+            answer(call.id, ApiResult.invalid(e.message.orEmpty()))
+        }
+    }
+
+    /** The hooks and tools asked and not yet answered, by number. */
     private val asked = ConcurrentHashMap<Long, (HookReply?) -> Unit>()
     private val hookNumbers = AtomicLong()
     private val events = EventQueue()
@@ -254,6 +307,8 @@ class PluginHost(
         status = Status.STOPPED
         commands.clear()
         hooks.clear()
+        tools.clear()
+        skills.clear()
         events.clear()
         giveUp()
         surfaces?.clear(id)
@@ -442,6 +497,8 @@ class PluginHost(
                 need(NotificationCalls.PERMISSION, { notificationCall(call) }, refuse(NotificationCalls.PERMISSION))
             "audio.speak", "audio.tone", "audio.stop" ->
                 need(AudioCalls.PERMISSION, { audioCall(call) }, refuse(AudioCalls.PERMISSION))
+            "assistant.addTool", "assistant.addSkill", "assistant.remove" ->
+                need(AssistantCalls.PERMISSION, { assistantCall(call) }, refuse(AssistantCalls.PERMISSION))
             "net.fetch" -> need("net.fetch", { netCall(call) }, refuse("net.fetch"))
             "editor.open", "editor.goToLine", "editor.save" -> need(NavigateCalls.PERMISSION, { navigateCall(call) }, refuse(NavigateCalls.PERMISSION))
             "editor.decorate", "editor.undecorate" -> need(DecorateCalls.PERMISSION, { decorateCall(call) }, refuse(DecorateCalls.PERMISSION))
@@ -991,6 +1048,8 @@ class PluginHost(
         stopReason = reason
         commands.clear()
         hooks.clear()
+        tools.clear()
+        skills.clear()
         events.clear()
         giveUp()
         surfaces?.clear(id)

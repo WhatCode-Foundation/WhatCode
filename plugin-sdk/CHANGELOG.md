@@ -4,6 +4,7 @@ All notable changes to `whatcode-plugin-sdk`, the TypeScript definitions and sta
 
 ## 0.6.0 (2026-12-27)
 
+- **Assistant**: `whatcode.assistant.addTool`, `addSkill` and `remove`, under the new `assistant.extend` permission
 - **Audio**: `whatcode.audio.speak`, `tone` and `stop`, under the new `audio.play` permission. Older versions of the app refuse a plugin that asks for it
 - **Icons**: `api` and `schema` are added to `IconName`
 

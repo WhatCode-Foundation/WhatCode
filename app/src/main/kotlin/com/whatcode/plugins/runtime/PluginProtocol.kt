@@ -58,6 +58,9 @@ object PluginProtocol {
     fun hook(id: Long, name: String, event: Map<String, Any?>): String =
         Json.write(mapOf("t" to "hook", "id" to id, "name" to name, "e" to event))
 
+    fun tool(id: Long, name: String, args: Map<String, String>): String =
+        Json.write(mapOf("t" to "tool", "id" to id, "name" to name, "args" to args))
+
     fun tick(): String = Json.write(mapOf("t" to "tick"))
 
     /** The person did something with a piece of the plugin's screen: [kind] is panel, screen, key or status, [source] its id. */

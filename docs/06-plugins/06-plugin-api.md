@@ -137,6 +137,7 @@ Paths are relative to the open project's folder. Links that lead outside it and 
 | `secrets.get`, `set`, `delete`, `keys` | `secrets` | The plugin's own secrets (up to 50 secrets, keys up to 100 characters, values up to 16,000 characters), encrypted on the device and left out of backups |
 | `notifications.post({ key, title, text })`, `notifications.cancel(key)` | `notifications.post` | Shows a notification under the plugin's name, or replaces the one with the same key (at most 1 every 5 seconds and 20 per hour) |
 | `audio.speak(text)`, `audio.tone(name)`, `audio.stop()` | `audio.play` | Reads up to 1,000 characters aloud, or plays the `success`, `error` or `notice` sound (at most 30 sounds a minute) |
+| `assistant.addTool(tool, fn)`, `assistant.addSkill(skill)`, `assistant.remove(name)` | `assistant.extend` | Adds up to 10 tools and 10 skills to the assistant while the plugin runs. You are asked before every run of a tool. Use the `onStartup` activation so they are there for the first request |
 
 ## Storage and settings
 

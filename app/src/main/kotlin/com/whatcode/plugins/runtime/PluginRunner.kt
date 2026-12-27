@@ -63,6 +63,14 @@ class PluginRunner(
         sync()
     }
 
+    /** What the running plugins offer the assistant. */
+    fun offers(): List<PluginOffers> = hosts.values.mapNotNull { it.offers() }
+
+    fun runTool(plugin: String, name: String, args: Map<String, String>, reply: (HookReply?) -> Unit) {
+        val host = hosts[plugin] ?: return reply(null)
+        host.runTool(name, args, reply)
+    }
+
     /** A file came on screen. Telling the same one twice does nothing. */
     fun fileShown(path: String, language: String) {
         val now = path to language
