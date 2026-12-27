@@ -3,9 +3,6 @@ package com.whatcode.git
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Typeface
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -225,31 +222,15 @@ class GitActions(private val activity: Activity, val repo: GitRepo, private val 
         acts.add { newBranch(c.hash) }
         items.add("Reset to here\u2026")
         acts.add { resetTo(c) }
-        val blocked = editBlocked()
-        val edit = "Edit the commits after this\u2026"
-        if (blocked == null) {
-            items.add(edit)
-            acts.add { GitRebaseActivity.open(activity, repo.cwd, c.hash) }
-        } else {
-            // Greyed rather than hidden, so that tapping it says why.
-            items.add(SpannableString(edit).apply {
-                setSpan(ForegroundColorSpan(AppTheme.palette(activity).muted), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            })
-            acts.add { GitUi.showMessage(activity, "Cannot edit commits here", blocked) }
-        }
+        items.add("Edit the commits after this\u2026")
+        acts.add { GitRebaseActivity.open(activity, repo.cwd, c.hash) }
         items.add("More\u2026")
         acts.add { moreForCommit(c) }
         GitUi.choose(activity, c.short + "  " + c.subject.take(40), items) { k -> acts[k]() }
     }
 
-    /** Why commits cannot be edited in this folder, or null when they can. */
-    private fun editBlocked(): String? =
-        if (GitAccess.appCanReach(repo.cwd)) null
-        else "Editing commits works only in folders WhatCode can open itself. It cannot open this one, for example because it is inside Termux's private storage."
-
     /** Asks for the oldest commit to change, then opens the editor on it and everything newer. */
     fun editCommits() {
-        editBlocked()?.let { return GitUi.showMessage(activity, "Cannot edit commits here", it) }
         val names = repo.remoteNames
         repo.query(GitCommands.log(101, 0, all = false), parse = { GitParse.log(it, names) }) { r ->
             when (r) {

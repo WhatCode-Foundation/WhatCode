@@ -68,21 +68,68 @@ class GitRebaseActivity : Activity() {
 
     private fun load() {
         busy = true
-        Thread {
-            val read = runCatching { NativeRebase.commits(cwd, base) }
-            runOnUiThread {
-                busy = false
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                read.onSuccess {
-                    steps = it.toMutableList()
-                    original = it.last().hash
-                    draw()
-                }.onFailure {
-                    list.removeAllViews()
-                    list.addView(line(it.message ?: "The commits could not be read.", 14f, palette.muted).apply { setPadding(dp(14), dp(14), dp(14), dp(14)) })
+        if (GitAccess.appCanReach(cwd)) {
+            Thread {
+                val read = runCatching { NativeRebase.commits(cwd, base) }
+                runOnUiThread { loaded(read) }
+            }.start()
+        } else {
+            loadFromTermux()
+        }
+    }
+
+    private fun loaded(read: Result<List<RebaseStep>>) {
+        busy = false
+        if (isFinishing || isDestroyed) return
+        read.onSuccess {
+            steps = it.toMutableList()
+            original = it.last().hash
+            draw()
+        }.onFailure {
+            list.removeAllViews()
+            list.addView(line(it.message ?: "The commits could not be read.", 14f, palette.muted).apply { setPadding(dp(14), dp(14), dp(14), dp(14)) })
+        }
+    }
+
+    /** The same checks and list as [NativeRebase.commits], asked of the git in Termux. */
+    private fun loadFromTermux() {
+        val repo = GitRepo(cwd)
+        fun fail(words: String) = loaded(Result.failure(IllegalStateException(words)))
+        repo.state { s ->
+            if (s is GitResult.Failed) return@state fail(s.failure.words())
+            if ((s as GitResult.Ok).value.any) return@state fail("Finish what is in progress first.")
+            repo.status { st ->
+                if (st is GitResult.Failed) return@status fail(st.failure.words())
+                if ((st as GitResult.Ok).value.changes.any { !it.untracked }) return@status fail("Commit or stash your changes first.")
+                repo.query(TermuxRebase.log(base), parse = { it }) { r ->
+                    when (r) {
+                        is GitResult.Failed -> fail(r.failure.words())
+                        is GitResult.Ok -> loaded(runCatching { TermuxRebase.steps(r.value) })
+                    }
                 }
             }
-        }.start()
+        }
+    }
+
+    /** Runs the list and calls [done] with null when it worked, else with what to tell the person. */
+    private fun rewrite(plan: List<RebaseStep>, done: (String?) -> Unit) {
+        if (GitAccess.appCanReach(cwd)) {
+            Thread {
+                val result = runCatching { NativeRebase.run(cwd, base, plan) }
+                runOnUiThread { done(result.getOrElse { it.message ?: "The rebase failed." }) }
+            }.start()
+            return
+        }
+        GitRepo(cwd).exec(TermuxRebase.rebase(base), GitRunOptions(todo = TermuxRebase.todo(plan))) { r ->
+            done(
+                when {
+                    r is GitResult.Failed -> r.failure.words()
+                    !(r as GitResult.Ok).value.followedTodo -> "The server in Termux is older than this app. Restart it, then try again."
+                    r.value.ok -> null
+                    else -> r.value.message()
+                },
+            )
+        }
     }
 
     private fun draw() {
@@ -166,20 +213,16 @@ class GitRebaseActivity : Activity() {
             busy = true
             val plan = ArrayList(steps)
             val before = original
-            Thread {
-                val result = runCatching { NativeRebase.run(cwd, base, plan) }
-                runOnUiThread {
-                    busy = false
-                    changed = true
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    val problem = result.getOrElse { it.message ?: "The rebase failed." }
-                    if (problem == null) {
-                        offerUndo(before)
-                    } else {
-                        GitUi.showMessage(this, "Rebase stopped", "$problem\n\nContinue or abort it in the Git panel.")
-                    }
+            rewrite(plan) { problem ->
+                busy = false
+                changed = true
+                if (isFinishing || isDestroyed) return@rewrite
+                if (problem == null) {
+                    offerUndo(before)
+                } else {
+                    GitUi.showMessage(this, "Rebase stopped", "$problem\n\nIf a rebase is in progress, continue or abort it in the Git panel.")
                 }
-            }.start()
+            }
         }
     }
 

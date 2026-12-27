@@ -10,6 +10,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -83,7 +85,15 @@ type gitRequest struct {
 	Pass string `json:"pass"`
 	// SSH makes "install" add OpenSSH, which remotes with ssh addresses need.
 	SSH bool `json:"ssh"`
+	// Todo is the list an interactive rebase follows, in place of the one git would open in an editor.
+	Todo string `json:"todo"`
 }
+
+// todoLine is every line such a list may hold: the app's own, and nothing else that would run a program.
+var todoLine = regexp.MustCompile(`^(?:(?:pick|squash|fixup) [0-9a-f]{40,64}|exec echo [A-Za-z0-9+/=]+ \| base64 -d \| git commit --amend --allow-empty --cleanup=verbatim -F -)$`)
+
+// maxTodo keeps the list within what one environment variable can hold.
+const maxTodo = 100 << 10
 
 // tee passes what is written on to a function as text, and to a buffer.
 type teeLog struct {
@@ -185,6 +195,19 @@ func (g *Git) runGit(ctx context.Context, req gitRequest, onLog func(string)) ([
 			return nil, wire.Fail("bad", "An argument cannot hold a NUL character")
 		}
 	}
+	if req.Todo != "" {
+		if req.Args[0] != "rebase" || !slices.Contains(req.Args, "-i") {
+			return nil, wire.Fail("bad", "Only an interactive rebase takes a list")
+		}
+		if len(req.Todo) > maxTodo {
+			return nil, wire.Fail("bad", "The commit messages are too long to edit at once")
+		}
+		for _, line := range strings.Split(strings.TrimSuffix(req.Todo, "\n"), "\n") {
+			if !todoLine.MatchString(line) {
+				return nil, wire.Fail("bad", "That rebase list is not allowed")
+			}
+		}
+	}
 	cwd, bad := g.resolve(req.Cwd)
 	if bad != nil {
 		return nil, bad
@@ -225,6 +248,9 @@ func (g *Git) runGit(ctx context.Context, req gitRequest, onLog func(string)) ([
 		if self, err := os.Executable(); err == nil {
 			env = append(env, "GIT_ASKPASS="+self, "WCGIT_ASKPASS=1", "WCGIT_USER="+req.User, "WCGIT_PASS="+req.Pass)
 		}
+	}
+	if req.Todo != "" {
+		env = append(env, "WCGIT_TODO="+req.Todo, `GIT_SEQUENCE_EDITOR=f() { printf '%s' "$WCGIT_TODO" > "$1"; }; f`)
 	}
 	cmd := exec.CommandContext(ctx, git, req.Args...)
 	startGroup(ctx, cmd)
@@ -267,6 +293,10 @@ func (g *Git) runGit(ctx context.Context, req gitRequest, onLog func(string)) ([
 	reply := map[string]any{
 		"exit": exit, "out": out.buf.String(), "err": errOut.buf.String(),
 		"truncated": out.truncated, "timedOut": timedOut, "ms": time.Since(started).Milliseconds(),
+	}
+	if req.Todo != "" {
+		// Says the list was followed: an older server ignores it.
+		reply["todo"] = true
 	}
 	return wire.MustJSON(reply), nil
 }

@@ -25,7 +25,7 @@ class GitFailure(val code: String, val message: String) {
 }
 
 /** What one run of git printed and how it ended. A non-zero [exit] is an answer, not a failure of the request. */
-class GitOutput(val exit: Int, val out: String, val err: String, val truncated: Boolean = false, val timedOut: Boolean = false) {
+class GitOutput(val exit: Int, val out: String, val err: String, val truncated: Boolean = false, val timedOut: Boolean = false, val followedTodo: Boolean = false) {
     val ok: Boolean get() = exit == 0
 
     /** What to tell the person when git said no: its own words, else what it printed. */
@@ -71,6 +71,8 @@ class GitRunOptions(
     val stream: Boolean = false,
     val user: String = "",
     val pass: String = "",
+    /** The list an interactive rebase follows. */
+    val todo: String = "",
 )
 
 /** A message of the server: a piece of git's progress, or the answer to a request. */
@@ -96,6 +98,7 @@ object GitProtocol {
         if (o.stream) m["stream"] = true
         if (o.user.isNotEmpty()) m["user"] = o.user
         if (o.pass.isNotEmpty()) m["pass"] = o.pass
+        if (o.todo.isNotEmpty()) m["todo"] = o.todo
         return SettingsBackup.Json.write(m)
     }
 
@@ -124,7 +127,7 @@ object GitProtocol {
         if (!r.body.containsKey("exit")) return null
         return GitOutput(
             number(r.body, "exit").toInt(), r.body["out"] as? String ?: "", r.body["err"] as? String ?: "",
-            r.body["truncated"] == true, r.body["timedOut"] == true,
+            r.body["truncated"] == true, r.body["timedOut"] == true, r.body["todo"] == true,
         )
     }
 

@@ -10,15 +10,17 @@ Open the sidebar in the editor and tap the **Git** icon, below **Run and termina
 
 For a folder that is not a repository yet, the panel offers **Create repository** and **Clone**. A clone needs an empty folder, shows its progress, and asks for a user name and password when the remote wants them.
 
-For a repository, the top line holds the current branch (tap it to switch or make one), one button and **⋮**. The button does what the branch needs: **Fetch**, **Pull**, **Push**, **Sync** (pull, then push) or **Publish** for a branch that is not on a remote yet. **⋮** holds **Fetch**, **Pull…**, **Push…**, **Stash changes…** and **Git settings**. **History graph**, just below, opens the [History tab](#the-git-screen). Under it:
+For a repository, the top line holds the current branch (tap it to switch or make one), one button and **⋮**. The button does what the branch needs: **Fetch**, **Pull**, **Push**, **Sync** (pull, then push) or **Publish** for a branch that is not on a remote yet. **⋮** holds **Fetch**, **Pull…**, **Push…**, **Stash changes…**, **Undo last commit** and **Git settings**. **History graph**, just below, opens the [History tab](#the-git-screen). Under it:
 
-- **Commit.** Write a message and tap **Commit**. The arrow beside it holds **Amend the last commit** (an empty message keeps the old one) and **Add a sign-off line**, which adds `Signed-off-by`. When the optional [Assistant](../04-online-tools/02-assistant.md) is enabled, **Write message** generates a commit message from your staged changes (showing what will be sent first). With nothing staged, **Commit** offers to commit every change to tracked files.
+- **Commit.** Write a message and tap **Commit**. The arrow beside it holds **Amend the last commit** (an empty message keeps the old one) **Add a sign-off line**, which adds `Signed-off-by`, and **Undo last commit**, which takes the newest commit off the branch and keeps its changes staged. When the optional [Assistant](../04-online-tools/02-assistant.md) is enabled, **Write message** generates a commit message from your staged changes (showing what will be sent first). With nothing staged, **Commit** offers to commit every change to tracked files.
 - **The lists.** Changes are grouped as **Staged**, **Changes**, **Untracked** and, during a merge, **Conflicts**. Tap a file to see its differences, or use its row's buttons to **Stage**, **Unstage**, **Discard** (after asking, because discarded changes cannot be brought back) or **Delete**. **Stage all** and **Unstage all** are at the top of each list. The row menu also has **Open the file**, **History of this file**, **Add to .gitignore** and **Copy the path**.
 - **Stash.** **Stash changes** puts the changes aside, new files included, and cleans the folder.
 - **History and branches** opens the [Git screen](#the-git-screen).
 - **Merge, rebase and cherry-pick.** When one of them stops, a bar at the top says which, with **Continue**, **Skip** where git has it, and **Abort**. **Settle the conflicts first, and stage those files** reminds you what is left.
 
 **Pull…** chooses how other commits come in: **Merge (default)**, **Rebase** or **Fast-forward only**. **Push…** can also push with tags, and **Force push** uses a lease, so it refuses to overwrite commits you have not seen. It asks first.
+
+When a push is refused because the remote has newer commits, **Pull and push** puts your commits on top of them and pushes again.
 
 ## The Git screen
 
@@ -35,7 +37,7 @@ The screen has three tabs: **History**, **Branches** and **More**, which holds s
 
 ## Editing commits
 
-The list shows the commit you picked with **Edit commits** and everything newer, or the commits after the one whose menu you used, oldest first. Hold a commit and drag it, or use the arrows, to reorder. Tap its action to **Pick**, **Reword**, **Squash**, **Fixup** or **Drop** it, then tap **Apply**. A conflict stops the rebase; settle it and tap **Continue** in the Git panel. It needs a clean folder and a straight line of commits without merges, and works for folders WhatCode can open itself, not those only Termux can. There the menu entry is greyed out, and tapping it says why.
+The list shows the commit you picked with **Edit commits** and everything newer, or the commits after the one whose menu you used, oldest first. Hold a commit and drag it, or use the arrows, to reorder. Tap its action to **Pick**, **Reword**, **Squash**, **Fixup** or **Drop** it, then tap **Apply**. A conflict stops the rebase; settle it and tap **Continue** in the Git panel. It needs a clean folder and a straight line of commits without merges, and also works for folders only Termux can open, using git in Termux. Right after an edit, **Undo** puts the branch back as it was.
 
 ## Differences
 
@@ -55,6 +57,12 @@ A file with conflict blocks opens in **Resolve conflicts**. Each block shows **O
 
 While the terminal is on and connected and the open file belongs to a Git repository on your phone's storage, the editor marks lines that differ from the last commit with a thin bar beside the line number: **Added**, **Changed** or **Removed** since the last commit. Tap a bar to see the old lines, with **Revert** to put them back and **Whole file** to see the full differences. The bars follow your typing, and read again after a save, a commit or a checkout. **Compare with HEAD** and **Show the change at the cursor** in the **⋮** menu show the open file or current line against the last commit. Turn the bars off with **Editor change bars** in the Git screen's **Settings**.
 
+## SSH remotes
+
+For a remote with an SSH address, such as `git@github.com:name/project.git`, open **Settings > Tools > Git**. Under **SSH key**, pick a saved key or tap **Make a new Ed25519 key**, then **Copy the public key** and add it to your account on the server. Keys are shared with **Remote connections**, where you can import one.
+
+A server is trusted the first time you connect. If it later shows a different identity, the connection is refused; **Forget saved servers** lets it be trusted again. Folders only Termux can open use Termux's own SSH keys instead.
+
 ## Settings and backup
 
 **Settings > Tools > Git** sets how **Pull** works (**Merge**, **Rebase** or **Fast-forward only**), the lines of context, **Ignore whitespace**, the diff layout and **Change bars**. **Return to default** puts them back.
@@ -63,4 +71,4 @@ The choices that belong to WhatCode, which are how pull works, the lines of cont
 
 ## What it does not do
 
-There is no SSH key setup in the Git screen (SSH keys are managed in **Remote connections** for SFTP/SSH) and no submodule screen; the terminal is the way for anything these screens do not cover. For common issues, see [Troubleshooting](../07-reference/04-troubleshooting.md#problems-with-git).
+There is no submodule screen; the terminal is the way for anything these screens do not cover. For common issues, see [Troubleshooting](../07-reference/04-troubleshooting.md#problems-with-git).
