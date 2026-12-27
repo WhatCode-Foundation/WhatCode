@@ -14,6 +14,9 @@
 
 ## ✨ Newly added
 
+- Drag branch heads and HEAD on the Git history graph ([`cb63274`](https://github.com/theforgottenmanofwild/WhatCode/commit/cb63274dc50db694b0df8f9fab24108e6adfbbe5))
+- Reorder, reword, squash and drop commits visually ([`cb63274`](https://github.com/theforgottenmanofwild/WhatCode/commit/cb63274dc50db694b0df8f9fab24108e6adfbbe5))
+- Write your own text for a merge conflict block ([`cb63274`](https://github.com/theforgottenmanofwild/WhatCode/commit/cb63274dc50db694b0df8f9fab24108e6adfbbe5))
 - A separate small model for commit messages and other quick jobs ([`e016583`](https://github.com/theforgottenmanofwild/WhatCode/commit/e0165832c9adcd92fe5e21161b614e244cf1cb2e))
 - Inline code suggestions as you type, off until you turn them on ([`e016583`](https://github.com/theforgottenmanofwild/WhatCode/commit/e0165832c9adcd92fe5e21161b614e244cf1cb2e))
 - The assistant can ask you up to five questions at a time, with options to tap or your own answer ([`644cca8`](https://github.com/theforgottenmanofwild/WhatCode/commit/644cca82e3cfa960b65f55c25bfd50d469383d86))
