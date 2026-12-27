@@ -22,6 +22,7 @@
 - Ask the assistant to open screens, edit files or run commands ([`6c929a5`](https://github.com/theforgottenmanofwild/WhatCode/commit/6c929a5398d618dcb3a223d8b50cfa6b1458191d))
 - See and revoke **Always accept** choices in the assistant settings ([`6c929a5`](https://github.com/theforgottenmanofwild/WhatCode/commit/6c929a5398d618dcb3a223d8b50cfa6b1458191d))
 - The assistant can look things up in WhatCode's own help pages ([`b979fa4`](https://github.com/theforgottenmanofwild/WhatCode/commit/b979fa4c10f1f23439af704533f504a2aba56dff))
+- Review the assistant's proposed file changes hunk by hunk before they happen ([`4498e7b`](https://github.com/theforgottenmanofwild/WhatCode/commit/4498e7b715a06b514f35398690f874ab9f6c3b52))
 
 ## 🚀 Improved
 
