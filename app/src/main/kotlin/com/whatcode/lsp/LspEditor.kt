@@ -1276,9 +1276,14 @@ internal class LspEditor(
 
     private fun openHierarchy(item: HierarchyItem, types: Boolean) {
         hierarchyView?.dismiss()
-        val view = HierarchyView(context, handler, ui, item, types, { host.workspacePath() }) { picked ->
-            if (!host.open(picked.uri, maxOf(0, picked.line), picked.character)) toast("Cannot open ${label(picked.uri)}")
-        }
+        val helper = assist?.takeIf { it.ready }
+        val view = HierarchyView(
+            context, handler, ui, item, types, { host.workspacePath() },
+            onOpen = { picked ->
+                if (!host.open(picked.uri, maxOf(0, picked.line), picked.character)) toast("Cannot open ${label(picked.uri)}")
+            },
+            onAsk = helper?.let { { tree -> it.askHierarchy(tree) } },
+        )
         hierarchyView = view
         view.show()
     }

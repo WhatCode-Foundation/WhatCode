@@ -43,6 +43,8 @@ internal class HierarchyView(
     private val workspace: () -> String?,
     /** Called, on the main thread, with the entry whose Open was tapped, after the screen is closed. */
     private val onOpen: (HierarchyItem) -> Unit,
+    /** With this, an Ask button hands the tree being shown to the assistant. */
+    private val onAsk: ((HierarchyTree) -> Unit)? = null,
 ) {
     private var dialog: AlertDialog? = null
     private val ways = if (types) listOf(HierarchyWay.PARENTS, HierarchyWay.CHILDREN) else listOf(HierarchyWay.CALLERS, HierarchyWay.CALLEES)
@@ -115,6 +117,7 @@ internal class HierarchyView(
             .setTitle(if (types) "Type hierarchy" else "Call hierarchy")
             .setView(frame)
             .setNegativeButton("Close", null)
+            .apply { onAsk?.let { ask -> setPositiveButton("Ask the assistant") { _, _ -> ask(tree) } } }
             .create()
         d.setOnDismissListener { dialog = null }
         dialog = d

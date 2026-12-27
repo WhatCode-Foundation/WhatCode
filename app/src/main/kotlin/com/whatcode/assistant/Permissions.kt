@@ -8,6 +8,7 @@ import com.whatcode.settings.ValueStore
  */
 enum class ActionKind(val key: String, val label: String, val about: String, val automatable: Boolean = true) {
     SEND("send", "Send to the service", "Your request and the screen text it needs"),
+    SEND_CONTEXT("send_context", "Send code context", "Problems, symbols and hierarchy names of the file on screen, with your request"),
     NAVIGATE("navigate", "Move around the app", "Open screens, panels, settings pages and files"),
     APP_ACTION("app_action", "Harmless app actions", "Such as read-only, split view or a new terminal tab"),
     EDIT_TEXT("edit_text", "Type into the editor or a field", "Changes you can undo"),

@@ -76,6 +76,9 @@ object Assistant {
     var offer: Pair<String, () -> Unit>? = null
         private set
 
+    /** A call or type hierarchy the next typed request is about. */
+    var attached: com.whatcode.lsp.HierarchyTree? = null
+
     private var engine: Engine? = null
     private var sandbox: Sandbox? = null
     private var http: HttpsHostHttp? = null
@@ -134,6 +137,7 @@ object Assistant {
 
     fun toggle() {
         active = !active
+        if (!active) attached = null
         if (!active && !busy()) {
             talk.clear()
             offer = null
@@ -182,17 +186,35 @@ object Assistant {
         refresh()
     }
 
+    /** Opens the box to type a request about [tree]. */
+    fun askAbout(tree: com.whatcode.lsp.HierarchyTree) {
+        if (!active) toggle()
+        attached = tree
+        overlay?.ask()
+    }
+
     /** [request] in the person's words, with [context] (screen or file text) marked as information. */
     fun ask(request: String, context: String = "", act: Boolean = true) {
+        val tree = attached
+        attached = null
         start { settings, stage, permissions, id ->
             val tools = stage.tools
             val system = Protocol.system(tools.commands(), tools.screens(), tools.helpIndex())
             val where = onMain { describe() }
             var body = request + "\n\n" + Protocol.data("Where the person is", where)
             if (context.isNotEmpty()) body += "\n\n" + Protocol.data("What the person pointed at", context.take(settings.maxChars))
+            var kind = ActionKind.SEND
+            // A typed request is about the code on screen; a circled one is about the app.
+            if (context.isEmpty() && act) {
+                val code = onMain { codeContext(settings.maxChars - request.length, tree) }
+                if (code.isNotEmpty()) {
+                    body += "\n\n" + code
+                    kind = ActionKind.SEND_CONTEXT
+                }
+            }
             val engine = Engine(stage, permissions)
             onMain { if (id == run) this.engine = engine else engine.stop() }
-            engine.run(system, body, "${settings.endpoint?.host} (${settings.model})", act)
+            engine.run(system, body, "${settings.endpoint?.host} (${settings.model})", act, kind)
         }
     }
 
@@ -203,7 +225,7 @@ object Assistant {
     fun ask(prepared: Prepared, use: ((String) -> Unit)? = null) {
         start { settings, stage, permissions, id ->
             val endpoint = settings.endpoint ?: return@start
-            val send = Step(ActionKind.SEND, prepared.title, prepared.preview(endpoint, settings.model)) { "" }
+            val send = Step(prepared.kind, prepared.title, prepared.preview(endpoint, settings.model)) { "" }
             if (!permissions.automatic(send.kind)) {
                 val decision = stage.ask(send)
                 if (decision == Decision.DENY) return@start stage.say("Nothing was sent.")
@@ -263,6 +285,10 @@ object Assistant {
             }
         }.start()
     }
+
+    /** See [ContextCollector]; empty when the editor is not on screen. */
+    fun codeContext(max: Int, tree: com.whatcode.lsp.HierarchyTree? = null): String =
+        (current.get() as? AssistantApp)?.assistantCodeContext(max, tree).orEmpty()
 
     private fun describe(): String {
         val activity = current.get() ?: return "The app is not on screen."

@@ -139,6 +139,7 @@ import com.whatcode.editor.TextToolRunner
 import com.whatcode.adaptive.AdaptiveLayout
 import com.whatcode.adaptive.HardwareKeys
 import com.whatcode.adaptive.WindowSize
+import com.whatcode.assistant.ContextCollector
 import com.whatcode.assistant.ReviewController
 import com.whatcode.assistant.AssistantApp
 import com.whatcode.assistant.EditorAssistant
@@ -327,6 +328,15 @@ class MainActivity : Activity(), AssistantApp {
     }
 
     override fun assistantUnsaved(path: String): Boolean = tabAt(path)?.let(::isModified) == true
+
+    override fun assistantCodeContext(max: Int, tree: com.whatcode.lsp.HierarchyTree?): String {
+        if (explorerShowing || terminalShowing || termuxShowing) return ""
+        val source = ContextCollector.Source(
+            fileName, editor.text, lang, editor.selectionStart.coerceAtLeast(0), editor.problemMarks,
+            lsp?.scopeNames(editor.selectionStart.coerceAtLeast(0)), tree, pluginFolder(),
+        )
+        return ContextCollector.collect(source, max)
+    }
 
     override fun assistantReview() {
         showEditorScreen()

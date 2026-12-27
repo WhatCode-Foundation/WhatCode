@@ -5,6 +5,8 @@ package com.whatcode.lsp
  * screen; [LspEditor] does nothing with it while it is null or not [ready].
  */
 interface ProblemAssist {
+    /** Asks about an open call or type hierarchy. */
+    fun askHierarchy(tree: HierarchyTree) {}
 
     /** True when the assistant is turned on, so that the card and the list offer it. */
     val ready: Boolean

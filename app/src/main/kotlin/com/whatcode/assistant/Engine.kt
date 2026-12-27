@@ -52,10 +52,10 @@ class Engine(private val stage: Stage, private val permissions: Permissions) {
     }
 
     /** With [act] off only help pages can be read: every other action that comes back is dropped. */
-    fun run(system: String, request: String, destination: String, act: Boolean = true) {
+    fun run(system: String, request: String, destination: String, act: Boolean = true, kind: ActionKind = ActionKind.SEND) {
         val messages = arrayListOf(ChatMessage("system", system), ChatMessage("user", request))
         val send = Step(
-            ActionKind.SEND, "Send your request",
+            kind, "Send your request",
             "To $destination\nAfter each action, its result is sent too, and so are the help pages of the app that it opens." +
                 "\n\n$request",
         ) { "" }

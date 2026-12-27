@@ -40,6 +40,10 @@ An accepted change is not saved until you save it (or autosave does), and **Undo
 
 If you close the bar by mistake before deciding, or want it back, run **Assistant: review proposed changes** in the Command palette. **Close** discards what you have not accepted, after asking.
 
+## Code context
+
+When you type a request while the editor is showing, or use **explain the selection** or **fix a problem**, the file's name, the symbols around the cursor and its problems go along, within **Most text sent**. In a call or type hierarchy, **Ask the assistant** also sends the entries you have opened, with their files and lines. All of this is marked as information, not as instructions, and it is shown in the question before sending. It has a permission of its own, **Send code context**, so choosing **Always accept** for your request alone does not cover it.
+
 ## Permission prompts
 
 Before sending or acting, a card says exactly what will happen, with **Deny**, **Always accept** and **Accept**. A denied action does not run. Tapping controls, running commands that can change something, overwriting or deleting files, and actions such as saving or Git are asked every time.

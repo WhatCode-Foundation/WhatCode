@@ -35,6 +35,7 @@ class EditorAssistant(
     val problems = object : ProblemAssist {
         override val ready: Boolean get() = Assistant.enabled(activity)
         override fun fix(problem: Problems.Listed, inThisFile: Boolean) = fixProblem(problem, inThisFile)
+        override fun askHierarchy(tree: com.whatcode.lsp.HierarchyTree) = Assistant.askAbout(tree)
     }
 
     /** The palette's commands: none while the assistant is off. */
@@ -54,14 +55,18 @@ class EditorAssistant(
         val a = minOf(editor.selectionStart, editor.selectionEnd)
         val b = maxOf(editor.selectionStart, editor.selectionEnd)
         if (a < 0 || a == b) return GitUi.toast(activity, "Select some code first")
-        Assistant.ask(Prompts.explain(host.fileName(), editor.text.subSequence(a, b).toString(), maxChars()))
+        val asked = Prompts.explain(host.fileName(), editor.text.subSequence(a, b).toString(), maxChars())
+        Assistant.ask(asked.with(Assistant.codeContext(maxChars() - (b - a))))
     }
 
     private fun fixProblem(problem: Problems.Listed, inThisFile: Boolean) {
         val text = if (inThisFile) host.editor().text.toString() else readFile(problem.uri)
         if (text == null) return GitUi.toast(activity, "Open that file first, so that the lines around the problem can be read")
         val name = if (inThisFile) host.fileName() else (Lsp.pathOf(problem.uri) ?: problem.uri).substringAfterLast('/')
-        Assistant.ask(Prompts.fix(name, problem, text, maxChars()))
+        val asked = Prompts.fix(name, problem, text, maxChars())
+        // The context is of the file on screen, so it goes only with a problem of that file.
+        val room = maxChars() - asked.messages.last().content.length
+        Assistant.ask(if (inThisFile) asked.with(Assistant.codeContext(room)) else asked)
     }
 
     /** The text of a file of this phone, or null when [uri] names no such file or it is too big to read here. */

@@ -35,6 +35,9 @@ interface AssistantApp {
     /** True when the file at [path] is open with changes that are not saved. */
     fun assistantUnsaved(path: String): Boolean
 
+    /** See [ContextCollector]; empty when no file is on screen. */
+    fun assistantCodeContext(max: Int, tree: com.whatcode.lsp.HierarchyTree?): String
+
     /** Shows the proposed changes for review. */
     fun assistantReview()
 }

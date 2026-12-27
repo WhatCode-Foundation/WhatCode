@@ -374,6 +374,7 @@ class Overlay(val activity: Activity) {
                     if (!was) {
                         closeKeyboard()
                         askAt = null
+                        Assistant.attached = null
                         Assistant.dismissWords()
                     }
                 }
@@ -412,6 +413,9 @@ class Overlay(val activity: Activity) {
         )
     }
 
+    /** Opens the request box in the middle of the screen. */
+    fun ask() = root.post { openAsk(Point(root.width / 2f, root.height / 3f)); render() }
+
     private fun openAsk(at: Point) {
         askAt = at
         Assistant.dismissWords()
@@ -420,6 +424,7 @@ class Overlay(val activity: Activity) {
     }
 
     private fun closeAsk() {
+        Assistant.attached = null
         closeKeyboard()
         askAt = null
         render()
