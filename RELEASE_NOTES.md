@@ -43,10 +43,12 @@
 
 ## ⚙️ Changed
 
-
+- Opened the repository to outside pull requests with a standard PR template and automatic unit tests on PRs ([`f160b58`](https://github.com/theforgottenmanofwild/WhatCode/commit/f160b58b1baa303767edc55b1204c6ff2cf8bc9b))
 
 ## 🧩 Bug fixes
 
+- Fixed an Android 15 crash in `AppTheme.applyWindow` when accessing the window insets controller before `setContentView` ([`cb390c0`](https://github.com/theforgottenmanofwild/WhatCode/commit/cb390c05e31716e8440f072429b1a9a6f8f3617f))
+- Added the **vision** setting to Settings search (`SettingsRows`) so it is indexed and searchable ([`e76b4ae`](https://github.com/theforgottenmanofwild/WhatCode/commit/e76b4ae3bc5b0961e67e1422b2dde8a585392793))
 - **Force push** no longer overwrites commits on the remote that you have not fetched ([`014fe5a`](https://github.com/theforgottenmanofwild/WhatCode/commit/014fe5ac4efe118d60e657c8a913f2b8d119b9a2))
 
 ## 🧹 Removed
@@ -54,5 +56,8 @@
 
 
 ## 🔧 Under the hood
+
+- Extracted app UI strings into `app/src/main/res/values/strings*.xml` and added `res/xml/locales_config.xml` (`en`) in `AndroidManifest.xml` to prepare for localization ([`cb390c0`](https://github.com/theforgottenmanofwild/WhatCode/commit/cb390c05e31716e8440f072429b1a9a6f8f3617f))
+- Waited for the accept thread to stop in `StaticServer.close` to fix the flaky `LanShareTest` ([`9077c0d`](https://github.com/theforgottenmanofwild/WhatCode/commit/9077c0d85c40fd5ae58f0e1d7252a1af8c4ebc40))
 
 

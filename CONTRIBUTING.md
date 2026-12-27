@@ -63,8 +63,10 @@ The app's code lives in `app/src/main/kotlin/com/whatcode/`, one folder per area
 | plugin API types and the plugin template           | `plugin-sdk/`      |
 | a help page                                        | `docs/` (see `docs/README.md`) |
 | the website                                        | `site/`            |
+| UI text strings and locale config                  | `app/src/main/res/values/strings*.xml`, `app/src/main/res/xml/locales_config.xml` |
 
-A new file goes in the folder of the area it belongs to, with the matching `package` line
+Put new user-facing text in the matching `strings*.xml` file rather than hardcoding it in Kotlin. A new file goes in
+the folder of the area it belongs to, with the matching `package` line
 (`package com.whatcode.editor` for a file in `editor/`). A new screen must also be listed in
 `app/src/main/AndroidManifest.xml`, using its folder, for example `.settings.TabsActivity`.
 
