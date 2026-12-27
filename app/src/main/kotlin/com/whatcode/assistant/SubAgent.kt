@@ -13,7 +13,7 @@ class SubAgent(val kind: Kind, val task: String, val strong: Boolean) {
 
     val title: String get() = "${kind.label} (${if (strong) "strong" else "fast"} model)"
 
-    fun system(): String = buildString {
+    fun system(vision: Boolean = false): String = buildString {
         append(
             "You are a helper of the coding agent inside WhatCode. Do only the task you are given, and change files only " +
                 "when it asks for that. You cannot ask the person anything. Reply with one JSON object and nothing else: " +
@@ -30,7 +30,9 @@ class SubAgent(val kind: Kind, val task: String, val strong: Boolean) {
                     "web_click {element}\nweb_type {element, text}\n" +
                     "web_console {}: console messages and failed requests since the page was opened\n" +
                     "web_stats {metrics}: any of load, paint, resources, memory, dom, separated by commas\n" +
-                    "web_screenshot {name}: save a picture for the person; you cannot see it yourself\n" +
+                    "web_layout {}: audit horizontal overflow, clipped elements, broken images, tiny text, low contrast, and overlapping controls\n" +
+                    (if (vision) "web_screenshot {name}: take a screenshot; it is attached visually to the next turn AND saved for the person\n"
+                    else "web_screenshot {name}: save a picture for the person; you cannot see it yourself, so rely on web_layout for visual checks\n") +
                     "Pick the measurements that matter for the task. The report says what passed, what failed, the steps " +
                     "to reproduce each failure, the console lines that matter, the measurements and the screenshot names.\n",
             )
@@ -62,4 +64,4 @@ class SubAgent(val kind: Kind, val task: String, val strong: Boolean) {
 
 private val FILE_TOOLS = setOf("list_files", "read_file", "search", "glob", "edit_file", "write_file", "create_folder", "delete_file", "propose_edit")
 
-val WEB_TOOLS = setOf("web_open", "web_read", "web_click", "web_type", "web_console", "web_stats", "web_screenshot")
+val WEB_TOOLS = setOf("web_open", "web_read", "web_click", "web_type", "web_console", "web_stats", "web_layout", "web_screenshot")

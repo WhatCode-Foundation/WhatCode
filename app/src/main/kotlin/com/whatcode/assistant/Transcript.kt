@@ -36,8 +36,40 @@ object Transcript {
         }
     }
 
+    /** Full inspectable record of what [call] was given and what came back. */
+    fun detail(call: ToolCall, result: String, ok: Boolean): String = buildString {
+        val args = call.args.filterValues { it.isNotEmpty() }
+        if (args.isNotEmpty()) {
+            append("Input:\n")
+            if (call.tool == "edit_file") {
+                val path = args["path"].orEmpty()
+                if (path.isNotEmpty()) append("path: ").append(path).append('\n')
+                val old = args["old"].orEmpty()
+                val new = args["new"].orEmpty()
+                if (old.isNotEmpty()) old.lineSequence().forEachIndexed { idx, line -> append("- ${idx + 1} | ").append(line).append('\n') }
+                if (new.isNotEmpty()) new.lineSequence().forEachIndexed { idx, line -> append("+ ${idx + 1} | ").append(line).append('\n') }
+                if (args["all"] == "true") append("all: true\n")
+            } else {
+                for ((k, v) in args) {
+                    if ('\n' in v) {
+                        append(k).append(":\n").append(v.take(MAX_ARG_DETAIL)).append('\n')
+                    } else {
+                        append(k).append(": ").append(v.take(MAX_ARG_DETAIL)).append('\n')
+                    }
+                }
+            }
+            append('\n')
+        }
+        append(if (ok) "Output:\n" else "Error:\n")
+        val body = result.trimEnd()
+        append(if (body.isEmpty()) "(no output)" else body.take(MAX_RESULT_DETAIL))
+        if (body.length > MAX_RESULT_DETAIL) append("\n… (${body.length - MAX_RESULT_DETAIL} more characters)")
+    }.trimEnd()
+
     const val NOTHING = "Nothing found"
     private const val MAX_FOUND = 100
+    private const val MAX_ARG_DETAIL = 6_000
+    private const val MAX_RESULT_DETAIL = 16_000
     private val SKIPPED = setOf(".git", "node_modules", "build", ".gradle")
 
     private fun files(root: File) = root.walkTopDown()

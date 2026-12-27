@@ -6,7 +6,9 @@ import android.os.Handler
 import android.os.Looper
 import com.whatcode.ErrorLog
 import com.whatcode.hosting.HttpsHostHttp
+import com.whatcode.lsp.Json
 import com.whatcode.plugins.runtime.NativeJsEngine
+import com.whatcode.plugins.ui.UiParser
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -30,6 +32,28 @@ object AgentRun {
         private set
     var asking: Asking? = null
         private set
+    var currentRound: Int = 0
+        private set
+    val maxRounds: Int = ROUNDS
+    var turnStartedAt: Long = 0L
+        private set
+    var streamingThinking: String = ""
+        private set
+    var streamingText: String = ""
+        private set
+    var activePlan: AgentPlan? = null
+        private set
+    var modelLabel: String = ""
+        private set
+    var lastRequest: String? = null
+        private set
+    var lastError: String? = null
+        private set
+
+    private var activeStage: AgentStage? = null
+
+    /** Summary of one file modified during the latest agent task. */
+    class ChangedFile(val file: File, val relative: String, val existed: Boolean, val diff: String)
 
     private var folder: String? = null
 
@@ -87,6 +111,8 @@ object AgentRun {
         opened = true
         folder = now
         before.clear()
+        activePlan = null
+        currentRound = 0
         session = sessions(context).firstOrNull() ?: AgentSession(System.currentTimeMillis())
         changed()
     }
@@ -98,6 +124,8 @@ object AgentRun {
         if (working != null) return
         session = chosen
         before.clear()
+        activePlan = null
+        currentRound = 0
         changed()
     }
 
@@ -114,8 +142,8 @@ object AgentRun {
         }
     }
 
-    private fun add(context: Context, who: String, text: String) {
-        session.add(who, text)
+    private fun add(context: Context, who: String, text: String, detail: String = "") {
+        session.add(who, text, detail)
         save(context)
         changed()
     }
@@ -146,10 +174,73 @@ object AgentRun {
         asking = null
         answer(Decision.DENY)
         live.clear()
+        streamingThinking = ""
+        streamingText = ""
         engine = null
         working = null
         session.add("step", "Stopped.")
         changed()
+    }
+
+    /** Retries the last request after a stop or error. */
+    fun retry(context: Context): String? {
+        val req = lastRequest ?: return "Nothing to retry."
+        return ask(context, req)
+    }
+
+    /** Asks the agent to continue from where it stopped. */
+    fun continueTask(context: Context): String? = ask(context, "Continue where you left off.")
+
+    /** Revokes the approved plan so further writes/commands ask again. */
+    fun revokePlan(context: Context) {
+        activePlan = null
+        activeStage?.clearPlan()
+        add(context, "step", "Approved plan revoked.")
+    }
+
+    /** Lists files modified in the last task with line-numbered diff previews. */
+    fun changedFiles(): List<ChangedFile> {
+        val root = folder?.let(::File)
+        return before.entries.map { (file, oldBytes) ->
+            val rel = if (root != null) runCatching { file.relativeTo(root).path }.getOrDefault(file.path) else file.path
+            val oldText = oldBytes?.toString(Charsets.UTF_8)
+            val newText = if (file.isFile && file.length() <= MAX_KEPT) runCatching { file.readText() }.getOrNull() else null
+            val diff = when {
+                oldText == null && newText != null -> newText.lineSequence().take(120).mapIndexed { i, l -> "+ ${i + 1} | $l" }.joinToString("\n")
+                oldText != null && newText == null -> "(deleted)"
+                oldText != null && newText != null -> PendingFile(file.path, oldText, newText).hunks.joinToString("\n\n") { hunk ->
+                    buildString {
+                        append("Line ${hunk.start + 1}\n")
+                        hunk.removed.forEachIndexed { idx, l -> append("- ${hunk.start + idx + 1} | $l\n") }
+                        hunk.added.forEachIndexed { idx, l -> append("+ ${hunk.start + idx + 1} | $l\n") }
+                    }.trimEnd()
+                }.ifEmpty { "(no differences)" }
+                else -> "(binary or large file)"
+            }
+            ChangedFile(file, rel, oldBytes != null, diff)
+        }
+    }
+
+    /** Undoes a single file from the last task. */
+    fun undoFile(context: Context, file: File) {
+        if (working != null) return
+        if (file !in before) return
+        val bytes = before[file]
+        val ok = runCatching {
+            if (bytes == null) {
+                if (file.isFile && !file.delete()) throw IOException()
+            } else {
+                file.parentFile?.mkdirs()
+                file.writeBytes(bytes)
+            }
+        }.isSuccess
+        if (ok) {
+            before.remove(file)
+            Assistant.app()?.assistantFilesChanged()
+            add(context, "step", "Put ${file.name} back.")
+        } else {
+            add(context, "step", "Could not put ${file.name} back.")
+        }
     }
 
     /** Puts back what the last task wrote or deleted. Commands are not undone. */
@@ -186,6 +277,13 @@ object AgentRun {
         val history = session.recent(HISTORY)
         before.clear()
         rest = false
+        lastRequest = request
+        lastError = null
+        currentRound = 0
+        streamingThinking = ""
+        streamingText = ""
+        turnStartedAt = System.currentTimeMillis()
+        modelLabel = settings.model
         add(app, "you", request)
         val id = ++run
         val box = Sandbox(NativeJsEngine)
@@ -198,6 +296,7 @@ object AgentRun {
         val help = assistantHelp(app)
         val tools = AppTools(box, help, commandTimeoutMs = 600_000, keepEnd = true)
         val stage = AgentStage(app, id, tools, AssistantClient(settings, wire), settings)
+        activeStage = stage
         val notes = memory(app)
         val permissions = assistantPermissions(app)
         Thread {
@@ -206,18 +305,26 @@ object AgentRun {
                 var body = request
                 if (notes.isNotBlank()) body += "\n\n" + Protocol.data("Notes kept about this project", notes)
                 if (history.isNotBlank()) body += "\n\n" + Protocol.data("Earlier in this session", history)
-                val engine = Engine(stage, permissions, ROUNDS)
+                val engine = Engine(stage, permissions, ROUNDS, trustDone = false)
                 onMain { if (id == run) this.engine = engine else engine.stop() }
                 engine.run(system, body, "${settings.endpoint?.host} (${settings.model})")
             } catch (e: Exception) {
                 ErrorLog.log(app, "Running the agent", e)
                 val words = (e as? IOException)?.message?.ifBlank { null } ?: "That did not work. The error log has the details."
-                ui.post { if (id == run) add(app, "step", words) }
+                ui.post {
+                    if (id == run) {
+                        lastError = words
+                        add(app, "step", words)
+                    }
+                }
             }
             ui.post {
                 if (id != run) return@post
                 working = null
                 engine = null
+                activeStage = null
+                streamingThinking = ""
+                streamingText = ""
                 changed()
             }
         }.start()
@@ -234,10 +341,39 @@ object AgentRun {
         private var helpers = 0
 
         override fun did(call: ToolCall, result: String, ok: Boolean) = onMain {
-            // A todo list and a helper show themselves.
-            if (id == run && call.tool != TODO && !(call.tool == SubAgent.TOOL && ok)) {
-                add(context, if (ok) "tool" else "fail", Transcript.label(call) + "\n" + Transcript.summary(call, result, ok))
+            // A todo list, a proposed UI and a helper show themselves.
+            if (id == run && call.tool != TODO && !(call.tool == UI_TOOL && ok) && !(call.tool == SubAgent.TOOL && ok)) {
+                add(
+                    context,
+                    if (ok) "tool" else "fail",
+                    Transcript.label(call) + "\n" + Transcript.summary(call, result, ok),
+                    Transcript.detail(call, result, ok),
+                )
             }
+        }
+
+        override fun think(text: String) = onMain {
+            if (id == run && text.isNotBlank()) {
+                streamingThinking = ""
+                add(context, "think", text)
+            }
+        }
+
+        override fun roundUsage(round: Int, maxRounds: Int, usage: TokenUsage?) = onMain {
+            if (id == run) {
+                currentRound = round
+                if (usage != null) {
+                    session.addUsage(usage)
+                    save(context)
+                }
+                changed()
+            }
+        }
+
+        fun clearPlan() {
+            plan = null
+            planFolder = null
+            planFiles = emptySet()
         }
 
         private fun todo(list: String): Step = Step(ActionKind.MEMORY, "Update the task list", list) {
@@ -257,10 +393,31 @@ object AgentRun {
 
         private fun project(): File = File(onMain { Assistant.app()?.assistantFolder() } ?: throw ToolError("No folder is open."))
 
+        private fun proposeUi(call: ToolCall): Step {
+            val title = call.arg("title").trim().ifEmpty { "Proposed UI" }
+            val raw = call.arg("ui").trim()
+            if (raw.isEmpty()) throw ToolError("ui JSON is required.")
+            val parsedObj = try {
+                Json.parse(raw)
+            } catch (e: Exception) {
+                throw ToolError("ui is not valid JSON: ${e.message}")
+            }
+            val checked = UiParser.parse(parsedObj)
+            if (checked.document == null) {
+                throw ToolError("Invalid UI schema: ${checked.error ?: "unknown error"}")
+            }
+            val cleanJson = Json.write(parsedObj)
+            return Step(ActionKind.MEMORY, "Propose UI: $title", cleanJson) {
+                onMain { if (id == run) add(context, "ui", title, cleanJson) }
+                "Proposed UI \"$title\" is now shown to the user for interactive preview."
+            }.also { it.free = true }
+        }
+
         override fun plan(call: ToolCall): Step = when (call.tool) {
             AgentPlan.TOOL -> approval(AgentPlan.from(call))
             "remember" -> remember(call.arg("note"))
             TODO -> todo(call.arg("todos"))
+            UI_TOOL -> proposeUi(call)
             "edit_file" -> edit(call)
             SubAgent.TOOL -> delegate(SubAgent.from(call))
             else -> {
@@ -280,18 +437,18 @@ object AgentRun {
                 helpers++
                 val root = project()
                 val web = if (sub.kind == SubAgent.Kind.WEB) {
-                    WebTester(Assistant.activity() ?: throw ToolError("The app is not on screen."), root)
+                    WebTester(Assistant.activity() ?: throw ToolError("The app is not on screen."), root, sendImages = settings.vision)
                 } else {
                     null
                 }
                 val stage = HelperStage(sub, web)
                 onMain { live.clear() }
-                val engine = Engine(stage, assistantPermissions(context), SubAgent.ROUNDS)
+                val engine = Engine(stage, assistantPermissions(context), SubAgent.ROUNDS, trustDone = false)
                 helper = engine
                 try {
                     if (id != run) engine.stop()
                     // The request was approved with this step, so it is not asked about twice.
-                    engine.run(sub.system(), sub.task, destination)
+                    engine.run(sub.system(settings.vision), sub.task, destination)
                 } finally {
                     helper = null
                     web?.close()
@@ -303,7 +460,12 @@ object AgentRun {
                     if (id == run) {
                         val meta = "${sub.title} · ${stage.done.size} tool uses"
                         val head = "Task(${sub.task.lineSequence().first().take(60)})"
-                        add(context, "sub", (listOf(head, meta) + stage.done + "" + report + shots.map { SHOT + it }).joinToString("\n"))
+                        add(
+                            context,
+                            "sub",
+                            (listOf(head, meta) + stage.done + "" + report + shots.map { SHOT + it }).joinToString("\n"),
+                            stage.details.joinToString("\n\n---\n\n"),
+                        )
                     }
                 }
                 report
@@ -315,15 +477,21 @@ object AgentRun {
             var report = ""
                 private set
             val done = ArrayList<String>()
+            val details = ArrayList<String>()
 
             override fun did(call: ToolCall, result: String, ok: Boolean) {
                 val line = (if (ok) "· " else "✗ ") + Transcript.label(call)
                 done.add(line)
+                details.add((if (ok) "✓ " else "✗ ") + Transcript.label(call) + "\n" + Transcript.detail(call, result, ok))
                 onMain {
                     live.add(line)
                     while (live.size > 3) live.removeAt(0)
                     if (id == run) changed()
                 }
+            }
+
+            override fun think(text: String) = onMain {
+                if (id == run && text.isNotBlank()) add(context, "think", text)
             }
 
             override fun plan(call: ToolCall): Step {
@@ -338,6 +506,8 @@ object AgentRun {
             override fun questions(questions: List<UserQuestion>): List<String>? = null
 
             override fun model(messages: List<ChatMessage>): Answer = client.ask(Prepared("", messages), small = !sub.strong)
+
+            override fun pendingImages(): List<String> = web?.drainImages().orEmpty()
 
             override fun say(text: String) {
                 report = text
@@ -359,6 +529,12 @@ object AgentRun {
                 plan = asked
                 planFolder = root.path
                 planFiles = full
+                onMain {
+                    if (id == run) {
+                        activePlan = asked
+                        changed()
+                    }
+                }
                 "Approved. Go on without asking again."
             }
         }
@@ -381,12 +557,16 @@ object AgentRun {
             }.also { it.free = write && approved && rest }
         }
 
-        /** What writing [content] to [file] changes, line by line. */
+        /** What writing [content] to [file] changes, line by line with line numbers. */
         private fun changes(file: File, content: String): String {
             if (file.isFile && file.length() > MAX_KEPT) return "${file.path}\n\nToo large to compare. New content:\n$content"
             val old = if (file.isFile) file.readText() else null
             val text = PendingFile(file.path, old, content).hunks.joinToString("\n\n") { hunk ->
-                (listOf("Line ${hunk.start + 1}") + hunk.removed.map { "- $it" } + hunk.added.map { "+ $it" }).joinToString("\n")
+                buildString {
+                    append("Line ${hunk.start + 1}\n")
+                    hunk.removed.forEachIndexed { idx, l -> append("- ${hunk.start + idx + 1} | $l\n") }
+                    hunk.added.forEachIndexed { idx, l -> append("+ ${hunk.start + idx + 1} | $l\n") }
+                }.trimEnd()
             }
             val cut = if (text.length > MAX_SHOWN) "\n… ${text.length - MAX_SHOWN} more characters not shown" else ""
             return file.path + "\n\n" + text.take(MAX_SHOWN) + cut
@@ -440,7 +620,43 @@ object AgentRun {
             return if (open.finished) open.answers() else null
         }
 
-        override fun model(messages: List<ChatMessage>): Answer = client.ask(Prepared("", messages))
+        @Volatile private var lastStreamEmit = 0L
+
+        override fun model(messages: List<ChatMessage>): Answer {
+            lastStreamEmit = 0L
+            onMain {
+                if (id == run) {
+                    turnStartedAt = System.currentTimeMillis()
+                    streamingThinking = ""
+                    streamingText = ""
+                    changed()
+                }
+            }
+            return client.askStream(
+                Prepared("", messages),
+                onDelta = { text, thinking ->
+                    val now = System.currentTimeMillis()
+                    if (now - lastStreamEmit >= 120L) {
+                        lastStreamEmit = now
+                        ui.post {
+                            if (id == run) {
+                                streamingText = text.takeLast(600)
+                                streamingThinking = thinking.takeLast(800)
+                                changed()
+                            }
+                        }
+                    }
+                },
+                onRetry = { attempt, max, reason ->
+                    ui.post {
+                        if (id == run) {
+                            working = "Retrying ($attempt/$max): $reason"
+                            changed()
+                        }
+                    }
+                },
+            )
+        }
 
         override fun say(text: String) = onMain { if (id == run) add(context, "agent", text) }
 
@@ -454,9 +670,10 @@ object AgentRun {
 
     private val TOOLS = setOf(
         Engine.HELP_TOOL, AppTools.SKILL_TOOL, "list_files", "read_file", "write_file", "create_folder", "delete_file",
-        "propose_edit", "run_command", "run_code", "search", "glob",
+        "propose_edit", "run_command", "run_code", "search", "glob", UI_TOOL,
     )
     private const val TODO = "todo_write"
+    const val UI_TOOL = "propose_ui"
     const val SHOT = "screenshot: "
     private const val ROUNDS = 40
     private const val HISTORY = 6_000

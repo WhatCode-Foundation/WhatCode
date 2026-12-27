@@ -1,6 +1,7 @@
 package com.whatcode.assistant
 
 import android.content.Context
+import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -17,37 +18,58 @@ internal class ReviewBar(context: Context, actions: List<Pair<String, () -> Unit
     private fun dp(v: Int) = (v * density).toInt()
 
     val title = TextView(context).apply {
-        setTextColor(palette.muted)
-        textSize = 12f
-        setPadding(dp(12), dp(4), dp(12), 0)
+        setTextColor(palette.text)
+        textSize = 12.5f
+        setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+        setPadding(dp(12), dp(8), dp(12), dp(2))
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
 
     val view = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundColor(palette.surface)
+        background = AppTheme.rounded(context, palette.surface, 0f, palette.outline)
         visibility = View.GONE
         tag = TAG
     }
 
     init {
-        val buttons = LinearLayout(context)
-        for ((label, run) in actions) {
+        view.addView(View(context).apply { setBackgroundColor(palette.outline) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
+        view.addView(title)
+        val buttons = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(4), dp(10), dp(8))
+        }
+        for ((index, entry) in actions.withIndex()) {
+            val (label, run) = entry
+            val primary = label.equals("Accept", ignoreCase = true) || label.equals("Accept all", ignoreCase = true)
             val button = TextView(context).apply {
                 text = label
-                textSize = 14f
-                setTextColor(palette.accent)
+                textSize = 12.5f
+                setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+                setTextColor(if (primary) palette.onAccent else palette.accent)
                 gravity = Gravity.CENTER
                 minWidth = dp(64)
-                setPadding(dp(12), 0, dp(12), 0)
+                background = AppTheme.pressable(
+                    context,
+                    if (primary) palette.accent else palette.accentSoft,
+                    palette.ripple,
+                    10f,
+                    if (primary) null else palette.outline,
+                )
+                setPadding(dp(12), dp(7), dp(12), dp(7))
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { run() }
             }
-            buttons.addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)))
+            buttons.addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                if (index > 0) marginStart = dp(6)
+            })
         }
-        view.addView(title)
-        view.addView(HorizontalScrollView(context).apply { addView(buttons) })
+        view.addView(HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(buttons)
+        })
     }
 
     companion object {

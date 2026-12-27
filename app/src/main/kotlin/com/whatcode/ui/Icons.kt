@@ -704,7 +704,14 @@ class KeyView(context: Context) : TextView(context) {
 
     fun setIcon(kind: Icon, color: Int, sizeDp: Int = 22) {
         val px = (sizeDp * resources.displayMetrics.density).toInt()
-        icon = VectorIcon(kind, px).also { it.setColorFilter(color, PorterDuff.Mode.SRC_ATOP) }
+        icon = VectorIcon(kind, px).also {
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                it.colorFilter = android.graphics.BlendModeColorFilter(color, android.graphics.BlendMode.SRC_ATOP)
+            } else {
+                @Suppress("DEPRECATION")
+                it.setColorFilter(color, PorterDuff.Mode.SRC_ATOP)
+            }
+        }
         invalidate()
     }
 

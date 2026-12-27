@@ -17,7 +17,13 @@ data class ToolCall(
 
 /** [done] is true when the model needs no results back: these actions finish the request. */
 /** [broken] is true for a reply that was meant to hold actions but cannot be read. */
-class ModelReply(val say: String, val calls: List<ToolCall>, val done: Boolean = false, val broken: Boolean = false)
+class ModelReply(
+    val say: String,
+    val calls: List<ToolCall>,
+    val done: Boolean = false,
+    val broken: Boolean = false,
+    val thinking: String = "",
+)
 
 /** How the app and the model talk: plain chat messages holding JSON, so any chat service works. */
 object Protocol {
@@ -110,6 +116,10 @@ object Protocol {
                 "and see only the task, so put everything they need in it. model is fast for routine checks, strong for " +
                 "hard or unexplained problems. After fixing what a tester found, test it again\n" +
                 "remember {note}: keep one short lasting fact about this project, such as how to build it\n" +
+                "propose_ui {title, ui}: propose a native themed UI screen to the user for interactive preview. " +
+                "ui is JSON matching WhatCode's UI schema with type in [column, row, card, text, icon, button, input, switch, choice, list, tree, progress, divider, spacer], " +
+                "tone in [default, muted, accent, danger, success], text style in [body, title, heading, caption, code], button kind in [normal, primary, danger]. " +
+                "Example: {\"type\":\"card\",\"children\":[{\"type\":\"text\",\"text\":\"Hello\",\"style\":\"title\"},{\"type\":\"button\",\"label\":\"Run\",\"action\":\"run\",\"kind\":\"primary\"}]}\n" +
                 "ask_user {questions: [{question, options}]}: at most ${Questions.MAX}, each with 2 to ${Questions.MAX_OPTIONS} " +
                 "options. Put it last\nread_help {page, part}: a help page of the app\n" +
                 "Paths are relative to the project folder.\n",
@@ -127,16 +137,44 @@ object Protocol {
     fun skill(text: String): String =
         "Skill from an installed plugin:\n<skill>\n" + text.replace(Regex("(?i)<(/?\\s*(skill|data))"), "< $1") + "\n</skill>"
 
+    private val THINK_BLOCK = Regex("(?is)<(think|thought|reasoning)>\\s*(.*?)\\s*</\\1>")
+    private val JSON_FENCE = Regex("(?is)```(?:json)?\\s*(\\{.*\\})\\s*```")
+
+    /** Splits `<think>...</think>` / `<thought>...</thought>` tags from the visible reply. */
+    fun splitThinking(text: String): Pair<String, String> {
+        val thoughts = ArrayList<String>()
+        val rest = THINK_BLOCK.replace(text) { m ->
+            val body = m.groupValues[2].trim()
+            if (body.isNotEmpty()) thoughts.add(body)
+            ""
+        }
+        return rest.trim() to thoughts.joinToString("\n\n")
+    }
+
     /** The reply in [text]. A reply that is not the JSON asked for is all words and no actions. */
     fun parse(text: String): ModelReply {
-        val start = text.indexOf('{')
-        val end = text.lastIndexOf('}')
-        val lead = if (start < 0) "" else text.substring(0, start).trim()
-        // Only a reply that is the object, alone or in a fence, is obeyed: an object quoted inside prose is not.
-        if (start < 0 || end <= start || !(lead.isEmpty() || lead == "```json" || lead == "```")) return ModelReply(text.trim(), emptyList())
-        val meant = "\"actions\"" in text
-        val map = runCatching { Json.parse(text.substring(start, end + 1)) }.getOrNull() as? Map<*, *>
-        if (map == null || ("say" !in map && "actions" !in map)) return ModelReply(text.trim(), emptyList(), broken = map == null && meant)
+        val (clean, thinking) = splitThinking(text)
+        val fenced = JSON_FENCE.find(clean)?.groupValues?.get(1)
+        val candidate = when {
+            fenced != null && "\"actions\"" in fenced -> fenced
+            else -> {
+                val start = clean.indexOf('{')
+                val end = clean.lastIndexOf('}')
+                val lead = if (start < 0) "" else clean.substring(0, start).trim()
+                val tail = if (end < 0) "" else clean.substring(end + 1).trim()
+                // Only a reply that is the object (alone or in a fence), or has a valid actions object at the end, is obeyed.
+                val standalone = start >= 0 && end > start && (lead.isEmpty() || lead == "```json" || lead == "```")
+                val trailingActions = start >= 0 && end > start && (tail.isEmpty() || tail == "```") &&
+                    "\"actions\"" in clean.substring(start, end + 1)
+                if (!standalone && !trailingActions) return ModelReply(clean, emptyList(), thinking = thinking)
+                clean.substring(start, end + 1)
+            }
+        }
+        val meant = "\"actions\"" in candidate
+        val map = runCatching { Json.parse(candidate) }.getOrNull() as? Map<*, *>
+        if (map == null || ("say" !in map && "actions" !in map)) {
+            return ModelReply(clean, emptyList(), broken = map == null && meant, thinking = thinking)
+        }
         val calls = (map["actions"] as? List<*>).orEmpty().mapNotNull { entry ->
             val action = entry as? Map<*, *> ?: return@mapNotNull null
             val tool = action["tool"] as? String ?: return@mapNotNull null
@@ -151,6 +189,6 @@ object Protocol {
             val questions = if (tool == Questions.TOOL) Questions.parse((action["args"] as? Map<*, *>)?.get("questions")) else emptyList()
             ToolCall(tool, args, questions)
         }
-        return ModelReply((map["say"] as? String).orEmpty().trim(), calls, map["done"] == true)
+        return ModelReply((map["say"] as? String).orEmpty().trim(), calls, map["done"] == true, thinking = thinking)
     }
 }

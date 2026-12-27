@@ -75,6 +75,11 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
         get() = (values.get(MAX_CHARS) as? Int)?.takeIf { it in CHARS_RANGE } ?: DEFAULT_CHARS
         set(v) = values.put(MAX_CHARS, v.coerceIn(CHARS_RANGE))
 
+    /** Whether web testing sub-agents attach screenshot images for vision-capable models. */
+    var vision: Boolean
+        get() = values.get(VISION) as? Boolean ?: false
+        set(v) = values.put(VISION, v)
+
     val endpoint: Endpoint? get() = Endpoint.parse(address)
 
     /** A lighter model for quick jobs; empty means the main [model] does them too. */
@@ -144,7 +149,7 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
 
     /** Turns the assistant off and forgets the address, the model and the limit. The key stays, tied to its address. */
     fun reset() {
-        for (name in listOf(ENABLED, ENDPOINT, MODEL, MAX_CHARS, SMALL_MODEL, SMALL_ENDPOINT)) values.put(name, null)
+        for (name in listOf(ENABLED, ENDPOINT, MODEL, MAX_CHARS, VISION, SMALL_MODEL, SMALL_ENDPOINT)) values.put(name, null)
         for (name in listOf(LOCAL, SMALL_LOCAL, INLINE)) secrets.put(name, null)
     }
 
@@ -154,6 +159,7 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
         const val ENDPOINT = "endpoint"
         const val MODEL = "model"
         const val MAX_CHARS = "max_chars"
+        const val VISION = "vision"
         const val SMALL_MODEL = "small_model"
         const val SMALL_ENDPOINT = "small_endpoint"
         const val SMALL_LOCAL = "assistant.small_local"

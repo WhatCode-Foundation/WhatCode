@@ -23,7 +23,9 @@ internal fun newProject(activity: Activity, workspace: Workspace) {
     }
     askName(activity, Typeface.DEFAULT, "New project", "", "Create") { name ->
         try {
-            workspace.openSource(FolderSource.Phone(Projects.create(projectsHome(), name).absolutePath))
+            val created = Projects.create(projectsHome(), name)
+            workspace.openSource(FolderSource.Phone(created.absolutePath))
+            toast("Created in ${Projects.HOME}/${created.name}")
         } catch (e: Exception) {
             toast(e.message ?: "Couldn't create the project.")
         }

@@ -117,6 +117,14 @@ class AssistantActivity : SettingsPage("Assistant") {
             note = "Longer selections and diffs are cut, and what is left out is said in the text shown before sending.",
         ) { settings.maxChars = it }
 
+        switchRow(
+            "Send screenshots to model (vision)", settings.vision,
+            "Turn on only if your model supports image inputs. When on, web testing sub-agents can inspect screenshots visually instead of relying only on layout checks.",
+        ) {
+            settings.vision = it
+            render()
+        }
+
         content.addView(sectionTitle("KEY"))
         if (settings.endpoint?.local == true) {
             content.addView(muted("No key is needed or sent to a server on this phone."))

@@ -213,21 +213,38 @@ object AppTheme {
 
     fun applyWindow(activity: Activity) {
         val p = palette(activity)
-        activity.window.statusBarColor = p.surface
-        activity.window.navigationBarColor = p.background
-        if (Build.VERSION.SDK_INT >= 26) {
-            val flags = if (p.isLight) {
-                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-            } else {
-                0
+        val window = activity.window
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.let { controller ->
+                val light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                    android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                controller.setSystemBarsAppearance(if (p.isLight) light else 0, light)
             }
-            activity.window.decorView.systemUiVisibility = flags
+        } else {
+            @Suppress("DEPRECATION")
+            window.statusBarColor = p.surface
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = p.background
+            if (Build.VERSION.SDK_INT >= 26) {
+                @Suppress("DEPRECATION")
+                window.decorView.systemUiVisibility = if (p.isLight) {
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                } else {
+                    0
+                }
+            }
         }
-        if (Build.VERSION.SDK_INT >= 29) {
-            activity.window.isNavigationBarContrastEnforced = false
-            activity.window.isStatusBarContrastEnforced = false
+        if (Build.VERSION.SDK_INT in 29..34) {
+            @Suppress("DEPRECATION")
+            window.isNavigationBarContrastEnforced = false
+            @Suppress("DEPRECATION")
+            window.isStatusBarContrastEnforced = false
         }
-        activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        if (Build.VERSION.SDK_INT < 30) {
+            @Suppress("DEPRECATION")
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
     }
 
     /**

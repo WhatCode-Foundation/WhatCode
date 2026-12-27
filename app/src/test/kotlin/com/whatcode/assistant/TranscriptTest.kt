@@ -17,5 +17,14 @@ class TranscriptTest {
         assertEquals("Read(a.kt)", Transcript.label(ToolCall("read_file", mapOf("path" to "a.kt"))))
         assertEquals("b b", Transcript.edit("a a", "a", "b", true))
         assertThrows(ToolError::class.java) { Transcript.edit("a a", "a", "b", false) }
+        val detail = Transcript.detail(
+            ToolCall("edit_file", mapOf("path" to "a.kt", "old" to "val x = 1", "new" to "val x = 2")),
+            "Written.",
+            true,
+        )
+        assertTrue(detail.contains("Input:"))
+        assertTrue(detail.contains("- 1 | val x = 1"))
+        assertTrue(detail.contains("+ 1 | val x = 2"))
+        assertTrue(detail.contains("Output:\nWritten."))
     }
 }

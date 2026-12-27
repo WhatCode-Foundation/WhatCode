@@ -28,6 +28,15 @@ interface Stage {
     /** An action has ended, or was refused. */
     fun did(call: ToolCall, result: String, ok: Boolean) {}
 
+    /** Reasoning or thinking produced by the model before its reply. */
+    fun think(text: String) {}
+
+    /** Called after each model round with its number, max rounds, and optional token usage. */
+    fun roundUsage(round: Int, maxRounds: Int, usage: TokenUsage?) {}
+
+    /** Base64 data URLs of screenshots queued during the last round's tool calls (for vision-capable models). */
+    fun pendingImages(): List<String> = emptyList()
+
     /** One answer per question, empty for a skipped one; null when they could not be asked or the task was stopped. */
     fun questions(questions: List<UserQuestion>): List<String>? = null
 }
@@ -37,7 +46,12 @@ interface Stage {
  * run it, and give the result back. Nothing runs without a yes, and nothing runs after [stop]. No Android here
  * (unit tested).
  */
-class Engine(private val stage: Stage, private val permissions: Permissions, private val rounds: Int = MAX_ROUNDS) {
+class Engine(
+    private val stage: Stage,
+    private val permissions: Permissions,
+    private val rounds: Int = MAX_ROUNDS,
+    private val trustDone: Boolean = true,
+) {
 
     @Volatile var stopped = false
         private set
@@ -71,27 +85,47 @@ class Engine(private val stage: Stage, private val permissions: Permissions, pri
         }
         val denied = HashSet<ToolCall>()
         var unreadable = 0
+        var continuations = 0
         for (round in 1..rounds) {
             if (stopped) return
+            stage.roundUsage(round, rounds, null)
             stage.working("Thinking")
             val answer = stage.model(messages)
             if (stopped) return
+            stage.roundUsage(round, rounds, answer.usage)
             val reply = Protocol.parse(answer.text)
+            val thought = listOf(answer.thinking.trim(), reply.thinking.trim()).filter { it.isNotEmpty() }.joinToString("\n\n")
+            if (thought.isNotEmpty()) stage.think(thought)
             if (reply.broken) {
                 // Nothing of it runs: what was meant cannot be known.
                 if (++unreadable > 2) return stage.say("The model's replies could not be read. Ask again, or try another model.")
                 messages.add(ChatMessage("assistant", answer.text))
-                messages.add(ChatMessage("user", "That was not valid JSON, so nothing ran. Send the whole reply again as one valid JSON object."))
+                val why = if (answer.cut) {
+                    "Your reply was cut off before the JSON finished, so nothing ran. Send a shorter reply with fewer actions as one complete valid JSON object."
+                } else {
+                    "That was not valid JSON, so nothing ran. Send the whole reply again as one valid JSON object."
+                }
+                messages.add(ChatMessage("user", why))
                 continue
             }
+            unreadable = 0
             if (reply.say.isNotEmpty()) stage.say(reply.say)
-            if (answer.cut) stage.say("The answer stopped early because the service ran out of room.")
             val calls = if (act) reply.calls else reply.calls.filter { it.tool == HELP_TOOL }
+            if (answer.cut && calls.isEmpty()) {
+                if (++continuations <= 2) {
+                    messages.add(ChatMessage("assistant", answer.text))
+                    messages.add(ChatMessage("user", "Your last reply was cut off before it finished. Continue where you left off and reply as one valid JSON object."))
+                    continue
+                }
+                stage.say("The answer stopped early because the service ran out of room.")
+                return
+            }
+            if (answer.cut) stage.say("The answer stopped early because the service ran out of room.")
             if (calls.isEmpty()) return
             messages.add(ChatMessage("assistant", answer.text))
             val results = StringBuilder()
             // Another round is only worth its wait when the model has something to learn from this one.
-            var finished = reply.done && calls.none { it.tool in READING_TOOLS || it.tool.startsWith(AppTools.PLUGIN_PREFIX) }
+            var finished = trustDone && reply.done && calls.none { it.tool in READING_TOOLS || it.tool.startsWith(AppTools.PLUGIN_PREFIX) }
             for (call in calls) {
                 if (stopped) return
                 // Asking the person needs no permission card: answering is their say.
@@ -145,7 +179,7 @@ class Engine(private val stage: Stage, private val permissions: Permissions, pri
                 }
             }
             if (finished) return
-            messages.add(ChatMessage("user", results.toString()))
+            messages.add(ChatMessage("user", results.toString(), stage.pendingImages()))
         }
         if (!stopped) stage.say("I stopped after $rounds steps. Ask me again to go on.")
     }
