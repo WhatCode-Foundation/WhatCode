@@ -25,7 +25,7 @@ The names use the font from **Settings > Appearance**, and the colors are those 
 
 ## The menu
 
-Tap the three-bar button at the top left to open the menu. The strip of icons on its left edge has four options: **File explorer**, **Code editor**, **Terminal** (when enabled; see [Terminal](./05-terminal.md)) and **Plugins** (see [Plugins](../06-plugins/01-using-plugins.md)); see [Going to the editor and back](#going-to-the-editor-and-back). Next to it are the explorer's options:
+Tap the three-bar button at the top left to open the menu. The strip of icons on its left edge has these options: **File explorer**, **Code editor**, **Terminal** (when enabled; see [Terminal](./05-terminal.md)) and **Plugins** (see [Plugins](../06-plugins/01-using-plugins.md)), **API** (the [API tester](../04-online-tools/03-api-tester.md)) and **SQL** (the [schema editor](../04-online-tools/04-schema-editor.md)); see [Going to the editor and back](#going-to-the-editor-and-back). Next to it are the explorer's options:
 
 - **View** sets how the list looks: **Detailed** (the name with its size and date), **Compact** (the name alone, in thinner rows) or **Grid** (tiles). **Hidden** shows or hides the files and folders whose names start with a dot; it is on until you turn it off.
 - **Sort** sets the order: **Name**, **Size**, **Date** or **Type** (the ending of the name, such as `.kt`). **Desc** turns the order round, so Z comes first, and the newest and biggest do. Folders stay before files. The choices are kept for the next time you open the app, and are the same as on the explorer's settings pages.
@@ -86,7 +86,7 @@ Open tabs keep working when you change their files here. Rename or move a file, 
 
 In the menu, **Code editor** shows the editor. The menu stays open and its strip now has the editor's own icons — five built-in panels (**Files**, **Search in files**, **Run and terminal**, **Git** and **Find plugins**) plus any panels added by active plugins — where the options were. Tap outside it to close it.
 
-Tap the **<** at the top of that strip to bring back the four screen-switching options: **File explorer**, **Code editor**, **Terminal** and **Plugins**. **File explorer** then shows the explorer. In the explorer, **File explorer** does nothing, as you are already there; **Code editor** shows the editor again, and tapped in the editor it brings the editor's own icons back. **Terminal** shows the [terminal](./05-terminal.md), and Back from there returns to the screen you came from. **Terminal** is not in the strip while the terminal is turned off in **Settings > Tools > Terminal**. **Plugins** opens the plugins screen.
+Tap the **<** at the top of that strip to bring back the screen options: **File explorer**, **Code editor**, **Terminal**, **Plugins**, **API** and **SQL**. **File explorer** then shows the explorer. In the explorer, **File explorer** does nothing, as you are already there; **Code editor** shows the editor again, and tapped in the editor it brings the editor's own icons back. **Terminal** shows the [terminal](./05-terminal.md), and Back from there returns to the screen you came from. **Terminal** is not in the strip while the terminal is turned off in **Settings > Tools > Terminal**. **Plugins** opens the plugins screen, **API** the API tester and **SQL** the schema editor.
 
 ## Access to all files
 

@@ -30,7 +30,7 @@ Open **⋮ > Settings** and tap **Import and export** under **Backup**.
 - Whether the app checks for updates by itself.
 - What your [plugins](../06-plugins/01-using-plugins.md) saved: each plugin's own settings and the data it keeps in its storage. This is only in the zip file, not in the text on the clipboard.
 
-It does not hold the plugins themselves, what you allowed them to do or the secrets they keep (install the plugins again and review them again), your files, the files in Termux or the Trash kept there, the sorting and hidden files choices of the **Termux files** screen, the lines typed in the web view console, your open tabs, the folder the explorer showed last, anything about the last update check, your chosen sync location or any saved secrets (passwords, SSH private keys, passphrases, trusted server identities, GitHub/GitLab tokens and Assistant API key).
+It does not hold the plugins themselves, what you allowed them to do or the secrets they keep (install the plugins again and review them again), your files, the files in Termux or the Trash kept there, the sorting and hidden files choices of the **Termux files** screen, the lines typed in the web view console, the collections, history and environments of the API tester, the design and saved servers of the schema editor, your open tabs, the folder the explorer showed last, anything about the last update check, your chosen sync location or any saved secrets (passwords, SSH private keys, passphrases, trusted server identities, GitHub/GitLab tokens and Assistant API key).
 
 ## Exporting
 

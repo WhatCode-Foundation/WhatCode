@@ -68,6 +68,8 @@ Ask questions, share ideas or just chat on the [Discord server](https://discord.
 
 - [Pull requests and CI](../04-online-tools/01-pull-requests-and-ci.md)
 - [Assistant](../04-online-tools/02-assistant.md)
+- [The API tester](../04-online-tools/03-api-tester.md)
+- [The SQL schema editor](../04-online-tools/04-schema-editor.md)
 
 **The app**
 

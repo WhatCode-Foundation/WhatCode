@@ -2,7 +2,7 @@
 
 Send REST and GraphQL requests from the app and read the answers.
 
-Tap the **API** icon on the side rail. Type an address, choose the method, add headers and a body, then tap **Send**.
+Open the side menu, show the screen options with **<** if needed, and tap the **API** icon on the side rail. Type an address, choose the method, add headers and a body, then tap **Send**. Addresses need `https`; plain `http` works only for this phone (`localhost` and `127.0.0.1`).
 
 ## GraphQL
 
@@ -10,7 +10,7 @@ Tap **REST** to switch to **GraphQL**. Type a query and its variables. **Explore
 
 ## Collections, history and environments
 
-The **⋮** menu keeps saved collections and the last 50 requests sent. An environment holds `NAME=value` lines; write `{{NAME}}` in a request to use one. All of these stay on this phone and are left out of settings backups.
+The **⋮** menu keeps saved collections and the last 50 requests sent. An environment holds `NAME=value` lines; write `{{NAME}}` in a request to use one. These are left out of settings backups; see [Permissions and privacy](../07-reference/02-permissions-and-privacy.md) for where they are kept.
 
 ## Import and `.http` files
 

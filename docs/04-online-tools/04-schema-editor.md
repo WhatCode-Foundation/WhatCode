@@ -2,7 +2,7 @@
 
 Design database tables as a list or a diagram, for SQLite, PostgreSQL, MySQL and MariaDB.
 
-Tap the **SQL** icon on the side rail. **Add table** starts a design. Tap a table or column to change it, and use **Diagram** to see how they are joined.
+Open the side menu, show the screen options with **<** if needed, and tap the **SQL** icon. **Add table** starts a design. Tap a table or column to change it, and use **Diagram** to see how they are joined.
 
 ## Files
 
@@ -10,7 +10,7 @@ The **⋮** menu opens `.sql` scripts and SQLite databases in your project. From
 
 ## Servers and databases
 
-Connect to a PostgreSQL, MySQL or MariaDB server, or open an SQLite database. Passwords are not saved. **Review changes** shows every statement before anything is applied. Back up your data first: MySQL and MariaDB cannot undo statements that already ran.
+Connect to a PostgreSQL, MySQL or MariaDB server, or open an SQLite database. Passwords are not saved. TLS can be **off**, **require** or **verify**; only **verify** checks the server's certificate. **Review changes** shows every statement before anything is applied. Back up your data first: MySQL and MariaDB cannot undo statements that already ran.
 
 ## What is not edited
 

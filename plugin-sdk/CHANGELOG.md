@@ -2,6 +2,10 @@
 
 All notable changes to `whatcode-plugin-sdk`, the TypeScript definitions and starter template for [WhatCode](https://github.com/theforgottenmanofwild/WhatCode) plugins. Every release describes API version 1.
 
+## Unreleased
+
+- **Icons**: `api` and `schema` are added to `IconName`
+
 ## 0.5.0 (2026-12-25)
 
 - **Theme types**: `Theme`, `ThemeFile`, `ThemeColorName` and `SyntaxRoleName`, for `contributes.themes` and theme files

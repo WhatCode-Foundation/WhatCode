@@ -18,6 +18,7 @@ The app's code lives in `app/src/main/kotlin/com/whatcode/`, one folder per area
 | screen reader labels, touch targets, modal focus   | `accessibility/`   |
 | wide-screen docked sidebar, hardware shortcuts     | `adaptive/`        |
 | APK inspector, archives, hex viewer                | `apk/`             |
+| the API tester                                     | `api/`             |
 | optional AI assistant                              | `assistant/`       |
 | keeping terminal, previews and jobs alive          | `background/`      |
 | streaming large-file viewer and editor             | `bigfile/`         |
@@ -33,6 +34,7 @@ The app's code lives in `app/src/main/kotlin/com/whatcode/`, one folder per area
 | language servers, problems, hierarchy, hints       | `lsp/`             |
 | the command palette                                | `palette/`         |
 | running process registry and controls              | `processes/`       |
+| the SQL schema editor                              | `schema/`          |
 | FTP, FTPS, SFTP, SSH shell and remote LSP          | `remote/`          |
 | Run, static page server, web view and console      | `run/`             |
 | search and replace in files, Find file             | `search/`          |

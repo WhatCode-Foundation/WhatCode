@@ -77,6 +77,7 @@ Authorization: Bearer {{token}}
 ```
 
 - **GET**, **POST**, **PUT**, **PATCH** and **DELETE** are supported, and `###` separates requests.
+- A request with the header `X-REQUEST-TYPE: GraphQL` is sent as GraphQL: its body is the query, and a JSON object after the last blank line holds the variables. To build requests on a screen, use the [API tester](../04-online-tools/03-api-tester.md).
 - `{{name}}` is filled from `.env` and `http-client.env.json` in the file's folder and the folders above it, up to the open folder. With several environments, tap the environment's name in the panel to choose one.
 - A request has 30 seconds, and the first 2 MB of an answer are kept.
 - Redirects are shown and not followed, so a key in a header never goes to another address.
