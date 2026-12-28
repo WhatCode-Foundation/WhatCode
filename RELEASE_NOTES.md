@@ -18,6 +18,7 @@
 
 ## 🚀 Improved
 
+- The Assistant asks you to pick its model, and lists quick models that do not think first as recommended
 
 
 ## ⚙️ Changed

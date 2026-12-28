@@ -36,6 +36,9 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
 
     private var localButton: View? = null
 
+    /** The Assistant's model is asked for once each time this page is opened. */
+    private var askedModel = false
+
     override val emptyExperimental: Boolean get() = forAgent
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,7 +72,19 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
             settings.reset()
             permissions.revokeAll()
         }
-        if (!forAgent) outside()
+        if (!forAgent) {
+            outside()
+            askForModel()
+        }
+    }
+
+    /** Brings up the list of models by itself once the Assistant has everything but a model. */
+    private fun askForModel() {
+        val endpoint = settings.endpoint ?: return
+        if (askedModel || !settings.enabled || settings.model.isNotEmpty()) return
+        if (!endpoint.local && settings.key() == null) return
+        askedModel = true
+        content.post { if (!isFinishing && !isDestroyed) ModelPicker.show(this, agent = false) { render() } }
     }
 
     /** The experimental part of the Assistant's page: the bubble over other apps. */
@@ -299,6 +314,8 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
         settings.useLocal(address, settings.model)
         share()
         render()
+        // The person picks the Assistant's model from the list that comes up.
+        if (!forAgent) return
         Thread {
             val name = LocalServers.probe(localHttp(), address)?.models?.firstOrNull()
             runOnUiThread {

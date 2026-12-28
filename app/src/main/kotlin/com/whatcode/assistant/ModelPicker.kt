@@ -9,6 +9,7 @@ import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.TextView
 import android.widget.Toast
 import com.whatcode.R
 import com.whatcode.git.GitUi
@@ -47,11 +48,22 @@ object ModelPicker {
         val builder = AppTheme.dialogBuilder(activity)
         val context = builder.context
         val none = if (small) activity.getString(R.string.model_pick_same) else null
+        // The Assistant is shown which names suit it; the Agent gets the plain list.
+        val names = if (agent) models else ModelAdvice.sorted(models)
+        fun label(name: String) = when (if (agent) null else ModelAdvice.fit(name)) {
+            ModelAdvice.Fit.RECOMMENDED -> activity.getString(R.string.model_pick_recommended, name)
+            ModelAdvice.Fit.THINKING -> activity.getString(R.string.model_pick_thinks, name)
+            ModelAdvice.Fit.NOT_CHAT -> activity.getString(R.string.model_pick_not_chat, name)
+            ModelAdvice.Fit.OTHER, null -> name
+        }
+        val shown = ArrayList<String>()
         val adapter = ArrayAdapter(context, android.R.layout.simple_list_item_1, ArrayList<String>())
         fun filter(text: String) {
             adapter.clear()
-            if (none != null && text.isEmpty()) adapter.add(none)
-            adapter.addAll(models.filter { it.contains(text, ignoreCase = true) })
+            shown.clear()
+            if (none != null && text.isEmpty()) shown.add("")
+            shown.addAll(names.filter { it.contains(text, ignoreCase = true) })
+            adapter.addAll(shown.map { if (it.isEmpty()) none.orEmpty() else label(it) })
         }
         filter("")
         val search = EditText(context).apply {
@@ -66,6 +78,11 @@ object ModelPicker {
         val view = ListView(context).apply { this.adapter = adapter }
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
+            if (!agent) addView(TextView(context).apply {
+                text = activity.getString(R.string.model_pick_advice)
+                val pad = GitUi.dp(activity, 20)
+                setPadding(pad, pad / 2, pad, pad / 2)
+            })
             addView(search)
             addView(view, LinearLayout.LayoutParams(-1, -2, 1f))
         }
@@ -76,9 +93,9 @@ object ModelPicker {
             .setNegativeButton(R.string.common_cancel, null)
             .show()
         view.setOnItemClickListener { _, _, i, _ ->
-            val name = adapter.getItem(i) ?: return@setOnItemClickListener
+            val name = shown.getOrNull(i) ?: return@setOnItemClickListener
             dialog.dismiss()
-            save(if (name == none) "" else name)
+            save(name)
         }
         AppTheme.styleDialog(dialog, activity)
     }

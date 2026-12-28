@@ -146,6 +146,10 @@
     <string name="model_pick_type">Type a name</string>
     <string name="model_pick_loading">Getting the list of models…</string>
     <string name="model_pick_same">Same as the main model</string>
+    <string name="model_pick_advice">The Assistant answers faster with a model that calls tools without thinking first. These marks are guessed from the name.</string>
+    <string name="model_pick_recommended">%1$s · recommended</string>
+    <string name="model_pick_thinks">%1$s · thinks first, slower</string>
+    <string name="model_pick_not_chat">%1$s · not a chat model</string>
     <string name="model_pick_no_address">Set the address of the service first.</string>
     <string name="model_pick_no_key">Add your key first.</string>
     <string name="model_row_main">Model\n%1$s</string>
