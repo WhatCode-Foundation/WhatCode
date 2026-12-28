@@ -1,5 +1,7 @@
 package com.whatcode.assistant
 
+import com.whatcode.lsp.Json
+
 /** One entry of a helper's history. [who] is parent, step, fail, think or report. */
 class HelperEvent(val who: String, val text: String, val detail: String = "")
 
