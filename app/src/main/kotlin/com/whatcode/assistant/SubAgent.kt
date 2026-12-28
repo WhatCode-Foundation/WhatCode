@@ -33,8 +33,10 @@ class SubAgent(val kind: Kind, val task: String, val strong: Boolean, val type: 
         if (kind == Kind.WEB) {
             append(
                 "web_open {url}: a file path in the project such as index.html, or an http(s) address\n" +
-                    "A file path needs no server, so test static pages that way, also when the task names a localhost address. " +
-                    "Start a server in the background only for pages that need one. Test in the browser: reading the code " +
+                    "You can test any web page. A static page: open its file path, which needs no server. A page with a build " +
+                    "step, a dev server or a backend: open its localhost address, and if nothing answers, find how the " +
+                    "project runs and start it in the background. A live website: open its https address. Plain http " +
+                    "works only on localhost and 127.0.0.1. Test in the browser: reading the code " +
                     "is not a test. If a page cannot be opened, report the exact error.\n" +
                     "web_read {}: the visible text and numbered controls\n" +
                     "web_click {element}\nweb_type {element, text}\n" +
