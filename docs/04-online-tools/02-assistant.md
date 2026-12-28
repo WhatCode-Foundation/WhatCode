@@ -30,6 +30,10 @@ With **Remember facts about you** on, lasting facts you mention are saved withou
 
 Ask for a channel, its latest or most popular video, or something on Amazon, and the Assistant opens that page in the site's app. It looks the page up with a web search. When it cannot find the video, it opens the channel's list of videos; the latest video is picked out on YouTube only.
 
+## Confirmation cards
+
+After the Assistant saves a to-do, note, website, routine or fact, a card shows in the middle of the screen. Tap its words to change them, or **Undo** to remove it. How long it stays and whether it moves are in **Settings > Tools > Assistant**.
+
 ## Assistant Bubble (Beta)
 
 The floating button is called **Assistant Bubble** and is in Beta.

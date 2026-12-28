@@ -147,6 +147,16 @@ class AssistantSettings(
         get() = values.get(SAVE_FACTS) as? Boolean ?: true
         set(v) = values.put(SAVE_FACTS, v)
 
+    /** Whether the card that shows after something is saved moves. */
+    var cardAnimations: Boolean
+        get() = values.get(CARD_ANIMATIONS) as? Boolean ?: true
+        set(v) = values.put(CARD_ANIMATIONS, v)
+
+    /** How long that card stays. */
+    var cardSeconds: Int
+        get() = (values.get(CARD_SECONDS) as? Int)?.takeIf { it in CARD_RANGE } ?: DEFAULT_CARD_SECONDS
+        set(v) = values.put(CARD_SECONDS, v.coerceIn(CARD_RANGE))
+
     /** A lighter model for quick jobs; empty means the main [model] does them too. */
     var smallModel: String
         get() = if (!agent) "" else (values.get(SMALL_MODEL) as? String)?.takeIf(::isModel) ?: ""
@@ -240,7 +250,7 @@ class AssistantSettings(
     fun reset() {
         val own = listOf(enabledName, endpointName, modelName, maxName)
         val other = if (agent) listOf(MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)
-        else listOf(ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE, FOLLOW_UP, FOLLOW_SECONDS, CHAT_DAYS, SAVE_FACTS)
+        else listOf(ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE, FOLLOW_UP, FOLLOW_SECONDS, CHAT_DAYS, SAVE_FACTS, CARD_ANIMATIONS, CARD_SECONDS)
         for (name in own + other) values.put(name, null)
         for (name in if (agent) listOf(localName, SMALL_LOCAL, INLINE) else listOf(localName)) secrets.put(name, null)
     }
@@ -263,6 +273,11 @@ class AssistantSettings(
         const val DEFAULT_CHAT_DAYS = 30
         val CHAT_RANGE = 1..365
         val CHAT_PRESETS = listOf(7, 30, 90, 365)
+        const val CARD_ANIMATIONS = "card_animations"
+        const val CARD_SECONDS = "card_seconds"
+        const val DEFAULT_CARD_SECONDS = 4
+        val CARD_RANGE = 2..30
+        val CARD_PRESETS = listOf(2, 4, 8, 15)
         const val ENDPOINT = "endpoint"
         const val MODEL = "model"
         const val MAX_CHARS = "max_chars"

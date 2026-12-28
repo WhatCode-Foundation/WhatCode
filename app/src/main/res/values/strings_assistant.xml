@@ -229,4 +229,15 @@
     <string name="asst_chats_days">%1$d days</string>
     <string name="asst_save_facts">Remember facts about you</string>
     <string name="asst_save_facts_note">Saves lasting facts you mention without asking. When off, it asks first.</string>
+    <string name="asst_saved_todo">To-do added</string>
+    <string name="asst_saved_note">Note saved</string>
+    <string name="asst_saved_site">Website saved</string>
+    <string name="asst_saved_routine">Routine saved</string>
+    <string name="asst_saved_fact">Remembered</string>
+    <string name="asst_saved_undo">Undo</string>
+    <string name="asst_saved_group">Confirmation cards</string>
+    <string name="asst_saved_stays">Show each card for</string>
+    <string name="asst_saved_seconds">%1$d seconds</string>
+    <string name="asst_saved_animate">Animate cards</string>
+    <string name="asst_saved_animate_note">The card grows in, draws a check mark and fades away.</string>
 </resources>

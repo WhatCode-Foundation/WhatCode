@@ -62,6 +62,7 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
             if (!forAgent) {
                 bubble()
                 chats()
+                savedCards()
             }
             service()
             if (forAgent) small()
@@ -172,6 +173,19 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
         }
         switchRow(getString(R.string.asst_save_facts), settings.saveFacts, getString(R.string.asst_save_facts_note)) {
             settings.saveFacts = it
+            render()
+        }
+    }
+
+    private fun savedCards() {
+        content.addView(sectionTitle(getString(R.string.asst_saved_group)))
+        content.addView(muted(getString(R.string.asst_saved_stays)))
+        choices(AssistantSettings.CARD_PRESETS, settings.cardSeconds, { getString(R.string.asst_saved_seconds, it) }) {
+            settings.cardSeconds = it
+            render()
+        }
+        switchRow(getString(R.string.asst_saved_animate), settings.cardAnimations, getString(R.string.asst_saved_animate_note)) {
+            settings.cardAnimations = it
             render()
         }
     }

@@ -271,9 +271,10 @@ object Assistant {
                 }
                 Personal.Ask.Summary -> return reply(front, PersonalTools.summary(front))
                 is Personal.Ask.Add -> {
-                    PersonalStore.of(front).addTodo(own.text, null)
+                    val added = PersonalStore.of(front).addTodo(own.text, null)
                     record(front, false, front.getString(R.string.personal_todos))
-                    return TodoViews.dialog(front)
+                    Confirmations.post(Saved(null, added, own.text))
+                    return
                 }
                 null -> Unit
             }
@@ -307,6 +308,9 @@ object Assistant {
             engine.run(system, body, "${stage.endpoint?.host} (${stage.model})", act, kind)
         }
     }
+
+    /** The screen of the app that is in front, if one is. */
+    fun frontScreen(): Activity? = current.get()
 
     private fun record(context: Context, mine: Boolean, words: String) {
         chat = ChatStore.of(context).add(chat, mine, words)

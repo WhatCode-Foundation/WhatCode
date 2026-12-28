@@ -123,8 +123,9 @@ object PersonalTools {
                 val due = if (at.isEmpty()) null else Personal.due(at, System.currentTimeMillis()) ?: throw ToolError("at must be yyyy-MM-dd HH:mm.")
                 val repeat = Personal.repeat(call.arg("repeat"))
                 free(context.getString(com.whatcode.R.string.personal_ask_todo_add), text) {
-                    store.addTodo(text, due, repeat)
+                    val added = store.addTodo(text, due, repeat)
                     Reminders.sync(context)
+                    Confirmations.post(Saved(null, added, text))
                     if (due != null && !Reminders.allowed(context)) {
                         "Added, but notifications are off: the person must allow them in the Assistant section."
                     } else {
@@ -138,13 +139,13 @@ object PersonalTools {
             }
             "todo_done" -> id().let { n -> free(context.getString(com.whatcode.R.string.personal_ask_todo_done), store.todo(n)?.text.orEmpty()) { store.setDone(n, true); Reminders.sync(context); "Done." } }
             "todo_delete" -> id().let { n -> asked(context.getString(com.whatcode.R.string.personal_ask_todo_delete), store.todo(n)?.text.orEmpty()) { Reminders.cancel(context, n); store.deleteTodo(n); "Deleted." } }
-            "note_add" -> arg("text").let { t -> free(context.getString(com.whatcode.R.string.personal_ask_note_add), t) { store.add(PersonalStore.Kind.NOTES, t.lineSequence().first().take(60), t); "Saved." } }
+            "note_add" -> arg("text").let { t -> free(context.getString(com.whatcode.R.string.personal_ask_note_add), t) { val added = store.add(PersonalStore.Kind.NOTES, t.lineSequence().first().take(60), t); Confirmations.post(Saved(PersonalStore.Kind.NOTES, added, t)); "Saved." } }
             "note_list" -> free(context.getString(com.whatcode.R.string.personal_ask_note_list), "") { entries(PersonalStore.Kind.NOTES) }
             "note_delete" -> id().let { n -> asked(context.getString(com.whatcode.R.string.personal_ask_note_delete), context.getString(com.whatcode.R.string.personal_note_number, n)) { store.delete(PersonalStore.Kind.NOTES, n); "Deleted." } }
             "site_add" -> {
                 val name = arg("name")
                 val url = Personal.target(arg("url"))
-                asked(context.getString(com.whatcode.R.string.personal_ask_site_add), "$name\n$url") { store.add(PersonalStore.Kind.SITES, name, url); "Saved." }
+                asked(context.getString(com.whatcode.R.string.personal_ask_site_add), "$name\n$url") { Confirmations.post(Saved(PersonalStore.Kind.SITES, store.add(PersonalStore.Kind.SITES, name, url), url)); "Saved." }
             }
             "open_named" -> arg("name").let { n -> Step(ActionKind.NAVIGATE, context.getString(com.whatcode.R.string.asst_phone_open, n), n) { openNamed(context, n) } }
             "open_content" -> {
@@ -161,14 +162,14 @@ object PersonalTools {
             "routine_add" -> {
                 val name = arg("name")
                 val steps = arg("steps")
-                asked(context.getString(com.whatcode.R.string.personal_ask_routine_add), "$name\n$steps") { store.add(PersonalStore.Kind.ROUTINES, name, steps); "Saved." }
+                asked(context.getString(com.whatcode.R.string.personal_ask_routine_add), "$name\n$steps") { Confirmations.post(Saved(PersonalStore.Kind.ROUTINES, store.add(PersonalStore.Kind.ROUTINES, name, steps), steps)); "Saved." }
             }
             "routine_list" -> free(context.getString(com.whatcode.R.string.personal_ask_routine_list), "") { entries(PersonalStore.Kind.ROUTINES) }
             "daily_summary" -> free(context.getString(com.whatcode.R.string.personal_ask_summary), "") { summary(context) }
             "remember_fact" -> arg("fact").let { f ->
                 asked(context.getString(com.whatcode.R.string.personal_ask_fact_add), f) {
                     if (store.list(PersonalStore.Kind.FACTS).none { it.value.equals(f, ignoreCase = true) }) {
-                        store.add(PersonalStore.Kind.FACTS, f.take(60), f)
+                        Confirmations.post(Saved(PersonalStore.Kind.FACTS, store.add(PersonalStore.Kind.FACTS, f.take(60), f), f))
                     }
                     "Saved."
                 }.apply { free = assistantSettings(context).saveFacts }

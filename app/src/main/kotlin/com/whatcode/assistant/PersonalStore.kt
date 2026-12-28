@@ -61,6 +61,11 @@ class PersonalStore private constructor(context: Context) : SQLiteOpenHelper(con
         writableDatabase.update("todos", values, "id = ?", arrayOf(id.toString()))
     }
 
+    fun renameTodo(id: Long, text: String) {
+        writableDatabase.update("todos", ContentValues().apply { put("text", text.take(MAX_TEXT)) }, "id = ?", arrayOf(id.toString()))
+        TodoWidget.refresh(app)
+    }
+
     fun setDone(id: Long, done: Boolean) {
         if (done) snooze(id, null)
         flag(id, "done", done)
@@ -80,9 +85,8 @@ class PersonalStore private constructor(context: Context) : SQLiteOpenHelper(con
         buildList { while (c.moveToNext()) add(Entry(c.getLong(0), c.getString(1), c.getString(2))) }
     }
 
-    fun add(kind: Kind, name: String, value: String) {
+    fun add(kind: Kind, name: String, value: String): Long =
         writableDatabase.insert(kind.table, null, row(name.take(MAX_TEXT), value.take(MAX_TEXT)))
-    }
 
     fun update(kind: Kind, id: Long, name: String, value: String) {
         writableDatabase.update(kind.table, row(name.take(MAX_TEXT), value.take(MAX_TEXT)), "id = ?", arrayOf(id.toString()))

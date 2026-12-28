@@ -174,12 +174,16 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
             insets
         }
         root = it
+        val cards = Confirmations.layer(context)
+        it.addView(cards, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        Confirmations.bubble = cards
     }
 
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
         chat = null
         before = emptyList()
+        Confirmations.bubble = root?.let { panel -> panel.findViewWithTag(Confirmations.TAG) }
         window?.window?.let {
             it.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) it.setDecorFitsSystemWindows(false)
@@ -203,6 +207,8 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         close()
         seen = emptyList()
         asked = null
+        Confirmations.bubble?.removeAllViews()
+        Confirmations.bubble = null
         super.onHide()
     }
 
@@ -256,7 +262,10 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         deaf()
         hush()
         micPlace = null
-        root?.removeAllViews()
+        // The confirmation cards stay while the panel under them is redrawn.
+        root?.let { panel ->
+            for (i in panel.childCount - 1 downTo 0) if (panel.getChildAt(i) !== Confirmations.bubble) panel.removeViewAt(i)
+        }
     }
 
     private fun stop() = hide()
@@ -641,8 +650,9 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
             Personal.Ask.Todos -> checklist()
             Personal.Ask.Summary -> tell(PersonalTools.summary(context))
             is Personal.Ask.Add -> {
-                PersonalStore.of(context).addTodo(own.text, null)
+                val added = PersonalStore.of(context).addTodo(own.text, null)
                 checklist()
+                Confirmations.post(Saved(null, added, own.text))
             }
             null -> openOrAsk(request)
         }

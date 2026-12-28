@@ -13,6 +13,7 @@
 -->
 
 ## ✨ Newly added
+- A card with Undo and tap to edit shows after the Assistant saves a to-do, note or fact, with an option to turn its animation off
 - Ask the Assistant to open a channel or its latest or most popular video on YouTube, Facebook or Instagram, or to search Amazon
 - The Assistant follows the conversation, keeps past chats for 30 days (you can change this) and can remember facts about you without asking
 - The Assistant asks OpenRouter, OpenAI, Gemini and Groq models to answer without thinking first, or with as little as they allow
