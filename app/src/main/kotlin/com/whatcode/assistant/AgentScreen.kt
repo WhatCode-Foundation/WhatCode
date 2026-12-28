@@ -306,6 +306,10 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             gravity = Gravity.CENTER_VERTICAL
         }
         titleRow.addView(words(str(R.string.agent_title), 17f).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) })
+        titleRow.addView(
+            pill(str(R.string.agent_beta), palette.accentSoft, palette.accent, size = 10f),
+            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) },
+        )
         statusPill = pill(str(R.string.agent_status_ready), palette.accentSoft, palette.accent, size = 10f)
         titleRow.addView(statusPill, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
         heading.addView(titleRow)

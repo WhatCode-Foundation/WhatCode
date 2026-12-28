@@ -14,6 +14,8 @@
 
 ## ✨ Newly added
 
+- The Agent is in **Beta** and not production ready yet
+- **Always accept** can now be chosen for terminal commands, and website testing helpers can run commands
 - **Hands-free voice** for the Agent, with replies read aloud. Voice controls take the place of the text box: **Pause**, **Resume**, **Send** (when you are done talking), **Stop** and **End voice**
 - The Agent offers to **download and run the language servers** your project could use
 - The Agent keeps working in the background, and several helpers can work at once, each with its own history

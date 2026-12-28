@@ -27,6 +27,7 @@
 
     <!-- Agent screen -->
     <string name="agent_title">Agent</string>
+    <string name="agent_beta">Beta</string>
     <string name="agent_sidebar">Sidebar</string>
     <string name="agent_menu_desc">Projects, sessions and memory</string>
     <string name="agent_status_ready">Ready</string>

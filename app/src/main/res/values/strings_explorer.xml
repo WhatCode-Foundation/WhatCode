@@ -118,7 +118,7 @@
 
     <!-- Sidebar -->
     <string name="exp_terminal">Terminal</string>
-    <string name="exp_agent">Agent</string>
+    <string name="exp_agent">Agent (Beta)</string>
     <string name="exp_close_sidebar">Close the sidebar</string>
     <string name="exp_cmd_replace">Replace in files</string>
     <string name="exp_cmd_undo_replace">Undo the last replace in files</string>

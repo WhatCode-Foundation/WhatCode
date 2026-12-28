@@ -27,7 +27,7 @@ enum class ActionKind(val key: String, val label: String, val about: String, val
     REVIEW("review", "Review the agent's file changes", "Each file the agent writes or deletes is shown first", false),
     CONTROL("control", "Tap a control", "Its effect cannot be known in advance", false),
     SENSITIVE("sensitive", "Other app actions", "Saving, closing, running, Git and plugins", false),
-    COMMAND("command", "Run commands", "A command can delete files or use the network", false),
+    COMMAND("command", "Run commands", "Any terminal command without asking, even one that deletes files or uses the network"),
     CHANGE_FILE("change_file", "Overwrite or delete files", "May not be reversible", false),
 }
 
@@ -39,7 +39,11 @@ enum class Decision { ACCEPT, DENY, ALWAYS }
  */
 class Permissions(private val store: ValueStore) {
 
-    fun automatic(kind: ActionKind): Boolean = kind.automatable && store.get(kind.key) == true
+    fun automatic(kind: ActionKind): Boolean = kind.automatable && (
+        store.get(kind.key) == true ||
+            // Whoever lets every command run has let the look-only ones run too.
+            kind == ActionKind.READ_COMMAND && store.get(ActionKind.COMMAND.key) == true
+        )
 
     fun set(kind: ActionKind, always: Boolean) = store.put(kind.key, if (always && kind.automatable) true else null)
 

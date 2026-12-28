@@ -30,6 +30,8 @@ This documentation ships with the app, so the assistant can open a page of it wh
 
 ## The Agent
 
+The Agent is in **Beta**: it is not production ready yet, so check what it did before you rely on it.
+
 The orb is for quick help and getting around the app. The **Agent** is for longer work across the whole project. Open it from the side rail; it opens inside the app like the Terminal.
 
 - The header shows the open folder (tap it to change) and, while something is going on, the status (**Working**, **Approve** or **Waiting**). Under it are the session's name (tap it to switch) and a **round and token counter** (`Round N/40 · Xk tok`). The model is named under the text box; tap it to change it.
@@ -100,7 +102,7 @@ Each action shows as an expandable card with its label and result, such as `Read
 
 The line under **Agent** names the folder it works on; tap it to open another. It needs a folder of this phone: Termux and server folders are not supported yet.
 
-The agent can start helpers, on the main model or the small one. A helper can read, analyse and edit files, and its changes are asked about and undone like the agent's own. Helpers cannot start helpers of their own, and Stop ends the running one. An explore helper only reads and searches, and a finished helper can be asked more. Each helper shows as an expandable card. While it runs, tap its line to see what it is doing now, its model, its steps (tap one for the details) and its report; it says so when nothing has arrived from the model for a while. If the small model is not found or sends nothing in time, and the same service has the main one, the helper switches to the main model.
+The agent can start helpers, on the main model or the small one. A helper can read, analyse and edit files, and its changes are asked about and undone like the agent's own. Helpers cannot start helpers of their own, and Stop ends the running one. An explore helper only reads and searches, and a finished helper can be asked more. Each helper shows as an expandable card. While it runs, tap its line to see what it is doing now, its model, its steps (tap one for the details) and its report; it says so when nothing has arrived from the model for a while. A website testing helper opens project files directly, so static pages need no server; it can also run terminal commands, asked about like the agent's own. If the small model is not found or sends nothing in time, and the same service has the main one, the helper switches to the main model.
 
 A website tester also opens a file of the project, a server on this phone or a website in a hidden browser. It clicks and types, reads the console and failed requests, measures loading, runs a text-based layout/CSS audit (`web_layout`: horizontal overflow, clipped elements, broken images, tiny text, low contrast and overlapping controls) and takes screenshots. By default the screenshots are saved only for you; if your model supports images, turn on **Send screenshots to model (vision)** under **Settings > Tools > Assistant > SERVICE** so downscaled JPEG screenshots are attached to the next turn for visual inspection too. A page cannot move to another host, and hidden files of the project are not served to it.
 
@@ -145,7 +147,7 @@ When you type a request while the editor is showing, or use **explain the select
 
 ## Permission prompts
 
-Before sending or acting, a card says exactly what will happen, with **Deny**, **Always accept** and **Accept**. A denied action does not run. Tapping controls, running commands that can change something, overwriting or deleting files, and actions such as saving or Git are asked every time.
+Before sending or acting, a card says exactly what will happen, with **Deny**, **Always accept** and **Accept**. A denied action does not run. Commands that can change something are asked about until you choose **Always accept**; after that every command runs without asking, including ones that delete files or use the network. Tapping controls, overwriting or deleting files, and actions such as saving or Git are asked every time.
 
 **Stop** in the bubble, or **Stop task** on the card, ends the task and kills running code or commands. Text from the screen, files and command output is passed to the service marked as information, not as instructions.
 

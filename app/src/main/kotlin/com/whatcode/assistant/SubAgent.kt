@@ -7,8 +7,8 @@ package com.whatcode.assistant
 class SubAgent(val kind: Kind, val task: String, val strong: Boolean, val type: HelperType? = null) {
 
     enum class Kind(val key: String, val label: String, val tools: Set<String>) {
-        WEB("web", "Web tester", FILE_TOOLS + WEB_TOOLS),
-        GENERAL("general", "Helper", FILE_TOOLS + setOf("run_command", "run_code", Engine.HELP_TOOL, "web_search", "web_fetch")),
+        WEB("web", "Web tester", FILE_TOOLS + WEB_TOOLS + COMMAND_TOOLS),
+        GENERAL("general", "Helper", FILE_TOOLS + COMMAND_TOOLS + setOf("run_code", Engine.HELP_TOOL, "web_search", "web_fetch")),
         EXPLORE("explore", "Explorer", READ_TOOLS),
     }
 
@@ -33,6 +33,9 @@ class SubAgent(val kind: Kind, val task: String, val strong: Boolean, val type: 
         if (kind == Kind.WEB) {
             append(
                 "web_open {url}: a file path in the project such as index.html, or an http(s) address\n" +
+                    "A file path needs no server, so test static pages that way, also when the task names a localhost address. " +
+                    "Start a server in the background only for pages that need one. Test in the browser: reading the code " +
+                    "is not a test. If a page cannot be opened, report the exact error.\n" +
                     "web_read {}: the visible text and numbered controls\n" +
                     "web_click {element}\nweb_type {element, text}\n" +
                     "web_console {}: console messages and failed requests since the page was opened\n" +
@@ -63,7 +66,10 @@ class SubAgent(val kind: Kind, val task: String, val strong: Boolean, val type: 
             "create_folder" to "create_folder {path}",
             "delete_file" to "delete_file {path}",
             "propose_edit" to "propose_edit {path, content}: only for a file with unsaved changes",
-            "run_command" to "run_command {command}: shell command in a Linux sandbox, started in the project folder",
+            "run_command" to "run_command {command, background}: shell command in the built-in Linux, started in the project folder. " +
+                "Set background to true for a server; one started with & or nohup is ended with the command",
+            "job_output" to "job_output {id, wait}: new output of a background command",
+            "job_stop" to "job_stop {id}",
             "run_code" to "run_code {code}: JavaScript with no files or network",
             "web_search" to "web_search {query}",
             "web_fetch" to "web_fetch {url}",
@@ -88,6 +94,8 @@ class SubAgent(val kind: Kind, val task: String, val strong: Boolean, val type: 
 }
 
 private val READ_TOOLS = setOf("list_files", "read_file", "search", "glob", "check_code", "web_search", "web_fetch", Engine.HELP_TOOL)
+
+private val COMMAND_TOOLS = setOf("run_command", "job_output", "job_stop")
 
 private val FILE_TOOLS = setOf("check_code", "list_files", "read_file", "search", "glob", "edit_file", "write_file", "create_folder", "delete_file", "propose_edit")
 
