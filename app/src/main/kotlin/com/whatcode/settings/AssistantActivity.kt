@@ -43,7 +43,7 @@ class AssistantActivity : SettingsPage("Assistant") {
             render()
         }
         if (settings.enabled) {
-            content.addView(groupTitle(getString(R.string.asst_bubble_group)))
+            content.addView(sectionTitle(getString(R.string.asst_bubble_group)))
             switchRow(getString(R.string.asst_orb_show), !settings.orbHidden, getString(R.string.asst_orb_show_note)) {
                 settings.orbHidden = !it
                 render()
