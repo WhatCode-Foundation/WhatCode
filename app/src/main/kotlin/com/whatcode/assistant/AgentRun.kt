@@ -93,6 +93,9 @@ object AgentRun {
 
     private val declined = HashSet<String>()
 
+    /** Commands left running. They outlive a task, and end with Stop or another folder. */
+    private val jobs = Jobs()
+
     /** What the person sent while the task ran and the model has not been given yet. Main thread. */
     private val queued = ArrayList<String>()
 
@@ -146,6 +149,7 @@ object AgentRun {
         if (working != null) return
         val now = Assistant.app()?.assistantFolder()
         if (opened && now == folder) return
+        if (opened) jobs.stopAll()
         opened = true
         folder = now
         before.clear()
@@ -217,6 +221,7 @@ object AgentRun {
         for (record in helpers) record.end(HelperRecord.STOPPED, stoppedBy)
         app?.let { saveHelpers(it) }
         sandbox?.stop()
+        jobs.stopAll()
         http?.cancel()
         asking?.cancel()
         asking = null
@@ -376,7 +381,10 @@ object AgentRun {
         } else {
             null
         }
-        val tools = AppTools(box, help, commandTimeoutMs = 600_000, keepEnd = true, numbered = true, onImage = seeing)
+        val tools = AppTools(box, help, commandTimeoutMs = 600_000, keepEnd = true, numbered = true, onImage = seeing, jobs = jobs)
+        jobs.ended = { number, command ->
+            ui.post { add(app, "step", app.getString(R.string.agent_job_ended, number, command.take(80))) }
+        }
         val chat = File(home(app), "${session.id}.chat")
         val stage = AgentStage(app, id, tools, AssistantClient(settings, wire), settings, chat) {
             pictures.get()?.toList().orEmpty().also { pictures.remove() }
@@ -447,7 +455,7 @@ object AgentRun {
             if (id != run) return@onMain emptyList<String>()
             val words = queued.map { "The person says, while you work:\n$it" }
             queued.clear()
-            words
+            words + jobs.notices()
         }
 
         override fun remember(messages: List<ChatMessage>) = onMain {
@@ -900,7 +908,7 @@ object AgentRun {
 
     private val TOOLS = setOf(
         Engine.HELP_TOOL, AppTools.SKILL_TOOL, "list_files", "read_file", "write_file", "create_folder", "delete_file",
-        "propose_edit", "run_command", "run_code", "search", "glob", "check_code", "web_search", "web_fetch", UI_TOOL,
+        "propose_edit", "run_command", "run_code", "search", "glob", "check_code", "web_search", "web_fetch", "job_output", "job_stop", UI_TOOL,
     )
     private const val TODO = "todo_write"
     const val UI_TOOL = "propose_ui"

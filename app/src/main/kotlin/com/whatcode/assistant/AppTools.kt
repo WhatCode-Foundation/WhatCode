@@ -104,6 +104,8 @@ class AppTools(
     private val numbered: Boolean = false,
     /** Takes a picture that read_file opened, as a data URL; null when the model cannot see pictures. */
     private val onImage: ((String) -> Unit)? = null,
+    /** Where commands left running are kept; null when there are none. */
+    private val jobs: Jobs? = null,
 ) {
 
     private var seen: List<Element> = emptyList()
@@ -222,7 +224,15 @@ class AppTools(
         "create_project" -> project(call.arg("name"))
         "propose_edit" -> propose(call.arg("path"), call.arg("content"))
         "delete_file" -> changing(saved(call.arg("path")).delete(call.arg("path")))
-        "run_command" -> shell(call.arg("command"))
+        "run_command" -> shell(call.arg("command"), call.arg("background") == "true")
+        "job_output" -> call.arg("id").let { id ->
+            val wait = call.arg("wait").toIntOrNull() ?: 0
+            Step(ActionKind.READ_FILES, "Read a background command", "Command $id") { jobs().output(id, wait) { sandbox.stopped } }
+                .apply { free = true }
+        }
+        "job_stop" -> call.arg("id").let { id ->
+            Step(ActionKind.READ_FILES, "Stop a background command", "Command $id") { jobs().stop(id) }.apply { free = true }
+        }
         "run_code" -> code(call.arg("code"))
         "hand_to_agent" -> handOff(call.arg("task").trim())
         SKILL_TOOL -> skill(call.arg("name"))
@@ -587,7 +597,9 @@ class AppTools(
         }
     }
 
-    private fun shell(command: String): Step {
+    private fun jobs(): Jobs = jobs ?: throw ToolError("Commands cannot be left running here.")
+
+    private fun shell(command: String, background: Boolean = false): Step {
         if (command.isBlank()) throw ToolError("The command is empty.")
         val context = activity().applicationContext
         if (!BuiltinEnv.isInstalled(context)) throw ToolError("Commands need the built-in terminal. Set it up in the terminal first.")
@@ -596,11 +608,17 @@ class AppTools(
         val files = files()
         val leaves = command.split(Regex("[ \t]+")).drop(1).any { word -> runCatching { files.resolve(word) }.isFailure }
         val kind = if (leaves) ActionKind.COMMAND else Risk.command(command)
-        return Step(kind, "Run a command", detail) {
+        val jobs = if (background) jobs() else null
+        return Step(kind, if (background) "Run a command in the background" else "Run a command", detail) {
             val launch = BuiltinEnv.proot(context).launch(
                 listOf("/bin/sh", "-c", command), cwd = folder, hostEnv = BuiltinEnv.hostEnv(), binds = listOf(folder),
             )
-            sandbox.process(launch.argv, launch.env, commandTimeoutMs, keepEnd)
+            if (jobs == null) {
+                sandbox.process(launch.argv, launch.env, commandTimeoutMs, keepEnd)
+            } else {
+                val id = jobs.start(command, launch.argv, launch.env)
+                "Started as background command $id. Read it with job_output."
+            }
         }
     }
 
@@ -620,7 +638,7 @@ class AppTools(
         const val PLUGIN_PREFIX = "plugin:"
         private val REQUIRED = mapOf(
             "read_file" to "path", "write_file" to "path", "delete_file" to "path", "propose_edit" to "path",
-            "open_file" to "path", "create_folder" to "path", "check_code" to "path", "web_search" to "query", "web_fetch" to "url", "run_command" to "command", "run_code" to "code",
+            "open_file" to "path", "create_folder" to "path", "check_code" to "path", "web_search" to "query", "web_fetch" to "url", "job_output" to "id", "job_stop" to "id", "run_command" to "command", "run_code" to "code",
         )
         private const val TOOL_WAITS = 150
         private val PICTURES = setOf("png", "jpg", "jpeg", "gif", "webp")

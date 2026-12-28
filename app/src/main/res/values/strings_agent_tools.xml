@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agent_job_ended">Background command %1$d ended: %2$s</string>
+</resources>

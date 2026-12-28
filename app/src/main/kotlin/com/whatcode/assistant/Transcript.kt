@@ -9,7 +9,7 @@ object Transcript {
         "read_file" to "Read", "write_file" to "Write", "edit_file" to "Edit", "list_files" to "List",
         "search" to "Grep", "glob" to "Glob", "run_command" to "Bash", "run_code" to "JavaScript",
         "create_folder" to "Mkdir", "delete_file" to "Delete", "propose_edit" to "Propose", "read_help" to "Help",
-        "make_plan" to "Plan", "check_code" to "Check", "web_search" to "Search", "web_fetch" to "Fetch", "remember" to "Remember", SubAgent.TOOL to "Task",
+        "make_plan" to "Plan", "check_code" to "Check", "web_search" to "Search", "web_fetch" to "Fetch", "job_output" to "Output", "job_stop" to "Kill", "remember" to "Remember", SubAgent.TOOL to "Task",
     )
 
     /** Such as `Read(index.html)`. */
