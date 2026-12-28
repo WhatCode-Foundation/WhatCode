@@ -1,5 +1,6 @@
 package com.whatcode
 
+import com.whatcode.ui.ui
 import com.whatcode.R
 import com.whatcode.api.ApiTesterActivity
 import com.whatcode.schema.SchemaActivity
@@ -1109,7 +1110,7 @@ class MainActivity : Activity(), AssistantApp {
         editor.multi.matchCase = editorSettings.multiCursorMatchCase
         editor.multi.wholeWord = editorSettings.multiCursorWholeWord
         editor.multi.pasteLines = editorSettings.multiCursorPasteLines
-        editor.multi.onMessage = { msg -> Toast.makeText(this, msg, Toast.LENGTH_SHORT).show() }
+        editor.multi.onMessage = { msg -> Toast.makeText(this, this.ui(msg), Toast.LENGTH_SHORT).show() }
         editor.bookmarksOn = editorSettings.bookmarks
         editor.jumpHistoryOn = editorSettings.jumpHistory
         editor.codeFolding = editorSettings.codeFolding
@@ -2654,7 +2655,7 @@ class MainActivity : Activity(), AssistantApp {
         if (::editor.isInitialized) guard("plugins") { pluginFileShown() }
     }
 
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    private fun toast(msg: String) = Toast.makeText(this, this.ui(msg), Toast.LENGTH_SHORT).show()
 
     // --------------------------------------------------------------------- tabs
 

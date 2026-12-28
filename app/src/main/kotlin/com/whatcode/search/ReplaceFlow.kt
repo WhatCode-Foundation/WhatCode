@@ -1,5 +1,6 @@
 package com.whatcode.search
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.net.Uri
 import android.os.Handler
@@ -146,7 +147,7 @@ internal class ReplaceFlow(
     }
 
     private fun say(title: String, message: String) {
-        AppTheme.dialogBuilder(activity).setTitle(title).setMessage(message).setPositiveButton(activity.getString(R.string.srch_ok), null)
+        AppTheme.dialogBuilder(activity).setTitle(title).setMessage(activity.ui(message)).setPositiveButton(activity.getString(R.string.srch_ok), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 

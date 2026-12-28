@@ -1,5 +1,6 @@
 package com.whatcode.files
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -148,7 +149,7 @@ class Workspace(
 
     private fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
 
-    private fun toast(msg: String) = Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
+    private fun toast(msg: String) = Toast.makeText(activity, activity.ui(msg), Toast.LENGTH_LONG).show()
 
     private fun alive(): Boolean = !activity.isFinishing && !activity.isDestroyed
 

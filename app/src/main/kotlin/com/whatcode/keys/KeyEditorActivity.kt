@@ -1,5 +1,6 @@
 package com.whatcode.keys
 
+import com.whatcode.ui.ui
 import android.app.AlertDialog
 import android.graphics.Typeface
 import android.text.Editable
@@ -48,7 +49,7 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
         loadRows()
     }
 
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    private fun toast(msg: String) = Toast.makeText(this, this.ui(msg), Toast.LENGTH_SHORT).show()
 
     /** Reads the rows of the language being edited (or the layout for all languages) from the saved settings. */
     private fun loadRows() {

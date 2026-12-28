@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -218,7 +219,7 @@ class SettingsSyncActivity : SettingsPage("Settings sync") {
     private fun confirm(title: String, message: String, yes: String, run: () -> Unit) {
         AppTheme.dialogBuilder(this)
             .setTitle(title)
-            .setMessage(message)
+            .setMessage(this.ui(message))
             .setPositiveButton(yes) { _, _ -> run() }
             .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }

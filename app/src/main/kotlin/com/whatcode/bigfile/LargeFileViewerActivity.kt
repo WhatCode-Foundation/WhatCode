@@ -1,5 +1,6 @@
 package com.whatcode.bigfile
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -121,7 +122,7 @@ class LargeFileViewerActivity : Activity() {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    private fun toast(msg: String) = Toast.makeText(this, this.ui(msg), Toast.LENGTH_SHORT).show()
 
     private fun buildUi(f: File) {
         val root = LinearLayout(this).apply {

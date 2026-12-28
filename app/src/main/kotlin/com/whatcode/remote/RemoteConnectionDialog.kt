@@ -1,5 +1,6 @@
 package com.whatcode.remote
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
@@ -77,7 +78,7 @@ class RemoteConnectionDialog(
         for (v in views) parent.addView(v, LinearLayout.LayoutParams(0, dp(42), 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
     }
 
-    private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()
+    private fun toast(text: String) = Toast.makeText(activity, activity.ui(text), Toast.LENGTH_SHORT).show()
 
     // ---------------------------------------------------------------- the fields
 
@@ -309,7 +310,7 @@ class RemoteConnectionDialog(
     // ---------------------------------------------------------------- the pop-up
 
     private fun confirm(title: String, message: String, yes: String, then: () -> Unit) {
-        val dialog = AppTheme.dialogBuilder(activity).setTitle(title).setMessage(message)
+        val dialog = AppTheme.dialogBuilder(activity).setTitle(title).setMessage(activity.ui(message))
             .setPositiveButton(yes) { _, _ -> then() }.setNegativeButton(activity.getString(R.string.common_cancel), null).show()
         AppTheme.styleDialog(dialog, activity)
     }

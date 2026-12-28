@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.app.AlertDialog
 import android.os.Bundle
 import android.text.InputType
@@ -344,7 +345,7 @@ class TerminalActivity : SettingsPage("Terminal") {
         }
     }
 
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    private fun toast(msg: String) = Toast.makeText(this, this.ui(msg), Toast.LENGTH_SHORT).show()
 
     private fun askShell() {
         val input = EditText(this).apply {

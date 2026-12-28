@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.content.Intent
 import android.net.Uri
 import android.text.InputType
@@ -195,7 +196,7 @@ class ThemesActivity : SettingsPage("Your themes") {
         }.start()
     }
 
-    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    private fun toast(message: String) = Toast.makeText(this, this.ui(message), Toast.LENGTH_LONG).show()
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

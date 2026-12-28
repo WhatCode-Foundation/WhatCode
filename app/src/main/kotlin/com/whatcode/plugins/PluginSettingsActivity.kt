@@ -1,5 +1,6 @@
 package com.whatcode.plugins
 
+import com.whatcode.ui.ui
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
@@ -53,7 +54,7 @@ class PluginSettingsActivity : SettingsPage("Plugin settings") {
 
         fun save(key: String, value: Any) {
             val why = config.set(key, value)
-            if (why == null) changed() else Toast.makeText(this, why, Toast.LENGTH_LONG).show()
+            if (why == null) changed() else Toast.makeText(this, this.ui(why), Toast.LENGTH_LONG).show()
         }
 
         for (setting in config.declared) {

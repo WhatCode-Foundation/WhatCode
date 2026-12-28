@@ -1,5 +1,6 @@
 package com.whatcode.plugins
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
@@ -72,7 +73,7 @@ object PluginApprovals {
         val installed = store.get(plugin) ?: return
         when (val gate = PermissionGate.check(installed, permission)) {
             Gate.Allowed -> then()
-            is Gate.Denied -> Toast.makeText(activity, gate.message, Toast.LENGTH_LONG).show()
+            is Gate.Denied -> Toast.makeText(activity, activity.ui(gate.message), Toast.LENGTH_LONG).show()
             is Gate.NeedsApproval -> bridge.askFirstUse(installed.manifest, gate.permission) { allowed ->
                 if (allowed == true && store.approveFirstUse(plugin, permission)) {
                     PluginHub.runner(activity).sync()

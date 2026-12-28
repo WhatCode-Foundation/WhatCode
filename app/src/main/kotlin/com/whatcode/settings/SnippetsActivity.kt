@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.content.Intent
 import android.net.Uri
 import android.text.TextUtils
@@ -226,7 +227,7 @@ class SnippetsActivity : SettingsPage("Snippets") {
         if (read == null) {
             AppTheme.dialogBuilder(this)
                 .setTitle(getString(R.string.set_b_snip_not_imported))
-                .setMessage(imported.error)
+                .setMessage(this.ui(imported.error.orEmpty()))
                 .setPositiveButton(getString(R.string.set_b_snip_ok), null)
                 .show().also { AppTheme.styleDialog(it, this) }
             return
@@ -248,7 +249,7 @@ class SnippetsActivity : SettingsPage("Snippets") {
             .show().also { AppTheme.styleDialog(it, this) }
     }
 
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    private fun toast(msg: String) = Toast.makeText(this, this.ui(msg), Toast.LENGTH_SHORT).show()
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

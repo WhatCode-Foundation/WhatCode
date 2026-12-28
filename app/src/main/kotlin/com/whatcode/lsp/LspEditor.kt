@@ -1,5 +1,6 @@
 package com.whatcode.lsp
 
+import com.whatcode.ui.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -1751,7 +1752,7 @@ internal class LspEditor(
         }
     }
 
-    private fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    private fun toast(message: String) = Toast.makeText(context, context.ui(message), Toast.LENGTH_SHORT).show()
 
     private companion object {
         /** The languages a server was offered for since the app started. */

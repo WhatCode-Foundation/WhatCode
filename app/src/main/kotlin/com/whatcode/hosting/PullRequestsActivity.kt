@@ -1,5 +1,6 @@
 package com.whatcode.hosting
 
+import com.whatcode.ui.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -174,7 +175,7 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
                 val words = "${r.source} \u2192 ${r.target}\nby ${r.author}\n\n$checks\n\n${r.body.take(4000)}".trim()
                 AppTheme.dialogBuilder(this)
                     .setTitle("#${r.number}  ${r.title}")
-                    .setMessage(words)
+                    .setMessage(this@PullRequestsActivity.ui(words))
                     .setPositiveButton(getString(R.string.host_open_in_browser)) { _, _ -> browse(r.url) }
                     .setNeutralButton(getString(R.string.host_copy_link)) { _, _ -> GitUi.copy(this, "Link", r.url) }
                     .setNegativeButton(getString(R.string.common_close), null)

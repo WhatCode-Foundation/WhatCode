@@ -1,5 +1,6 @@
 package com.whatcode.termuxfiles
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Typeface
@@ -192,7 +193,7 @@ internal class TermuxTrashDialog(
         if (activity.isFinishing || activity.isDestroyed) return
         AppTheme.dialogBuilder(activity)
             .setTitle(title)
-            .setMessage(failure.words())
+            .setMessage(activity.ui(failure.words()))
             .setPositiveButton(activity.getString(R.string.termux_ok), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }

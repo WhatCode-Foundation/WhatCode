@@ -1,5 +1,6 @@
 package com.whatcode.db
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -357,7 +358,7 @@ class SqliteViewerActivity : Activity() {
 
     private fun full(words: String) {
         AppTheme.dialogBuilder(this)
-            .setMessage(words)
+            .setMessage(this.ui(words))
             .setPositiveButton(getString(R.string.common_copy)) { _, _ ->
                 (getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(ClipData.newPlainText("value", words))
             }

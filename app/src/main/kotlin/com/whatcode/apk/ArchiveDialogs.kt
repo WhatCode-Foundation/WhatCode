@@ -1,5 +1,6 @@
 package com.whatcode.apk
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -47,7 +48,7 @@ object ArchiveDialogs {
     private fun dp(context: Context, v: Int): Int = (v * context.resources.displayMetrics.density).toInt()
 
     private fun toast(activity: Activity, msg: String) =
-        Toast.makeText(activity.applicationContext, msg, Toast.LENGTH_LONG).show()
+        Toast.makeText(activity.applicationContext, activity.applicationContext.ui(msg), Toast.LENGTH_LONG).show()
 
     private inline fun <reified T : Enum<T>> enumOr(name: String?, fallback: T): T =
         enumValues<T>().firstOrNull { it.name == name } ?: fallback

@@ -1,5 +1,6 @@
 package com.whatcode.run
 
+import com.whatcode.ui.ui
 import android.annotation.SuppressLint
 import android.app.Activity
 import com.whatcode.processes.AppProcesses
@@ -671,7 +672,7 @@ class WebViewActivity : Activity() {
         super.onDestroy()
     }
 
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    private fun toast(msg: String) = Toast.makeText(this, this.ui(msg), Toast.LENGTH_SHORT).show()
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     companion object {

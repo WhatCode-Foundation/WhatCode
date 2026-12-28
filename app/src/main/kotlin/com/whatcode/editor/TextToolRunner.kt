@@ -1,5 +1,6 @@
 package com.whatcode.editor
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
@@ -96,5 +97,5 @@ internal object TextToolRunner {
     }
 
     private fun toast(activity: Activity, message: String, long: Boolean = false) =
-        Toast.makeText(activity, message, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+        Toast.makeText(activity, activity.ui(message), if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
 }

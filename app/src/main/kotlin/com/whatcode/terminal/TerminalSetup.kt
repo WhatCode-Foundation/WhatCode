@@ -1,5 +1,6 @@
 package com.whatcode.terminal
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
@@ -42,7 +43,7 @@ class TerminalSetup(private val activity: Activity) {
     private var installBox: AlertDialog? = null
 
     private fun alive() = !activity.isFinishing && !activity.isDestroyed
-    private fun toast(msg: String) = Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
+    private fun toast(msg: String) = Toast.makeText(activity, activity.ui(msg), Toast.LENGTH_LONG).show()
     private fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
     private fun AlertDialog.Builder.themed(): AlertDialog = show().also { AppTheme.styleDialog(it, activity) }
 
@@ -180,7 +181,7 @@ class TerminalSetup(private val activity: Activity) {
         }
         val builder = AppTheme.dialogBuilder(activity)
             .setTitle(activity.getString(R.string.term_setup_title))
-            .setMessage(message)
+            .setMessage(activity.ui(message))
             .setPositiveButton(activity.getString(R.string.term_setup_check_again)) { _, _ -> then?.let { run(it) } ?: run {} }
             .setNegativeButton(activity.getString(R.string.common_close), null)
         when {

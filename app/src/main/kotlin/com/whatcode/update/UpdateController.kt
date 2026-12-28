@@ -1,5 +1,6 @@
 package com.whatcode.update
 
+import com.whatcode.ui.ui
 import com.whatcode.R
 import com.whatcode.settings.Tweaks
 import com.whatcode.settings.TweakSettings
@@ -32,7 +33,7 @@ class UpdateController(private val activity: Activity, private val onChanged: ()
     private var promptDue = false
     private var prompt: AlertDialog? = null
 
-    private fun toast(msg: String) = Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
+    private fun toast(msg: String) = Toast.makeText(activity, activity.ui(msg), Toast.LENGTH_LONG).show()
 
     private fun alive(): Boolean = !activity.isFinishing && !activity.isDestroyed
 
@@ -216,7 +217,7 @@ class UpdateController(private val activity: Activity, private val onChanged: ()
         fun promptInstallPermission(activity: Activity, message: String) {
             AppTheme.dialogBuilder(activity)
                 .setTitle(activity.getString(R.string.upd_allow_title))
-                .setMessage(message)
+                .setMessage(activity.ui(message))
                 .setPositiveButton(activity.getString(R.string.upd_open_settings)) { _, _ ->
                     activity.startActivity(
                         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))

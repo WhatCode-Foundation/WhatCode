@@ -83,14 +83,14 @@ abstract class SettingsPage(private val title: String) : Activity() {
     protected fun disableRow(row: Button, why: String) {
         row.alpha = DISABLED_ALPHA
         row.contentDescription = getString(R.string.ui_unavailable_desc, row.text, why)
-        row.setOnClickListener { Toast.makeText(this, why, Toast.LENGTH_SHORT).show() }
+        row.setOnClickListener { Toast.makeText(this, this.ui(why), Toast.LENGTH_SHORT).show() }
     }
 
     /** A disabled switch ignores taps, so this one answers them with the reason. */
     private class ExplainedSwitch(context: Context, private val why: String?) : Switch(context) {
         override fun onTouchEvent(event: MotionEvent): Boolean {
             if (why == null) return super.onTouchEvent(event)
-            if (event.actionMasked == MotionEvent.ACTION_UP) Toast.makeText(context, why, Toast.LENGTH_SHORT).show()
+            if (event.actionMasked == MotionEvent.ACTION_UP) Toast.makeText(context, context.ui(why), Toast.LENGTH_SHORT).show()
             return true
         }
     }
@@ -420,7 +420,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
             wide(getString(R.string.ui_return)) {
                 reset()
                 confirmReset = false
-                Toast.makeText(this, done, Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, this.ui(done), Toast.LENGTH_SHORT).show()
                 render()
             }.apply { setTextColor(colorAccent) },
             LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(0, 0, dp(8), 0) }

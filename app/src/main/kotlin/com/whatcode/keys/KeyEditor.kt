@@ -1,5 +1,6 @@
 package com.whatcode.keys
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -199,7 +200,7 @@ class KeyEditor(
 
     private fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
 
-    private fun toast(msg: String) = Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+    private fun toast(msg: String) = Toast.makeText(activity, activity.ui(msg), Toast.LENGTH_SHORT).show()
 
     private fun persist() {
         if (lang == null) KeyLayout.save(prefs, rows) else KeyLayout.saveFor(prefs, lang, rows)

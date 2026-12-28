@@ -1,5 +1,6 @@
 package com.whatcode.git
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -59,7 +60,7 @@ object GitUi {
         }
     }
 
-    fun toast(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+    fun toast(context: Context, text: String) = Toast.makeText(context, context.ui(text), Toast.LENGTH_LONG).show()
 
     fun copy(context: Context, label: String, text: String) {
         (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(label, text))
@@ -106,7 +107,7 @@ object GitUi {
 
     fun confirm(activity: Activity, title: String, message: String, action: String, danger: Boolean = false, then: () -> Unit) {
         if (!alive(activity)) return
-        val b = AppTheme.dialogBuilder(activity).setTitle(title).setMessage(message).setNegativeButton(activity.getString(R.string.common_cancel), null)
+        val b = AppTheme.dialogBuilder(activity).setTitle(title).setMessage(activity.ui(message)).setNegativeButton(activity.getString(R.string.common_cancel), null)
         b.setPositiveButton(action) { _, _ -> then() }
         val d = b.show()
         AppTheme.styleDialog(d, activity)

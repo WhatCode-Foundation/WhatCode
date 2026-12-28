@@ -1,5 +1,6 @@
 package com.whatcode.plugins
 
+import com.whatcode.ui.ui
 import android.content.Context
 import android.content.Intent
 import android.view.ViewGroup
@@ -218,7 +219,7 @@ class PluginActivity : SettingsPage("Plugin") {
                     val result = store.stageKept(id, version)
                     val token = result.staged?.token
                     if (token != null) startActivity(PluginReviewActivity.intentFor(this, token))
-                    else Toast.makeText(this, result.error, Toast.LENGTH_LONG).show()
+                    else Toast.makeText(this, this.ui(result.error.orEmpty()), Toast.LENGTH_LONG).show()
                 }
             },
         )

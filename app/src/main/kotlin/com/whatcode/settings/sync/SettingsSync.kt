@@ -1,5 +1,6 @@
 package com.whatcode.settings.sync
 
+import com.whatcode.ui.ui
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -107,7 +108,7 @@ object SettingsSync {
         }
         // A conflict or a failure that stays the same is said once, not at every start.
         if (result.outcome != Outcome.RECEIVED && !news) return
-        Toast.makeText(app, words, Toast.LENGTH_LONG).show()
+        Toast.makeText(app, app.ui(words), Toast.LENGTH_LONG).show()
     }
 
     private fun version(app: Context): String = try {

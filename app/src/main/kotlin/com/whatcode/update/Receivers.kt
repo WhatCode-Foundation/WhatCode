@@ -1,5 +1,6 @@
 package com.whatcode.update
 
+import com.whatcode.ui.ui
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -69,7 +70,7 @@ class InstallResultReceiver : BroadcastReceiver() {
                 else -> "$why ($detail)"
             }
             if (!ApkInstallBus.deliver(ApkInstallResult(path, label, success, message))) {
-                Toast.makeText(context.applicationContext, message, Toast.LENGTH_LONG).show()
+                Toast.makeText(context.applicationContext, context.applicationContext.ui(message), Toast.LENGTH_LONG).show()
             }
             return
         }
@@ -80,7 +81,7 @@ class InstallResultReceiver : BroadcastReceiver() {
             val suffix = if (detail.isNullOrBlank() || status == PackageInstaller.STATUS_FAILURE_ABORTED) "" else " ($detail)"
             val text = context.getString(R.string.upd_still_saved, why, suffix)
             updater.setLastResult(context.getString(R.string.upd_last_install_attempt, text))
-            Toast.makeText(context.applicationContext, text, Toast.LENGTH_LONG).show()
+            Toast.makeText(context.applicationContext, context.applicationContext.ui(text), Toast.LENGTH_LONG).show()
         }
     }
 

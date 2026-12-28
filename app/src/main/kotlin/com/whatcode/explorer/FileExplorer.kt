@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Color
 import android.graphics.Typeface
@@ -209,7 +210,7 @@ class FileExplorer(
 
     private fun alive(): Boolean = !activity.isFinishing && !activity.isDestroyed
 
-    private fun toast(message: String) = Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
+    private fun toast(message: String) = Toast.makeText(activity, activity.ui(message), Toast.LENGTH_LONG).show()
 
     // ------------------------------------------------------------------ building
 
@@ -1285,7 +1286,7 @@ class FileExplorer(
         }
         AppTheme.dialogBuilder(activity)
             .setTitle(activity.getString(R.string.exp_clash_title))
-            .setMessage(message)
+            .setMessage(activity.ui(message))
             .setPositiveButton(activity.getString(R.string.exp_clash_keep_both)) { _, _ -> pasteWith(held, folder, FileOps.Clash.KEEP_BOTH) }
             .setNeutralButton(activity.getString(R.string.exp_clash_replace)) { _, _ -> pasteWith(held, folder, FileOps.Clash.REPLACE) }
             .setNegativeButton(activity.getString(R.string.exp_clash_skip)) { _, _ -> pasteWith(held, folder, FileOps.Clash.SKIP) }

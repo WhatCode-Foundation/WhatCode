@@ -1,5 +1,6 @@
 package com.whatcode.tasks
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Typeface
 import android.net.Uri
@@ -162,7 +163,7 @@ class TaskController(
         if (problemCount() > 0) add(Command("task.problems", activity.getString(R.string.task_cmd_problems)) { showProblemList() })
     }
 
-    private fun toast(message: String) = Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
+    private fun toast(message: String) = Toast.makeText(activity, activity.ui(message), Toast.LENGTH_LONG).show()
 
     private companion object {
         const val SHOWN = 20_000

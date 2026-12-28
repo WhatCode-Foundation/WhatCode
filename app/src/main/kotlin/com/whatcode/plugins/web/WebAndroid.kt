@@ -1,5 +1,6 @@
 package com.whatcode.plugins.web
 
+import com.whatcode.ui.ui
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -294,7 +295,7 @@ object PluginUpdates {
                 if (outcomes.any { it.kind == UpdateOutcome.Kind.UPDATED }) PluginHub.runner(app).sync()
                 if (waiting.isNotEmpty()) scheduleRetry(app, dueAt - System.currentTimeMillis())
                 val words = words(app, outcomes, asked)
-                if (words != null) Toast.makeText(app, words, Toast.LENGTH_LONG).show()
+                if (words != null) Toast.makeText(app, app.ui(words), Toast.LENGTH_LONG).show()
                 done()
             }
         }, "plugin-updates").apply { isDaemon = true }.start()

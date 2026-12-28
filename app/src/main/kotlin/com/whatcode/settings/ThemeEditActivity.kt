@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.graphics.Typeface
 import android.text.Editable
 import android.text.InputFilter
@@ -213,7 +214,7 @@ class ThemeEditActivity : SettingsPage("Edit theme") {
         finish()
     }
 
-    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    private fun toast(message: String) = Toast.makeText(this, this.ui(message), Toast.LENGTH_SHORT).show()
 
     /** Leaving with changes that are not saved asks first. */
     override fun finish() {

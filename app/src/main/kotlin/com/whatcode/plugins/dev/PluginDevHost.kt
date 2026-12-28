@@ -1,5 +1,6 @@
 package com.whatcode.plugins.dev
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
 import android.os.Handler
@@ -132,7 +133,7 @@ object PluginDevHost {
     }
 
     private fun problem(activity: Activity, title: String, message: String) {
-        val dialog = AppTheme.dialogBuilder(activity).setTitle(title).setMessage(message).setPositiveButton(R.string.plg_ok, null).create()
+        val dialog = AppTheme.dialogBuilder(activity).setTitle(title).setMessage(activity.ui(message)).setPositiveButton(R.string.plg_ok, null).create()
         dialog.show()
         AppTheme.styleDialog(dialog, activity)
     }

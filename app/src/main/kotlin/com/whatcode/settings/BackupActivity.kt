@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -46,7 +47,7 @@ class BackupActivity : SettingsPage("Import and export") {
 
     private fun row() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(8), 0, 0) }
 
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    private fun toast(msg: String) = Toast.makeText(this, this.ui(msg), Toast.LENGTH_SHORT).show()
 
     private fun json(): String = SettingsBackupStore.exportText(this, appVersion())
 

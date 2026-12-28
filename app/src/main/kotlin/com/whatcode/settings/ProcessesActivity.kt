@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -192,7 +193,7 @@ class ProcessesActivity : SettingsPage("Processes") {
     }
 
     private fun ask(title: String, message: String, yes: String, onYes: () -> Unit) {
-        val dialog = AppTheme.dialogBuilder(this).setTitle(title).setMessage(message)
+        val dialog = AppTheme.dialogBuilder(this).setTitle(title).setMessage(this.ui(message))
             .setPositiveButton(yes) { _, _ -> onYes() }.setNegativeButton(getString(R.string.common_cancel), null).show()
         AppTheme.styleDialog(dialog, this)
     }
@@ -203,7 +204,7 @@ class ProcessesActivity : SettingsPage("Processes") {
             val said = runCatching(work).getOrElse { it.message ?: getString(R.string.set_b_proc_did_not_work) }
             ui.post {
                 if (!isDestroyed) {
-                    Toast.makeText(this, said, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, this.ui(said), Toast.LENGTH_SHORT).show()
                     load()
                 }
             }

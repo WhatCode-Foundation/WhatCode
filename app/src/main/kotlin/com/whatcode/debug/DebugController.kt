@@ -1,5 +1,6 @@
 package com.whatcode.debug
 
+import com.whatcode.ui.ui
 import com.whatcode.settings.Tweaks
 import com.whatcode.settings.TweakSettings
 import android.app.Activity
@@ -259,7 +260,7 @@ class DebugController(
         }, "debug").apply { isDaemon = true }.start()
     }
 
-    private fun toast(message: String) = Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
+    private fun toast(message: String) = Toast.makeText(activity, activity.ui(message), Toast.LENGTH_LONG).show()
 
     private companion object {
         const val KEY = "breakpoints"

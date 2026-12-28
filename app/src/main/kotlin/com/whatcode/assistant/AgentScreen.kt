@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -201,7 +202,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             offerGit()
             voice.stop()
             input.setText(text)
-            Toast.makeText(activity, it, Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, activity.ui(it), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -575,7 +576,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         val refused = AgentRun.ask(activity, text)
         if (refused == null) return input.setText("")
         offerGit()
-        Toast.makeText(activity, refused, Toast.LENGTH_LONG).show()
+        Toast.makeText(activity, activity.ui(refused), Toast.LENGTH_LONG).show()
     }
 
     // ------------------------------------------------------------------ rendering
@@ -1428,11 +1429,11 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                     setPadding(0, dp(6), 0, 0)
                 }
                 actions.addView(button(str(R.string.common_continue), primary = true) {
-                    AgentRun.continueTask(activity)?.let { Toast.makeText(activity, it, Toast.LENGTH_LONG).show() }
+                    AgentRun.continueTask(activity)?.let { Toast.makeText(activity, activity.ui(it), Toast.LENGTH_LONG).show() }
                 })
                 if (AgentRun.lastRequest != null) {
                     actions.addView(button(str(R.string.common_retry)) {
-                        AgentRun.retry(activity)?.let { Toast.makeText(activity, it, Toast.LENGTH_LONG).show() }
+                        AgentRun.retry(activity)?.let { Toast.makeText(activity, activity.ui(it), Toast.LENGTH_LONG).show() }
                     }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
                 }
                 addView(actions)
@@ -1646,7 +1647,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 val typed = box.text.toString()
                 val wrong = AgentRun.setConfig(activity.applicationContext, typed)
                 if (wrong != null) {
-                    Toast.makeText(activity, wrong, Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, activity.ui(wrong), Toast.LENGTH_LONG).show()
                     // Open again, so that nothing typed is lost.
                     configure(typed)
                 }

@@ -1,5 +1,6 @@
 package com.whatcode.update
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Typeface
@@ -103,7 +104,7 @@ class ReleaseActivity : Activity() {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+    private fun toast(msg: String) = Toast.makeText(this, this.ui(msg), Toast.LENGTH_LONG).show()
 
     // ---------------------------------------------------------------------- UI
 

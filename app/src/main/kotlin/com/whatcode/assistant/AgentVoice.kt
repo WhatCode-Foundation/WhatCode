@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.ui
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -189,7 +190,7 @@ class AgentVoice(
         )
     }
 
-    private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
+    private fun toast(text: String) = Toast.makeText(activity, activity.ui(text), Toast.LENGTH_LONG).show()
 
     private val listener = object : RecognitionListener {
         override fun onResults(results: Bundle?) {

@@ -1,5 +1,6 @@
 package com.whatcode.apk
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
@@ -48,7 +49,7 @@ object ApkDialogs {
     private fun dp(activity: Activity, v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
 
     private fun toast(activity: Activity, msg: String) =
-        Toast.makeText(activity.applicationContext, msg, Toast.LENGTH_LONG).show()
+        Toast.makeText(activity.applicationContext, activity.applicationContext.ui(msg), Toast.LENGTH_LONG).show()
 
     /** Handles a tap on [file] according to [ApkSettings.tapAction]. */
     fun onTap(

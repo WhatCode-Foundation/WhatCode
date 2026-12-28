@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.text.Editable
@@ -93,5 +94,5 @@ object ModelPicker {
         }
     }
 
-    private fun toast(activity: Activity, text: String) = Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()
+    private fun toast(activity: Activity, text: String) = Toast.makeText(activity, activity.ui(text), Toast.LENGTH_SHORT).show()
 }

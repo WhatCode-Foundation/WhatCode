@@ -1,5 +1,6 @@
 package com.whatcode.termuxfiles
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -1069,7 +1070,7 @@ internal class TermuxFilesScreen(
         toast(if (text.contains('\n')) activity.getString(R.string.termux_paths_copied) else activity.getString(R.string.termux_path_copied))
     }
 
-    private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()
+    private fun toast(text: String) = Toast.makeText(activity, activity.ui(text), Toast.LENGTH_SHORT).show()
 
     private companion object {
         const val SELECT_ALL = 1000

@@ -1,5 +1,6 @@
 package com.whatcode.remote
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
@@ -353,7 +354,7 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
     }
 
     private fun frame(v: android.view.View) = FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(v) }
-    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
+    private fun toast(s: String) = Toast.makeText(this, this.ui(s), Toast.LENGTH_LONG).show()
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {

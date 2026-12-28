@@ -1,5 +1,6 @@
 package com.whatcode.keys
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -227,7 +228,7 @@ class KeyBar(
 
     private fun corner(): Float = tweaks[Tweaks.KEY_CORNER].toFloat()
 
-    private fun toast(msg: String) = Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+    private fun toast(msg: String) = Toast.makeText(activity, activity.ui(msg), Toast.LENGTH_SHORT).show()
 
     private fun makeKey(id: String): TextView? {
         if (id.startsWith("t:")) {

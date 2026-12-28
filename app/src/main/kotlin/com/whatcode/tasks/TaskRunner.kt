@@ -1,5 +1,6 @@
 package com.whatcode.tasks
 
+import com.whatcode.ui.ui
 import com.whatcode.settings.Tweaks
 import com.whatcode.settings.TweakSettings
 import android.content.Context
@@ -114,7 +115,7 @@ object TaskRunner {
         BackgroundKeeper.poke()
         val problems = TaskProblemList.shared.count(run.name)
         val message = TaskWords.finished(run.name, run.exitCode, run.failure, run.stopAsked, problems)
-        main.post { Toast.makeText(app, message, Toast.LENGTH_LONG).show() }
+        main.post { Toast.makeText(app, app.ui(message), Toast.LENGTH_LONG).show() }
     }
 
     /** Stops a background run: politely, and the server ends it by force if it does not go. */

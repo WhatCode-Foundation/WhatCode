@@ -1,5 +1,6 @@
 package com.whatcode.run
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -286,6 +287,6 @@ class RunController(private val activity: Activity, private val host: Host) {
         if (path.startsWith("/storage/emulated/0")) activity.getString(R.string.run_internal_storage, it) else it
     }
 
-    private fun toast(msg: String) = Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
+    private fun toast(msg: String) = Toast.makeText(activity, activity.ui(msg), Toast.LENGTH_LONG).show()
     private fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
 }

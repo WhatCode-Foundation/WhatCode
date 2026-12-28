@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -67,7 +68,7 @@ class PersonalTransferActivity : Activity() {
     }
 
     private fun done(words: String) {
-        Toast.makeText(this, words, Toast.LENGTH_LONG).show()
+        Toast.makeText(this, this.ui(words), Toast.LENGTH_LONG).show()
         finish()
     }
 
