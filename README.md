@@ -5,8 +5,14 @@
 <h1 align="center">WhatCode</h1>
 
 <p align="center">
-  <a href="https://github.com/theforgottenmanofwild/WhatCode/releases/latest"><img src="https://img.shields.io/github/v/release/theforgottenmanofwild/WhatCode" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/theforgottenmanofwild/WhatCode" alt="License"></a>
+  <a href="https://github.com/WhatCode-Foundation/WhatCode/releases/latest"><img src="https://raw.githubusercontent.com/WhatCode-Foundation/WhatCode/badges/release.svg" alt="Latest release"></a>
+  <a href="https://github.com/WhatCode-Foundation/WhatCode/releases"><img src="https://raw.githubusercontent.com/WhatCode-Foundation/WhatCode/badges/downloads.svg" alt="Downloads"></a>
+  <a href="https://github.com/WhatCode-Foundation/WhatCode/stargazers"><img src="https://raw.githubusercontent.com/WhatCode-Foundation/WhatCode/badges/stars.svg" alt="Stars"></a>
+  <a href="https://github.com/WhatCode-Foundation/WhatCode/forks"><img src="https://raw.githubusercontent.com/WhatCode-Foundation/WhatCode/badges/forks.svg" alt="Forks"></a>
+  <a href="https://github.com/WhatCode-Foundation/WhatCode/watchers"><img src="https://raw.githubusercontent.com/WhatCode-Foundation/WhatCode/badges/watchers.svg" alt="Watchers"></a>
+  <a href="https://github.com/WhatCode-Foundation/WhatCode/issues"><img src="https://raw.githubusercontent.com/WhatCode-Foundation/WhatCode/badges/issues.svg" alt="Open issues"></a>
+  <a href="https://github.com/WhatCode-Foundation/WhatCode/pulls"><img src="https://raw.githubusercontent.com/WhatCode-Foundation/WhatCode/badges/pulls.svg" alt="Pull requests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/WhatCode-Foundation/WhatCode" alt="License"></a>
   <a href="https://discord.gg/bJxwDj492x"><img src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
@@ -25,12 +31,12 @@ A development environment for Android: write, run and manage code on your phone.
 
 ## Install
 
-[Download the APK](https://github.com/theforgottenmanofwild/WhatCode/releases/latest) (Android 8.0 or newer).
+[Download the APK](https://github.com/WhatCode-Foundation/WhatCode/releases/latest) (Android 8.0 or newer).
 
 ## Links
 
-- [Website](https://theforgottenmanofwild.github.io/WhatCode/) and [documentation](docs/README.md)
-- [Plugins](https://theforgottenmanofwild.github.io/WhatCode/plugins) and [writing one](docs/06-plugins/04-writing-plugins.md)
+- [Website](https://whatcode-foundation.github.io/WhatCode/) and [documentation](docs/README.md)
+- [Plugins](https://whatcode-foundation.github.io/WhatCode/plugins) and [writing one](docs/06-plugins/04-writing-plugins.md)
 - [Contributing](CONTRIBUTING.md) and [project structure](STRUCTURE.md)
 
 ## Build

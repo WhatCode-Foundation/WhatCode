@@ -1,0 +1,84 @@
+name: README badges
+
+# Draws the badges in README.md and keeps them on the "badges" branch, so main gets no automatic commits.
+# The branch always holds a single commit, and is only pushed when a number changes.
+# Removed stars, watchers and download counts send no event, so the hourly run picks those up.
+# A release published by another workflow sends no release event, hence workflow_run.
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/badges.yml']
+  watch:
+    types: [started]
+  fork:
+  issues:
+    types: [opened, closed, reopened, deleted, transferred]
+  release:
+    types: [published, edited, deleted]
+  workflow_run:
+    workflows: ['Stable release']
+    types: [completed]
+
+permissions:
+  contents: write
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: badges
+  cancel-in-progress: true
+
+jobs:
+  badges:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Update the badges
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          counts=$(gh api "repos/$REPO" --jq '[.stargazers_count, .forks_count, .subscribers_count, .open_issues_count] | @tsv')
+          read -r stars forks watchers open <<< "$counts"
+          # GitHub counts pull requests as open issues, so they are taken off.
+          prs=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].number' | wc -l)
+          prs=$((prs))
+          issues=$((open - prs))
+          # The newest stable release, and the APK downloads of all releases.
+          tags=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select((.draft or .prerelease) | not) | .tag_name')
+          release=$(sed -n 1p <<< "$tags")
+          downloads=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | .assets[] | select(.name | endswith(".apk")) | .download_count' | awk '{s += $1} END {print s + 0}')
+
+          out="$RUNNER_TEMP/badges"
+          mkdir -p "$out"
+          badge() {
+            curl -fsSG --retry 3 https://img.shields.io/static/v1 \
+              --data-urlencode "label=$2" --data-urlencode "message=$3" --data-urlencode "color=$4" \
+              -o "$out/$1.svg"
+          }
+          badge release release "${release:-none}" orange
+          badge downloads downloads "$downloads" brightgreen
+          badge stars stars "$stars" yellow
+          badge forks forks "$forks" blue
+          badge watchers watchers "$watchers" blueviolet
+          badge issues "open issues" "$issues" red
+          badge pulls "pull requests" "$prs" teal
+
+          cd "$out"
+          git init -q -b badges
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          git add -- *.svg
+          if git fetch -q --depth=1 origin badges 2>/dev/null &&
+             [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$(git write-tree)" ]; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Update README badges"
+          git push -q --force origin badges
