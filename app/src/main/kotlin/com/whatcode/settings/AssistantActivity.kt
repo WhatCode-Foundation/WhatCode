@@ -295,6 +295,7 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
     private fun service() {
         content.addView(sectionTitle(getString(R.string.set_a_asst_section_service)))
         content.addView(muted(getString(R.string.set_a_asst_service_note)))
+        action(getString(R.string.set_a_asst_quick_setup)) { quickSetup() }
         localButton = wide(getString(R.string.set_a_asst_use_local)) {}.apply {
             isAllCaps = false
             setOnClickListener { findLocal(it) }
@@ -365,6 +366,36 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
             render()
         }
         content.addView(muted(getString(R.string.set_a_asst_key_keystore_note)))
+    }
+
+    /** Pick a known service, paste its key, pick a model. A key already saved for that service is kept. */
+    private fun quickSetup() {
+        val names = SERVICES.map { it.first }
+        GitUi.choose(this, getString(R.string.set_a_asst_quick_setup), names) { picked ->
+            val (name, address) = SERVICES[picked]
+            val before = settings.endpoint?.host
+            settings.address = address
+            // A model's name belongs to the service it was picked from.
+            if (settings.endpoint?.host != before) settings.model = ""
+            share()
+            render()
+            fillModel()
+            fun pickModel() = ModelPicker.show(this, agent = forAgent) { render() }
+            if (settings.key() != null) {
+                pickModel()
+                return@choose
+            }
+            GitUi.ask(this, getString(R.string.set_a_asst_quick_key_fmt, name), listOf(Triple(getString(R.string.set_a_asst_key_title), "", true)), getString(R.string.common_save)) { v ->
+                try {
+                    if (settings.setKey(v[0])) share()
+                } catch (e: Exception) {
+                    ErrorLog.log(applicationContext, "Saving the assistant's key", e)
+                    GitUi.toast(this, getString(R.string.set_a_asst_key_save_failed))
+                }
+                render()
+                if (settings.key() != null) pickModel()
+            }
+        }
     }
 
     private fun small() {
@@ -463,5 +494,11 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
         private const val REQUEST_WAKE = 41
         private const val PROBE_MS = 3_000
         private const val MAX_CHOICES = 20
+        private val SERVICES = listOf(
+            "OpenRouter" to "https://openrouter.ai/api/v1",
+            "OpenAI" to "https://api.openai.com/v1",
+            "Gemini" to "https://generativelanguage.googleapis.com/v1beta/openai",
+            "Groq" to "https://api.groq.com/openai/v1",
+        )
     }
 }

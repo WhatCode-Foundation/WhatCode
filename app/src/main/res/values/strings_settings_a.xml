@@ -157,6 +157,8 @@
     <string name="set_a_asst_revoke_all">Revoke all</string>
     <string name="set_a_asst_always_asked">Always asked: %1$s.</string>
     <string name="set_a_asst_section_service">SERVICE</string>
+    <string name="set_a_asst_quick_setup">Quick setup</string>
+    <string name="set_a_asst_quick_key_fmt">Paste your %1$s key</string>
     <string name="set_a_asst_service_note">Any service that accepts chat completion requests over https. Type its address (such as https://host/v1), the name of a model and your own key. A server on this phone needs no key.</string>
     <string name="set_a_asst_use_local">Use a server on this phone</string>
     <string name="set_a_asst_set_address">Set the address</string>
