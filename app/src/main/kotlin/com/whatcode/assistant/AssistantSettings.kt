@@ -56,6 +56,11 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
         get() = values.get(ENABLED) as? Boolean ?: false
         set(v) = values.put(ENABLED, v)
 
+    /** Whether the circle may also be used over other apps (Beta). The system's accessibility switch is needed too. */
+    var phone: Boolean
+        get() = values.get(PHONE) as? Boolean ?: false
+        set(v) = values.put(PHONE, v)
+
     /** True after the person dragged the floating circle away; a running task or a question still shows it. */
     var orbHidden: Boolean
         get() = values.get(ORB_HIDDEN) as? Boolean ?: false
@@ -159,7 +164,7 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
 
     /** Turns the assistant off and forgets the address, the model and the limit. The key stays, tied to its address. */
     fun reset() {
-        for (name in listOf(ENABLED, ORB_HIDDEN, ENDPOINT, MODEL, MAX_CHARS, MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)) values.put(name, null)
+        for (name in listOf(ENABLED, ORB_HIDDEN, PHONE, ENDPOINT, MODEL, MAX_CHARS, MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)) values.put(name, null)
         for (name in listOf(LOCAL, SMALL_LOCAL, INLINE)) secrets.put(name, null)
     }
 
@@ -167,6 +172,7 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
         const val FILE = "assistant"
         const val ENABLED = "enabled"
         const val ORB_HIDDEN = "orb_hidden"
+        const val PHONE = "phone"
         const val ENDPOINT = "endpoint"
         const val MODEL = "model"
         const val MAX_CHARS = "max_chars"

@@ -22,6 +22,16 @@ While the assistant is on, a round button floats over every screen. Drag it anyw
 
 To take the circle away, drag it onto the **×** that appears at the bottom. To bring it back, choose **Show the floating circle** in the [command palette](../02-editing/09-command-palette.md), or switch it on under **Settings > Tools > Assistant**. It still shows while a task is working or has a question for you.
 
+## Outside WhatCode (Beta)
+
+With **Use outside WhatCode (Beta)** on, the circle also floats over other apps.
+
+1. Switch it on under **Settings > Tools > Assistant**, read what is sent and tap **Agree**.
+2. On the system's Accessibility page, turn on **Use outside WhatCode (Beta)** under WhatCode. On Android 13 and newer, an app installed from an APK may first need **Allow restricted settings** in the **⋮** menu of its system App info page.
+3. Tap the circle, then type what you want and tap **Ask**, or tap **Circle** and draw around something to ask about it.
+
+Every tap, typed text, scroll or app opening is shown first and runs only when you tap **Allow**. **Stop** ends the request. It works from the text and labels on screen, not from pictures, so apps and games that draw their own screen cannot be read. Password fields are never read or typed into. Drag the circle onto **×** to hide it.
+
 ## What it can do
 
 It can open screens, settings pages and files, run app commands, tap controls, type into fields, insert code, list, read, create, overwrite and delete files of the open folder, create folders in it, make a new project (in **WhatCodeProjects** on the phone's storage) and open it in the editor, run shell commands in the [built-in terminal](../01-basics/05-terminal.md)'s Linux, and run JavaScript with no files or network. It cannot change its own settings.

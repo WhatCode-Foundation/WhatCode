@@ -35,6 +35,11 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <queries>
+        <!-- Lets "open an app" find apps by their name, for the assistant outside WhatCode. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <!-- Lets the app find the phone's reading voice. -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
@@ -93,6 +98,18 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps a coding task that the person started running while the app is not shown" />
+        </service>
+
+        <!-- The floating circle over other apps (Beta). Off until the person turns it on in the system settings. -->
+        <service
+            android:name=".assistant.PhoneService"
+            android:exported="false"
+            android:label="@string/asst_phone_title"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/phone_service" />
         </service>
 
         <!-- Termux reports how a command went through a pending intent that names this receiver. -->

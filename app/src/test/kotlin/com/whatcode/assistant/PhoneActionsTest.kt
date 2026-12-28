@@ -1,0 +1,31 @@
+package com.whatcode.assistant
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class PhoneActionsTest {
+
+    private fun step(json: String) = PhoneActions.step(Protocol.parse(json))
+
+    @Test
+    fun actionsAreRead() {
+        assertEquals(PhoneStep.Tap(3), step("""{"say":"","actions":[{"tool":"tap","args":{"id":3}}]}"""))
+        assertEquals(PhoneStep.Type(2, "hi"), step("""{"say":"","actions":[{"tool":"type","args":{"id":"2","text":"hi"}}]}"""))
+        assertEquals(PhoneStep.Scroll(1, false), step("""{"say":"","actions":[{"tool":"scroll","args":{"id":1,"direction":"up"}}]}"""))
+        assertEquals(PhoneStep.Back, step("""{"say":"","actions":[{"tool":"back","args":{}}]}"""))
+    }
+
+    @Test
+    fun noActionOrABrokenOneDoesNothing() {
+        assertNull(step("""{"say":"Done","actions":[]}"""))
+        assertNull(step("""{"say":"","actions":[{"tool":"tap","args":{}}]}"""))
+        assertNull(step("""{"say":"","actions":[{"tool":"format_phone","args":{}}]}"""))
+    }
+
+    @Test
+    fun theScreenIsCut() {
+        val nodes = listOf(PhoneNode(1, "button", "Send"), PhoneNode(2, "text", "A long line"))
+        assertEquals("[1] button \"Send\"\n", PhoneActions.describe(nodes, 25))
+    }
+}
