@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { prefersReducedMotion } from '../route.js'
 import ExplorerMock from './ExplorerMock.jsx'
 import TerminalMock from './TerminalMock.jsx'
+import { AgentMock, ApiMock, PluginsMock, SqlMock } from './ToolMocks.jsx'
 
 // The pieces of the sample and their colors were made by the app's own highlighter
 // (Highlighter.kt) reading main.js, so the preview shows what the editor really draws.
@@ -72,11 +73,16 @@ const VIEWS = [
   { key: 'explorer', title: 'File explorer', label: 'Preview of the file explorer listing a project folder' },
   { key: 'editor', title: 'Code editor', label: 'Preview of the editor with JavaScript code being typed' },
   { key: 'terminal', title: 'Terminal', label: 'Preview of the terminal showing a folder listing and git status' },
+  { key: 'agent', title: 'Agent (Beta)', label: 'Preview of the Agent ready to take a task', screen: AgentMock },
+  { key: 'plugins', title: 'Plugins', label: 'Preview of the plugins screen', screen: PluginsMock },
+  { key: 'api', title: 'API tester', label: 'Preview of the API tester with a request and its response', screen: ApiMock },
+  { key: 'sql', title: 'SQL', label: 'Preview of the SQL schema editor with two tables', screen: SqlMock },
 ]
 
 export default function PhoneMock({ animate = true, initialView = 'explorer' }) {
   const [view, setView] = useState(initialView)
   const editing = view === 'editor'
+  const Screen = VIEWS.find((v) => v.key === view).screen
   const cls = useMemo(() => classify(), [])
   const [count, setCount] = useState(() => (animate && !prefersReducedMotion() ? 0 : SOURCE.length))
   const [replayTick, setReplayTick] = useState(0)
@@ -135,6 +141,8 @@ export default function PhoneMock({ animate = true, initialView = 'explorer' }) 
                 </div>
                 <div className="ed-status">{`Ln ${line}, Col ${col}  ·  ${count} chars  ·  ${LANGUAGE}`}</div>
               </>
+            ) : Screen ? (
+              <Screen />
             ) : view === 'terminal' ? (
               <TerminalMock />
             ) : (

@@ -1264,6 +1264,30 @@ main {
   color: var(--link);
 }
 
+/* the app's default dark blue theme (AppTheme.kt), for every screen of the preview */
+.phone {
+  --ed-bg: #171a1f;
+  --ed-bar: #20242a;
+  --ed-key: #303741;
+  --ed-text: #e7edf4;
+  --ed-accent: #65b2f7;
+  --ed-status: #286ea9;
+}
+
+.tl-title { font-weight: 700; }
+.tl-end { margin-left: auto; }
+.tl-pill { padding: 0.1rem 0.4rem; border-radius: 99px; background: #2b3b4b; color: #65b2f7; font-size: 0.6rem; }
+.tl-body { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; min-height: 0; overflow: hidden; padding: 0.7rem; background: #181b20; font-size: 0.68rem; }
+.tl-body p { margin: 0; color: #a1adbb; }
+.tl-body .tl-head { color: #e7edf4; font-size: 0.95rem; font-weight: 700; }
+.tl-card,
+.tl-compose { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.55rem; border: 1px solid #343d48; border-radius: 10px; background: #20242a; }
+.tl-card span { color: #a1adbb; font-family: var(--mono); white-space: pre-wrap; }
+.tl-compose { margin-top: auto; color: #a1adbb; }
+.tl-compose div,
+.tl-url { display: flex; align-items: center; gap: 0.7rem; }
+.tl-button { align-self: flex-end; margin-left: auto; padding: 0.3rem 0.8rem; border-radius: 99px; background: #65b2f7; color: #17212c; font-weight: 700; }
+
 /* ---------- install steps ---------- */
 
 .install {
