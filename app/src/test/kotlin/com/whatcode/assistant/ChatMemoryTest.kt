@@ -24,7 +24,7 @@ class ChatMemoryTest {
 
     @Test fun thenTheOlderPartIsSummedUp() {
         val messages = conversation()
-        ChatMemory.fit(messages, 12_000, "[ ] one") { "SUMMARY" }
+        ChatMemory.fit(messages, 1_000, "[ ] one") { "SUMMARY" }
         assertEquals("system", messages[0].role)
         assertTrue(messages[1].content.contains("build a site"))
         assertTrue(messages[1].content.contains("SUMMARY"))
