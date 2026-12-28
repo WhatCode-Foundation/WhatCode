@@ -1,11 +1,11 @@
 # Getting started
 
-WhatCode is a small dev tool app for Android, with a file explorer and a code editor. The [file explorer](./03-file-explorer.md) browses and manages the files on your phone. The editor opens and saves plain-text and source files, highlights common languages, and puts the symbols and shortcuts that are hard to use on a phone keyboard in two scrollable rows above it. With the optional [terminal](./05-terminal.md), **Run** (▶) runs your code and projects, and opens web pages and dev servers in an in-app [web view](../03-running-code/02-web-view.md).
+WhatCode is a development environment for Android, with a file explorer and a code editor. The [file explorer](./03-file-explorer.md) browses and manages the files on your phone. The editor opens and saves plain-text and source files, highlights common languages, and puts the symbols and shortcuts that are hard to use on a phone keyboard in two scrollable rows above it. With the optional [terminal](./05-terminal.md), **Run** (▶) runs your code and projects, and opens web pages and dev servers in an in-app [web view](../03-running-code/02-web-view.md).
 
 ## Requirements
 
 - Android 8.0 (API 26) or newer
-- About 5 MB of free storage for the app itself, plus extra space if you download the built-in Alpine Linux terminal, language servers or debuggers
+- About 25 to 40 MB for the APK, more once installed, plus extra space if you download the built-in Alpine Linux terminal, language servers or debuggers
 
 The editor opens the files you pick in Android's picker, or open with the app, and the files you open in the [file explorer](./03-file-explorer.md). To show the folders on your phone's storage, the file explorer needs **All files access**. The app asks for it only the first time you open a folder that needs it, never when it starts, and the explorer still shows what it can reach if you say no. The app also asks for two permissions that only the updater uses: **Internet**, to look for and download new builds from GitHub, and **Install unknown apps**, to install a downloaded update. See [Updating the app](../05-the-app/02-updating.md). On Android 13 and newer, turning on background session keeping asks for **Notifications** so the foreground service can stay visible. If you switch the optional [terminal](./05-terminal.md) from the built-in Alpine Linux environment to Termux, it adds one more permission, **Run commands in Termux environment**, asked for only when you set up Termux. See [Permissions and privacy](../07-reference/02-permissions-and-privacy.md).
 

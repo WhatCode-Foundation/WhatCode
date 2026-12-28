@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { entrySummary, validPluginId } from '../src/plugins.js'
 
 export const SITE_NAME = 'WhatCode'
-export const HOME_DESCRIPTION = 'Download WhatCode, a small dev tool app for Android with a file explorer, a code editor and a terminal, and read how to use it.'
+export const HOME_DESCRIPTION = 'Download WhatCode, a development environment for Android with a code editor, a terminal, a file explorer and plugins, and read how to use it.'
 /** Discord shows about 350 characters; a shorter text reads better and never gets cut in the middle of a word. */
 export const MAX_DESCRIPTION = 200
 /** The picture next to the embed. It is in public/, so it is served from the root of the site. */

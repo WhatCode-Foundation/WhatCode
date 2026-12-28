@@ -275,7 +275,7 @@ export default function App() {
       </main>
       <footer className="site-footer" inert={menuOpen || undefined}>
         <div className="footer-in">
-          <p>WhatCode is a small dev tool app for Android. Builds are not distributed through Google Play.</p>
+          <p>WhatCode is a development environment for Android. Builds are not distributed through Google Play.</p>
           <nav aria-label="Footer" onPointerOver={prefetchTarget} onFocus={prefetchTarget}>
             <a href={to('/download')}>Download</a>
             <a href={to('/docs')}>Docs</a>
