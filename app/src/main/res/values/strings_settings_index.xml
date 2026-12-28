@@ -434,9 +434,9 @@
     <string name="sx_start_servers_only_when_needed">Start servers only when needed</string>
     <string name="sx_lazy_start">Lazy start</string>
     <string name="sx_assistant_bubble_outside_whatcode">Assistant Bubble outside WhatCode</string>
-    <string name="sx_circle_and_ask_and_step_by_step_help_in_other_ap">Circle and ask, and step-by-step help in other apps</string>
-    <string name="sx_move_around_without_asking">Move around without asking</string>
-    <string name="sx_always_allow_steps_that_are_not_risky">Always allow steps that are not risky</string>
+    <string name="sx_call_it_over_any_app">Call it over any app to ask about the screen</string>
+    <string name="sx_open_apps_without_asking">Open apps without asking</string>
+    <string name="sx_opens_the_app_or_website_you_name">Opens the app or website you name by itself</string>
     <string name="sx_set_as_the_phone_s_assistant">Set as the phone\'s assistant</string>
     <string name="sx_open_assistant_bubble_by_holding_home_or_power">Open Assistant Bubble by holding Home or Power</string>
     <string name="sx_use_github_and_gitlab">Use GitHub and GitLab</string>

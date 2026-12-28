@@ -357,8 +357,8 @@ object SettingsRows {
         )
 
         on(ExperimentalActivity::class.java,
-            "Assistant Bubble outside WhatCode" to "Circle and ask, and step-by-step help in other apps",
-            "Move around without asking" to "Always allow steps that are not risky",
+            "Assistant Bubble outside WhatCode" to "Call it over any app to ask about the screen",
+            "Open apps without asking" to "Opens the app or website you name by itself",
             "Set as the phone's assistant" to "Open Assistant Bubble by holding Home or Power",
         )
         on(GitHostingActivity::class.java, "Use GitHub and GitLab" to "Pull requests, merge requests and CI")
