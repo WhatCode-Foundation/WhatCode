@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -19,7 +20,7 @@ import com.whatcode.ui.SettingsPage
 abstract class SettingsHubPage(title: String) : SettingsPage(title) {
 
     protected fun groupTitle(label: String) = TextView(this).apply {
-        text = label
+        text = ui(label)
         setTextColor(colorMuted)
         textSize = 12f
         letterSpacing = 0.12f
@@ -67,14 +68,14 @@ abstract class SettingsHubPage(title: String) : SettingsPage(title) {
         })
         val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val heading = TextView(this).apply {
-            text = title
+            text = ui(title)
             setTextColor(p.text)
             textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
         }
         labels.addView(heading)
         labels.addView(TextView(this).apply {
-            text = subtitle
+            text = ui(subtitle)
             setTextColor(p.muted)
             textSize = 13f
             setPadding(0, dp(2), 0, 0)

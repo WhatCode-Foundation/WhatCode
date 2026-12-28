@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -60,7 +61,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
         val mode = AppTheme.mode(this)
 
         content.addView(
-            EditorPreviewView(this, mode, settings).apply { contentDescription = getString(R.string.set_a_app_preview_desc, mode.label) },
+            EditorPreviewView(this, mode, settings).apply { contentDescription = getString(R.string.set_a_app_preview_desc, ui(mode.label)) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         )
 
@@ -72,7 +73,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
             ThemeMode.SYSTEM to getString(R.string.set_a_app_mode_system_note),
         )
         content.addView(card(*modes.map { (m, text) ->
-            optionRow(SwatchView(this, m), m.label, text, mode == m) {
+            optionRow(SwatchView(this, m), ui(m.label), text, mode == m) {
                 if (mode != m) {
                     AppTheme.setMode(this, m)
                     rebuild()
@@ -108,7 +109,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
         // ---- editor text
         content.addView(sectionTitle(getString(R.string.set_a_app_section_font)))
         content.addView(card(*EditorFont.values().map { f ->
-            optionRow(fontTile(f), f.label, f.note, settings.font == f) {
+            optionRow(fontTile(f), ui(f.label), ui(f.note), settings.font == f) {
                 settings.font = f
                 render()
             }
@@ -130,7 +131,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
         ))
         content.addView(spacer(8))
         content.addView(card(*EditorSpacing.values().map { s ->
-            optionRow(SpacingTile(this, s, palette.accent, palette.accentSoft), getString(R.string.set_a_app_margins_fmt, s.label), s.note, settings.spacing == s) {
+            optionRow(SpacingTile(this, s, palette.accent, palette.accentSoft), getString(R.string.set_a_app_margins_fmt, ui(s.label)), ui(s.note), settings.spacing == s) {
                 settings.spacing = s
                 render()
             }
@@ -359,7 +360,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
                 minimumHeight = dp(56)
                 isClickable = true
                 isFocusable = true
-                contentDescription = getString(if (chosen) R.string.set_a_app_theme_selected_desc else R.string.set_a_app_theme_desc, accent.label, from)
+                contentDescription = getString(if (chosen) R.string.set_a_app_theme_selected_desc else R.string.set_a_app_theme_desc, ui(accent.label), from)
                 setOnClickListener {
                     if (settings.accent.key != accent.key) {
                         settings.accent = accent
@@ -384,7 +385,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
                 setPadding(dp(14), 0, 0, 0)
             }
             words.addView(TextView(this).apply {
-                text = accent.label
+                text = ui(accent.label)
                 textSize = 15f
                 setTextColor(p.text)
             })
@@ -429,7 +430,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
                 }
                 isClickable = true
                 isFocusable = true
-                contentDescription = if (chosen) getString(R.string.set_a_app_accent_selected_desc, accent.label) else accent.label
+                contentDescription = if (chosen) getString(R.string.set_a_app_accent_selected_desc, ui(accent.label)) else ui(accent.label)
                 setOnClickListener {
                     if (settings.accent.key != accent.key) {
                         settings.accent = accent

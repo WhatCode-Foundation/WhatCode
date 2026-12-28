@@ -135,7 +135,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
 
     /** A button that can be the page's main action ([primary] gives it the accent look). */
     protected fun button(label: String, primary: Boolean, onClick: () -> Unit): Button = Button(this).apply {
-        text = label
+        text = ui(label)
         isAllCaps = false
         textSize = 13f
         setTextColor(colorText)
@@ -205,7 +205,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
     }
 
     protected fun sectionTitle(text: String) = TextView(this).apply {
-        this.text = text
+        this.text = ui(text)
         setTextColor(colorAccent)
         textSize = 12f
         letterSpacing = 0.1f
@@ -214,7 +214,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
     }
 
     protected fun muted(text: String) = TextView(this).apply {
-        this.text = text
+        this.text = ui(text)
         setTextColor(colorMuted)
         textSize = 13f
         setPadding(0, 0, 0, dp(4))
@@ -227,7 +227,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
     protected fun toggle(
         label: String, on: Boolean, enabled: Boolean = true, why: String? = null, onChange: (Boolean) -> Unit,
     ): Switch = ExplainedSwitch(this, offReason(enabled, why)).apply {
-        text = label
+        text = ui(label)
         setTextColor(colorText)
         textSize = 15f
         isChecked = on
@@ -250,7 +250,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
      * drawn again afterwards, so the tick moves. A choice that is not [enabled] is dimmed, and a tap on it says [why].
      */
     protected fun choice(label: String, chosen: Boolean, enabled: Boolean = true, why: String? = null, onPick: () -> Unit): Button =
-        wide((if (chosen) "✓  " else "     ") + label) {
+        wide((if (chosen) "✓  " else "     ") + ui(label)) {
             confirmReset = false
             onPick()
             render()

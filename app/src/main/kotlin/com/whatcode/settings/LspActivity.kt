@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
@@ -151,12 +152,12 @@ class LspActivity : SettingsPage("Language servers") {
         label: String, all: Array<E>, chosen: E, note: String? = null, off: String? = null,
         pick: (E) -> Unit,
     ) {
-        val row = wide("$label\n${chosen.label}  \u25BE") {}
+        val row = wide("$label\n${ui(chosen.label)}  \u25BE") {}
         row.textSize = 14f
         row.setOnClickListener {
             cancelReset()
             val popup = ThemedPopup(this, row)
-            all.forEachIndexed { i, v -> popup.menu.add(0, i, i, v.label).apply { isCheckable = true; isChecked = v == chosen } }
+            all.forEachIndexed { i, v -> popup.menu.add(0, i, i, ui(v.label)).apply { isCheckable = true; isChecked = v == chosen } }
             popup.setOnMenuItemClickListener { item ->
                 pick(all[item.itemId])
                 render()

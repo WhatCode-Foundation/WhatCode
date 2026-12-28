@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sl_ask_what_to_do_show_options">Ask what to do (show options)</string>
+    <string name="sl_show_apk_info">Show APK info</string>
+    <string name="sl_start_installing">Start installing</string>
+    <string name="sl_browse_archive_contents">Browse archive contents</string>
+    <string name="sl_ask_after_installing">Ask after installing</string>
+    <string name="sl_delete_automatically">Delete automatically</string>
+    <string name="sl_always_keep_the_file">Always keep the file</string>
+    <string name="sl_servers_on_this_phone">Servers on this phone</string>
+    <string name="sl_errors_and_warnings">Errors and warnings</string>
+    <string name="sl_tap_popup">Tap popup</string>
+    <string name="sl_suggestions_and_signatures">Suggestions and signatures</string>
+    <string name="sl_editing">Editing</string>
+    <string name="sl_running">Running</string>
+    <string name="sl_remote_servers">Remote servers</string>
+    <string name="sl_advanced">Advanced</string>
+    <string name="sl_every_character_has_the_same_width">Every character has the same width</string>
+    <string name="sl_same_width_with_small_feet_on_the_letters">Same width, with small feet on the letters</string>
+    <string name="sl_sans_serif">Sans-serif</string>
+    <string name="sl_easier_on_the_eye_but_columns_do_not_line_up">Easier on the eye, but columns do not line up</string>
+    <string name="sl_compact">Compact</string>
+    <string name="sl_small_margins_more_code_on_screen">Small margins, more code on screen</string>
+    <string name="sl_normal">Normal</string>
+    <string name="sl_the_default">The default</string>
+    <string name="sl_comfortable">Comfortable</string>
+    <string name="sl_wide_margins_easier_to_read">Wide margins, easier to read</string>
+    <string name="sl_built_in_alpine_linux">Built-in (Alpine Linux)</string>
+    <string name="sl_termux">Termux</string>
+    <string name="sl_the_current_folder">The current folder</string>
+    <string name="sl_the_project_root">The project root</string>
+    <string name="sl_home_folder">Home folder</string>
+    <string name="sl_block">Block</string>
+    <string name="sl_bar">Bar</string>
+    <string name="sl_follow_the_editor">Follow the editor</string>
+    <string name="sl_dark">Dark</string>
+    <string name="sl_light">Light</string>
+    <string name="sl_vibrate">Vibrate</string>
+    <string name="sl_flash">Flash</string>
+    <string name="sl_system">System</string>
+    <string name="sl_blue">Blue</string>
+    <string name="sl_teal">Teal</string>
+    <string name="sl_green">Green</string>
+    <string name="sl_orange">Orange</string>
+    <string name="sl_purple">Purple</string>
+    <string name="sl_pink">Pink</string>
+</resources>
