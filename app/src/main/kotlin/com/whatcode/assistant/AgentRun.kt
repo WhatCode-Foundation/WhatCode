@@ -845,10 +845,14 @@ object AgentRun {
                 runCatching { helperChat(record.id).writeText(Json.write(saved)) }
             }
 
-            private fun status(words: String, since: Long = System.currentTimeMillis()) {
+            /** Set once the small model has not answered; the helper then stays on the main one. */
+            private var gaveUp = false
+
+            private fun status(words: String, since: Long = System.currentTimeMillis(), silent: Boolean = false) {
                 ui.post {
                     if (id == run && record.running) {
                         record.now = words
+                        record.silent = silent
                         record.since = since
                         refresh()
                     }
@@ -902,22 +906,44 @@ object AgentRun {
             override fun questions(questions: List<UserQuestion>): List<String>? = null
 
             override fun model(messages: List<ChatMessage>): Answer {
+                if (sub.strong || gaveUp) return send(messages, small = false)
+                // The main model can take over only where the same service has both, so nothing goes anywhere new.
+                val small = settings.smallModel
+                val canSwitch = small.isNotEmpty() && small != settings.model && settings.smallEndpoint?.host == settings.endpoint?.host
+                return try {
+                    send(messages, small = true, attempts = if (canSwitch) 1 else null)
+                } catch (e: java.net.SocketTimeoutException) {
+                    if (!canSwitch || stopped()) throw e
+                    gaveUp = true
+                    onMain {
+                        record.add("fail", context.getString(R.string.agent_helper_switched, small, settings.model))
+                        record.model = settings.model
+                    }
+                    send(messages, small = false)
+                }
+            }
+
+            private fun send(messages: List<ChatMessage>, small: Boolean, attempts: Int? = null): Answer {
                 val began = System.currentTimeMillis()
-                status(context.getString(R.string.agent_helper_waiting), began)
+                status(context.getString(R.string.agent_helper_waiting), began, silent = true)
                 var shownAt = 0L
-                return own.askStream(
-                    Prepared("", messages),
-                    small = !sub.strong,
-                    // The count shows that the reply is still growing.
-                    onDelta = { text, thinking ->
-                        val at = System.currentTimeMillis()
-                        if (at - shownAt >= 500L) {
-                            shownAt = at
-                            status(context.getString(R.string.agent_helper_receiving_count, text.length + thinking.length), began)
-                        }
-                    },
-                    onRetry = { attempt, max, reason -> status(context.getString(R.string.asst_run_retrying, attempt, max, reason)) },
-                )
+                // The count shows that the reply is still growing.
+                val onDelta = { text: String, thinking: String ->
+                    val at = System.currentTimeMillis()
+                    if (at - shownAt >= 500L) {
+                        shownAt = at
+                        status(context.getString(R.string.agent_helper_receiving_count, text.length + thinking.length), began)
+                    }
+                }
+                val onRetry = { attempt: Int, max: Int, reason: String ->
+                    status(context.getString(R.string.asst_run_retrying, attempt, max, reason), silent = true)
+                }
+                val prepared = Prepared("", messages)
+                return if (attempts == null) {
+                    own.askStream(prepared, small = small, onDelta = onDelta, onRetry = onRetry)
+                } else {
+                    own.askStream(prepared, small = small, onDelta = onDelta, onRetry = onRetry, attempts = attempts)
+                }
             }
 
             override fun pendingImages(): List<String> = web?.drainImages().orEmpty() + this@AgentStage.pendingImages()

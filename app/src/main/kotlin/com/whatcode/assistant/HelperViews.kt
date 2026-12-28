@@ -218,7 +218,7 @@ object HelperViews {
                 record.reason,
             ).filter { it.isNotEmpty() }.joinToString(" \u00b7 ")
             about.visibility = if (about.text.isEmpty()) View.GONE else View.VISIBLE
-            val silent = record.running && record.now == activity.getString(R.string.agent_helper_waiting) &&
+            val silent = record.running && record.silent &&
                 (System.currentTimeMillis() - record.since) / 1000 >= QUIET_SECONDS
             quiet.visibility = if (silent) View.VISIBLE else View.GONE
             // Redrawn only for a new step, so that what is being read stays put.

@@ -11,6 +11,7 @@
     <string name="agent_helper_waiting">Waiting for the model</string>
     <string name="agent_helper_receiving_count">Writing its reply, %1$d characters so far</string>
     <string name="agent_helper_quiet">Nothing has arrived yet. The model may be slow or busy; you can stop this helper.</string>
+    <string name="agent_helper_switched">%1$s sent nothing in time, so this helper now uses %2$s.</string>
     <string name="agent_helper_done">Done</string>
     <string name="agent_helper_failed">Failed</string>
     <string name="agent_helper_was_stopped">Stopped</string>

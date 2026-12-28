@@ -43,6 +43,7 @@
 
 ## 🚀 Improved
 
+- A helper switches to the main model when the small one does not answer
 - Each helper shows a live view: what it is doing, its model, its steps as a checklist and its report
 - The Agent **answers in the language you write in**
 - A calmer **Agent** screen with larger tap targets and a simpler start page

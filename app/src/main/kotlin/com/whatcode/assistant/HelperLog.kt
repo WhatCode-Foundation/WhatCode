@@ -17,6 +17,8 @@ class HelperRecord(val id: Int, val title: String, val task: String, val started
     /** What it does right now, and since when. Not saved. */
     var now = ""
     var since = started
+    /** True while nothing has arrived from the model. Not saved. */
+    var silent = false
 
     val events = ArrayList<HelperEvent>()
     val running: Boolean get() = status == RUNNING

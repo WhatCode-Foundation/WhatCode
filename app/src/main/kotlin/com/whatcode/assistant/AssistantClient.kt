@@ -37,9 +37,10 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
         maxTokens: Int? = null,
         onDelta: (text: String, thinking: String) -> Unit = { _, _ -> },
         onRetry: (attempt: Int, max: Int, reason: String) -> Unit = { _, _, _ -> },
+        attempts: Int = MAX_ATTEMPTS,
     ): Answer {
         val streamHttp = http as? HttpsHostHttp ?: return ask(prepared, small, maxTokens, onRetry)
-        return withRetry(onRetry, cancelled = { streamHttp.isCancelled() }) {
+        return withRetry(onRetry, cancelled = { streamHttp.isCancelled() }, attempts = attempts) {
             val request = buildRequest(prepared, small, maxTokens, stream = true)
             val endpoint = (if (small) settings.smallEndpoint else settings.endpoint)!!
             val text = StringBuilder()
@@ -102,6 +103,7 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
     private fun withRetry(
         onRetry: (attempt: Int, max: Int, reason: String) -> Unit,
         cancelled: () -> Boolean = { false },
+        attempts: Int = MAX_ATTEMPTS,
         block: () -> Answer,
     ): Answer {
         var attempt = 0
@@ -110,15 +112,15 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
                 return block()
             } catch (e: RetryableHttpException) {
                 attempt++
-                if (attempt >= MAX_ATTEMPTS || cancelled()) return Chat.parse(e.response)
+                if (attempt >= attempts || cancelled()) return Chat.parse(e.response)
                 val reason = if (e.status == 429) "Rate limited" else "Server error ${e.status}"
-                onRetry(attempt, MAX_ATTEMPTS - 1, reason)
+                onRetry(attempt, attempts - 1, reason)
                 sleepQuietly(BACKOFF_MS[attempt - 1], cancelled)
                 if (cancelled()) throw IOException("Cancelled.")
             } catch (e: SocketTimeoutException) {
                 attempt++
-                if (attempt >= MAX_ATTEMPTS || cancelled()) throw e
-                onRetry(attempt, MAX_ATTEMPTS - 1, "Connection timed out")
+                if (attempt >= attempts || cancelled()) throw e
+                onRetry(attempt, attempts - 1, "No reply in time")
                 sleepQuietly(BACKOFF_MS[attempt - 1], cancelled)
                 if (cancelled()) throw IOException("Cancelled.")
             }
