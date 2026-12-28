@@ -136,6 +136,10 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     /** The request being answered, shown above the answer. */
     private var asked: String? = null
+
+    /** The chat of this wake-up, and what was said in it before the present request. */
+    private var chat: Long? = null
+    private var before: List<ChatLog.Turn> = emptyList()
     private var http: HttpsHostHttp? = null
 
     /** Grows when a request is stopped, so that a late answer is dropped. */
@@ -174,6 +178,8 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
+        chat = null
+        before = emptyList()
         window?.window?.let {
             it.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) it.setDecorFitsSystemWindows(false)
@@ -255,7 +261,41 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     private fun stop() = hide()
 
+    private fun record(mine: Boolean, words: String) {
+        chat = ChatStore.of(context).add(chat, mine, words)
+    }
+
+    /** Notes a new request in the chat, keeping what came before it. */
+    private fun begin(request: String) {
+        before = ChatStore.of(context).turns(chat)
+        record(true, request)
+    }
+
+    private fun earlier(): String {
+        val history = ChatLog.history(before, minOf(MAX_HISTORY, assistantSettings(context).maxChars / 4))
+        return if (history.isEmpty()) "" else "\n\n" + Protocol.data("Earlier in this chat", history)
+    }
+
+    private fun history() {
+        run++
+        http?.cancel()
+        asked = null
+        spoken = false
+        val chats = ChatStore.of(context).chats()
+        card(
+            context.getString(if (chats.isEmpty()) R.string.asst_chats_none else R.string.asst_chats),
+            chats.map { past -> ChatViews.label(context, past) to { read(past) } },
+            listOf(R.string.common_close to { ask() }),
+        )
+    }
+
+    private fun read(past: ChatStore.Past) {
+        val turns = ChatViews.transcript(context, palette, ChatStore.of(context).turns(past.id))
+        card(past.title, emptyList(), listOf(R.string.asst_chats to { history() }), turns)
+    }
+
     private fun tell(words: String) {
+        record(false, words)
         show(words)
         if (spoken) say(words) { followUp() }
     }
@@ -449,6 +489,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
             background = AppTheme.rounded(context, palette.key, 28f)
             setPadding(dp(4), dp(4), dp(4), dp(4))
             addView(icon(R.drawable.asst_ic_circle, R.string.asst_phone_circle) { circle() })
+            addView(icon(R.drawable.asst_ic_history, R.string.asst_chats) { history() })
             addView(field, LinearLayout.LayoutParams(0, -2, 1f))
             addView(action)
         }
@@ -495,6 +536,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
     private fun dock(middle: View) = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
         addView(icon(R.drawable.asst_ic_circle, R.string.asst_phone_circle) { circle() })
+        addView(icon(R.drawable.asst_ic_history, R.string.asst_chats) { history() })
         addView(middle, LinearLayout.LayoutParams(0, -2, 1f))
         addView(icon(R.drawable.asst_ic_keyboard, R.string.asst_phone_keyboard) { ask(keyboard = true) })
     }
@@ -593,6 +635,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     /** What needs no model is done here; anything else goes to it. */
     private fun handle(request: String) {
+        begin(request)
         asked = request
         when (val own = Personal.read(request)) {
             Personal.Ask.Todos -> checklist()
@@ -606,6 +649,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
     }
 
     private fun checklist() {
+        record(false, context.getString(R.string.personal_todos))
         card(
             context.getString(R.string.personal_todos), emptyList(), emptyList(),
             TodoViews.list(context, palette),
@@ -660,12 +704,17 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     private fun browse(site: PersonalStore.Entry) {
         close()
-        if (runCatching { PersonalTools.open(context, site) }.isSuccess) hide() else tell(context.getString(R.string.asst_phone_cant_open, site.name))
+        val opened = runCatching { PersonalTools.open(context, site) }
+        opened.onSuccess { record(false, it) }
+        if (opened.isSuccess) hide() else tell(context.getString(R.string.asst_phone_cant_open, site.name))
     }
 
     private fun go(app: App) {
         close()
-        if (launch(app)) hide() else tell(context.getString(R.string.asst_phone_cant_open, app.name))
+        if (launch(app)) {
+            record(false, context.getString(R.string.personal_opened, app.name))
+            hide()
+        } else tell(context.getString(R.string.asst_phone_cant_open, app.name))
     }
 
     private fun choose(found: List<App>, pick: (App) -> Unit) {
@@ -704,7 +753,8 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
     }
 
     private fun explain(request: String, about: String) {
-        val body = request + "\n\n" + Protocol.data("What the person circled", about)
+        begin(request)
+        val body = request + "\n\n" + Protocol.data("What the person circled", about) + earlier()
         send(listOf(ChatMessage("system", PhoneActions.EXPLAIN), ChatMessage("user", body))) { tell(Protocol.parse(it).say.ifBlank { it }) }
     }
 
@@ -776,12 +826,15 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         close()
         val card = column()
         val text = words(words, 16f, palette.text)
+        var current: View? = null
         val inside = column().apply {
             asked?.let { request ->
+                if (before.isNotEmpty()) addView(ChatViews.transcript(context, palette, before))
                 val bubble = words(request, 14f, palette.text).apply {
                     background = AppTheme.rounded(context, palette.accentSoft, 18f)
                     setPadding(dp(14), dp(8), dp(14), dp(8))
                 }
+                current = bubble
                 addView(bubble, LinearLayout.LayoutParams(-2, -2).apply {
                     gravity = Gravity.END
                     marginStart = dp(48)
@@ -798,6 +851,8 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
                 super.onMeasure(widthSpec, View.MeasureSpec.makeMeasureSpec(limit, View.MeasureSpec.AT_MOST))
         }
         scroll.addView(inside)
+        // Opens at the present request; the earlier turns are a scroll above it.
+        current?.let { view -> scroll.post { scroll.scrollTo(0, view.top) } }
         card.addView(scroll, LinearLayout.LayoutParams(-1, -2))
         val row = LinearLayout(context)
         for ((label, click) in buttons) {
@@ -825,7 +880,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
     /** Sends the request with the screen's text; the answer is words, an app to open or a tool of the Assistant. */
     private fun next(request: String, done: MutableList<String>) {
         val screen = PhoneActions.describe(seen.map { it.info }, assistantSettings(context).maxChars)
-        var body = "The request: $request\n\n" + Protocol.data("The screen", screen)
+        var body = "The request: $request\n\n" + Protocol.data("The screen", screen) + earlier()
         if (done.isNotEmpty()) body += "\n\nSteps done so far:\n" + done.joinToString("\n")
         send(listOf(ChatMessage("system", PhoneActions.SYSTEM + PersonalTools.prompt(context)), ChatMessage("user", body))) { answer ->
             val reply = Protocol.parse(answer)
@@ -914,6 +969,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     private companion object {
         const val MAX_CHOICES = 8
+        const val MAX_HISTORY = 4_000
         const val MAX_SPOKEN = 600
         const val MAX_NODES = 250
         const val MAX_DEPTH = 40

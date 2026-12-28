@@ -222,4 +222,11 @@
         <item>you can</item>
         <item>i</item>
     </string-array>
+    <string name="asst_chats">Chats</string>
+    <string name="asst_chats_none">No chats yet.</string>
+    <string name="asst_chats_group">Chats and memory</string>
+    <string name="asst_chats_keep">Keep chats for</string>
+    <string name="asst_chats_days">%1$d days</string>
+    <string name="asst_save_facts">Remember facts about you</string>
+    <string name="asst_save_facts_note">Saves lasting facts you mention without asking. When off, it asks first.</string>
 </resources>

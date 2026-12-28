@@ -57,7 +57,7 @@ class Overlay(val activity: Activity) {
     private val touch = View(activity).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
     private val cards = Cards(activity, palette)
     private val bubble = cards.Bubble(::advance, Assistant::dismissWords, Assistant::stop)
-    private val box = cards.Ask(::send, ::closeAsk)
+    private val box = cards.Ask(::send, ::closeAsk) { ChatViews.dialog(activity) }
     private val question = cards.Question(Assistant::answer, Assistant::stop)
     private val quiz = cards.Quiz(Assistant::reply, Assistant::previousQuestion, Assistant::stop)
     private val orb = OrbView(activity).apply { colors(palette) }

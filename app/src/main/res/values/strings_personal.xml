@@ -32,7 +32,7 @@
     <string name="personal_allow_exact">Allow exact reminder times</string>
     <string name="personal_app_info">Open app info</string>
     <string name="personal_reminder_note">Reminders work with WhatCode closed. Some phones stop them unless Autostart is on and battery saving is off for WhatCode; both are in app info.</string>
-    <string name="personal_about_note">Saved on this phone only and left out of backups. The bubble asks before saving anything, and sends these facts with your requests to the service you set up.</string>
+    <string name="personal_about_note">Saved on this phone only and left out of backups. You can delete any of them here. The bubble sends these facts with your requests to the service you set up.</string>
     <string name="personal_show_todos">To-do</string>
     <string name="personal_done">Done</string>
     <string name="personal_snooze">Snooze</string>

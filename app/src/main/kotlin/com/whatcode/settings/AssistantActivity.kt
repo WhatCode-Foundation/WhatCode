@@ -59,7 +59,10 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
             render()
         }
         if (settings.enabled) {
-            if (!forAgent) bubble()
+            if (!forAgent) {
+                bubble()
+                chats()
+            }
             service()
             if (forAgent) small()
             permissions()
@@ -156,6 +159,19 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
         content.addView(muted(getString(R.string.personal_snooze_title)))
         choices(listOf(10, 30, 60, 180), settings.snoozeMinutes, { getString(R.string.personal_minutes, it) }) {
             settings.snoozeMinutes = it
+            render()
+        }
+    }
+
+    private fun chats() {
+        content.addView(sectionTitle(getString(R.string.asst_chats_group)))
+        content.addView(muted(getString(R.string.asst_chats_keep)))
+        choices(AssistantSettings.CHAT_PRESETS, settings.chatDays, { getString(R.string.asst_chats_days, it) }) {
+            settings.chatDays = it
+            render()
+        }
+        switchRow(getString(R.string.asst_save_facts), settings.saveFacts, getString(R.string.asst_save_facts_note)) {
+            settings.saveFacts = it
             render()
         }
     }

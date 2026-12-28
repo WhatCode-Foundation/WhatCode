@@ -82,6 +82,9 @@ object Assistant {
         private set
     val talk = Talk()
 
+    /** The chat since the bubble was last opened. */
+    private var chat: Long? = null
+
     /** Changes proposed to files, waiting for the person on the editor screen. */
     val changes = PendingChangeSet()
 
@@ -167,6 +170,7 @@ object Assistant {
 
     fun toggle() {
         active = !active
+        if (active) chat = null
         if (active) current.get()?.let { assistantSettings(it).orbHidden = false }
         if (!active) attached = null
         if (!active && !busy()) {
@@ -251,13 +255,24 @@ object Assistant {
         val tree = attached
         attached = null
         var wording = request
+        var earlier = ""
+        // Questions about code are the Agent's and stay out of the Assistant's chats.
+        if (tree == null && !busy()) current.get()?.let {
+            val max = minOf(MAX_HISTORY, assistantSettings(it).maxChars / 4)
+            earlier = ChatLog.history(ChatStore.of(it).turns(chat), max)
+            record(it, true, request)
+        }
         val front = current.get()
         if (front != null && context.isEmpty() && act && !busy()) {
             when (val own = Personal.read(request)) {
-                Personal.Ask.Todos -> return TodoViews.dialog(front)
-                Personal.Ask.Summary -> return tell(PersonalTools.summary(front))
+                Personal.Ask.Todos -> {
+                    record(front, false, front.getString(R.string.personal_todos))
+                    return TodoViews.dialog(front)
+                }
+                Personal.Ask.Summary -> return reply(front, PersonalTools.summary(front))
                 is Personal.Ask.Add -> {
                     PersonalStore.of(front).addTodo(own.text, null)
+                    record(front, false, front.getString(R.string.personal_todos))
                     return TodoViews.dialog(front)
                 }
                 null -> Unit
@@ -265,7 +280,7 @@ object Assistant {
             val name = PhoneActions.openRequest(request)
             if (name != null && assistantPermissions(front).automatic(ActionKind.NAVIGATE)) {
                 val opened = runCatching { PersonalTools.openNamed(front.applicationContext, name) }.getOrNull()
-                if (opened != null) return tell(opened)
+                if (opened != null) return reply(front, opened)
             }
             PersonalTools.routine(front, request)?.let { wording = PersonalTools.routineRequest(it) }
         }
@@ -277,6 +292,7 @@ object Assistant {
             val where = onMain { describe() }
             var body = wording + "\n\n" + Protocol.data("Where the person is", where)
             if (context.isNotEmpty()) body += "\n\n" + Protocol.data("What the person pointed at", context.take(settings.maxChars))
+            if (earlier.isNotEmpty()) body += "\n\n" + Protocol.data("Earlier in this chat", earlier)
             var kind = ActionKind.SEND
             // A typed request is about the code on screen; a circled one is about the app.
             if (context.isEmpty() && act) {
@@ -290,6 +306,16 @@ object Assistant {
             onMain { if (id == run) this.engine = engine else engine.stop() }
             engine.run(system, body, "${stage.endpoint?.host} (${stage.model})", act, kind)
         }
+    }
+
+    private fun record(context: Context, mine: Boolean, words: String) {
+        chat = ChatStore.of(context).add(chat, mine, words)
+    }
+
+    /** Words of the app's own that answer a request, so they belong to the chat. */
+    private fun reply(context: Context, words: String) {
+        record(context, false, words)
+        tell(words)
     }
 
     /**
@@ -441,6 +467,7 @@ object Assistant {
         fun say(text: String, keepWhole: Boolean) = onMain {
             if (id == run) {
                 talk.add(text)
+                if (!settings.agent) current.get()?.let { record(it, false, text) }
                 if (text.contains("```") || (keepWhole && talk.place.isNotEmpty())) {
                     offer = (current.get()?.getString(R.string.asst_full_answer) ?: "Full answer") to { showWhole(text) }
                 }
@@ -456,6 +483,7 @@ object Assistant {
         }
     }
 
+    private const val MAX_HISTORY = 4_000
     private const val READ_MS = 120_000
 
     /** A model on the phone may first have to be read from storage, and then writes slowly. */

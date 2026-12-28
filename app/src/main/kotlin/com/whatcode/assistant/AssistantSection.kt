@@ -25,7 +25,7 @@ import com.whatcode.ui.Icons
 class AssistantSection(private val activity: Activity, private val onMenu: () -> Unit) {
 
     private enum class Tab(val label: Int) {
-        TODAY(R.string.personal_today), TODOS(R.string.personal_todos), NOTES(R.string.personal_notes),
+        TODAY(R.string.personal_today), CHATS(R.string.asst_chats), TODOS(R.string.personal_todos), NOTES(R.string.personal_notes),
         SITES(R.string.personal_sites), ROUTINES(R.string.personal_routines), ABOUT(R.string.personal_about)
     }
 
@@ -132,6 +132,17 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
                 body.put(card(activity.getString(R.string.personal_app_info), activity.getString(R.string.personal_reminder_note), {
                     open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                 }, null))
+            }
+            Tab.CHATS -> {
+                val chats = ChatStore.of(activity).chats()
+                if (chats.isEmpty()) body.put(words(activity.getString(R.string.asst_chats_none), 14f, palette.muted))
+                for (chat in chats) {
+                    body.put(card(chat.title, android.text.format.DateUtils.getRelativeTimeSpanString(activity, chat.updated).toString(), {
+                        ChatViews.open(activity, chat) { render() }
+                    }, {
+                        confirm(chat.title) { ChatStore.of(activity).delete(chat.id) }
+                    }))
+                }
             }
             Tab.TODOS -> {
                 body.put(button(activity.getString(R.string.personal_add_todo), true) { addTodo() })

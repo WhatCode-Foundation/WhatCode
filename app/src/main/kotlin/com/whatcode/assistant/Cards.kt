@@ -152,7 +152,7 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
         }
     }
 
-    inner class Ask(send: (String) -> Unit, cancel: () -> Unit) {
+    inner class Ask(send: (String) -> Unit, cancel: () -> Unit, history: () -> Unit) {
         val field = EditText(context).apply {
             hint = context.getString(R.string.asst_card_ask_hint)
             setTextColor(palette.text)
@@ -183,7 +183,7 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
             field.setOnEditorActionListener { _, _, _ -> submit(); true }
             val body = card()
             body.addView(field, LinearLayout.LayoutParams(dp(260), -2))
-            body.addView(row(button(context.getString(R.string.common_cancel), run = cancel), button(context.getString(R.string.common_send), true, ::submit)), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            body.addView(row(button(context.getString(R.string.asst_chats), run = history), button(context.getString(R.string.common_cancel), run = cancel), button(context.getString(R.string.common_send), true, ::submit)), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
             panel = Panel(context, body)
         }
     }

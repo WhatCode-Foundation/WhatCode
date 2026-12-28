@@ -20,6 +20,12 @@ A model name has no spaces and at most 100 characters. **Return to default** at 
 
 For OpenRouter, OpenAI, Gemini and Groq, the Assistant also asks the model not to think before answering, or to think as little as it allows. A model that refuses this is asked again the usual way. Other addresses are sent nothing extra.
 
+## Chats and memory
+
+Each time the Assistant Bubble is opened, a new chat starts, and the Assistant follows what was said in it. Past chats are under **Chats** in the Assistant section and in both bubbles. They stay on this phone, are left out of backups and are deleted 30 days after their last use; change this in **Settings > Tools > Assistant**. Parts of the present chat are sent with each request.
+
+With **Remember facts about you** on, lasting facts you mention are saved without asking. They are listed under **About you**, where you can delete them.
+
 ## Assistant Bubble (Beta)
 
 The floating button is called **Assistant Bubble** and is in Beta.

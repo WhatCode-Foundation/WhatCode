@@ -137,6 +137,16 @@ class AssistantSettings(
 
     val endpoint: Endpoint? get() = Endpoint.parse(address)
 
+    /** How many days a chat is kept after it was last used. */
+    var chatDays: Int
+        get() = (values.get(CHAT_DAYS) as? Int)?.takeIf { it in CHAT_RANGE } ?: DEFAULT_CHAT_DAYS
+        set(v) = values.put(CHAT_DAYS, v.coerceIn(CHAT_RANGE))
+
+    /** Whether a lasting fact about the person is saved without asking first. */
+    var saveFacts: Boolean
+        get() = values.get(SAVE_FACTS) as? Boolean ?: true
+        set(v) = values.put(SAVE_FACTS, v)
+
     /** A lighter model for quick jobs; empty means the main [model] does them too. */
     var smallModel: String
         get() = if (!agent) "" else (values.get(SMALL_MODEL) as? String)?.takeIf(::isModel) ?: ""
@@ -230,7 +240,7 @@ class AssistantSettings(
     fun reset() {
         val own = listOf(enabledName, endpointName, modelName, maxName)
         val other = if (agent) listOf(MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)
-        else listOf(ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE, FOLLOW_UP, FOLLOW_SECONDS)
+        else listOf(ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE, FOLLOW_UP, FOLLOW_SECONDS, CHAT_DAYS, SAVE_FACTS)
         for (name in own + other) values.put(name, null)
         for (name in if (agent) listOf(localName, SMALL_LOCAL, INLINE) else listOf(localName)) secrets.put(name, null)
     }
@@ -248,6 +258,11 @@ class AssistantSettings(
         const val DEFAULT_FOLLOW = 6
         val FOLLOW_RANGE = 3..60
         val FOLLOW_PRESETS = listOf(4, 6, 10, 15)
+        const val CHAT_DAYS = "chat_days"
+        const val SAVE_FACTS = "save_facts"
+        const val DEFAULT_CHAT_DAYS = 30
+        val CHAT_RANGE = 1..365
+        val CHAT_PRESETS = listOf(7, 30, 90, 365)
         const val ENDPOINT = "endpoint"
         const val MODEL = "model"
         const val MAX_CHARS = "max_chars"

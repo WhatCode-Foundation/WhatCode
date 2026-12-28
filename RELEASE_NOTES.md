@@ -13,6 +13,7 @@
 -->
 
 ## ✨ Newly added
+- The Assistant follows the conversation, keeps past chats for 30 days (you can change this) and can remember facts about you without asking
 - The Assistant asks OpenRouter, OpenAI, Gemini and Groq models to answer without thinking first, or with as little as they allow
 - After you speak to the Assistant Bubble outside WhatCode, it reads the answer aloud, keeps listening for your reply and takes a spoken yes or no when it asks first
 
