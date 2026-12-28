@@ -32,12 +32,14 @@
 
 ## ⚙️ Changed
 
+- The whole Assistant is now marked as Beta, not only its bubble ([`6450a5a`](https://github.com/WhatCode-Foundation/WhatCode/commit/6450a5a2b147b0da8b38c0db937503767fd99230))
 - The Agent and the Assistant now have separate settings. An address or key saved in one fills the other only where it is empty ([`48e2ffc`](https://github.com/WhatCode-Foundation/WhatCode/commit/48e2ffc8bac974f1b45050d335119deb4cafaf6f))
 - Every settings page now ends with an Experimental section, and **Assistant Bubble** outside WhatCode moved from the Experimental page, which is gone, to Settings > Tools > Assistant ([`6b29ff4`](https://github.com/WhatCode-Foundation/WhatCode/commit/6b29ff4a0d82bc5f84838d9741916e1b68fa74fc))
 
 
 ## 🧩 Bug fixes
 
+- The **Assistant Bubble** says why it cannot read the screen, and no longer fills the chat with the same message ([`918ca52`](https://github.com/WhatCode-Foundation/WhatCode/commit/918ca52df269311410ab006de2d8f55984c6872b))
 - Circling something with the **Assistant Bubble** outside WhatCode no longer crashes the app ([`50df944`](https://github.com/WhatCode-Foundation/WhatCode/commit/50df944324f06951adc629f2c2b0abbad28ed7ca))
 
 
