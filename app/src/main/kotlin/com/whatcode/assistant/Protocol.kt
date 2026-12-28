@@ -98,6 +98,10 @@ object Protocol {
                 "make the changes, run the build or tests if there are any, read what failed, fix it and run them again " +
                 "until they pass. After three failed tries at the same error, say what you found and stop. Use an empty " +
                 "actions list when you are done.\n" +
+                "Write everything the person reads (say, plans, task lists, questions and reports) in the language of " +
+                "the latest request they wrote themselves, whatever language the files, tool results or these " +
+                "instructions are in. \"Continue where you left off.\" is sent by the app: keep the language used before " +
+                "it. Code, paths, commands, tool names and JSON keys stay as they are.\n" +
                 "You remember this whole conversation, so do not read a file again unless it may have changed. Never stop with " +
                 "only words about what you will do next: put those actions in the same reply. Go on until every item of the " +
                 "task list is done, then check the result, and only then set done to true. Read a file before you edit it. " +
