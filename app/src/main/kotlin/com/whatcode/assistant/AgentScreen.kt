@@ -587,7 +587,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             ?: Assistant.app()?.assistantFolderProblem()?.let { str(R.string.agent_folder_problem, it) }
             ?: str(R.string.agent_folder_tap_open)
 
-        val saved = assistantSettings(activity.applicationContext).model
+        val saved = agentSettings(activity.applicationContext).model
         val settingsModel = if (AgentRun.working != null) AgentRun.modelLabel.ifEmpty { saved } else saved
         modelChip.text = if (settingsModel.isEmpty()) str(R.string.agent_no_model) else settingsModel.substringAfterLast('/').take(24)
         sessionChip.text = AgentRun.session.title.ifBlank { str(R.string.agent_new_session) } + " ▾"

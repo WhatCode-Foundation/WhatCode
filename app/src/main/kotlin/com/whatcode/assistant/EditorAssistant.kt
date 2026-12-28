@@ -1,6 +1,7 @@
 package com.whatcode.assistant
 
 import android.content.Intent
+import com.whatcode.settings.AgentSettingsActivity
 import com.whatcode.settings.AssistantActivity
 import android.app.Activity
 import com.whatcode.ErrorLog
@@ -36,25 +37,25 @@ class EditorAssistant(
 
     /** What the problem card and the Problems list use. */
     val problems = object : ProblemAssist {
-        override val ready: Boolean get() = Assistant.enabled(activity)
+        override val ready: Boolean get() = agentSettings(activity).enabled
         override fun fix(problem: Problems.Listed, inThisFile: Boolean) = fixProblem(problem, inThisFile)
         override fun askHierarchy(tree: com.whatcode.lsp.HierarchyTree) = Assistant.askAbout(tree)
     }
 
     /** The palette's commands: none while the assistant is off. */
     fun commands(): List<Command> {
-        if (!Assistant.enabled(activity)) return emptyList()
+        if (!agentSettings(activity).enabled) return emptyList()
         return listOf(
             Command("assistant.explain", activity.getString(R.string.asst_cmd_explain), needsEditor = true, run = ::explain),
             Command("assistant.fix", activity.getString(R.string.asst_cmd_fix), needsEditor = true) { host.pickProblem() },
             Command("assistant.local", activity.getString(R.string.asst_cmd_local)) {
-                activity.startActivity(Intent(activity, AssistantActivity::class.java).putExtra(AssistantActivity.EXTRA_FIND_LOCAL, true))
+                activity.startActivity(Intent(activity, AgentSettingsActivity::class.java).putExtra(AssistantActivity.EXTRA_FIND_LOCAL, true))
             },
             Command("assistant.review", activity.getString(R.string.asst_cmd_review), needsEditor = true) { host.reviewChanges() },
         )
     }
 
-    private fun maxChars() = assistantSettings(activity).maxChars
+    private fun maxChars() = agentSettings(activity).maxChars
 
     fun explain() {
         val editor = host.editor()

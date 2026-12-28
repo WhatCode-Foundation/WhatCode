@@ -443,7 +443,7 @@ object AgentRun {
     fun ask(context: Context, request: String, shown: Boolean = true): String? {
         if (working != null) return context.getString(R.string.asst_run_still_working)
         val app = context.applicationContext
-        val settings = assistantSettings(app)
+        val settings = agentSettings(app)
         settings.missing()?.let { return it }
         open(app)
         if (folder == null) return app.getString(R.string.asst_run_open_folder_first)
@@ -503,7 +503,7 @@ object AgentRun {
         val notes = memory(app)
         val root = File(folder!!)
         val earlier = if (chat.isFile) ChatMemory.read(chat.readText()) else emptyList()
-        val permissions = assistantPermissions(app)
+        val permissions = agentPermissions(app)
         Thread {
             try {
                 // The system message is made anew each time, so it has the files and notes as they are now.
@@ -766,7 +766,7 @@ object AgentRun {
                     }
                 }
                 val stage = HelperStage(sub, web, record, AssistantClient(settings, wire))
-                val engine = Engine(stage, assistantPermissions(context), SubAgent.ROUNDS, trustDone = false, earlier = earlier)
+                val engine = Engine(stage, agentPermissions(context), SubAgent.ROUNDS, trustDone = false, earlier = earlier)
                 stage.stopped = { engine.stopped }
                 active[record.id] = Active(engine, wire)
                 count()
@@ -1041,7 +1041,7 @@ object AgentRun {
 
         private fun ask(step: Step, from: String, helper: Int, cancelled: () -> Boolean): Decision = synchronized(askLock) {
             // Another card may have answered this kind for good while this one waited.
-            if (assistantPermissions(context).automatic(step.kind)) return@synchronized Decision.ACCEPT
+            if (agentPermissions(context).automatic(step.kind)) return@synchronized Decision.ACCEPT
             val asked = Pending(step)
             asked.from = from
             asked.helper = helper

@@ -20,7 +20,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.whatcode.R
 import com.whatcode.accessibility.Modal
-import com.whatcode.assistant.assistantSettings
+import com.whatcode.assistant.agentSettings
 import com.whatcode.adaptive.SidebarDock
 import com.whatcode.files.Workspace
 import com.whatcode.assistant.AgentRun
@@ -315,7 +315,7 @@ class Sidebar(
     }
 
     private fun showAgentModels() {
-        val settings = assistantSettings(activity)
+        val settings = agentSettings(activity)
         agentModel.text = activity.getString(R.string.model_row_main, settings.model.ifEmpty { activity.getString(R.string.agent_no_model) })
         agentSmallModel.text = activity.getString(R.string.model_row_small, settings.smallModel.ifEmpty { activity.getString(R.string.model_pick_same) })
         HelperViews.list(activity, agentHelpers, palette)

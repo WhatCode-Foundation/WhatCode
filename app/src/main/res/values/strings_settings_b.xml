@@ -645,4 +645,6 @@
     <string name="set_b_ex_view_mode_grid">Grid</string>
     <string name="set_b_ex_view_date_relative">How long ago (5 min ago, Yesterday)</string>
     <string name="set_b_ex_view_date_absolute">Date and time (12 Mar 2026, 14:05)</string>
+    <string name="set_b_hub_agent_title">Agent</string>
+    <string name="set_b_hub_agent_desc">The coding agent, suggestions and commit messages, with their own service and key</string>
 </resources>

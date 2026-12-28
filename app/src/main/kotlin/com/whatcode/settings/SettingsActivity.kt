@@ -138,6 +138,9 @@ class SettingsActivity : SettingsHubPage("Settings") {
             settingRow(SettingsGlyph.HOSTING, getString(R.string.set_b_hub_hosting_title), getString(R.string.set_b_hub_hosting_desc)) {
                 startActivity(Intent(this, GitHostingActivity::class.java))
             },
+            settingRow(SettingsGlyph.ASSISTANT, getString(R.string.set_b_hub_agent_title), getString(R.string.set_b_hub_agent_desc)) {
+                startActivity(Intent(this, AgentSettingsActivity::class.java))
+            },
             settingRow(SettingsGlyph.ASSISTANT, getString(R.string.set_b_hub_assistant_title), getString(R.string.set_b_hub_assistant_desc)) {
                 startActivity(Intent(this, AssistantActivity::class.java))
             },

@@ -49,12 +49,27 @@ class Endpoint(val text: String, val host: String, val local: Boolean = false) {
  * importing settings) never sends it somewhere else. A server on this phone takes no key, so which one the person chose
  * is kept in [secrets] too: an imported address of one is not used until it is chosen here. The assistant is off until
  * the person turns it on. No Android here (unit tested).
+ *
+ * The Agent ([agent]) and the Assistant each have their own switch, address, model, key and text limit. The Agent keeps
+ * the names used before the two were split.
  */
-class AssistantSettings(private val values: ValueStore, private val secrets: ValueStore, private val lock: SecretLock) {
+class AssistantSettings(
+    private val values: ValueStore,
+    private val secrets: ValueStore,
+    private val lock: SecretLock,
+    val agent: Boolean = true,
+) {
+    private val enabledName = if (agent) ENABLED else BUBBLE_ENABLED
+    private val endpointName = if (agent) ENDPOINT else BUBBLE_ENDPOINT
+    private val modelName = if (agent) MODEL else BUBBLE_MODEL
+    private val maxName = if (agent) MAX_CHARS else BUBBLE_MAX_CHARS
+    private val keyName = if (agent) KEY else BUBBLE_KEY
+    private val localName = if (agent) LOCAL else BUBBLE_LOCAL
+    private val title = if (agent) "Agent" else "Assistant"
 
     var enabled: Boolean
-        get() = values.get(ENABLED) as? Boolean ?: false
-        set(v) = values.put(ENABLED, v)
+        get() = values.get(enabledName) as? Boolean ?: false
+        set(v) = values.put(enabledName, v)
 
     /** Whether the circle may also be used over other apps (Beta). The system's accessibility switch is needed too. */
     var phone: Boolean
@@ -83,22 +98,22 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
 
     /** The saved address, or an empty text when none is saved or the saved one is no good. */
     var address: String
-        get() = (values.get(ENDPOINT) as? String)?.let { Endpoint.parse(it)?.text } ?: ""
+        get() = (values.get(endpointName) as? String)?.let { Endpoint.parse(it)?.text } ?: ""
         set(v) {
             val parsed = Endpoint.parse(v)
-            values.put(ENDPOINT, parsed?.text)
+            values.put(endpointName, parsed?.text)
             // Typed or picked on this phone, which is what allows a server without a key.
-            secrets.put(LOCAL, parsed?.takeIf { it.local }?.host)
+            secrets.put(localName, parsed?.takeIf { it.local }?.host)
         }
 
     var model: String
-        get() = (values.get(MODEL) as? String)?.takeIf(::isModel) ?: ""
-        set(v) = values.put(MODEL, v.trim().takeIf(::isModel))
+        get() = (values.get(modelName) as? String)?.takeIf(::isModel) ?: ""
+        set(v) = values.put(modelName, v.trim().takeIf(::isModel))
 
     /** The most characters of text that are sent in one request. */
     var maxChars: Int
-        get() = (values.get(MAX_CHARS) as? Int)?.takeIf { it in CHARS_RANGE } ?: DEFAULT_CHARS
-        set(v) = values.put(MAX_CHARS, v.coerceIn(CHARS_RANGE))
+        get() = (values.get(maxName) as? Int)?.takeIf { it in CHARS_RANGE } ?: DEFAULT_CHARS
+        set(v) = values.put(maxName, v.coerceIn(CHARS_RANGE))
 
     /** How many helpers of the agent may work at the same time. */
     var maxHelpers: Int
@@ -114,7 +129,7 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
 
     /** A lighter model for quick jobs; empty means the main [model] does them too. */
     var smallModel: String
-        get() = (values.get(SMALL_MODEL) as? String)?.takeIf(::isModel) ?: ""
+        get() = if (!agent) "" else (values.get(SMALL_MODEL) as? String)?.takeIf(::isModel) ?: ""
         set(v) = values.put(SMALL_MODEL, v.trim().takeIf(::isModel))
 
     /**
@@ -122,7 +137,7 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
      * taken, so there is only ever one key, sent to one host.
      */
     var smallAddress: String
-        get() = (values.get(SMALL_ENDPOINT) as? String)?.let { Endpoint.parse(it) }?.takeIf { it.local }?.text ?: ""
+        get() = if (!agent) "" else (values.get(SMALL_ENDPOINT) as? String)?.let { Endpoint.parse(it) }?.takeIf { it.local }?.text ?: ""
         set(v) {
             val parsed = Endpoint.parse(v)?.takeIf { it.local }
             values.put(SMALL_ENDPOINT, parsed?.text)
@@ -150,37 +165,64 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
     fun setKey(key: String?): Boolean {
         val clean = key?.trim().orEmpty()
         if (clean.isEmpty()) {
-            secrets.put(KEY, null)
+            secrets.put(keyName, null)
             return true
         }
         val host = endpoint?.takeIf { !it.local }?.host ?: return false
-        secrets.put(KEY, lock.lock("$host\n$clean".toByteArray(Charsets.UTF_8)))
+        secrets.put(keyName, lock.lock("$host\n$clean".toByteArray(Charsets.UTF_8)))
         return true
     }
 
     /** The key for the present address, or null. Always null for a server on this phone. */
     fun key(): String? {
         val host = endpoint?.takeIf { !it.local }?.host ?: return null
-        val locked = secrets.get(KEY) as? String ?: return null
+        val locked = secrets.get(keyName) as? String ?: return null
         val plain = lock.open(locked)?.toString(Charsets.UTF_8) ?: return null
         return if (plain.substringBefore('\n') == host) plain.substringAfter('\n').takeIf { it.isNotEmpty() } else null
     }
 
     /** What is still to be set before a request can be sent, in words for the person; null when nothing is. */
     fun missing(): String? = when {
-        !enabled -> "The assistant is off. Turn it on in Settings > Tools > Assistant."
-        endpoint == null -> "Type the address of the service in Settings > Tools > Assistant."
-        model.isEmpty() -> "Type the name of the model in Settings > Tools > Assistant."
-        endpoint?.local == true && secrets.get(LOCAL) != endpoint?.host ->
-            "Choose the server on this phone again in Settings > Tools > Assistant."
-        endpoint?.local != true && key() == null -> "Add your key in Settings > Tools > Assistant."
+        !enabled -> "The ${title.lowercase()} is off. Turn it on in Settings > Tools > $title."
+        endpoint == null -> "Type the address of the service in Settings > Tools > $title."
+        model.isEmpty() -> "Type the name of the model in Settings > Tools > $title."
+        endpoint?.local == true && secrets.get(localName) != endpoint?.host ->
+            "Choose the server on this phone again in Settings > Tools > $title."
+        endpoint?.local != true && key() == null -> "Add your key in Settings > Tools > $title."
         else -> null
     }
 
-    /** Turns the assistant off and forgets the address, the model and the limit. The key stays, tied to its address. */
+    /**
+     * Copies the address and the key of [other] into the places that are still empty here. Nothing that is already set is
+     * replaced, and a key only goes with the host it was typed for.
+     */
+    fun fillFrom(other: AssistantSettings) {
+        if (address.isEmpty() && other.address.isNotEmpty()) {
+            values.put(endpointName, other.address)
+            secrets.put(localName, other.secrets.get(other.localName))
+        }
+        val host = endpoint?.host ?: return
+        if (secrets.get(keyName) == null && host == other.endpoint?.host && other.key() != null) {
+            secrets.put(keyName, other.secrets.get(other.keyName))
+        }
+    }
+
+    /** Once, when the two are first split: the Assistant starts with what was shared until then, without a model. */
+    fun splitFrom(shared: AssistantSettings) {
+        if (agent || secrets.get(SPLIT) != null) return
+        if (values.get(enabledName) == null && shared.enabled) enabled = true
+        if (values.get(maxName) == null) (values.get(shared.maxName) as? Int)?.let { maxChars = it }
+        fillFrom(shared)
+        secrets.put(SPLIT, "done")
+    }
+
+    /** Turns this one off and forgets its address, model and limit. The key stays, tied to its address. */
     fun reset() {
-        for (name in listOf(ENABLED, ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE, ENDPOINT, MODEL, MAX_CHARS, MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)) values.put(name, null)
-        for (name in listOf(LOCAL, SMALL_LOCAL, INLINE)) secrets.put(name, null)
+        val own = listOf(enabledName, endpointName, modelName, maxName)
+        val other = if (agent) listOf(MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)
+        else listOf(ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE)
+        for (name in own + other) values.put(name, null)
+        for (name in if (agent) listOf(localName, SMALL_LOCAL, INLINE) else listOf(localName)) secrets.put(name, null)
     }
 
     companion object {
@@ -205,6 +247,13 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
         const val INLINE = "assistant.inline"
         const val KEY = "assistant.key"
         const val LOCAL = "assistant.local"
+        const val BUBBLE_ENABLED = "bubble_enabled"
+        const val BUBBLE_ENDPOINT = "bubble_endpoint"
+        const val BUBBLE_MODEL = "bubble_model"
+        const val BUBBLE_MAX_CHARS = "bubble_max_chars"
+        const val BUBBLE_KEY = "assistant.bubble_key"
+        const val BUBBLE_LOCAL = "assistant.bubble_local"
+        const val SPLIT = "assistant.split"
 
         const val MAX_MODEL = 100
         const val DEFAULT_CHARS = 20_000

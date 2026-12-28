@@ -663,4 +663,8 @@
     <string name="set_a_plg_link_invalid">A GitHub repository, or an https address that ends in .zip.</string>
     <string name="set_a_plg_read_error">The file could not be read: %1$s</string>
     <string name="set_a_plg_not_plugin">This is not a plugin.</string>
+    <string name="set_a_agent_use">Use the agent</string>
+    <string name="set_a_agent_use_note">Off until you turn it on. Coding tasks, inline suggestions, commit messages and help with code use the service set here.</string>
+    <string name="set_a_agent_reset_question">Turn the agent off and forget its address, models and limits? A saved key is kept for the address it was typed for. Every Always accept of the agent is revoked.</string>
+    <string name="set_a_agent_reset_done">Agent returned to default</string>
 </resources>

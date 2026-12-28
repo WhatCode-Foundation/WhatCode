@@ -19,6 +19,7 @@ import com.whatcode.hosting.savedValues
 import com.whatcode.plugins.runtime.NativeJsEngine
 import com.whatcode.remote.KeystoreLock
 import com.whatcode.remote.RemoteStore
+import com.whatcode.settings.AgentSettingsActivity
 import com.whatcode.settings.AssistantActivity
 import com.whatcode.ui.AppTheme
 import java.io.IOException
@@ -27,7 +28,13 @@ import java.util.concurrent.CountDownLatch
 
 /** The saved choices, with the key in the file that is left out of every backup and locked in the Android Keystore. */
 fun assistantSettings(context: Context): AssistantSettings =
-    AssistantSettings(savedValues(context, AssistantSettings.FILE), savedValues(context, RemoteStore.PRIVATE_FILE), KeystoreLock())
+    serviceSettings(context, agent = false).also { it.splitFrom(agentSettings(context)) }
+
+fun agentSettings(context: Context): AssistantSettings = serviceSettings(context, agent = true)
+
+private fun serviceSettings(context: Context, agent: Boolean) = AssistantSettings(
+    savedValues(context, AssistantSettings.FILE), savedValues(context, RemoteStore.PRIVATE_FILE), KeystoreLock(), agent,
+)
 
 /** The pages of the app's help, from the assets. */
 private fun helpPages(context: Context): HelpPages = assistantHelp(context)
@@ -44,7 +51,9 @@ fun assistantHelp(context: Context): HelpPages {
     }
 }
 
-fun assistantPermissions(context: Context) = Permissions(savedValues(context, Permissions.FILE))
+fun assistantPermissions(context: Context) = Permissions(savedValues(context, Permissions.BUBBLE_FILE))
+
+fun agentPermissions(context: Context) = Permissions(savedValues(context, Permissions.FILE))
 
 /** A question waiting for the person's answer. */
 class Pending(val step: Step) {
@@ -140,7 +149,9 @@ object Assistant {
     fun refresh() {
         val activity = current.get() ?: return
         if (activity.isFinishing || activity.isDestroyed) return
-        if (!enabled(activity)) {
+        // With the Assistant off, the bubble only comes up to show an answer the Agent was asked for.
+        val forAgent = agentSettings(activity).enabled && (active || busy() || talk.current != null || pending != null)
+        if (!enabled(activity) && !forAgent) {
             if (busy()) stop()
             active = false
             overlay?.remove()
@@ -258,7 +269,8 @@ object Assistant {
             }
             PersonalTools.routine(front, request)?.let { wording = PersonalTools.routineRequest(it) }
         }
-        start(small = !act) { settings, stage, permissions, id ->
+        // A question about code from the editor is the Agent's.
+        start(small = !act, code = tree != null) { settings, stage, permissions, id ->
             val tools = stage.tools
             val system = Protocol.system(tools.commands(), tools.screens(), tools.helpIndex(), tools.pluginIndex()) +
                 tools.personal?.let { PersonalTools.prompt(it) }.orEmpty()
@@ -285,7 +297,7 @@ object Assistant {
      * (such as into the commit message box) and also shown.
      */
     fun ask(prepared: Prepared, use: ((String) -> Unit)? = null) {
-        start(small = true) { _, stage, permissions, id ->
+        start(small = true, code = true) { _, stage, permissions, id ->
             val endpoint = stage.endpoint ?: return@start
             val send = Step(prepared.kind, prepared.title, prepared.preview(endpoint, stage.model)) { "" }
             if (!permissions.automatic(send.kind)) {
@@ -301,7 +313,7 @@ object Assistant {
         }
     }
 
-    private fun start(small: Boolean = false, task: (AssistantSettings, AppStage, Permissions, Int) -> Unit) {
+    private fun start(small: Boolean = false, code: Boolean = false, task: (AssistantSettings, AppStage, Permissions, Int) -> Unit) {
         val activity = current.get() ?: return
         val app = activity.applicationContext
         if (busy()) {
@@ -309,14 +321,15 @@ object Assistant {
             refresh()
             return
         }
-        val settings = assistantSettings(activity)
+        val settings = if (code) agentSettings(activity) else assistantSettings(activity)
         talk.clear()
         offer = null
         val missing = settings.missing()
         if (missing != null) {
             talk.say(missing)
             offer = app.getString(R.string.asst_open_settings) to {
-                current.get()?.let { it.startActivity(Intent(it, AssistantActivity::class.java)) }
+                val page = if (code) AgentSettingsActivity::class.java else AssistantActivity::class.java
+                current.get()?.let { it.startActivity(Intent(it, page)) }
                 Unit
             }
             refresh()
@@ -331,7 +344,7 @@ object Assistant {
         working = thinking(app, app.getString(R.string.asst_thinking), local)
         refresh()
         val stage = AppStage(id, settings, AppTools(box, helpPages(app), personal = app), AssistantClient(settings, wire), small)
-        val permissions = assistantPermissions(app)
+        val permissions = if (code) agentPermissions(app) else assistantPermissions(app)
         Thread {
             try {
                 task(settings, stage, permissions, id)

@@ -80,6 +80,42 @@ class AssistantTest {
     }
 
     @Test
+    fun fillingFromTheOtherNeverReplacesWhatIsSet() {
+        val values = Values()
+        val secrets = Values()
+        val agent = AssistantSettings(values, secrets, Backwards, agent = true)
+        val assistant = AssistantSettings(values, secrets, Backwards, agent = false)
+        agent.address = "https://one.org/v1"
+        agent.model = "agent-model"
+        assertTrue(agent.setKey("agent-key"))
+
+        assistant.fillFrom(agent)
+        assertEquals("https://one.org/v1", assistant.address)
+        assertEquals("agent-key", assistant.key())
+        assertEquals("", assistant.model)
+
+        assistant.address = "https://two.org/v1"
+        assertTrue(assistant.setKey("own-key"))
+        assistant.fillFrom(agent)
+        assertEquals("https://two.org/v1", assistant.address)
+        assertEquals("own-key", assistant.key())
+    }
+
+    @Test
+    fun aKeyIsNotCopiedToAnotherHost() {
+        val values = Values()
+        val secrets = Values()
+        val agent = AssistantSettings(values, secrets, Backwards, agent = true)
+        val assistant = AssistantSettings(values, secrets, Backwards, agent = false)
+        agent.address = "https://one.org/v1"
+        assertTrue(agent.setKey("agent-key"))
+        assistant.address = "https://two.org/v1"
+
+        assistant.fillFrom(agent)
+        assertNull(assistant.key())
+    }
+
+    @Test
     fun whatIsMissingIsSaidInOrder() {
         val s = settings()
         assertTrue(s.missing()!!.contains("off"))

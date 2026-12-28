@@ -387,11 +387,11 @@ object SettingsBackup {
         // The key is kept with the other secrets (remote_private), which is never part of a backup.
         Section(AssistantSettings.FILE, "Assistant") { key ->
             when (key) {
-                AssistantSettings.ENABLED -> Kind.Flag
-                AssistantSettings.ENDPOINT -> Kind.Checked { Endpoint.parse(it) != null }
-                AssistantSettings.MODEL, AssistantSettings.SMALL_MODEL -> Kind.Text(AssistantSettings.MAX_MODEL)
+                AssistantSettings.ENABLED, AssistantSettings.BUBBLE_ENABLED -> Kind.Flag
+                AssistantSettings.ENDPOINT, AssistantSettings.BUBBLE_ENDPOINT -> Kind.Checked { Endpoint.parse(it) != null }
+                AssistantSettings.MODEL, AssistantSettings.BUBBLE_MODEL, AssistantSettings.SMALL_MODEL -> Kind.Text(AssistantSettings.MAX_MODEL)
                 AssistantSettings.SMALL_ENDPOINT -> Kind.Checked { Endpoint.parse(it)?.local == true }
-                AssistantSettings.MAX_CHARS -> Kind.Whole(AssistantSettings.CHARS_RANGE.first, AssistantSettings.CHARS_RANGE.last)
+                AssistantSettings.MAX_CHARS, AssistantSettings.BUBBLE_MAX_CHARS -> Kind.Whole(AssistantSettings.CHARS_RANGE.first, AssistantSettings.CHARS_RANGE.last)
                 AssistantSettings.MAX_HELPERS -> Kind.Whole(AssistantSettings.HELPERS_RANGE.first, AssistantSettings.HELPERS_RANGE.last)
                 else -> null
             }

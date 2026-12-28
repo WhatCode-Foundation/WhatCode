@@ -2,7 +2,13 @@
 
 Use an optional assistant, with your own API key and any HTTPS OpenAI-compatible chat service, to explain what is on screen and to do things in the app for you. It is off by default, and it asks before it sends or does anything, unless you have told it to always accept that type of action or turned on [inline suggestions](#small-model-and-inline-suggestions).
 
+## Agent and Assistant
+
+The two are set up separately. **Settings > Tools > Agent** is for coding tasks, inline suggestions, commit messages and help with code. **Settings > Tools > Assistant** is for the Assistant Bubble. Each has its own switch, address, model, key, **Most text sent** and **Always accept** choices. An address or key saved in one is copied to the other only where that field is still empty, so nothing you have set is replaced. The model is not copied.
+
 ## Turning it on
+
+The steps are the same on both pages; on the Agent page the switch is **Use the agent**.
 
 1. Open **Settings > Tools > Assistant** and switch on **Use the assistant**. While it is off, every assistant command and button stays hidden and nothing is sent.
 2. Under **SERVICE**, set **Address** to an `https://` base URL such as `https://host/v1` (requests are sent to `/chat/completions`).
@@ -141,7 +147,7 @@ The line under **Agent** names the folder it works on; tap it to open another. I
 
 The agent can start helpers, on the main model or the small one. A helper can read, analyse and edit files, and its changes are asked about and undone like the agent's own. Helpers cannot start helpers of their own, and Stop ends the running one. An explore helper only reads and searches, and a finished helper can be asked more. Each helper shows as an expandable card. While it runs, tap its line to see what it is doing now, its model, its steps (tap one for the details) and its report; it says so when nothing has arrived from the model for a while. A website testing helper tests project files, pages from a local server and live websites; static pages need no server, and it can run terminal commands to start one, asked about like the agent's own. If the small model is not found or sends nothing in time, and the same service has the main one, the helper switches to the main model.
 
-A website tester also opens a file of the project, a server on this phone or a website in a hidden browser. It clicks and types, reads the console and failed requests, measures loading, runs a text-based layout/CSS audit (`web_layout`: horizontal overflow, clipped elements, broken images, tiny text, low contrast and overlapping controls) and takes screenshots. By default the screenshots are saved only for you; if your model supports images, turn on **Send screenshots to model (vision)** under **Settings > Tools > Assistant > SERVICE** so downscaled JPEG screenshots are attached to the next turn for visual inspection too. A page cannot move to another host, and hidden files of the project are not served to it.
+A website tester also opens a file of the project, a server on this phone or a website in a hidden browser. It clicks and types, reads the console and failed requests, measures loading, runs a text-based layout/CSS audit (`web_layout`: horizontal overflow, clipped elements, broken images, tiny text, low contrast and overlapping controls) and takes screenshots. By default the screenshots are saved only for you; if your model supports images, turn on **Send screenshots to model (vision)** under **Settings > Tools > Agent > SERVICE** so downscaled JPEG screenshots are attached to the next turn for visual inspection too. A page cannot move to another host, and hidden files of the project are not served to it.
 
 Starting a helper (**Start a helper agent**) and testing pages of the project or this phone (**Test local pages**) are asked about until you choose **Always accept**. Opening or using any other website (**Test other websites**) is asked about every time.
 
@@ -149,7 +155,7 @@ Starting a helper (**Start a helper agent**) and testing pages of the project or
 
 The assistant can use an OpenAI-compatible server that runs on the phone itself, such as `llama-server` or Ollama, in the [built-in terminal](../01-basics/05-terminal.md)'s Linux or in Termux. WhatCode does not install or start the server or a model. Start it first, for example with `llama-server -m model.gguf --port 8080` or `ollama serve`.
 
-In **Settings > Tools > Assistant**, tap **Use a server on this phone** (also **Assistant: use a server on this phone** in the Command palette). Ports 8080, 11434, 1234 and 8000 are tried, and you pick one of the models found. **Most text sent** is lowered to 6,000 characters if it was higher. For another port, type the address yourself, such as `http://127.0.0.1:9000/v1`.
+In **Settings > Tools > Agent** or **Assistant**, tap **Use a server on this phone** (also **Assistant: use a server on this phone** in the Command palette). Ports 8080, 11434, 1234 and 8000 are tried, and you pick one of the models found. **Most text sent** is lowered to 6,000 characters if it was higher. For another port, type the address yourself, such as `http://127.0.0.1:9000/v1`.
 
 Plain `http` is accepted only for `127.0.0.1` and `localhost`, and no key is needed or sent. Other apps on your phone can also listen on these ports, so choose a server you started. A local address that arrives by importing settings or by sync is not used until you choose it on this phone.
 
@@ -161,7 +167,7 @@ When something is yours to decide, the assistant can ask you. A card shows one q
 
 ## Small model and inline suggestions
 
-Under **SMALL MODEL** in **Settings > Tools > Assistant** you can name a lighter model for quick jobs: commit messages, **explain the selection**, **fix a problem**, circling something to have it explained, and inline suggestions. It runs on the same service, or on a server on this phone. Left empty, the main model does these. Tasks you type always use the main model; a helper the agent starts uses whichever of the two the agent picks, and the card that starts it names it.
+Under **SMALL MODEL** in **Settings > Tools > Agent** you can name a lighter model for quick jobs: commit messages, **explain the selection**, **fix a problem**, circling something to have it explained, and inline suggestions. It runs on the same service, or on a server on this phone. Left empty, the main model does these. Tasks you type always use the main model; a helper the agent starts uses whichever of the two the agent picks, and the card that starts it names it.
 
 **Inline suggestions** is off until you turn it on. When you pause typing at the end of a line, the suggestion shows in a bar under the editor; tap **Accept** or press **Tab**. While it is on, the lines around the cursor are sent without a permission prompt. Files whose names look like they hold secrets (such as `.env` and key files) are not sent. The switch is not part of settings exports or sync.
 
@@ -188,10 +194,10 @@ Before sending or acting, a card says exactly what will happen, with **Deny**, *
 
 **Stop** in the bubble, or **Stop task** on the card, ends the task and kills running code or commands. Text from the screen, files and command output is passed to the service marked as information, not as instructions.
 
-Under **Settings > Tools > Assistant > ALWAYS ACCEPT** you can see, change and revoke what runs without asking.
+Under **ALWAYS ACCEPT** on the **Agent** and **Assistant** pages you can see, change and revoke what runs without asking.
 
 ## Privacy and backups
 
 Your API key is encrypted in the Android Keystore (in `remote_private`) and locked to the exact host in **Address**; changing **Address** requires entering the key again so a different host never receives it. Requests go over HTTPS, or plain `http` to a server on this phone, without following redirects, and only the model name and the messages of your request and the results of actions you allowed (with your key in the `Authorization` header) are sent. No telemetry or usage data is collected or sent.
 
-The key is excluded from JSON exports ([Import and export](../05-the-app/04-import-and-export.md)), [Settings sync](../05-the-app/08-settings-sync.md) and Android backups. **Always accept** choices are excluded too, so an imported file cannot grant anything. Only **Use the assistant**, **Address**, **Model**, **Most text sent** and the small model with its address on this phone are included in settings exports and sync. See [Permissions and privacy](../07-reference/02-permissions-and-privacy.md#what-goes-over-the-network).
+The key is excluded from JSON exports ([Import and export](../05-the-app/04-import-and-export.md)), [Settings sync](../05-the-app/08-settings-sync.md) and Android backups. **Always accept** choices are excluded too, so an imported file cannot grant anything. Only each page's switch, **Address**, **Model** and **Most text sent**, and the Agent's small model with its address on this phone are included in settings exports and sync. See [Permissions and privacy](../07-reference/02-permissions-and-privacy.md#what-goes-over-the-network).

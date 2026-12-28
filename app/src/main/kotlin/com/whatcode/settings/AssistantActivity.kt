@@ -11,6 +11,8 @@ import com.whatcode.ui.ThemedPopup
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.whatcode.assistant.AssistantSettings
+import com.whatcode.assistant.agentPermissions
+import com.whatcode.assistant.agentSettings
 import com.whatcode.assistant.assistantSettings
 import com.whatcode.ErrorLog
 import com.whatcode.assistant.ActionKind
@@ -19,9 +21,15 @@ import com.whatcode.git.GitUi
 import com.whatcode.ui.SettingsPage
 
 /** Settings > Tools > Assistant: the switch, the service's address and model, how much text is sent, and the key. */
-class AssistantActivity : SettingsPage("Assistant") {
+open class AssistantActivity(name: String, private val forAgent: Boolean) : SettingsPage(name) {
 
-    private val settings by lazy { assistantSettings(this) }
+    constructor() : this("Assistant", false)
+
+    private val settings by lazy { if (forAgent) agentSettings(this) else assistantSettings(this) }
+    private val permissions by lazy { if (forAgent) agentPermissions(this) else assistantPermissions(this) }
+
+    /** Offers the address and key just saved to the other one, which takes only what it does not have yet. */
+    private fun share() = (if (forAgent) assistantSettings(this) else agentSettings(this)).fillFrom(settings)
 
     private var localButton: View? = null
 
@@ -36,48 +44,51 @@ class AssistantActivity : SettingsPage("Assistant") {
         content.removeAllViews()
         localButton = null
         switchRow(
-            getString(R.string.set_a_asst_use), settings.enabled,
-            getString(R.string.set_a_asst_use_note),
+            getString(if (forAgent) R.string.set_a_agent_use else R.string.set_a_asst_use), settings.enabled,
+            getString(if (forAgent) R.string.set_a_agent_use_note else R.string.set_a_asst_use_note),
         ) {
             settings.enabled = it
             render()
         }
         if (settings.enabled) {
-            content.addView(sectionTitle(getString(R.string.asst_bubble_group)))
-            switchRow(getString(R.string.asst_orb_show), !settings.orbHidden, getString(R.string.asst_orb_show_note)) {
-                settings.orbHidden = !it
-                render()
-            }
-            content.addView(muted(getString(R.string.asst_look_title)))
-            choices(
-                listOf(false, true), settings.bubbleSheet,
-                { getString(if (it) R.string.asst_look_sheet else R.string.asst_look_card) },
-            ) {
-                settings.bubbleSheet = it
-                render()
-            }
-            content.addView(muted(getString(R.string.personal_snooze_title)))
-            choices(listOf(10, 30, 60, 180), settings.snoozeMinutes, { getString(R.string.personal_minutes, it) }) {
-                settings.snoozeMinutes = it
-                render()
-            }
+            if (!forAgent) bubble()
             service()
-            small()
+            if (forAgent) small()
             permissions()
         }
 
         defaultsSection(
-            question = getString(R.string.set_a_asst_reset_question),
-            done = getString(R.string.set_a_asst_reset_done),
+            question = getString(if (forAgent) R.string.set_a_agent_reset_question else R.string.set_a_asst_reset_question),
+            done = getString(if (forAgent) R.string.set_a_agent_reset_done else R.string.set_a_asst_reset_done),
         ) {
             settings.reset()
-            assistantPermissions(this).revokeAll()
+            permissions.revokeAll()
+        }
+    }
+
+    private fun bubble() {
+        content.addView(sectionTitle(getString(R.string.asst_bubble_group)))
+        switchRow(getString(R.string.asst_orb_show), !settings.orbHidden, getString(R.string.asst_orb_show_note)) {
+            settings.orbHidden = !it
+            render()
+        }
+        content.addView(muted(getString(R.string.asst_look_title)))
+        choices(
+            listOf(false, true), settings.bubbleSheet,
+            { getString(if (it) R.string.asst_look_sheet else R.string.asst_look_card) },
+        ) {
+            settings.bubbleSheet = it
+            render()
+        }
+        content.addView(muted(getString(R.string.personal_snooze_title)))
+        choices(listOf(10, 30, 60, 180), settings.snoozeMinutes, { getString(R.string.personal_minutes, it) }) {
+            settings.snoozeMinutes = it
+            render()
         }
     }
 
     /** What runs without asking; each can be turned off again here. */
     private fun permissions() {
-        val permissions = assistantPermissions(this)
         content.addView(sectionTitle(getString(R.string.set_a_asst_section_always)))
         content.addView(muted(getString(R.string.set_a_asst_always_note)))
         val (safe, always) = ActionKind.values().partition { it.automatable }
@@ -107,6 +118,7 @@ class AssistantActivity : SettingsPage("Assistant") {
                 val text = v[0].trim()
                 if (text.isEmpty() || com.whatcode.assistant.Endpoint.parse(text) != null) {
                     settings.address = text
+                    share()
                     render()
                     fillModel()
                 } else {
@@ -114,7 +126,7 @@ class AssistantActivity : SettingsPage("Assistant") {
                 }
             }
         }
-        action(settings.model.ifEmpty { getString(R.string.set_a_asst_set_model) }) { ModelPicker.show(this) { render() } }
+        action(settings.model.ifEmpty { getString(R.string.set_a_asst_set_model) }) { ModelPicker.show(this, agent = forAgent) { render() } }
         if (settings.address.isNotEmpty()) content.addView(muted(getString(R.string.set_a_asst_key_address_note)))
 
         numberRow(
@@ -124,19 +136,21 @@ class AssistantActivity : SettingsPage("Assistant") {
             note = getString(R.string.set_a_asst_max_chars_note),
         ) { settings.maxChars = it }
 
-        numberRow(
-            getString(R.string.set_a_asst_helpers), settings.maxHelpers, AssistantSettings.HELPERS_PRESETS,
-            AssistantSettings.HELPERS_RANGE.first, AssistantSettings.HELPERS_RANGE.last,
-            show = { it.toString() },
-            note = getString(R.string.set_a_asst_helpers_note),
-        ) { settings.maxHelpers = it }
+        if (forAgent) {
+            numberRow(
+                getString(R.string.set_a_asst_helpers), settings.maxHelpers, AssistantSettings.HELPERS_PRESETS,
+                AssistantSettings.HELPERS_RANGE.first, AssistantSettings.HELPERS_RANGE.last,
+                show = { it.toString() },
+                note = getString(R.string.set_a_asst_helpers_note),
+            ) { settings.maxHelpers = it }
 
-        switchRow(
-            getString(R.string.set_a_asst_vision), settings.vision,
-            getString(R.string.set_a_asst_vision_note),
-        ) {
-            settings.vision = it
-            render()
+            switchRow(
+                getString(R.string.set_a_asst_vision), settings.vision,
+                getString(R.string.set_a_asst_vision_note),
+            ) {
+                settings.vision = it
+                render()
+            }
         }
 
         content.addView(sectionTitle(getString(R.string.set_a_asst_section_key)))
@@ -151,6 +165,7 @@ class AssistantActivity : SettingsPage("Assistant") {
             GitUi.ask(this, getString(R.string.set_a_asst_key_title), listOf(Triple(getString(R.string.set_a_asst_key_title), "", true)), getString(R.string.common_save)) { v ->
                 try {
                     if (!settings.setKey(v[0])) GitUi.toast(this, getString(R.string.set_a_asst_set_address_first))
+                    else share()
                 } catch (e: Exception) {
                     ErrorLog.log(applicationContext, "Saving the assistant's key", e)
                     GitUi.toast(this, getString(R.string.set_a_asst_key_save_failed))
@@ -223,6 +238,7 @@ class AssistantActivity : SettingsPage("Assistant") {
         popup.setOnMenuItemClickListener { item ->
             val (server, model) = choices[item.itemId]
             settings.useLocal(server.address, model)
+            share()
             render()
             GitUi.toast(this, getString(R.string.set_a_asst_using_model, model, getString(R.string.set_a_fmt_number, settings.maxChars)))
             true
@@ -234,6 +250,7 @@ class AssistantActivity : SettingsPage("Assistant") {
     private fun fillModel() {
         val address = settings.endpoint?.takeIf { it.local }?.text ?: return
         settings.useLocal(address, settings.model)
+        share()
         render()
         Thread {
             val name = LocalServers.probe(localHttp(), address)?.models?.firstOrNull()

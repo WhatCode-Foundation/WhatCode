@@ -22,6 +22,7 @@
 
 ## ⚙️ Changed
 
+- The Agent and the Assistant now have separate settings. An address or key saved in one fills the other only where it is empty
 
 
 ## 🧩 Bug fixes

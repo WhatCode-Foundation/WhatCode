@@ -19,8 +19,8 @@ import com.whatcode.ui.AppTheme
 object ModelPicker {
 
     /** [small] picks the model for quick jobs, for which an empty name means the main one. [done] runs after a change. */
-    fun show(activity: Activity, small: Boolean = false, done: () -> Unit) {
-        val settings = assistantSettings(activity.applicationContext)
+    fun show(activity: Activity, small: Boolean = false, agent: Boolean = true, done: () -> Unit) {
+        val settings = settingsFor(activity, agent)
         val endpoint = if (small) settings.smallEndpoint else settings.endpoint
         if (endpoint == null) return toast(activity, activity.getString(R.string.model_pick_no_address))
         val key = if (endpoint.local) null else settings.key()
@@ -31,18 +31,18 @@ object ModelPicker {
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 result.exceptionOrNull()?.let { toast(activity, it.message ?: it.javaClass.simpleName) }
-                list(activity, small, result.getOrDefault(emptyList()), done)
+                list(activity, small, agent, result.getOrDefault(emptyList()), done)
             }
         }.start()
     }
 
-    private fun list(activity: Activity, small: Boolean, models: List<String>, done: () -> Unit) {
-        val settings = assistantSettings(activity.applicationContext)
+    private fun list(activity: Activity, small: Boolean, agent: Boolean, models: List<String>, done: () -> Unit) {
+        val settings = settingsFor(activity, agent)
         fun save(name: String) {
             if (small) settings.smallModel = name else settings.model = name
             done()
         }
-        if (models.isEmpty()) return type(activity, small, ::save)
+        if (models.isEmpty()) return type(activity, small, agent, ::save)
 
         val builder = AppTheme.dialogBuilder(activity)
         val context = builder.context
@@ -72,7 +72,7 @@ object ModelPicker {
         val dialog: AlertDialog = builder
             .setTitle(activity.getString(if (small) R.string.model_pick_small_title else R.string.model_pick_title))
             .setView(box)
-            .setNeutralButton(R.string.model_pick_type) { _, _ -> type(activity, small, ::save) }
+            .setNeutralButton(R.string.model_pick_type) { _, _ -> type(activity, small, agent, ::save) }
             .setNegativeButton(R.string.common_cancel, null)
             .show()
         view.setOnItemClickListener { _, _, i, _ ->
@@ -83,8 +83,8 @@ object ModelPicker {
         AppTheme.styleDialog(dialog, activity)
     }
 
-    private fun type(activity: Activity, small: Boolean, save: (String) -> Unit) {
-        val settings = assistantSettings(activity.applicationContext)
+    private fun type(activity: Activity, small: Boolean, agent: Boolean, save: (String) -> Unit) {
+        val settings = settingsFor(activity, agent)
         val current = if (small) settings.smallModel else settings.model
         val title = activity.getString(if (small) R.string.model_pick_small_title else R.string.model_pick_title)
         GitUi.ask(activity, title, listOf(Triple(title, current, false)), activity.getString(R.string.common_save)) { v ->
@@ -93,6 +93,9 @@ object ModelPicker {
             else toast(activity, activity.getString(R.string.set_a_asst_model_invalid, AssistantSettings.MAX_MODEL))
         }
     }
+
+    private fun settingsFor(activity: Activity, agent: Boolean) =
+        if (agent) agentSettings(activity.applicationContext) else assistantSettings(activity.applicationContext)
 
     private fun toast(activity: Activity, text: String) = Toast.makeText(activity, activity.ui(text), Toast.LENGTH_SHORT).show()
 }

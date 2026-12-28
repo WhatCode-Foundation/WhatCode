@@ -51,6 +51,10 @@ class Permissions(private val store: ValueStore) {
     fun revokeAll() = ActionKind.values().forEach { store.put(it.key, null) }
 
     companion object {
+        /** The Agent's, under the name used before it and the Assistant were split. */
         const val FILE = "assistant_permissions"
+
+        /** The Assistant's. It starts empty, so nothing runs unasked there until the person says so. */
+        const val BUBBLE_FILE = "bubble_permissions"
     }
 }

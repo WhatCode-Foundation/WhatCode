@@ -24,7 +24,7 @@ import com.whatcode.ui.AppTheme
 class InlineSuggest(private val activity: Activity, private val editor: CodeEditText, private val fileName: () -> String) {
 
     private val ui = Handler(Looper.getMainLooper())
-    private val settings by lazy { assistantSettings(activity) }
+    private val settings by lazy { agentSettings(activity) }
     private var wire: HttpsHostHttp? = null
     private var turn = 0
     private var offered = ""

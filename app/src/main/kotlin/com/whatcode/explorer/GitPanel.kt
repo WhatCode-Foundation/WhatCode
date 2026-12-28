@@ -17,7 +17,7 @@ import com.whatcode.R
 import com.whatcode.assistant.Assistant
 import com.whatcode.assistant.CommitText
 import com.whatcode.assistant.Prompts
-import com.whatcode.assistant.assistantSettings
+import com.whatcode.assistant.agentSettings
 import com.whatcode.git.GitAccess
 import com.whatcode.git.GitActions
 import com.whatcode.git.GitChange
@@ -711,7 +711,7 @@ internal class GitPanel(
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(2), dp(14), dp(4))
         }
-        if (Assistant.enabled(activity)) {
+        if (agentSettings(activity).enabled) {
             bar.addView(GitUi.smallButton(activity, palette, activity.getString(R.string.exp_git_write_message), false) { writeMessage(r) })
         }
         bar.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
@@ -777,7 +777,7 @@ internal class GitPanel(
             when (res) {
                 is GitResult.Failed -> GitUi.toast(activity, res.failure.words())
                 is GitResult.Ok -> {
-                    val prepared = Prompts.commit(res.value, assistantSettings(activity).maxChars)
+                    val prepared = Prompts.commit(res.value, agentSettings(activity).maxChars)
                     if (prepared == null) {
                         GitUi.toast(activity, activity.getString(R.string.exp_git_nothing_staged))
                     } else {
