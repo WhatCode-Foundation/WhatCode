@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `whatcode-plugin-sdk`, the TypeScript definitions and starter template for [WhatCode](https://github.com/theforgottenmanofwild/WhatCode) plugins. Every release describes API version 1.
+All notable changes to `whatcode-plugin-sdk`, the TypeScript definitions and starter template for [WhatCode](https://github.com/WhatCode-Foundation/WhatCode) plugins. Every release describes API version 1.
 
 ## 0.7.0 (2026-12-27)
 

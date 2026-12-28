@@ -98,7 +98,7 @@ export async function pluginsSmoke(server) {
   assert.deepEqual(kept.map((p) => p.id).sort(), ['com.g.old-helper', 'com.x.z'], 'entries that do not fit are left out')
   assert.equal(kept.find((p) => p.id === 'com.x.z').name, 'Fine name', 'text that turns other text around is cleaned')
   assert.equal(cleanEntry(null), null)
-  assert.equal(DEFAULT_REGISTRY, 'https://raw.githubusercontent.com/theforgottenmanofwild/whatcode-plugins/main/data/')
+  assert.equal(DEFAULT_REGISTRY, 'https://raw.githubusercontent.com/WhatCode-Foundation/whatcode-plugins/main/data/')
   assert.deepEqual(JSON.parse(unavailable('registry-unreachable', now)), { version: 1, available: false, reason: 'registry-unreachable', generatedAt: '2026-12-15T10:00:00.000Z' })
 
   // ---- readmes, changelogs and contributors, copied from each plugin's repository

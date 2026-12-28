@@ -19,7 +19,7 @@ android {
             ?: rootProject.file("VERSION").readText().trim()
         // The repository the in-app updater reads releases from. CI passes -PgithubRepo=owner/name.
         manifestPlaceholders["githubRepo"] =
-            (findProperty("githubRepo") as String?) ?: "theforgottenmanofwild/WhatCode"
+            (findProperty("githubRepo") as String?) ?: "WhatCode-Foundation/WhatCode"
     }
 
     signingConfigs {

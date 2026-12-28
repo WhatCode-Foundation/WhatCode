@@ -4,7 +4,7 @@ Plugins are found in the public plugin list, installed from a GitHub repository 
 
 ## Searching the public list
 
-The public list is kept in the [whatcode-plugins](https://github.com/theforgottenmanofwild/whatcode-plugins) repository on GitHub. You can search it in three places:
+The public list is kept in the [whatcode-plugins](https://github.com/WhatCode-Foundation/whatcode-plugins) repository on GitHub. You can search it in three places:
 
 - The **Explore** tab of the Plugins screen (**Settings > Tools > Plugins**).
 - The sidebar's **Find plugins** panel (the plugins icon on the strip).

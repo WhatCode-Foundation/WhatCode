@@ -86,12 +86,12 @@ Add this line at the top of the script to get completion and type checking in an
 
 Plugins run without a DOM or Node, so set `"lib": ["ES2020"]` in `jsconfig.json` or `tsconfig.json`. The starter files are in `node_modules/whatcode-plugin-sdk/template/`. The definitions describe API version 1, the version in `"api"` of the manifest.
 
-The package has its own version, which grows when the definitions get new calls. Version 0.2.0 added the terminal, clipboard, Git, secrets and notifications calls, 0.3.0 added `UiTree`, `UiTreeNode` and more icon names, 0.4.0 added `SettingsSection`, and 0.5.0 added `Theme`, `ThemeFile` and the color names of themes, so a plugin that uses them needs that version or a newer one to be type checked. The [changelog](https://github.com/theforgottenmanofwild/WhatCode/tree/main/plugin-sdk) in the package's folder on GitHub lists what each release added.
+The package has its own version, which grows when the definitions get new calls. Version 0.2.0 added the terminal, clipboard, Git, secrets and notifications calls, 0.3.0 added `UiTree`, `UiTreeNode` and more icon names, 0.4.0 added `SettingsSection`, and 0.5.0 added `Theme`, `ThemeFile` and the color names of themes, so a plugin that uses them needs that version or a newer one to be type checked. The [changelog](https://github.com/WhatCode-Foundation/WhatCode/tree/main/plugin-sdk) in the package's folder on GitHub lists what each release added.
 
 ## Sharing a plugin
 
 - **A zip file** with `plugin.json` at its top can be installed from **Add plugin > From a zip file**, or from an address that ends in `.zip`.
 - **A GitHub repository** with `plugin.json` at its root is installed with **From GitHub or a link**. Each release is a version: attach the plugin's zip to the release, or use `"source": { "kind": "build", "build": "..." }` to have the app build it from the repository's source on the person's phone. Put a `README.md` and a `CHANGELOG.md` in the repository to have them shown on the plugin's page.
-- **The public list** is the [whatcode-plugins](https://github.com/theforgottenmanofwild/whatcode-plugins) repository. A plugin listed there can be found from the app and from the website's [Plugins page](/plugins).
+- **The public list** is the [whatcode-plugins](https://github.com/WhatCode-Foundation/whatcode-plugins) repository. A plugin listed there can be found from the app and from the website's [Plugins page](/plugins).
 
 Keep `version` in step with the release, as `1.2.0` or `1.2.0-beta.1`: the app compares versions to decide what is newer. A new version that asks for more permissions than the last waits for each person's review, so ask for as little as the plugin needs.

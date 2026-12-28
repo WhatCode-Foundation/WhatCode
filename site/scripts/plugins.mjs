@@ -10,7 +10,7 @@
 // cleaned and every list is capped. No Vite and no network of its own (`fetch` is given), so the smoke test can run it.
 
 /** Where the registry is, as GitHub serves its raw files. The same address as the app's (RegistryAddress.kt). */
-export const DEFAULT_REGISTRY = 'https://raw.githubusercontent.com/theforgottenmanofwild/whatcode-plugins/main/data/'
+export const DEFAULT_REGISTRY = 'https://raw.githubusercontent.com/WhatCode-Foundation/whatcode-plugins/main/data/'
 
 export const FORMAT = 1
 export const SNAPSHOT_VERSION = 1

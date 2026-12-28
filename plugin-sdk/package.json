@@ -5,10 +5,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/theforgottenmanofwild/WhatCode.git",
+    "url": "git+https://github.com/WhatCode-Foundation/WhatCode.git",
     "directory": "plugin-sdk"
   },
-  "homepage": "https://theforgottenmanofwild.github.io/WhatCode/plugins",
+  "homepage": "https://whatcode-foundation.github.io/WhatCode/plugins",
   "keywords": ["whatcode", "plugin", "types", "android"],
   "types": "whatcode.d.ts",
   "files": ["whatcode.d.ts", "template/", "CHANGELOG.md"]

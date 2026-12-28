@@ -34,7 +34,7 @@ The **Forums** pages show the repository's GitHub Discussions inside the site: c
 
 ### Plugins
 
-The **Plugins** pages of the website show the public plugin list, which lives in a separate repository, [whatcode-plugins](https://github.com/theforgottenmanofwild/whatcode-plugins). Like the Forums, they are copied in while the site is built, so a new plugin shows up within about six hours (the schedule above), and the app reads the list itself and is never behind the site. If the list cannot be read while building, the Plugins pages are left out quietly rather than failing the build.
+The **Plugins** pages of the website show the public plugin list, which lives in a separate repository, [whatcode-plugins](https://github.com/WhatCode-Foundation/whatcode-plugins). Like the Forums, they are copied in while the site is built, so a new plugin shows up within about six hours (the schedule above), and the app reads the list itself and is never behind the site. If the list cannot be read while building, the Plugins pages are left out quietly rather than failing the build.
 
 Three things change together when the plugin API changes, and none of them is part of a release workflow:
 

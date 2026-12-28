@@ -19,7 +19,7 @@ class HttpsRegistryTest {
 
     @Test
     fun theRegistryLivesInTheDataFolderOfItsRepositoryOnRawGitHub() {
-        assertEquals("https://raw.githubusercontent.com/theforgottenmanofwild/whatcode-plugins/main/data/", base)
+        assertEquals("https://raw.githubusercontent.com/WhatCode-Foundation/whatcode-plugins/main/data/", base)
         web.put("${base}index.json", "{}")
         web.put("${base}search/x65e5-672c-1.json", "{}")
         web.put("${base}versions/com.a.todo-lens.json", "[]")

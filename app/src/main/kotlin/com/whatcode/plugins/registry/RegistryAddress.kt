@@ -7,7 +7,7 @@ import com.whatcode.plugins.web.RepoClient
  * raw files. A registry repository of another name or owner is one constant away.
  */
 object RegistryAddress {
-    const val BASE = "https://raw.githubusercontent.com/theforgottenmanofwild/whatcode-plugins/main/data/"
+    const val BASE = "https://raw.githubusercontent.com/WhatCode-Foundation/whatcode-plugins/main/data/"
 }
 
 /**

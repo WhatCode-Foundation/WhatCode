@@ -1,6 +1,6 @@
 # whatcode-plugin-sdk
 
-TypeScript definitions and a starter template for [WhatCode](https://github.com/theforgottenmanofwild/WhatCode) plugins (API version 1).
+TypeScript definitions and a starter template for [WhatCode](https://github.com/WhatCode-Foundation/WhatCode) plugins (API version 1).
 
 ```sh
 npm install --save-dev whatcode-plugin-sdk
@@ -20,10 +20,10 @@ The files to start a plugin from are in `node_modules/whatcode-plugin-sdk/templa
 
 The guides are part of the WhatCode documentation:
 
-- [Writing plugins](https://theforgottenmanofwild.github.io/WhatCode/docs/writing-plugins): the template, developer mode and sharing
-- [The plugin.json file](https://theforgottenmanofwild.github.io/WhatCode/docs/plugin-manifest): fields, start events and settings
-- [The plugin API](https://theforgottenmanofwild.github.io/WhatCode/docs/plugin-api): every call, and what each one needs
-- [Plugin permissions](https://theforgottenmanofwild.github.io/WhatCode/docs/plugin-permissions): all the permissions, scopes and strong warnings
+- [Writing plugins](https://whatcode-foundation.github.io/WhatCode/docs/writing-plugins): the template, developer mode and sharing
+- [The plugin.json file](https://whatcode-foundation.github.io/WhatCode/docs/plugin-manifest): fields, start events and settings
+- [The plugin API](https://whatcode-foundation.github.io/WhatCode/docs/plugin-api): every call, and what each one needs
+- [Plugin permissions](https://whatcode-foundation.github.io/WhatCode/docs/plugin-permissions): all the permissions, scopes and strong warnings
 
 `whatcode.d.ts` is checked against the app by a unit test, so it describes the API of the WhatCode version it was released for.
 
