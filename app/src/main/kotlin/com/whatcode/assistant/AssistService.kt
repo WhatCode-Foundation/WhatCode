@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.service.voice.VoiceInteractionService
 import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSessionService
@@ -23,6 +24,8 @@ import android.speech.RecognitionListener
 import android.speech.RecognitionService
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -138,6 +141,18 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
     /** Grows when a request is stopped, so that a late answer is dropped. */
     private var run = 0
 
+    /** Whether the present request was spoken. Only then are answers read aloud and follow-ups heard. */
+    private var spoken = false
+    private var speech: TextToSpeech? = null
+    private var speechReady: Boolean? = null
+    private var toSay: (() -> Unit)? = null
+    private var afterSpeech: (() -> Unit)? = null
+    private var utterance = 0
+    private var silence: Runnable? = null
+
+    /** Where the microphone of the card on screen sits. */
+    private var micPlace: FrameLayout? = null
+
     private val palette get() = AppTheme.palette(context)
     private fun dp(v: Int) = (v * context.resources.displayMetrics.density).toInt()
 
@@ -185,6 +200,15 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         super.onHide()
     }
 
+    override fun onDestroy() {
+        deaf()
+        hush()
+        speech?.shutdown()
+        speech = null
+        speechReady = null
+        super.onDestroy()
+    }
+
     @Deprecated("The newer callback calls this one.")
     override fun onHandleAssist(data: Bundle?, structure: AssistStructure?, content: AssistContent?) {
         seen = structure?.let { read(it) }.orEmpty()
@@ -224,6 +248,8 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     private fun close() {
         deaf()
+        hush()
+        micPlace = null
         root?.removeAllViews()
     }
 
@@ -231,6 +257,157 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     private fun tell(words: String) {
         show(words)
+        if (spoken) say(words) { followUp() }
+    }
+
+    /** Reads [words] aloud and then runs [then], unless the panel changed meanwhile. */
+    private fun say(words: String, then: () -> Unit) {
+        val id = ++utterance
+        val speak = {
+            if (id == utterance) {
+                afterSpeech = then
+                val queued = speechReady == true &&
+                    speech?.speak(words.take(MAX_SPOKEN), TextToSpeech.QUEUE_FLUSH, null, id.toString()) == TextToSpeech.SUCCESS
+                if (!queued) saidAll(id)
+            }
+        }
+        if (speechReady != null) return speak()
+        toSay = speak
+        if (speech != null) return
+        speech = TextToSpeech(context) { status ->
+            ui.post {
+                speechReady = status == TextToSpeech.SUCCESS
+                speech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(id: String?) = Unit
+                    override fun onDone(id: String?) {
+                        ui.post { saidAll(id?.toIntOrNull()) }
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(id: String?) {
+                        ui.post { saidAll(id?.toIntOrNull()) }
+                    }
+                })
+                toSay?.invoke()
+                toSay = null
+            }
+        }
+    }
+
+    private fun saidAll(id: Int?) {
+        if (id != utterance) return
+        val then = afterSpeech
+        afterSpeech = null
+        then?.invoke()
+    }
+
+    private fun hush() {
+        utterance++
+        toSay = null
+        afterSpeech = null
+        speech?.stop()
+    }
+
+    /** Waits for one more sentence until [until]; [done] gets null when nothing was said. */
+    private fun hear(until: Long, orb: OrbView?, from: Int = 0, done: (String?) -> Unit) {
+        deaf()
+        val services: List<ComponentName?> = Recognizers.others(context).ifEmpty { listOf(null) }
+        val made = runCatching { Recognizers.create(context, services.getOrNull(from)) }.getOrNull() ?: return done(null)
+        recognizer = made
+        var speaking = false
+        fun finish(text: String?) {
+            if (recognizer !== made) return
+            deaf()
+            done(text)
+        }
+        val timeout = Runnable { finish(null) }
+        silence = timeout
+        ui.postDelayed(timeout, (until - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+        made.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {
+                speaking = true
+                ui.removeCallbacks(timeout)
+            }
+            override fun onRmsChanged(rmsdB: Float) {
+                if (recognizer === made) orb?.level = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
+            }
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+            override fun onPartialResults(partialResults: Bundle?) {}
+
+            override fun onResults(results: Bundle?) =
+                finish(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() })
+
+            override fun onError(error: Int) {
+                if (recognizer !== made) return
+                val quiet = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                val timeLeft = until - SystemClock.elapsedRealtime() > 500
+                when {
+                    // The recognizer gave up before the person's time was over.
+                    quiet && timeLeft -> ui.post { if (recognizer === made) hear(until, orb, from, done) }
+                    !quiet && !speaking && from + 1 < services.size ->
+                        ui.post { if (recognizer === made) hear(until, orb, from + 1, done) }
+                    else -> finish(null)
+                }
+            }
+        })
+        made.startListening(
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM),
+        )
+    }
+
+    private fun waitUntil() = SystemClock.elapsedRealtime() + assistantSettings(context).followSeconds * 1000L
+
+    /** After a spoken answer the microphone stays open for a few seconds, then closes by itself. */
+    private fun followUp() {
+        if (!assistantSettings(context).followUp) return
+        val place = micPlace ?: return
+        val mic = place.getChildAt(0) ?: return
+        fun rest() {
+            place.removeAllViews()
+            place.addView(mic)
+        }
+        val orb = orb(OrbMood.LISTENING)
+        orb.contentDescription = context.getString(R.string.asst_phone_stop)
+        orb.setOnClickListener {
+            deaf()
+            rest()
+        }
+        place.removeAllViews()
+        place.addView(orb, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
+        hear(waitUntil(), orb) { request ->
+            if (request == null) rest() else handle(request)
+        }
+    }
+
+    /** Asks before acting. A spoken request can be answered by voice; the buttons work either way. */
+    private fun approve(question: String, go: () -> Unit) {
+        val text = show(question, R.string.asst_phone_allow to go, R.string.asst_phone_stop to { stop() })
+        if (!spoken) return
+        val hint = context.getString(R.string.asst_voice_say_yes_no)
+        text.text = context.ui(question + "\n\n" + hint)
+        fun answer(tries: Int) {
+            hear(waitUntil(), null) { said ->
+                if (said == null) return@hear
+                val res = context.resources
+                when (
+                    VoiceReply.read(
+                        said,
+                        res.getStringArray(R.array.asst_voice_yes).toList(),
+                        res.getStringArray(R.array.asst_voice_no).toList(),
+                        res.getStringArray(R.array.asst_voice_filler).toList(),
+                    )
+                ) {
+                    true -> go()
+                    false -> stop()
+                    null -> if (tries > 1) answer(tries - 1)
+                }
+            }
+        }
+        say(question + " " + hint) { answer(3) }
     }
 
     /** The bar to type a request in; [note] says why it is shown instead of the microphone. */
@@ -238,6 +415,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         run++
         http?.cancel()
         asked = null
+        spoken = false
         val field = EditText(context).apply {
             hint = context.getString(R.string.asst_phone_hint)
             setTextColor(palette.text)
@@ -286,6 +464,8 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
     }
 
     private fun deaf() {
+        silence?.let { ui.removeCallbacks(it) }
+        silence = null
         recognizer?.destroy()
         recognizer = null
     }
@@ -390,6 +570,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
                 if (recognizer !== made) return
                 val request = heard(results) ?: return rest(context.getString(R.string.asst_phone_nothing_heard))
                 deaf()
+                spoken = true
                 handle(request)
             }
 
@@ -429,6 +610,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
             context.getString(R.string.personal_todos), emptyList(), emptyList(),
             TodoViews.list(context, palette),
         )
+        if (spoken) say(context.getString(R.string.personal_todos)) { followUp() }
     }
 
     /** A tool of the Assistant section that the model asked for. */
@@ -445,10 +627,11 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
             done.add(step.title + "\n" + Protocol.data("Result", result))
             if (call.tool == "todo_list") checklist() else next(request, done)
         }
-        if (step.free) {
+        // Hands-free asks only about what is risky.
+        if (step.free || spoken && step.kind.automatable) {
             go()
         } else {
-            show(step.title + "\n\n" + step.detail, R.string.asst_phone_allow to go, R.string.asst_phone_stop to { stop() })
+            approve(step.title + "\n\n" + step.detail, go)
         }
     }
 
@@ -463,14 +646,14 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         when {
             sites.size == 1 -> {
                 val site = sites[0]
-                if (assistantSettings(context).phoneAuto) browse(site) else {
+                if (spoken || assistantSettings(context).phoneAuto) browse(site) else {
                     confirm(context.getString(R.string.asst_phone_open, site.name)) { browse(site) }
                 }
             }
             found.isEmpty() && routine != null -> next(PersonalTools.routineRequest(routine), mutableListOf())
             found.isEmpty() -> next(request, mutableListOf())
             found.size > 1 -> choose(found) { go(it) }
-            assistantSettings(context).phoneAuto -> go(found[0])
+            spoken || assistantSettings(context).phoneAuto -> go(found[0])
             else -> confirm(context.getString(R.string.asst_phone_open, found[0].name)) { go(found[0]) }
         }
     }
@@ -627,7 +810,9 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
                 background = AppTheme.rounded(context, palette.accent, 28f)
                 imageTintList = ColorStateList.valueOf(palette.onAccent)
             }
-            card.addView(dock(centred(mic, 56)), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+            val place = centred(mic, 56)
+            micPlace = place
+            card.addView(dock(place), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         } else {
             card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         }
@@ -635,9 +820,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         return text
     }
 
-    private fun confirm(words: String, go: () -> Unit) {
-        show(words, R.string.asst_phone_allow to go, R.string.asst_phone_stop to { stop() })
-    }
+    private fun confirm(words: String, go: () -> Unit) = approve(words, go)
 
     /** Sends the request with the screen's text; the answer is words, an app to open or a tool of the Assistant. */
     private fun next(request: String, done: MutableList<String>) {
@@ -655,7 +838,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
                     when {
                         found.isEmpty() -> tell(context.getString(R.string.asst_phone_cant_open, app))
                         found.size > 1 -> choose(found) { go(it) }
-                        assistantSettings(context).phoneAuto -> go(found[0])
+                        spoken || assistantSettings(context).phoneAuto -> go(found[0])
                         else -> confirm(context.getString(R.string.asst_phone_open, found[0].name)) { go(found[0]) }
                     }
                 }
@@ -670,6 +853,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         run++
         http?.cancel()
         asked = null
+        spoken = false
         if (seen.isEmpty()) return tell(context.getString(R.string.asst_phone_no_screen_text))
         root?.windowToken?.let { context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it, 0) }
         val ink = InkView(context).apply { colors(palette) }
@@ -730,6 +914,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     private companion object {
         const val MAX_CHOICES = 8
+        const val MAX_SPOKEN = 600
         const val MAX_NODES = 250
         const val MAX_DEPTH = 40
     }

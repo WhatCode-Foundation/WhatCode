@@ -86,6 +86,16 @@ class AssistantSettings(
         get() = values.get(SNOOZE) as? Int ?: 10
         set(v) = values.put(SNOOZE, v)
 
+    /** Whether the bubble keeps listening after a spoken answer. */
+    var followUp: Boolean
+        get() = values.get(FOLLOW_UP) as? Boolean ?: true
+        set(v) = values.put(FOLLOW_UP, v)
+
+    /** How long it waits for the next sentence. */
+    var followSeconds: Int
+        get() = (values.get(FOLLOW_SECONDS) as? Int)?.takeIf { it in FOLLOW_RANGE } ?: DEFAULT_FOLLOW
+        set(v) = values.put(FOLLOW_SECONDS, v.coerceIn(FOLLOW_RANGE))
+
     /** The look of the bubble's panels, in WhatCode and outside: a bottom sheet, or a floating card. */
     var bubbleSheet: Boolean
         get() = values.get(BUBBLE_SHEET) as? Boolean ?: false
@@ -220,7 +230,7 @@ class AssistantSettings(
     fun reset() {
         val own = listOf(enabledName, endpointName, modelName, maxName)
         val other = if (agent) listOf(MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)
-        else listOf(ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE)
+        else listOf(ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE, FOLLOW_UP, FOLLOW_SECONDS)
         for (name in own + other) values.put(name, null)
         for (name in if (agent) listOf(localName, SMALL_LOCAL, INLINE) else listOf(localName)) secrets.put(name, null)
     }
@@ -233,6 +243,11 @@ class AssistantSettings(
         const val PHONE_AUTO = "phone_auto"
         const val BUBBLE_SHEET = "bubble_sheet"
         const val SNOOZE = "snooze_minutes"
+        const val FOLLOW_UP = "follow_up"
+        const val FOLLOW_SECONDS = "follow_seconds"
+        const val DEFAULT_FOLLOW = 6
+        val FOLLOW_RANGE = 3..60
+        val FOLLOW_PRESETS = listOf(4, 6, 10, 15)
         const val ENDPOINT = "endpoint"
         const val MODEL = "model"
         const val MAX_CHARS = "max_chars"

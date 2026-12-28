@@ -171,4 +171,55 @@
     <string name="asst_phone_voice_error">Voice input failed (error %1$d).</string>
     <string name="asst_phone_try_again">%1$s\nTap the orb to try again.</string>
     <string name="asst_phone_nothing_heard">Nothing was heard.</string>
+    <string name="asst_follow_up">Keep listening after an answer</string>
+    <string name="asst_follow_up_note">After you speak, you can reply without tapping.</string>
+    <string name="asst_follow_wait">Stop listening after</string>
+    <string name="asst_follow_seconds">%1$d s</string>
+    <string name="asst_voice_say_yes_no">Say allow or stop.</string>
+    <string-array name="asst_voice_yes">
+        <item>yes</item>
+        <item>yeah</item>
+        <item>yep</item>
+        <item>yup</item>
+        <item>sure</item>
+        <item>ok</item>
+        <item>okay</item>
+        <item>fine</item>
+        <item>allow</item>
+        <item>accept</item>
+        <item>approve</item>
+        <item>confirm</item>
+        <item>do it</item>
+        <item>go ahead</item>
+        <item>go on</item>
+        <item>proceed</item>
+        <item>alright</item>
+        <item>all right</item>
+        <item>of course</item>
+        <item>sounds good</item>
+    </string-array>
+    <string-array name="asst_voice_no">
+        <item>no</item>
+        <item>nope</item>
+        <item>not</item>
+        <item>never</item>
+        <item>don\'t</item>
+        <item>do not</item>
+        <item>stop</item>
+        <item>cancel</item>
+        <item>deny</item>
+        <item>reject</item>
+        <item>wait</item>
+    </string-array>
+    <string-array name="asst_voice_filler">
+        <item>please</item>
+        <item>it</item>
+        <item>that</item>
+        <item>thanks</item>
+        <item>thank you</item>
+        <item>then</item>
+        <item>just</item>
+        <item>you can</item>
+        <item>i</item>
+    </string-array>
 </resources>

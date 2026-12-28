@@ -44,6 +44,8 @@ A request such as "open YouTube" opens the app without asking your assistant ser
 
 It cannot tap, type or scroll in other apps. It works from the text the system gives it, not from pictures, so apps that draw their own screen or block this cannot be read. Password fields are left out. Which button calls the assistant depends on the phone, and some phones keep it for their own assistant.
 
+When you speak to it, the answer is read aloud and the microphone stays open for your reply, so you do not have to tap again. It stops listening after 6 seconds of silence; change or turn this off under **Settings > Tools > Assistant**. A spoken request opens apps and websites without asking. Before something risky, such as deleting, it asks, and you can answer "allow" or "stop". Typed requests are not read aloud.
+
 ## The Assistant section
 
 **Assistant** on the sidebar strip, below **SQL**, opens a screen of its own, like the code editor. It works without a service set up.

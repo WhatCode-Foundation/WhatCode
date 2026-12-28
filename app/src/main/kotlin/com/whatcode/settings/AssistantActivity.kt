@@ -142,6 +142,17 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
             settings.bubbleSheet = it
             render()
         }
+        switchRow(getString(R.string.asst_follow_up), settings.followUp, getString(R.string.asst_follow_up_note)) {
+            settings.followUp = it
+            render()
+        }
+        if (settings.followUp) {
+            content.addView(muted(getString(R.string.asst_follow_wait)))
+            choices(AssistantSettings.FOLLOW_PRESETS, settings.followSeconds, { getString(R.string.asst_follow_seconds, it) }) {
+                settings.followSeconds = it
+                render()
+            }
+        }
         content.addView(muted(getString(R.string.personal_snooze_title)))
         choices(listOf(10, 30, 60, 180), settings.snoozeMinutes, { getString(R.string.personal_minutes, it) }) {
             settings.snoozeMinutes = it
