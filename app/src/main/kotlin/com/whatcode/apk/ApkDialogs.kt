@@ -479,7 +479,7 @@ object ApkDialogs {
             }
             .setNeutralButton(activity.getString(R.string.common_copy)) { _, _ ->
                 val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("APK info", details))
+                cm.setPrimaryClip(ClipData.newPlainText(activity.getString(com.whatcode.R.string.sc_clip_apk), details))
                 toast(activity, activity.getString(R.string.apk_info_copied))
             }
             .setNegativeButton(activity.getString(R.string.common_close), null)
@@ -502,7 +502,7 @@ object ApkDialogs {
         }
         box.addView(
             TextView(activity).apply {
-                text = "${r.appName} (${r.packageName})\nVersion ${r.versionName ?: "?"} (${r.versionCode})"
+                text = activity.getString(com.whatcode.R.string.sc_apk_version, r.appName, r.packageName, r.versionName ?: "?", r.versionCode.toString())
                 setTextColor(palette.text)
                 textSize = 14f
                 typeface = font

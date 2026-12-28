@@ -1024,7 +1024,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             val parsed = runCatching { UiParser.parse(Json.parse(line.detail)) }.getOrNull()
             val doc = parsed?.document
             if (doc == null) {
-                card.addView(words(str(R.string.agent_ui_render_error, parsed?.error ?: "invalid JSON"), 12f, FAILED))
+                card.addView(words(str(R.string.agent_ui_render_error, parsed?.error ?: str(com.whatcode.R.string.sc_bad_json)), 12f, FAILED))
             } else {
                 val values = uiValues.getOrPut(line) { UiValues() }
                 values.show(doc)
@@ -1095,7 +1095,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         message.addView(words(str(R.string.common_copy), 12f, palette.muted).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(4), dp(16), dp(4))
-            setOnClickListener { copyText("Agent reply", line.text) }
+            setOnClickListener { copyText(str(com.whatcode.R.string.sc_clip_reply), line.text) }
         }, LinearLayout.LayoutParams(-2, -2))
         return message
     }
@@ -1559,14 +1559,14 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             Transcript.glob(root, "**/*").lines().filter { it.isNotBlank() && it != Transcript.NOTHING }.take(60)
         }.getOrDefault(emptyList())
         val items = ArrayList<String>()
-        if (activeName != null) items.add("Current file: $activeName")
+        if (activeName != null) items.add(str(com.whatcode.R.string.sc_current_file, activeName))
         items.addAll(files)
         if (items.isEmpty()) {
             Toast.makeText(activity, str(R.string.agent_no_files_found), Toast.LENGTH_SHORT).show()
             return
         }
         GitUi.choose(activity, str(R.string.agent_attach_file_title), items) { idx ->
-            val picked = items[idx].removePrefix("Current file: ")
+            val picked = items[idx].removePrefix(str(com.whatcode.R.string.sc_current_file, ""))
             val current = input.text.toString()
             val addition = if (current.isBlank() || current.endsWith(" ")) "@$picked " else " @$picked "
             input.append(addition)

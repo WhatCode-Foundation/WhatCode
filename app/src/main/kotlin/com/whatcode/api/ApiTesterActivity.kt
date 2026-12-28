@@ -284,7 +284,7 @@ class ApiTesterActivity : Activity() {
     }
 
     private fun answered(result: HttpResult) {
-        status.text = "${result.status} ${result.message}  ·  ${result.millis} ms  ·  ${result.body.size} bytes" +
+        status.text = getString(com.whatcode.R.string.sc_response, result.status, result.message, result.millis, result.body.size) +
             if (result.truncated) getString(R.string.api_status_cut) else ""
         status.setTextColor(if (result.status < 400) GitUi.ADDED else GitUi.DELETED)
         val text = String(result.body, Charsets.UTF_8)

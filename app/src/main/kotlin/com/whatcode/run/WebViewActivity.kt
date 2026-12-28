@@ -251,7 +251,7 @@ class WebViewActivity : Activity() {
                 2 -> openOutside(Uri.parse(web.url ?: startUrl), local = true)
                 3 -> {
                     val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("Address", web.url ?: startUrl))
+                    cm.setPrimaryClip(ClipData.newPlainText(getString(com.whatcode.R.string.sc_clip_address), web.url ?: startUrl))
                     toast(getString(R.string.run_lan_address_copied))
                 }
                 4 -> web.loadUrl(startUrl)
@@ -324,7 +324,7 @@ class WebViewActivity : Activity() {
                         toast(getString(R.string.run_web_no_result))
                     } else {
                         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText("Console result", text))
+                        cm.setPrimaryClip(ClipData.newPlainText(getString(com.whatcode.R.string.sc_clip_console), text))
                         toast(getString(R.string.run_web_result_copied))
                     }
                 }

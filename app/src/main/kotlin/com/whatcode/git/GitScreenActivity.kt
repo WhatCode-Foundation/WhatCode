@@ -464,7 +464,7 @@ class GitScreenActivity : Activity() {
                 ellipsize = TextUtils.TruncateAt.END
             })
             col.addView(TextView(this@GitScreenActivity).apply {
-                text = "${c.short}  \u00B7  ${c.author}  \u00B7  ${GitUi.ago(c.time)}"
+                text = "${c.short}  \u00B7  ${c.author}  \u00B7  ${GitUi.ago(this@GitScreenActivity, c.time)}"
                 setTextColor(palette.muted)
                 textSize = 11f
                 maxLines = 1
@@ -712,7 +712,7 @@ class GitScreenActivity : Activity() {
                 setPadding(0, dp(8), 0, 0)
             })
             text.addView(TextView(this).apply {
-                this.text = "${d.commit.author} <${d.commit.email}>  \u00B7  ${GitUi.ago(d.commit.time)}\n" + d.commit.hash +
+                this.text = "${d.commit.author} <${d.commit.email}>  \u00B7  ${GitUi.ago(this@GitScreenActivity, d.commit.time)}\n" + d.commit.hash +
                     (if (d.commit.parents.isNotEmpty()) "\nparent " + d.commit.parents.joinToString(" ") { it.take(7) } else "")
                 setTextColor(palette.muted)
                 textSize = 11.5f
@@ -780,7 +780,7 @@ class GitScreenActivity : Activity() {
                             else if (b.upstream != null && !b.remote) append("\u2192 ${b.upstream}  ")
                             append(b.subject)
                         }
-                        rows.add(Row(b.name, sub, if (b.current) "\u2713" else "", GitUi.ADDED, GitUi.ago(b.time), { actions.branchMenu(b, title) }))
+                        rows.add(Row(b.name, sub, if (b.current) "\u2713" else "", GitUi.ADDED, GitUi.ago(this@GitScreenActivity, b.time), { actions.branchMenu(b, title) }))
                     }
                     list.filter { !it.remote }.forEach(::add)
                     list.filter { it.remote }.forEach(::add)
@@ -801,7 +801,7 @@ class GitScreenActivity : Activity() {
                 if (list.isEmpty()) return@load message(getString(R.string.git_no_stashes))
                 body.addView(rowsList(list.map { s ->
                     Row(
-                        s.message.ifBlank { getString(R.string.git_no_message) }, getString(R.string.git_stash_meta, s.ref, s.branch, GitUi.ago(s.time)),
+                        s.message.ifBlank { getString(R.string.git_no_message) }, getString(R.string.git_stash_meta, s.ref, s.branch, GitUi.ago(this@GitScreenActivity, s.time)),
                         tap = { GitDiffActivity.open(this, repo.cwd, GitDiffActivity.Kind.STASH, null, a = s.ref) },
                         long = { stashMenu(s) },
                     )
@@ -839,7 +839,7 @@ class GitScreenActivity : Activity() {
             load(mine, r) { list ->
                 if (list.isEmpty()) return@load message(getString(R.string.git_no_tags))
                 body.addView(rowsList(list.map { t ->
-                    Row(t.name, t.subject, if (t.annotated) "\u2691" else "", GitUi.MODIFIED, GitUi.ago(t.time), { tagMenu(t) })
+                    Row(t.name, t.subject, if (t.annotated) "\u2691" else "", GitUi.MODIFIED, GitUi.ago(this@GitScreenActivity, t.time), { tagMenu(t) })
                 }))
             }
         }
@@ -915,7 +915,7 @@ class GitScreenActivity : Activity() {
             load(mine, r) { list ->
                 if (list.isEmpty()) return@load message(getString(R.string.git_reflog_empty))
                 body.addView(rowsList(list.map { e ->
-                    Row(e.message, "${e.short}  \u00B7  ${e.ref}", trail = GitUi.ago(e.time), tap = { reflogMenu(e) })
+                    Row(e.message, "${e.short}  \u00B7  ${e.ref}", trail = GitUi.ago(this@GitScreenActivity, e.time), tap = { reflogMenu(e) })
                 }))
             }
         }
@@ -1029,7 +1029,7 @@ class GitScreenActivity : Activity() {
                         }
                         row.addView(
                             TextView(this@GitScreenActivity).apply {
-                                text = if (!first) "" else if (l.uncommitted) getString(R.string.git_not_committed) else "${l.short} ${l.author.take(12)}\n${GitUi.ago(l.time)}"
+                                text = if (!first) "" else if (l.uncommitted) getString(R.string.git_not_committed) else "${l.short} ${l.author.take(12)}\n${GitUi.ago(this@GitScreenActivity, l.time)}"
                                 setTextColor(if (l.uncommitted) GitUi.MODIFIED else palette.muted)
                                 textSize = 9.5f
                                 typeface = Typeface.MONOSPACE

@@ -83,7 +83,7 @@ class DebuggersActivity : SettingsPage("Debuggers") {
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(4)) },
     )
 
-    private fun look() = background("Looking for a debugger") {
+    private fun look() = background(getString(com.whatcode.R.string.sc_dbg_look)) {
         for (adapter in DebugAdapter.values()) {
             val there = host.installed(adapter)
             show { installed[adapter] = there }
@@ -96,7 +96,7 @@ class DebuggersActivity : SettingsPage("Debuggers") {
         busy = adapter to doing
         problem = null
         render()
-        background("Changing a debugger") {
+        background(getString(com.whatcode.R.string.sc_dbg_change)) {
             val (code, log) =
                 if (removal == null) host.install(adapter) { } else host.run("Uninstall " + adapter.label, removal)
             val there = host.installed(adapter)

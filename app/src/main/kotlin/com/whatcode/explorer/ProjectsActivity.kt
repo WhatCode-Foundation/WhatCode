@@ -266,7 +266,7 @@ class ProjectsActivity : Activity() {
             app.assistantOpenFolder(project.folder.absolutePath)
             finish()
         } else {
-            copy("Project path", project.folder.absolutePath)
+            copy(getString(com.whatcode.R.string.sc_clip_project), project.folder.absolutePath)
         }
     }
 
@@ -309,7 +309,7 @@ class ProjectsActivity : Activity() {
             val done = runCatching {
                 contentResolver.openOutputStream(uri)?.use { out ->
                     Projects.zipToStream(project.folder, out)
-                } ?: throw IllegalStateException("Could not open destination file.")
+                } ?: throw IllegalStateException(getString(com.whatcode.R.string.sc_no_destination))
             }
             runOnUiThread {
                 if (done.isSuccess) Toast.makeText(this, getString(R.string.projects_exported, project.name), Toast.LENGTH_LONG).show()

@@ -183,7 +183,7 @@ class RemoteConnectionDialog(
     private fun copyPublic() {
         val key = store.keys().firstOrNull { it.id == keyId } ?: return
         val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-        clipboard.setPrimaryClip(ClipData.newPlainText("SSH public key", key.publicLine))
+        clipboard.setPrimaryClip(ClipData.newPlainText(activity.getString(com.whatcode.R.string.sc_clip_ssh), key.publicLine))
         toast(activity.getString(R.string.remote_public_key_copied))
     }
 

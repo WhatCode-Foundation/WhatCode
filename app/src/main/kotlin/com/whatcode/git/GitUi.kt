@@ -46,16 +46,16 @@ object GitUi {
     fun dp(context: Context, v: Int): Int = (v * context.resources.displayMetrics.density).toInt()
 
     /** `3 min ago`, `2 days ago`, `5 months ago`: [seconds] is seconds since 1970. */
-    fun ago(seconds: Long, now: Long = System.currentTimeMillis() / 1000): String {
+    fun ago(context: Context, seconds: Long, now: Long = System.currentTimeMillis() / 1000): String {
         if (seconds <= 0) return ""
         val d = (now - seconds).coerceAtLeast(0)
         return when {
-            d < 60 -> "just now"
-            d < 3600 -> "${d / 60} min ago"
-            d < 86400 -> "${d / 3600} h ago"
-            d < 86400 * 30 -> "${d / 86400} d ago"
-            d < 86400 * 365 -> "${d / (86400 * 30)} mo ago"
-            else -> "${d / (86400 * 365)} y ago"
+            d < 60 -> context.getString(com.whatcode.R.string.sc_now)
+            d < 3600 -> context.getString(com.whatcode.R.string.sc_min_ago, d / 60)
+            d < 86400 -> context.getString(com.whatcode.R.string.sc_h_ago, d / 3600)
+            d < 86400 * 30 -> context.getString(com.whatcode.R.string.sc_d_ago, d / 86400)
+            d < 86400 * 365 -> context.getString(com.whatcode.R.string.sc_mo_ago, d / (86400 * 30))
+            else -> context.getString(com.whatcode.R.string.sc_y_ago, d / (86400 * 365))
         }
     }
 
