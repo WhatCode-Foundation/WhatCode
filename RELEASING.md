@@ -73,13 +73,20 @@ Without these the workflows still run, but sign with the debug key and print a w
 
 **2. GitHub Pages.** Settings > Pages > Source: **GitHub Actions**. The site is then at `https://<owner>.github.io/<repo>/`.
 
-### Protecting main (optional, recommended)
+### Protecting main
 
-1. Create a fine-grained token for this repository with **Contents** and **Workflows** set to read and write, and
-   save it as the Actions secret `RELEASE_TOKEN`. The token's owner must be allowed to push to `main`. The release
-   needs it when GitHub refuses the built-in token, for example when workflow files changed.
-2. Settings > Rules > Rulesets: add a branch ruleset for `main` with **Restrict updates** and **Restrict deletions**,
-   and put **Repository admin** on its bypass list, so the token of an admin can still release.
+Nobody can push to `main`, admins included. Only the **Stable release** workflow can, with a deploy key.
+
+1. Make a key pair: `ssh-keygen -t ed25519 -N "" -C whatcode-release -f release_key`
+2. Settings > Deploy keys > Add deploy key: paste `release_key.pub` and tick **Allow write access**. If deploy keys
+   are turned off, an organisation owner has to allow them in the organisation's settings first.
+3. Settings > Secrets and variables > Actions: add the secret `RELEASE_DEPLOY_KEY` with the whole of `release_key`.
+4. Delete both key files.
+5. Settings > Rules > Rulesets: add a branch ruleset that targets the default branch, with **Restrict updates**,
+   **Restrict deletions** and **Block force pushes**. Its bypass list holds **Deploy keys** and nothing else.
+
+Every deploy key with write access can bypass the rule, so keep this the only one. An admin can still edit or turn
+off the ruleset; it stops pushes, not a deliberate change to the settings.
 
 ## Release notes
 

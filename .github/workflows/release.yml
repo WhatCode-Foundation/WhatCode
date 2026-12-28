@@ -5,8 +5,9 @@ name: Stable release
 # This is the only thing that changes main (see CONTRIBUTING.md, "Branches").
 # The release description is the content of RELEASE_NOTES.md on nightly, which you write by hand, and the
 # app shows the same text on its update screen. Write that file before running this (see RELEASING.md).
-# The optional RELEASE_TOKEN secret is needed when GitHub refuses the built-in token's push to main, which it can
-# when workflow files changed or main is protected (see RELEASING.md).
+# main is closed to everyone, admins included. This workflow pushes with the deploy key in the RELEASE_DEPLOY_KEY
+# secret, the only thing on the ruleset's bypass list (see RELEASING.md). Pushes made with it start the other
+# workflows, so the website and the nightly build update by themselves.
 on:
   workflow_dispatch:
     inputs:
@@ -31,7 +32,6 @@ concurrency:
 
 permissions:
   contents: write
-  actions: write
 
 jobs:
   release:
@@ -39,11 +39,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Check the deploy key
+        env:
+          HAS_KEY: ${{ secrets.RELEASE_DEPLOY_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Add the RELEASE_DEPLOY_KEY secret first (see RELEASING.md)."
+            exit 1
+          fi
+
       - uses: actions/checkout@v6
         with:
           ref: refs/heads/nightly
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - name: Check the versions
         id: check
@@ -108,7 +117,7 @@ jobs:
           SHA: ${{ steps.check.outputs.sha }}
         run: |
           if ! git push origin "$SHA:refs/heads/main"; then
-            echo "::error::GitHub refused to move main. Add the RELEASE_TOKEN secret (see RELEASING.md) and run this again."
+            echo "::error::GitHub refused to move main. Check the deploy key and the ruleset (see RELEASING.md)."
             exit 1
           fi
 
@@ -160,15 +169,3 @@ jobs:
           done
           echo "::error::v$VERSION is published, but nightly could not be moved to $NEXT. Edit VERSION by hand."
           exit 1
-
-      # Pushes made with the built-in token start no workflows, so the website and nightly build are started here.
-      - name: Update the website and the nightly build
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
-        run: |
-          if [ "$HAS_RELEASE_TOKEN" != "true" ]; then
-            gh workflow run site.yml --ref main
-            gh workflow run nightly.yml --ref refs/heads/nightly
-          fi
