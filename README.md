@@ -1,6 +1,8 @@
-# WhatCode
+<p align="center">
+  <img src="assets/logo-round.png" alt="WhatCode logo" width="160">
+</p>
 
-<img src="assets/logo.png" alt="WhatCode logo" width="128">
+<h1 align="center">WhatCode</h1>
 
 A development environment for Android with a code editor, a terminal, a file explorer and plugins, written in Kotlin.
 
