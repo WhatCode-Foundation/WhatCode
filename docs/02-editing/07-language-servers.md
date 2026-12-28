@@ -293,3 +293,7 @@ Every server the app starts, and every install, is listed on the [Processes](../
 ## When it does not work
 
 See [Language servers do not connect](../07-reference/04-troubleshooting.md#language-servers-do-not-connect).
+
+## From the Agent
+
+When you open the Agent in a project whose languages have no server installed, it asks whether to download and run them. Each project is asked about once for each server. You can still install them here later.

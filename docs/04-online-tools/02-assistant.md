@@ -32,7 +32,8 @@ This documentation ships with the app, so the assistant can open a page of it wh
 
 The orb is for quick help and getting around the app. The **Agent** is for longer work across the whole project. Open it from the side rail; it opens inside the app like the Terminal.
 
-- The header shows the agent's status (**Ready**, **Working**, **Approve** or **Waiting**), the open folder (tap it to change), a **session switcher** pill, the active **model badge** (tap it to change the model), and a **round and token counter** (`Round N/40 · Xk tok`).
+- The header shows the open folder (tap it to change) and, while something is going on, the status (**Working**, **Approve** or **Waiting**). Under it are the session's name (tap it to switch) and a **round and token counter** (`Round N/40 · Xk tok`). The model is named under the text box; tap it to change it.
+- The agent writes its replies, plans and questions in the language of your request.
 - Responses stream live over SSE when the service supports `text/event-stream` (falling back automatically to regular JSON), with an elapsed timer and live thinking/reply preview. Transient rate limits (`429`), server errors (`502`–`504`) and timeouts are retried automatically with backoff.
 - The sidebar on this screen has **Model** and **Quick jobs** (the small model) rows that open the same list. Models can be changed only while no task is running.
 - Small mistakes in the JSON of a reply, such as a wrong bracket, an extra comma or an unescaped quote, are repaired. A reply that was cut off is not completed. If a reply still cannot be read, the model is told why and asked again; after three such replies the agent stops and shows the problem and the end of the last one.

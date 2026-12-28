@@ -14,6 +14,9 @@
 
 ## ✨ Newly added
 
+- **Hands-free voice** for the Agent, with replies read aloud. Voice controls take the place of the text box: **Pause**, **Resume**, **Send** (when you are done talking), **Stop** and **End voice**
+- The Agent offers to **download and run the language servers** your project could use
+- The Agent keeps working in the background, and several helpers can work at once, each with its own history
 - The Agent is told **code errors** from language servers after it writes a file
 - **Web search** and page reading, **background commands**, and regular expression search
 - **Checkpoints**, **Plan** mode, and sending a message while a task runs
@@ -40,7 +43,9 @@
 
 ## 🚀 Improved
 
-- Redesigned the **Agent** screen with collapsible **Thought** cards, expandable tool cards (inputs, outputs, line-numbered diffs, **Open file**, copy), grouped tool steps, live SSE streaming with elapsed timer, automatic retries on transient errors, token/round counters, session switcher and model badges, an `@file` picker, pinned approved plans with **Revoke**, per-file undo previews, **Continue** / **Retry** recovery buttons, and richer markdown rendering
+- The Agent **answers in the language you write in**
+- A calmer **Agent** screen with larger tap targets and a simpler start page
+- Redesigned the **Agent** screen with collapsible **Thought** cards, expandable tool cards (inputs, outputs, line-numbered diffs, **Open file**, copy), grouped tool steps, live SSE streaming with elapsed timer, automatic retries on transient errors, token/round counters, a session switcher, a model picker under the text box, a **+** button to attach files, pinned approved plans with **Revoke**, per-file undo previews, **Continue** / **Retry** recovery buttons, and richer markdown rendering
 - Fixed premature agent stopping caused by `<think>` tags or prose before JSON action blocks, truncated replies, and `"done": true` on edit steps
 - Polished **ReviewBar** styling and modernized window inset / icon tinting APIs in `AppTheme` and `Icons`
 - The assistant can now choose items in menus and lists, such as **POST** in the API tester
@@ -48,6 +53,7 @@
 
 ## ⚙️ Changed
 
+- The Agent now **needs a Git repository** in the project and asks to initialize one before it takes tasks
 - Opened the repository to outside pull requests with a standard PR template and automatic unit tests on PRs ([`f160b58`](https://github.com/theforgottenmanofwild/WhatCode/commit/f160b58b1baa303767edc55b1204c6ff2cf8bc9b))
 
 ## 🧩 Bug fixes
