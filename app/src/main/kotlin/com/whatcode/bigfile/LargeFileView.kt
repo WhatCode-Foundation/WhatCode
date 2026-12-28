@@ -657,7 +657,7 @@ class LargeFileView(context: Context) : View(context) {
 
     private fun drawExpandBadge(canvas: Canvas, line: Long, x: Float, yTop: Float, baseline: Float) {
         val d = resources.displayMetrics.density
-        val label = "+ more"
+        val label = context.getString(com.whatcode.R.string.ws_more)
         val w = badgeTextPaint.measureText(label) + 10f * d
         val rect = RectF(x, yTop + 2f * d, x + w, yTop + rowHeightPx - 2f * d)
         canvas.drawRoundRect(rect, 4f * d, 4f * d, badgeBgPaint)

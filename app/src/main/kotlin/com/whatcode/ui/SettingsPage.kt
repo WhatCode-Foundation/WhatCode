@@ -42,7 +42,7 @@ import com.whatcode.settings.sync.SettingsSync
 abstract class SettingsPage(private val title: String) : Activity() {
 
     /** The words in the top bar; a page that takes them from the string resources overrides this. */
-    protected open val pageTitle: String get() = title
+    protected open val pageTitle: String get() = ui(title)
 
     private var currentPalette: AppTheme.Palette? = null
 
@@ -333,15 +333,15 @@ abstract class SettingsPage(private val title: String) : Activity() {
         for (tweak in Tweaks.of(group)) {
             val value = saved[tweak]
             when {
-                tweak.isSwitch -> switchRow(tweak.title, value != 0, note = tweak.about) {
+                tweak.isSwitch -> switchRow(ui(tweak.title), value != 0, note = ui(tweak.about)) {
                     saved[tweak] = if (it) 1 else 0
                     render()
                 }
                 tweak.choices.isNotEmpty() -> {
-                    content.addView(muted(tweak.title))
-                    choices(tweak.choices.indices.toList(), value, { tweak.choices[it] }) { saved[tweak] = it }
+                    content.addView(muted(ui(tweak.title)))
+                    choices(tweak.choices.indices.toList(), value, { ui(tweak.choices[it]) }) { saved[tweak] = it }
                 }
-                else -> numberRow(tweak.title, value, tweak.presets, tweak.range.first, tweak.range.last, tweak::show, note = tweak.about) {
+                else -> numberRow(ui(tweak.title), value, tweak.presets, tweak.range.first, tweak.range.last, tweak::show, note = ui(tweak.about)) {
                     saved[tweak] = it
                 }
             }

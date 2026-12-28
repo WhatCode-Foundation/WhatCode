@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.content.Intent
 import android.text.Editable
 import android.text.InputType
@@ -77,7 +78,7 @@ class SettingsActivity : SettingsHubPage("Settings") {
     private fun renderList() {
         list.removeAllViews()
         val query = search.text.toString()
-        if (query.isBlank()) showGroups() else showFound(SettingsIndex.search(query), SettingsIndex.searchSettings(query))
+        if (query.isBlank()) showGroups() else showFound(SettingsIndex.search(query) { ui(it) }, SettingsIndex.searchSettings(query) { ui(it) })
     }
 
     private fun showFound(pages: List<SettingsIndex.Entry>, settings: List<SettingsIndex.Found>) {
@@ -88,15 +89,15 @@ class SettingsActivity : SettingsHubPage("Settings") {
         if (pages.isNotEmpty()) {
             list.addView(groupTitle(resources.getQuantityString(R.plurals.set_b_hub_pages_count, pages.size, pages.size)))
             val rows = pages.map { entry ->
-                settingRow(entry.glyph, entry.title, "${entry.where} · ${entry.summary}") { open(entry) }
+                settingRow(entry.glyph, ui(entry.title), "${ui(entry.where)} · ${ui(entry.summary)}") { open(entry) }
             }
             list.addView(group(*rows.toTypedArray()))
         }
         if (settings.isNotEmpty()) {
             list.addView(groupTitle(resources.getQuantityString(R.plurals.set_b_hub_settings_count, settings.size, settings.size)))
             val rows = settings.take(MOST_SETTINGS).map { found ->
-                val under = "${found.page.title} · ${found.row.description}"
-                settingRow(found.page.glyph, found.row.title, under) { open(found.page, found.row.part) }
+                val under = "${ui(found.page.title)} · ${ui(found.row.description)}"
+                settingRow(found.page.glyph, ui(found.row.title), under) { open(found.page, found.row.part) }
             }
             list.addView(group(*rows.toTypedArray()))
             if (settings.size > MOST_SETTINGS) {

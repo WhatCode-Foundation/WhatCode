@@ -12,7 +12,7 @@ class ExplorerSettingsActivity : SettingsHubPage("File explorer") {
 
     override fun render() {
         content.removeAllViews()
-        content.addView(groupTitle("THE LIST"))
+        content.addView(groupTitle(getString(com.whatcode.R.string.ws_heading_list)))
         content.addView(group(
             settingRow(SettingsGlyph.VIEW, "View", "Layout, row height, tile size, sizes, dates and icons") {
                 startActivity(Intent(this, ExplorerViewActivity::class.java))
@@ -21,7 +21,7 @@ class ExplorerSettingsActivity : SettingsHubPage("File explorer") {
                 startActivity(Intent(this, ExplorerSortActivity::class.java))
             },
         ))
-        content.addView(groupTitle("USING IT"))
+        content.addView(groupTitle(getString(com.whatcode.R.string.ws_heading_using)))
         content.addView(group(
             settingRow(SettingsGlyph.START, "Start and navigation", "Start folder, typing a path, pull to refresh and Back") {
                 startActivity(Intent(this, ExplorerStartActivity::class.java))

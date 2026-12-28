@@ -80,7 +80,7 @@ class SettingsIndexTest {
         assertTrue(SettingsRows.all.all { it.page in pages })
     }
 
-    private fun allStringsXml(): String = File("src/main/res/values").listFiles { f -> f.name.startsWith("strings") && f.name.endsWith(".xml") }
+    private fun allStringsXml(): String = File("src/main/res/values").listFiles { f -> f.name.startsWith("strings") && f.name.endsWith(".xml") && f.name != "strings_settings_index.xml" }
         .orEmpty()
         .joinToString("\n") { it.readText() }
         .replace("\\'", "'")
@@ -100,6 +100,12 @@ class SettingsIndexTest {
                 !Regex(">" + Regex.escape(row.title) + "[<\\s:]", RegexOption.IGNORE_CASE).containsMatchIn(xml)
         }
         assertEquals(emptyList<String>(), missing.map { "${it.page.simpleName}: ${it.title}" })
+    }
+
+    @Test
+    fun everyListedSettingCanBeTranslated() {
+        val listed = SettingsRows.all.flatMap { listOf(it.title, it.description) } + SettingsIndex.entries.flatMap { listOf(it.title, it.summary, it.where) }
+        assertEquals(emptyList<String>(), listed.filter { it !in com.whatcode.ui.UiText.ids }.distinct())
     }
 
     /** A switch or number row that a page adds must be added to [SettingsRows] too. */

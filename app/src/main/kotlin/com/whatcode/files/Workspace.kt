@@ -95,7 +95,7 @@ class Workspace(
         val s = source
         if (s != null) {
             val reader = lister ?: listerFor?.invoke(s)?.also { lister = it }
-                ?: throw IllegalStateException("This folder cannot be read right now.")
+                ?: throw IllegalStateException(activity.getString(com.whatcode.R.string.ws_unreadable))
             return reader.list(parentId).map { Entry(it.id, it.name, it.isDir, it.size) }
         }
         val tree = treeUri ?: return emptyList()
@@ -110,15 +110,15 @@ class Workspace(
         FileNames.problem(name)?.let { throw FileOpException(it) }
         val s = source
         if (s != null) {
-            if (s !is FolderSource.Phone) throw FileOpException("Use the Termux or Remote files screen to create it there.")
+            if (s !is FolderSource.Phone) throw FileOpException(activity.getString(com.whatcode.R.string.ws_create_elsewhere))
             val made = if (isDir) FileOps.createFolder(File(parentId), name) else FileOps.createFile(File(parentId), name)
             return uriFor(made.absolutePath)
         }
-        val tree = treeUri ?: throw FileOpException("No folder open")
-        if (children(tree, parentId).any { it.name.equals(name, ignoreCase = true) }) throw FileOpException("$name already exists")
+        val tree = treeUri ?: throw FileOpException(activity.getString(com.whatcode.R.string.ws_none))
+        if (children(tree, parentId).any { it.name.equals(name, ignoreCase = true) }) throw FileOpException(activity.getString(com.whatcode.R.string.ws_exists, name))
         val type = if (isDir) DocumentsContract.Document.MIME_TYPE_DIR else "application/octet-stream"
         return DocumentsContract.createDocument(activity.contentResolver, docUri(tree, parentId), type, name)
-            ?: throw FileOpException("Couldn't create $name")
+            ?: throw FileOpException(activity.getString(com.whatcode.R.string.ws_cannot_create, name))
     }
 
     /** Folders from the root down to where the Files list currently is: (document id, name). */
@@ -141,7 +141,7 @@ class Workspace(
             val u = Uri.parse(saved)
             if (activity.contentResolver.persistedUriPermissions.any { it.uri == u && it.isReadPermission }) {
                 treeUri = u
-                rootName = prefs.getString("name", null) ?: "Folder"
+                rootName = prefs.getString("name", null) ?: activity.getString(com.whatcode.R.string.ws_folder)
             }
         }
     }
@@ -174,7 +174,7 @@ class Workspace(
             try {
                 activity.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (e: Exception) {
-                toast("Couldn't keep access to that folder: ${e.message}")
+                toast(activity.getString(com.whatcode.R.string.ws_no_access, e.message))
                 return
             }
         }
@@ -189,10 +189,10 @@ class Workspace(
         treeUri = uri
         source = null
         lister = null
-        rootName = displayName(uri, DocumentsContract.getTreeDocumentId(uri)) ?: "Folder"
+        rootName = displayName(uri, DocumentsContract.getTreeDocumentId(uri)) ?: activity.getString(com.whatcode.R.string.ws_folder)
         prefs.edit().putString("tree", uri.toString()).remove("source").putString("name", rootName).apply()
         folderChanged()
-        toast("Opened folder: $rootName")
+        toast(activity.getString(com.whatcode.R.string.ws_opened, rootName))
     }
 
     /** Opens [folder] for the editor in place of the open folder: a folder of the phone, of Termux or of a server. */
@@ -202,7 +202,7 @@ class Workspace(
         rootName = folder.label
         prefs.edit().putString("source", FolderAddress.write(folder)).putString("name", rootName).apply()
         folderChanged()
-        toast("Opened folder: $rootName")
+        toast(activity.getString(com.whatcode.R.string.ws_opened, rootName))
     }
 
     private fun folderChanged() {
@@ -227,10 +227,10 @@ class Workspace(
     private fun needFolder(): Boolean {
         if (hasFolder) return false
         AppTheme.dialogBuilder(activity)
-            .setTitle("No folder open")
-            .setMessage("Open a folder first to browse and search its files.")
-            .setPositiveButton("Open folder") { _, _ -> pickFolder() }
-            .setNegativeButton("Cancel", null)
+            .setTitle(activity.getString(com.whatcode.R.string.ws_none))
+            .setMessage(activity.getString(com.whatcode.R.string.ws_open_first))
+            .setPositiveButton(activity.getString(com.whatcode.R.string.ws_open)) { _, _ -> pickFolder() }
+            .setNegativeButton(activity.getString(com.whatcode.R.string.ws_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
         return true
     }
@@ -283,7 +283,7 @@ class Workspace(
         val dialog = AppTheme.dialogBuilder(activity)
             .setTitle(rootName)
             .setView(box)
-            .setNegativeButton("Close", null)
+            .setNegativeButton(activity.getString(com.whatcode.R.string.ws_close), null)
             .create()
 
         var rows: List<Pair<String, () -> Unit>> = emptyList()
@@ -321,7 +321,7 @@ class Workspace(
                 ui.post {
                     if (mine != token || !alive()) return@post
                     if (error != null) {
-                        show(listOf("Couldn't read this folder: $error"))
+                        show(listOf(activity.getString(com.whatcode.R.string.ws_read_error, error)))
                         return@post
                     }
                     val sorted = entries.sortedWith(
@@ -347,7 +347,7 @@ class Workspace(
                             })
                         }
                     }
-                    if (sorted.isEmpty()) r.add("(empty folder)" to {})
+                    if (sorted.isEmpty()) r.add(activity.getString(com.whatcode.R.string.ws_empty) to {})
                     rows = r
                     show(r.map { it.first })
                 }
@@ -417,12 +417,12 @@ class Workspace(
 
     fun showFind() {
         if (needFolder()) return
-        if (!canWalk) return toast("Find file does not work on a folder on a server. Browse it in the sidebar instead.")
+        if (!canWalk) return toast(activity.getString(com.whatcode.R.string.ws_no_find))
         val stale = indexedAt != 0L && System.currentTimeMillis() - indexedAt > 10 * 60_000L
         if (!indexing && (indexedAt == 0L || stale)) startIndex()
 
         val input = EditText(activity).apply {
-            hint = "Part of a file name or path"
+            hint = activity.getString(com.whatcode.R.string.ws_find_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine()
         }
@@ -439,10 +439,10 @@ class Workspace(
             addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (activity.resources.displayMetrics.heightPixels * 0.4).toInt()))
         }
         val dialog = AppTheme.dialogBuilder(activity)
-            .setTitle("Find file in $rootName")
+            .setTitle(activity.getString(com.whatcode.R.string.ws_find_title, rootName))
             .setView(box)
-            .setNeutralButton("Rescan", null)
-            .setNegativeButton("Close", null)
+            .setNeutralButton(activity.getString(com.whatcode.R.string.ws_rescan), null)
+            .setNegativeButton(activity.getString(com.whatcode.R.string.ws_close), null)
             .create()
 
         var shown: List<Found> = emptyList()
@@ -471,10 +471,10 @@ class Workspace(
             )
             val count = String.format(Locale.US, "%,d", index.size)
             status.text = when {
-                indexing -> "Searching… $count files found so far" + if (tokens.isNotEmpty()) " · ${matches.size} match" else ""
-                tokens.isEmpty() -> "$count files in the folder and every folder below it. Type to search."
-                matches.size >= cap -> "$cap+ matches. Keep typing to narrow it down."
-                else -> "${matches.size} match" + if (matches.size == 1) "" else "es"
+                indexing -> activity.getString(com.whatcode.R.string.ws_searching, count) + if (tokens.isNotEmpty()) " · " + activity.resources.getQuantityString(com.whatcode.R.plurals.ws_matches, matches.size, matches.size) else ""
+                tokens.isEmpty() -> activity.getString(com.whatcode.R.string.ws_all_files, count)
+                matches.size >= cap -> activity.getString(com.whatcode.R.string.ws_capped, cap)
+                else -> activity.resources.getQuantityString(com.whatcode.R.plurals.ws_matches, matches.size, matches.size)
             }
         }
 
