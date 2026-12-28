@@ -15,7 +15,7 @@ object PersonalTools {
     fun prompt(context: Context): String {
         val facts = PersonalStore.of(context).list(PersonalStore.Kind.FACTS).joinToString("\n") { it.value }
         return "\nTools for the person's own lists. It is now ${Personal.format(System.currentTimeMillis())}.\n" +
-            "todo_add {text, at}: at is optional, \"yyyy-MM-dd HH:mm\", and sets a reminder\n" +
+            "todo_add {text, at, repeat}: at is optional, \"yyyy-MM-dd HH:mm\", and sets a reminder; repeat is daily or weekly, with at\n" +
             "todo_list {}\ntodo_done {id}\ntodo_delete {id}\n" +
             "note_add {text}\nnote_list {}\nnote_delete {id}\n" +
             "site_add {name, url}\nopen_named {name}: open an installed app, else a saved website\n" +
@@ -80,8 +80,9 @@ object PersonalTools {
                 val text = arg("text")
                 val at = call.arg("at").trim()
                 val due = if (at.isEmpty()) null else Personal.due(at, System.currentTimeMillis()) ?: throw ToolError("at must be yyyy-MM-dd HH:mm.")
+                val repeat = Personal.repeat(call.arg("repeat"))
                 free("Add a to-do", text) {
-                    store.addTodo(text, due)
+                    store.addTodo(text, due, repeat)
                     Reminders.sync(context)
                     if (due != null && !Reminders.allowed(context)) {
                         "Added, but notifications are off: the person must allow them in the Assistant section."

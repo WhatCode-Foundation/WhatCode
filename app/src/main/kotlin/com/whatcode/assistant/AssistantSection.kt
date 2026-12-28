@@ -130,6 +130,8 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
             Tab.SITES -> entries(body, PersonalStore.Kind.SITES, R.string.personal_add_site, listOf(R.string.personal_name_hint, R.string.personal_url_hint))
             Tab.ROUTINES -> entries(body, PersonalStore.Kind.ROUTINES, R.string.personal_add_routine, listOf(R.string.personal_name_hint, R.string.personal_steps_hint))
             Tab.ABOUT -> {
+                body.put(button(activity.getString(R.string.personal_export)) { PersonalTransferActivity.open(activity, false) })
+                body.put(button(activity.getString(R.string.personal_import)) { PersonalTransferActivity.open(activity, true) })
                 body.put(words(activity.getString(R.string.personal_about_note), 13f, palette.muted))
                 entries(body, PersonalStore.Kind.FACTS, R.string.personal_add_fact, listOf(R.string.personal_fact_hint))
             }
@@ -176,6 +178,7 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
         val fields = listOf(
             Triple(activity.getString(R.string.personal_todo_hint), "", false),
             Triple(activity.getString(R.string.personal_time_hint), "", false),
+            Triple(activity.getString(R.string.personal_repeat_hint), "", false),
         )
         GitUi.ask(activity, activity.getString(R.string.personal_add_todo), fields, activity.getString(R.string.common_save)) { v ->
             val text = v[0].trim()
@@ -183,7 +186,7 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
             val due = if (time.isEmpty()) null else Personal.due(time, System.currentTimeMillis())
             if (time.isNotEmpty() && due == null) GitUi.toast(activity, activity.getString(R.string.personal_bad_time))
             else if (text.isNotEmpty()) {
-                store.addTodo(text, due)
+                store.addTodo(text, due, Personal.repeat(v[2]))
                 Reminders.sync(activity)
                 if (due != null && !Reminders.allowed(activity) && android.os.Build.VERSION.SDK_INT >= 33) {
                     activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7420)

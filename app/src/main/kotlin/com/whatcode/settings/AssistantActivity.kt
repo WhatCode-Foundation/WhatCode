@@ -56,6 +56,11 @@ class AssistantActivity : SettingsPage("Assistant") {
                 settings.bubbleSheet = it
                 render()
             }
+            content.addView(muted(getString(R.string.personal_snooze_title)))
+            choices(listOf(10, 30, 60, 180), settings.snoozeMinutes, { getString(R.string.personal_minutes, it) }) {
+                settings.snoozeMinutes = it
+                render()
+            }
             service()
             small()
             permissions()

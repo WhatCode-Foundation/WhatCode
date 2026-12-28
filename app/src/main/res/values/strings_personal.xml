@@ -35,4 +35,21 @@
     <string name="personal_reminder_note">Reminders work with WhatCode closed. Some phones stop them unless Autostart is on and battery saving is off for WhatCode; both are in app info.</string>
     <string name="personal_about_note">Saved on this phone only and left out of backups. The bubble asks before saving anything, and sends these facts with your requests to the service you set up.</string>
     <string name="personal_show_todos">To-do</string>
+    <string name="personal_done">Done</string>
+    <string name="personal_snooze">Snooze</string>
+    <string name="personal_snooze_title">Snooze a reminder for</string>
+    <string name="personal_minutes">%1$d minutes</string>
+    <string name="personal_repeat_hint">Repeat: daily or weekly, optional</string>
+    <string name="personal_export">Export my data</string>
+    <string name="personal_import">Import data</string>
+    <string name="personal_as_note">Note</string>
+    <string name="personal_as_todo">To-do</string>
+    <string name="personal_as_site">Website</string>
+    <string name="personal_share_title">Save to WhatCode</string>
+    <string name="personal_saved">Saved.</string>
+    <string name="personal_password">Password</string>
+    <string name="personal_password_optional">Password, or leave empty</string>
+    <string name="personal_exported">Exported.</string>
+    <string name="personal_imported">%1$d items added.</string>
+    <string name="personal_bad_file">That did not work. Check the password and the file.</string>
 </resources>

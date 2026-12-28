@@ -66,6 +66,11 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
         get() = values.get(PHONE_AUTO) as? Boolean ?: false
         set(v) = values.put(PHONE_AUTO, v)
 
+    /** How long Snooze on a reminder waits. */
+    var snoozeMinutes: Int
+        get() = values.get(SNOOZE) as? Int ?: 10
+        set(v) = values.put(SNOOZE, v)
+
     /** The look of the bubble's panels, in WhatCode and outside: a bottom sheet, or a floating card. */
     var bubbleSheet: Boolean
         get() = values.get(BUBBLE_SHEET) as? Boolean ?: false
@@ -174,7 +179,7 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
 
     /** Turns the assistant off and forgets the address, the model and the limit. The key stays, tied to its address. */
     fun reset() {
-        for (name in listOf(ENABLED, ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, ENDPOINT, MODEL, MAX_CHARS, MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)) values.put(name, null)
+        for (name in listOf(ENABLED, ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE, ENDPOINT, MODEL, MAX_CHARS, MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)) values.put(name, null)
         for (name in listOf(LOCAL, SMALL_LOCAL, INLINE)) secrets.put(name, null)
     }
 
@@ -185,6 +190,7 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
         const val PHONE = "phone"
         const val PHONE_AUTO = "phone_auto"
         const val BUBBLE_SHEET = "bubble_sheet"
+        const val SNOOZE = "snooze_minutes"
         const val ENDPOINT = "endpoint"
         const val MODEL = "model"
         const val MAX_CHARS = "max_chars"

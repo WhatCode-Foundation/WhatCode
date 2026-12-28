@@ -6,6 +6,21 @@ import org.junit.Test
 
 class PersonalTest {
     @Test
+    fun aPasswordSealsAndOpens() {
+        val sealed = PersonalBackup.seal("data".toByteArray(), "secret")
+        assertEquals("data", String(PersonalBackup.open(sealed, "secret")))
+    }
+
+    @Test
+    fun repeatsMoveOn() {
+        assertNull(Personal.next(0L, "", 10L))
+        assertEquals("daily", Personal.repeat(" Daily "))
+        val day = 24 * 60 * 60 * 1000L
+        val next = Personal.next(10 * day, "daily", 10 * day)!!
+        assertEquals(true, next > 10 * day && next <= 12 * day)
+    }
+
+    @Test
     fun ownRequestsAreRead() {
         assertEquals(Personal.Ask.Todos, Personal.read("show my to-do list"))
         assertEquals(Personal.Ask.Add("buy milk"), Personal.read("add buy milk to my todo list"))

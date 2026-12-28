@@ -181,6 +181,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 class MainActivity : Activity(), AssistantApp {
 
     companion object {
+        private const val EXTRA_ASSISTANT = "open_assistant"
+
+        /** Brings WhatCode to the front on the Assistant section. */
+        fun assistantIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(EXTRA_ASSISTANT, true)
+
         const val REQ_OPEN = 1
         const val REQ_SAVE_AS = 2
         const val REQ_FOLDER = 3
@@ -1410,7 +1417,13 @@ class MainActivity : Activity(), AssistantApp {
         adaptive.apply()
         setScreen(explorerShowing, terminalShowing, termuxShowing)
         if (restoreAgent) openAgentScreen()
-        if (restoreAssistant) openAssistantSection()
+        if (restoreAssistant || intent?.getBooleanExtra(EXTRA_ASSISTANT, false) == true) openAssistantSection()
+        intent?.removeExtra(EXTRA_ASSISTANT)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_ASSISTANT, false) && ::assistantSection.isInitialized) openAssistantSection()
     }
 
     /** What the sidebar asks of this screen: open a file, open it at a match, say which file is open. */

@@ -143,6 +143,34 @@
             </intent-filter>
         </receiver>
 
+        <receiver android:name=".assistant.TodoWidget" android:exported="false" android:label="@string/personal_todos">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/todo_widget" />
+        </receiver>
+
+        <!-- "Share to WhatCode": nothing is saved until the person picks what to save it as. -->
+        <activity
+            android:name=".assistant.ShareActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".assistant.PersonalTransferActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Termux reports how a command went through a pending intent that names this receiver. -->
         <receiver android:name=".terminal.TermuxResultReceiver" android:exported="false" />
 

@@ -24,6 +24,27 @@ object Personal {
         else -> ADD.find(request)?.let { Ask.Add(it.groupValues[1].trim()) }
     }
 
+    /** "daily", "weekly" or "" for anything else. */
+    fun repeat(text: String): String = text.trim().lowercase().takeIf { it == "daily" || it == "weekly" }.orEmpty()
+
+    /** The first time after [now] that a reminder at [due] comes round again; null when it does not repeat. */
+    fun next(due: Long, repeat: String, now: Long): Long? {
+        val days = when (repeat) {
+            "daily" -> 1
+            "weekly" -> 7
+            else -> return null
+        }
+        val at = Calendar.getInstance().apply { timeInMillis = due }
+        var steps = 0
+        while (at.timeInMillis <= now) {
+            // Counted from the first time, so that a change of the clocks does not move the hour.
+            steps++
+            at.timeInMillis = due
+            at.add(Calendar.DAY_OF_MONTH, steps * days)
+        }
+        return at.timeInMillis
+    }
+
     fun format(at: Long): String = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(at)
 
     /** "yyyy-MM-dd HH:mm", or "HH:mm" for the next time the clock shows it; null when it is neither. */
