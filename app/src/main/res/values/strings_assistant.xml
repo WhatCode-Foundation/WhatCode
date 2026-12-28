@@ -89,7 +89,7 @@
     <string name="asst_phone_disclosure">WhatCode can be your phone\'s assistant. When you call it and ask, it sends the text on screen, or what you circled, with your request to the assistant service you set up. Password fields are left out. If you speak a request, your phone\'s speech service turns it into text. It asks before opening an app unless you turn that off. Pick WhatCode as the digital assistant app on the next screen.</string>
     <string name="asst_phone_agree">Agree</string>
     <string name="asst_phone_intro">Assistant Bubble (Beta). Ask for help with what is on screen.</string>
-    <string name="asst_phone_hint">What should I help you do?</string>
+    <string name="asst_phone_hint">Ask WhatCode</string>
     <string name="asst_phone_hint_circle">Ask about what you circled</string>
     <string name="asst_phone_explain">Explain this.</string>
     <string name="asst_phone_auto">Open apps without asking</string>
@@ -161,4 +161,10 @@
     <string name="asst_look_title">Bubble look, in WhatCode and outside</string>
     <string name="asst_look_card">Floating card</string>
     <string name="asst_look_sheet">Bottom sheet</string>
+    <string name="asst_phone_circle_hint">Circle or tap something</string>
+    <string name="asst_phone_nothing_there">There is no readable text there.</string>
+    <string name="asst_phone_no_screen_text">The phone did not share this screen. In the digital assistant settings, allow using text from the screen.</string>
+    <string name="asst_phone_voice_error">Voice input failed (error %1$d).</string>
+    <string name="asst_phone_try_again">%1$s\nTap the orb to try again.</string>
+    <string name="asst_phone_nothing_heard">Nothing was heard.</string>
 </resources>

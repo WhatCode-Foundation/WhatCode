@@ -30,6 +30,7 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
     }
 
     private var tab = Tab.TODAY
+    private var strip: HorizontalScrollView? = null
     private val palette get() = AppTheme.palette(activity)
     private val store get() = PersonalStore.of(activity)
     private fun dp(v: Int) = (v * activity.resources.displayMetrics.density).toInt()
@@ -56,8 +57,8 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
     private fun card(title: String, detail: String, tap: () -> Unit, hold: (() -> Unit)?) = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         background = AppTheme.card(activity, palette)
-        setPadding(dp(16), dp(12), dp(16), dp(12))
-        addView(words(title))
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        addView(words(title, 16f))
         if (detail.isNotEmpty()) addView(words(detail, 13f, palette.muted))
         setOnClickListener { tap() }
         if (hold != null) {
@@ -70,7 +71,14 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
 
     private fun LinearLayout.put(child: View) = addView(child, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
 
+    private fun chip(label: String, selected: Boolean, run: () -> Unit) = button(label, selected, run).apply {
+        background = AppTheme.pressable(activity, if (selected) palette.accent else palette.surface, palette.ripple, 22f, if (selected) null else palette.outline)
+        isSelected = selected
+    }
+
     private fun render() {
+        // The strip is built again on every tap, so where it was scrolled to is carried over.
+        val scrolled = strip?.scrollX ?: 0
         view.removeAllViews()
         view.setBackgroundColor(palette.background)
         val bar = LinearLayout(activity).apply {
@@ -85,16 +93,20 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
         view.addView(bar, LinearLayout.LayoutParams(-1, -2))
         val tabs = LinearLayout(activity)
         for (entry in Tab.values()) {
-            tabs.addView(button(activity.getString(entry.label), entry == tab) {
+            tabs.addView(chip(activity.getString(entry.label), entry == tab) {
                 tab = entry
                 render()
-            }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         }
-        view.addView(HorizontalScrollView(activity).apply {
+        val row = HorizontalScrollView(activity).apply {
             isHorizontalScrollBarEnabled = false
-            setPadding(0, dp(8), dp(8), 0)
+            clipToPadding = false
+            setPadding(dp(12), dp(10), dp(4), dp(10))
             addView(tabs)
-        }, LinearLayout.LayoutParams(-1, -2))
+        }
+        strip = row
+        view.addView(row, LinearLayout.LayoutParams(-1, -2))
+        row.post { row.scrollTo(scrolled, 0) }
         val body = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(4), dp(12), dp(24))
@@ -106,25 +118,32 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
     private fun fill(body: LinearLayout) {
         when (tab) {
             Tab.TODAY -> {
-                body.put(words(PersonalTools.summary(activity)))
+                body.put(words(PersonalTools.summary(activity), 16f).apply {
+                    background = AppTheme.card(activity, palette)
+                    setPadding(dp(16), dp(16), dp(16), dp(16))
+                })
                 body.put(button(activity.getString(R.string.personal_add_todo), true) { addTodo() })
-                if (!Reminders.allowed(activity)) body.put(button(activity.getString(R.string.personal_allow_notifications)) {
+                if (!Reminders.allowed(activity)) body.put(card(activity.getString(R.string.personal_allow_notifications), "", {
                     if (android.os.Build.VERSION.SDK_INT >= 33) activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7420)
-                })
-                if (!Reminders.exact(activity)) body.put(button(activity.getString(R.string.personal_allow_exact)) {
+                }, null))
+                if (!Reminders.exact(activity)) body.put(card(activity.getString(R.string.personal_allow_exact), "", {
                     if (android.os.Build.VERSION.SDK_INT >= 31) open(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                })
-                body.put(words(activity.getString(R.string.personal_reminder_note), 13f, palette.muted))
-                body.put(button(activity.getString(R.string.personal_app_info)) { open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) })
+                }, null))
+                body.put(card(activity.getString(R.string.personal_app_info), activity.getString(R.string.personal_reminder_note), {
+                    open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                }, null))
             }
             Tab.TODOS -> {
                 body.put(button(activity.getString(R.string.personal_add_todo), true) { addTodo() })
-                body.put(TodoViews.list(activity, palette) { todo ->
+                val list = TodoViews.list(activity, palette) { todo ->
                     confirm(todo.text) {
                         Reminders.cancel(activity, todo.id)
                         store.deleteTodo(todo.id)
                     }
-                })
+                }
+                list.background = AppTheme.card(activity, palette)
+                list.setPadding(dp(12), dp(8), dp(12), dp(8))
+                body.put(list)
                 body.put(words(activity.getString(R.string.personal_hold), 13f, palette.muted))
             }
             Tab.NOTES -> entries(body, PersonalStore.Kind.NOTES, R.string.personal_add_note, listOf(R.string.personal_note_hint))

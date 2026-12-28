@@ -26,6 +26,9 @@ class OrbView(context: Context) : View(context) {
             speak.target = if (value == OrbMood.SPEAKING) 1f else 0f
         }
 
+    /** How loud the voice being heard is, from 0 to 1. */
+    var level = 0f
+
     private val listen = Spring(0f, 120f, 1f)
     private val think = Spring(0f, 120f, 1f)
     private val speak = Spring(0f, 120f, 1f)
@@ -83,7 +86,7 @@ class OrbView(context: Context) : View(context) {
         line.alpha = 70
         canvas.drawCircle(cx, cy, r + 3 * d, line)
         val saved = canvas.save()
-        val swell = 1f + 0.07f * speak.value * sin(time * 11f) * sin(time * 3.7f)
+        val swell = 1f + 0.18f * level * listen.value + 0.07f * speak.value * sin(time * 11f) * sin(time * 3.7f)
         canvas.scale(swell, swell, cx, cy)
         canvas.drawCircle(cx, cy, r, fill)
         canvas.restoreToCount(saved)

@@ -1,6 +1,7 @@
 package com.whatcode.assistant
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.assist.AssistContent
 import android.app.assist.AssistStructure
@@ -8,8 +9,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -20,15 +23,20 @@ import android.speech.RecognitionListener
 import android.speech.RecognitionService
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -60,6 +68,9 @@ class AssistService : VoiceInteractionService() {
     companion object {
         var running: AssistService? = null
             private set
+
+        /** Set when the microphone was refused, so that the bubble opens instead of asking again at once. */
+        var micRefused = false
     }
 }
 
@@ -80,17 +91,27 @@ class NoRecognitionService : RecognitionService() {
 
 /** The phone's speech service, passing over [NoRecognitionService] when the system has made it the default. */
 object Recognizers {
-    fun create(context: Context): SpeechRecognizer {
-        val ours = VoiceInteractionService.isActiveService(context, ComponentName(context, AssistService::class.java))
-        val other = if (!ours) null else context.packageManager
-            .queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
+    /** The other speech services, best first. Empty while the system's default can be used as it is. */
+    fun others(context: Context): List<ComponentName> {
+        if (!VoiceInteractionService.isActiveService(context, ComponentName(context, AssistService::class.java))) return emptyList()
+        return context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
             .map { it.serviceInfo }
             .filter { it.packageName != context.packageName }
-            .sortedByDescending { it.packageName.startsWith("com.google.") }
-            .firstOrNull()
-        return if (other == null) SpeechRecognizer.createSpeechRecognizer(context)
-        else SpeechRecognizer.createSpeechRecognizer(context, ComponentName(other.packageName, other.name))
+            .sortedBy {
+                when (it.packageName) {
+                    "com.google.android.googlequicksearchbox" -> 0
+                    "com.google.android.tts" -> 1
+                    // Only hears on the device, and turns many apps away.
+                    "com.google.android.as" -> 3
+                    else -> 2
+                }
+            }
+            .map { ComponentName(it.packageName, it.name) }
     }
+
+    fun create(context: Context, service: ComponentName? = others(context).firstOrNull()): SpeechRecognizer =
+        if (service == null) SpeechRecognizer.createSpeechRecognizer(context)
+        else SpeechRecognizer.createSpeechRecognizer(context, service)
 }
 
 /**
@@ -109,6 +130,9 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
     private val ui = Handler(Looper.getMainLooper())
     private var root: FrameLayout? = null
     private var seen: List<Seen> = emptyList()
+
+    /** The request being answered, shown above the answer. */
+    private var asked: String? = null
     private var http: HttpsHostHttp? = null
 
     /** Grows when a request is stopped, so that a late answer is dropped. */
@@ -119,15 +143,32 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     override fun onCreateContentView(): View = FrameLayout(context).also {
         it.setOnClickListener { stop() }
+        // Keeps the panel above the keyboard and the navigation bar.
+        it.setOnApplyWindowInsetsListener { view, insets ->
+            @Suppress("DEPRECATION")
+            val bottom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                insets.getInsets(WindowInsets.Type.ime() or WindowInsets.Type.systemBars()).bottom
+            } else {
+                insets.systemWindowInsetBottom
+            }
+            view.setPadding(0, 0, 0, bottom)
+            insets
+        }
         root = it
     }
 
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
-        window?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        window?.window?.let {
+            it.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) it.setDecorFitsSystemWindows(false)
+        }
         val settings = assistantSettings(context)
         if (settings.enabled && settings.phone) {
-            ask()
+            // Voice comes first; listen() asks for the microphone when it is not allowed yet.
+            val allowed = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+            if (!allowed && AssistService.micRefused) voice(context.getString(R.string.asst_dict_mic_denied), OrbMood.IDLE) { listen() }
+            else listen()
         } else {
             Toast.makeText(context, R.string.asst_phone_setup, Toast.LENGTH_LONG).show()
             startAssistantActivity(Intent(context, ExperimentalActivity::class.java))
@@ -140,6 +181,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         http?.cancel()
         close()
         seen = emptyList()
+        asked = null
         super.onHide()
     }
 
@@ -188,25 +230,59 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
     private fun stop() = hide()
 
     private fun tell(words: String) {
-        show(words, null, R.string.common_close to { stop() })
+        show(words)
     }
 
-    /** The box to type a request in. */
-    private fun ask(intro: String = context.getString(R.string.asst_phone_intro)) {
+    /** The bar to type a request in; [note] says why it is shown instead of the microphone. */
+    private fun ask(note: String? = null, keyboard: Boolean = false) {
+        run++
+        http?.cancel()
+        asked = null
         val field = EditText(context).apply {
             hint = context.getString(R.string.asst_phone_hint)
             setTextColor(palette.text)
             setHintTextColor(palette.muted)
+            textSize = 16f
+            background = null
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            maxLines = 4
+            setPadding(dp(4), dp(10), dp(4), dp(10))
         }
-        val send: Pair<Int, () -> Unit> = R.string.asst_phone_ask to {
+        fun submit() {
             val request = field.text.toString().trim()
-            if (request.isNotEmpty()) handle(request)
+            if (request.isEmpty()) return
+            context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(field.windowToken, 0)
+            handle(request)
         }
-        show(
-            intro, field,
-            R.string.asst_phone_circle to { circle() }, R.string.asst_phone_speak to { listen() }, send,
-            R.string.common_close to { stop() },
-        )
+        val action = icon(R.drawable.asst_ic_mic, R.string.asst_phone_speak) {
+            if (field.text.isBlank()) listen() else submit()
+        }
+        field.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                val empty = s.isNullOrBlank()
+                action.setImageResource(if (empty) R.drawable.asst_ic_mic else R.drawable.asst_ic_send)
+                action.contentDescription = context.getString(if (empty) R.string.asst_phone_speak else R.string.asst_phone_ask)
+            }
+        })
+        val bar = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = AppTheme.rounded(context, palette.key, 28f)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            addView(icon(R.drawable.asst_ic_circle, R.string.asst_phone_circle) { circle() })
+            addView(field, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(action)
+        }
+        val box = column()
+        if (note != null) box.addView(words(note, 13f, palette.muted))
+        box.addView(bar)
+        close()
+        put(box)
+        if (keyboard) {
+            field.requestFocus()
+            field.post { context.getSystemService(InputMethodManager::class.java).showSoftInput(field, 0) }
+        }
     }
 
     private fun deaf() {
@@ -214,29 +290,94 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         recognizer = null
     }
 
-    /** Hears one request with the phone's speech service and handles it. */
-    private fun listen() {
+    private fun orb(start: OrbMood): OrbView {
+        val orb = OrbView(context)
+        orb.colors(palette)
+        orb.mood = start
+        var last = System.nanoTime()
+        orb.postOnAnimation(object : Runnable {
+            override fun run() {
+                if (!orb.isAttachedToWindow) return
+                val now = System.nanoTime()
+                val moving = orb.step((now - last) / 1e9f, ValueAnimator.areAnimatorsEnabled())
+                last = now
+                if (moving || orb.mood != OrbMood.IDLE) orb.postOnAnimation(this)
+            }
+        })
+        return orb
+    }
+
+    private fun centred(child: View, size: Int) = FrameLayout(context).apply {
+        addView(child, FrameLayout.LayoutParams(dp(size), dp(size), Gravity.CENTER))
+    }
+
+    /** The bottom row: circle on the left, [middle] in the centre and the keyboard on the right. */
+    private fun dock(middle: View) = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        addView(icon(R.drawable.asst_ic_circle, R.string.asst_phone_circle) { circle() })
+        addView(middle, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(icon(R.drawable.asst_ic_keyboard, R.string.asst_phone_keyboard) { ask(keyboard = true) })
+    }
+
+    /** The voice panel: what is heard, above the orb. Gives back both so that they can be changed. */
+    private fun voice(status: String, mood: OrbMood, tap: () -> Unit): Pair<TextView, OrbView> {
+        close()
+        asked = null
+        val shown = words(status, 20f, palette.text).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+        }
+        val orb = orb(mood)
+        orb.contentDescription = context.getString(R.string.asst_phone_speak)
+        orb.setOnClickListener { tap() }
+        put(column().apply {
+            addView(shown)
+            addView(dock(centred(orb, 96)))
+        })
+        return shown to orb
+    }
+
+    /** Hears one request and handles it, trying the next speech service when one fails before hearing anything. */
+    private fun listen(from: Int = 0) {
         run++
         http?.cancel()
+        deaf()
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             close()
             startAssistantActivity(Intent(context, MicPermissionActivity::class.java))
             hide()
             return
         }
-        if (!SpeechRecognizer.isRecognitionAvailable(context)) return ask(context.getString(R.string.asst_voice_no_service))
-        val shown = show(
-            context.getString(R.string.asst_phone_listening), null,
-            R.string.asst_phone_keyboard to { ask() }, R.string.common_close to { stop() },
-        )
-        val made = Recognizers.create(context)
+        val services: List<ComponentName?> = Recognizers.others(context).ifEmpty { listOf(null) }
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+            voice(context.getString(R.string.asst_voice_no_service), OrbMood.IDLE) { listen() }
+            return
+        }
+        val (shown, orb) = voice(context.getString(R.string.asst_phone_listening), OrbMood.LISTENING) { recognizer?.stopListening() }
+        orb.contentDescription = context.getString(R.string.asst_phone_stop)
+        // Stays in voice mode after a failure: the orb starts again and the keyboard is one tap away.
+        fun rest(message: String) {
+            deaf()
+            orb.level = 0f
+            orb.mood = OrbMood.IDLE
+            orb.contentDescription = context.getString(R.string.asst_phone_speak)
+            orb.setOnClickListener { listen() }
+            shown.text = context.getString(R.string.asst_phone_try_again, message)
+        }
+        val made = runCatching { Recognizers.create(context, services.getOrNull(from)) }.getOrNull()
+            ?: return rest(context.getString(R.string.asst_voice_no_service))
         recognizer = made
+        var speaking = false
         fun heard(results: Bundle?) =
             results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }
         made.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {}
-            override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBeginningOfSpeech() {
+                speaking = true
+            }
+            override fun onRmsChanged(rmsdB: Float) {
+                if (recognizer === made) orb.level = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
+            }
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
             override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -247,13 +388,19 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
             override fun onResults(results: Bundle?) {
                 if (recognizer !== made) return
-                val words = heard(results) ?: return ask(context.getString(R.string.asst_dict_nothing_heard))
+                val request = heard(results) ?: return rest(context.getString(R.string.asst_phone_nothing_heard))
                 deaf()
-                handle(words)
+                handle(request)
             }
 
             override fun onError(error: Int) {
-                if (recognizer === made) ask(context.getString(R.string.asst_dict_nothing_heard))
+                if (recognizer !== made) return
+                val silence = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                when {
+                    silence -> rest(context.getString(R.string.asst_phone_nothing_heard))
+                    !speaking && from + 1 < services.size -> ui.post { if (recognizer === made) listen(from + 1) }
+                    else -> rest(context.getString(R.string.asst_phone_voice_error, error))
+                }
             }
         })
         made.startListening(
@@ -265,6 +412,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     /** What needs no model is done here; anything else goes to it. */
     private fun handle(request: String) {
+        asked = request
         when (val own = Personal.read(request)) {
             Personal.Ask.Todos -> checklist()
             Personal.Ask.Summary -> tell(PersonalTools.summary(context))
@@ -278,12 +426,11 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     private fun checklist() {
         card(
-            context.getString(R.string.personal_todos), null, emptyList(), listOf(R.string.common_close to { stop() }),
+            context.getString(R.string.personal_todos), emptyList(), emptyList(),
             TodoViews.list(context, palette),
         )
     }
 
-    /** A tool of the Assistant section that the model asked for. */
     /** A tool of the Assistant section that the model asked for. */
     private fun personal(request: String, done: MutableList<String>, call: ToolCall) {
         if (done.size >= PhoneActions.MAX_STEPS) return tell(context.getString(R.string.asst_phone_too_many))
@@ -301,7 +448,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         if (step.free) {
             go()
         } else {
-            show(step.title + "\n\n" + step.detail, null, R.string.asst_phone_allow to go, R.string.asst_phone_stop to { stop() })
+            show(step.title + "\n\n" + step.detail, R.string.asst_phone_allow to go, R.string.asst_phone_stop to { stop() })
         }
     }
 
@@ -340,9 +487,9 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     private fun choose(found: List<App>, pick: (App) -> Unit) {
         card(
-            context.getString(R.string.asst_phone_which), null,
+            context.getString(R.string.asst_phone_which),
             found.take(MAX_CHOICES).map { app -> app.name to { pick(app) } },
-            listOf(R.string.common_close to { stop() }),
+            emptyList(),
         )
     }
 
@@ -353,7 +500,10 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         val id = ++run
         val wire = HttpsHostHttp(120_000, loopbackHttp = true)
         http = wire
-        show(context.getString(R.string.asst_thinking), null, R.string.asst_phone_stop to { stop() })
+        card(
+            context.getString(R.string.asst_thinking), emptyList(), listOf(R.string.asst_phone_stop to { stop() }),
+            centred(orb(OrbMood.THINKING), 72),
+        )
         Thread {
             val answer = try {
                 Result.success(AssistantClient(settings, wire).ask(Prepared("Phone", messages)).text)
@@ -395,49 +545,66 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         setOnClickListener { click() }
     }
 
-    private fun show(words: String, field: EditText?, vararg buttons: Pair<Int, () -> Unit>): TextView =
-        card(words, field, emptyList(), buttons.toList())
+    private fun icon(drawable: Int, label: Int, click: () -> Unit) = ImageButton(context).apply {
+        setImageResource(drawable)
+        imageTintList = ColorStateList.valueOf(palette.text)
+        background = AppTheme.rounded(context, palette.key, 24f)
+        contentDescription = context.getString(label)
+        layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+        setOnClickListener { click() }
+    }
 
-    /**
-     * The panel: the words, any choices, an optional box to type in, and its buttons. It is a bottom sheet or a
-     * floating card beside the bubble, as chosen in the assistant settings. Gives back the view of the words.
-     */
+    private fun words(text: String, size: Float, color: Int) = TextView(context).apply {
+        this.text = context.ui(text)
+        textSize = size
+        setTextColor(color)
+        setPadding(dp(4), dp(4), dp(4), dp(8))
+    }
+
+    private fun column() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+
+    /** Puts [content] in the panel: a bottom sheet or a floating card, as chosen in the assistant settings. */
+    private fun put(content: LinearLayout) {
+        val asSheet = assistantSettings(context).bubbleSheet
+        content.setPadding(dp(12), dp(12), dp(12), dp(12))
+        content.background = if (asSheet) {
+            GradientDrawable().apply {
+                val r = dp(28).toFloat()
+                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+                setColor(palette.surface)
+                setStroke(dp(1), palette.outline)
+            }
+        } else {
+            AppTheme.card(context, palette, 28f)
+        }
+        content.isClickable = true
+        val margin = if (asSheet) 0 else dp(12)
+        root?.addView(content, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(margin, margin, margin, margin) })
+        root?.requestApplyInsets()
+    }
+
+    private fun show(words: String, vararg buttons: Pair<Int, () -> Unit>): TextView =
+        card(words, emptyList(), buttons.toList())
+
+    /** An answer or a question: the words, any choices and its buttons. Gives back the view of the words. */
     private fun card(
-        words: String, field: EditText?, picks: List<Pair<String, () -> Unit>>, buttons: List<Pair<Int, () -> Unit>>,
-        extra: View? = null,
+        words: String, picks: List<Pair<String, () -> Unit>>, buttons: List<Pair<Int, () -> Unit>>, extra: View? = null,
     ): TextView {
         close()
-        val asSheet = assistantSettings(context).bubbleSheet
-        val card = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(12))
-            background = if (asSheet) {
-                GradientDrawable().apply {
-                    val r = dp(24).toFloat()
-                    cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                    setColor(palette.surface)
-                    setStroke(dp(1), palette.outline)
+        val card = column()
+        val text = words(words, 16f, palette.text)
+        val inside = column().apply {
+            asked?.let { request ->
+                val bubble = words(request, 14f, palette.text).apply {
+                    background = AppTheme.rounded(context, palette.accentSoft, 18f)
+                    setPadding(dp(14), dp(8), dp(14), dp(8))
                 }
-            } else {
-                AppTheme.card(context, palette, 20f)
+                addView(bubble, LinearLayout.LayoutParams(-2, -2).apply {
+                    gravity = Gravity.END
+                    marginStart = dp(48)
+                    bottomMargin = dp(8)
+                })
             }
-        }
-        if (asSheet) {
-            val title = TextView(context).apply {
-                setText(R.string.asst_bubble_group)
-                textSize = 12f
-                setTextColor(palette.muted)
-                setPadding(0, 0, 0, dp(8))
-            }
-            card.addView(title)
-        }
-        val text = TextView(context).apply {
-            this.text = context.ui(words)
-            textSize = 16f
-            setTextColor(palette.text)
-        }
-        val inside = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
             addView(text)
             if (extra != null) addView(extra)
             for ((name, click) in picks) addView(button(name, false, click), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
@@ -449,24 +616,27 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         }
         scroll.addView(inside)
         card.addView(scroll, LinearLayout.LayoutParams(-1, -2))
-        if (field != null) {
-            field.background = AppTheme.rounded(context, palette.key, 12f, palette.outline)
-            field.setPadding(dp(12), dp(10), dp(12), dp(10))
-            card.addView(field, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-        }
         val row = LinearLayout(context)
         for ((label, click) in buttons) {
-            val primary = label == R.string.asst_phone_ask || label == R.string.asst_phone_allow
+            val primary = label == R.string.asst_phone_allow
             row.addView(button(context.getString(label), primary, click), LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = dp(6) })
         }
-        card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-        card.isClickable = true
-        root?.addView(card, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        if (buttons.isEmpty()) {
+            // An answer ends with the microphone, so the next request is one tap away.
+            val mic = icon(R.drawable.asst_ic_mic, R.string.asst_phone_speak) { listen() }.apply {
+                background = AppTheme.rounded(context, palette.accent, 28f)
+                imageTintList = ColorStateList.valueOf(palette.onAccent)
+            }
+            card.addView(dock(centred(mic, 56)), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        } else {
+            card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        }
+        put(card)
         return text
     }
 
     private fun confirm(words: String, go: () -> Unit) {
-        show(words, null, R.string.asst_phone_allow to go, R.string.asst_phone_stop to { stop() })
+        show(words, R.string.asst_phone_allow to go, R.string.asst_phone_stop to { stop() })
     }
 
     /** Sends the request with the screen's text; the answer is words, an app to open or a tool of the Assistant. */
@@ -497,7 +667,11 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
     /** A layer to draw a circle on; what lies inside it is what the question is about. */
     private fun circle() {
         close()
-        if (seen.isEmpty()) return tell(context.getString(R.string.asst_overlay_cant_read))
+        run++
+        http?.cancel()
+        asked = null
+        if (seen.isEmpty()) return tell(context.getString(R.string.asst_phone_no_screen_text))
+        root?.windowToken?.let { context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it, 0) }
         val ink = InkView(context).apply { colors(palette) }
         val layer = FrameLayout(context).apply {
             setBackgroundColor(0x22000000)
@@ -519,23 +693,39 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
                     if (it.dragging) ink.draw(it.points)
                 }
                 MotionEvent.ACTION_UP -> {
-                    val round = gesture?.isCircle(dp(24).toFloat()) == true
+                    val drawn = gesture?.dragging == true
                     gesture = null
-                    close()
-                    if (!round) stop() else {
-                        val inside = seen.filter {
-                            val b = it.bounds
-                            it.info.text.isNotBlank() && Region.covers(raw, Box(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat()))
-                        }
-                        if (inside.isEmpty()) tell(context.getString(R.string.asst_overlay_cant_read))
-                        else explain(context.getString(R.string.asst_phone_explain), PhoneActions.describe(inside.map { it.info }, assistantSettings(context).maxChars))
-                    }
+                    val inside = picked(raw, drawn)
+                    if (inside.isEmpty()) tell(context.getString(R.string.asst_phone_nothing_there))
+                    else explain(context.getString(R.string.asst_phone_explain), PhoneActions.describe(inside.map { it.info }, assistantSettings(context).maxChars))
                 }
-                MotionEvent.ACTION_CANCEL -> stop()
+                MotionEvent.ACTION_CANCEL -> ask()
             }
             true
         }
+        layer.addView(
+            words(context.getString(R.string.asst_phone_circle_hint), 15f, palette.text).apply {
+                background = AppTheme.card(context, palette, 20f)
+                setPadding(dp(16), dp(10), dp(16), dp(10))
+            },
+            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(56) },
+        )
         root?.addView(layer, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    /** The text a tap or a drawn line points at, in screen places. */
+    private fun picked(line: List<Point>, drawn: Boolean): List<Seen> {
+        if (line.isEmpty()) return emptyList()
+        val box = Box.around(line)
+        fun area(s: Seen) = s.bounds.width().toLong() * s.bounds.height()
+        fun touches(s: Seen) = s.bounds.left <= box.right && s.bounds.right >= box.left &&
+            s.bounds.top <= box.bottom && s.bounds.bottom >= box.top
+        val surrounded = if (!drawn) emptyList() else seen.filter {
+            val x = it.bounds.exactCenterX()
+            val y = it.bounds.exactCenterY()
+            x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
+        }
+        return surrounded.ifEmpty { listOfNotNull(seen.filter(::touches).minByOrNull(::area)) }
     }
 
     private companion object {

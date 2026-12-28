@@ -32,7 +32,7 @@ This is an experimental feature, so it is under [**Settings > Experimental**](..
 
 1. With the assistant on, open **Settings > Experimental**, switch on **Assistant Bubble outside WhatCode**, read what is sent and tap **Agree**.
 2. Pick WhatCode as the digital assistant app and allow it to use text from the screen.
-3. Hold Home or Power, then type what you want and tap **Ask**, tap **Speak** to say it, or tap **Circle** and draw around something to have it explained.
+3. Hold Home or Power and say what you want: it opens listening. Tap the orb to finish, or to try again. The keyboard button switches to typing, and the circle button lets you draw around or tap something to have it explained.
 
 A request such as "open YouTube" opens the app without asking your assistant service. It asks first unless **Open apps without asking** is on. The words *open*, *launch* and *start* are recognised in English only.
 

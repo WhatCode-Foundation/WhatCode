@@ -15,11 +15,11 @@ class MicPermissionActivity : Activity() {
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            AssistService.running?.summon()
-        } else {
-            Toast.makeText(this, R.string.asst_dict_mic_denied, Toast.LENGTH_LONG).show()
-        }
+        val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+        AssistService.micRefused = !granted
+        if (!granted) Toast.makeText(this, R.string.asst_dict_mic_denied, Toast.LENGTH_LONG).show()
+        // Comes back either way: without the microphone the bubble still takes typing.
+        AssistService.running?.summon()
         finish()
     }
 }
