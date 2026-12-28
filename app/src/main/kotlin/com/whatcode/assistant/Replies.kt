@@ -89,14 +89,34 @@ object Replies {
         return out.toString()
     }
 
-    /** The words of a reply that is still arriving: its "say", or the text itself when it is not the JSON asked for. */
+    private val THOUGHT_END = Regex("</(think|thought|reasoning)>")
+    private val ACTION_KEY = Regex("\"(say|actions|tool|tool_calls)\"\\s*:")
+    private val CALL_TAG = Regex("<(tool_call|function)\\b")
+
+    /**
+     * The words of a reply that is still arriving: its "say", or the text itself when it is not the JSON asked for.
+     * Words a model puts before the JSON are kept, and the actions themselves are never shown.
+     */
     fun preview(partial: String): String {
-        val text = partial.trimStart()
-        if (text.startsWith("<think") || text.startsWith("<thought") || text.startsWith("<reasoning")) {
-            val end = Regex("</(think|thought|reasoning)>").find(text) ?: return ""
-            return preview(text.substring(end.range.last + 1))
+        var text = partial.trimStart()
+        // Some models send only the closing tag of their thinking.
+        val thought = THOUGHT_END.findAll(text).lastOrNull { ACTION_KEY.find(text.substring(0, it.range.first)) == null }
+        if (thought != null) {
+            text = text.substring(thought.range.last + 1).trimStart()
+        } else if (text.startsWith("<think") || text.startsWith("<thought") || text.startsWith("<reasoning")) {
+            return ""
         }
-        if (!text.startsWith("{") && !text.startsWith("```json")) return text
+        if (!text.startsWith("{") && !text.startsWith("```json")) {
+            // A call written as a tag is an action too. Inside the JSON, such a tag is part of a file.
+            val tag = CALL_TAG.find(text)
+            if (tag != null) return preview(text.substring(0, tag.range.first))
+            val key = ACTION_KEY.find(text) ?: return text
+            val brace = text.lastIndexOf('{', key.range.first)
+            if (brace < 0) return text
+            val before = text.substring(0, brace).trimEnd().removeSuffix("```json").removeSuffix("```").trimEnd()
+            val said = preview(text.substring(brace))
+            return listOf(before, said).filter { it.isNotEmpty() }.joinToString("\n\n")
+        }
         val start = Regex("\"say\"\\s*:\\s*\"").find(text) ?: return ""
         val out = StringBuilder()
         var i = start.range.last + 1

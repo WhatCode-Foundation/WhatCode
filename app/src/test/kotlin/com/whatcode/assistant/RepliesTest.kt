@@ -32,6 +32,9 @@ class RepliesTest {
         assertEquals("Hello\nthere \"you", Replies.preview("""{"say": "Hello\nthere \"you"""))
         assertEquals("", Replies.preview("""{"actions": [{"tool""""))
         assertEquals("Plain words", Replies.preview("Plain words"))
+        assertEquals("I will edit it.", Replies.preview("""I will edit it. {"actions": [{"tool": "edit_file", "args": {"new": "a\n"""))
+        assertEquals("Done", Replies.preview("""thinking</think>{"say": "Done"}"""))
+        assertEquals("Now.", Replies.preview("""Now.<tool_call>{"name": "edit_file"}"""))
         assertEquals("Write(style.css)", Replies.writing("""{"say":"","actions":[{"tool":"write_file","args":{"path":"style.css","content":"bo"""))
     }
 
