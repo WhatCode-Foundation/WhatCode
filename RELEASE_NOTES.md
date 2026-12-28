@@ -14,6 +14,7 @@
 
 ## ✨ Newly added
 
+- The Assistant can send a screenshot when an app shares no text, if you switch that on ([`febd59b`](https://github.com/WhatCode-Foundation/WhatCode/commit/febd59b7d1ec2f6d8c7e7deac26ec4286f5c2654))
 - **Quick setup** for OpenRouter, OpenAI, Gemini and Groq: pick one, paste your key and choose a model ([`7e2369f`](https://github.com/WhatCode-Foundation/WhatCode/commit/7e2369ffa2179e8c49a0f94661b52d280ff03e9b))
 - Say “hey assistant”, or your own phrase, to open the **Assistant**, also with the screen off; it is heard on the phone after a one-time model download ([`f2726d6`](https://github.com/WhatCode-Foundation/WhatCode/commit/f2726d6d63538c402044c703bb46ae57107523d2))
 - Apps asked for on the lock screen open after you unlock, and risky actions can be set to wait for the unlock ([`14af903`](https://github.com/WhatCode-Foundation/WhatCode/commit/14af9034ffebb88c8a707b78864f77de35271b77))
@@ -32,6 +33,8 @@
 
 ## ⚙️ Changed
 
+- The nightly download moved to the `nightly-build` tag. Install the next nightly by hand once; updates work again after that ([`a72a58a`](https://github.com/WhatCode-Foundation/WhatCode/commit/a72a58ac0af75a6d1c608d44ae66edebbfd88828))
+- Assistant settings are split into Voice, Model, Chats and Privacy pages, with drop-down lists ([`b20bbc6`](https://github.com/WhatCode-Foundation/WhatCode/commit/b20bbc6f9d748e528e923adde695f30dbd622433))
 - The whole Assistant is now marked as Beta, not only its bubble ([`6450a5a`](https://github.com/WhatCode-Foundation/WhatCode/commit/6450a5a2b147b0da8b38c0db937503767fd99230))
 - The Agent and the Assistant now have separate settings. An address or key saved in one fills the other only where it is empty ([`48e2ffc`](https://github.com/WhatCode-Foundation/WhatCode/commit/48e2ffc8bac974f1b45050d335119deb4cafaf6f))
 - Every settings page now ends with an Experimental section, and **Assistant** outside WhatCode moved from the Experimental page, which is gone, to Settings > Tools > Assistant ([`6b29ff4`](https://github.com/WhatCode-Foundation/WhatCode/commit/6b29ff4a0d82bc5f84838d9741916e1b68fa74fc))
