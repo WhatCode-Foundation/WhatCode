@@ -19,6 +19,9 @@
 - Drag **Assistant Bubble** (Beta) onto **×** to hide it ([`e6c7155`](https://github.com/WhatCode-Foundation/WhatCode/commit/e6c715565e392359fd575a00bfe3211858ad162f))
 - A new **Settings > Experimental** page for unfinished features ([`427a82d`](https://github.com/WhatCode-Foundation/WhatCode/commit/427a82dc657c249316486b4284ca764d8f52bbb1))
 - **Assistant Bubble** can work in other apps (experimental) ([`d769a63`](https://github.com/WhatCode-Foundation/WhatCode/commit/d769a63a41ec69a0083ac3ae55fa1aa953d038a7), [`b3a5588`](https://github.com/WhatCode-Foundation/WhatCode/commit/b3a5588c55393cbf15357f195b7fa8e8619dd01a), [`05a07cc`](https://github.com/WhatCode-Foundation/WhatCode/commit/05a07ccb5afa737b6a26d204511d8f7fb5bc7896))
+- Speak to **Assistant Bubble**, or call it by holding Home or Power ([`bbf0c8b`](https://github.com/WhatCode-Foundation/WhatCode/commit/bbf0c8b36123636d1317fe00df121e24be56a994))
+- "Open YouTube" opens the app directly, even from part of its name ([`bbf0c8b`](https://github.com/WhatCode-Foundation/WhatCode/commit/bbf0c8b36123636d1317fe00df121e24be56a994))
+- Choose a floating card or a bottom sheet for **Assistant Bubble** ([`bbf0c8b`](https://github.com/WhatCode-Foundation/WhatCode/commit/bbf0c8b36123636d1317fe00df121e24be56a994))
 
 ## 🚀 Improved
 
