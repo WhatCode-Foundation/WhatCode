@@ -1,6 +1,9 @@
 package com.whatcode.assistant
 
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Semaphore
+import kotlin.concurrent.thread
 
 /** One action that is ready: what will happen, in words for the person, and the code that does it. */
 class Step(
@@ -50,6 +53,9 @@ interface Stage {
 
     /** One answer per question, empty for a skipped one; null when they could not be asked or the task was stopped. */
     fun questions(questions: List<UserQuestion>): List<String>? = null
+
+    /** How many helpers may run at the same time. */
+    val helperLimit: Int get() = 1
 }
 
 /**
@@ -186,7 +192,9 @@ class Engine(
             }
             // Another round is only worth its wait when the model has something to learn from this one.
             var finished = trustDone && reply.done && calls.none { it.tool in READING_TOOLS || it.tool.startsWith(AppTools.PLUGIN_PREFIX) }
-            for (call in calls) {
+            // Helpers asked for next to each other run at the same time; their results are taken in order.
+            val ready = HashMap<Int, Ran>()
+            for ((at, call) in calls.withIndex()) {
                 if (stopped) return
                 // Asking the person needs no permission card: answering is their say.
                 if (call.tool == Questions.TOOL) {
@@ -204,33 +212,13 @@ class Engine(
                     // What follows was planned without knowing the answers.
                     break
                 }
-                var refused = false
-                var opened = false
-                var ok = true
-                var result = try {
-                    if (call.args.values.any { it.contains(ChatMemory.CLEARED) }) {
-                        throw ToolError("That text was cleared from memory. Read the file and give the real text.")
-                    }
-                    val step = stage.plan(call)
-                    if (call in denied || !allowed(step)) {
-                        refused = true
-                        finished = false
-                        ok = false
-                        "The person denied this. It did not run."
-                    } else {
-                        if (stopped) return
-                        stage.working(step.title)
-                        step.run().also { opened = call.tool == AppTools.SKILL_TOOL }
-                    }
-                } catch (e: ToolError) {
-                    finished = false
-                    ok = false
-                    "Not done: ${e.message}"
-                } catch (e: Exception) {
-                    finished = false
-                    ok = false
-                    "Failed: ${e.message ?: e.javaClass.simpleName}"
-                }
+                if (call.tool == SubAgent.TOOL && at !in ready) ready.putAll(together(calls, at, denied))
+                val ran = ready[at] ?: perform(call, denied) ?: return
+                val refused = ran.refused
+                val opened = ran.opened
+                val ok = ran.ok
+                val result = ran.result
+                if (!ok) finished = false
                 stage.did(call, result, ok)
                 if (ok && call.tool == "todo_write") todo = call.arg("todos")
                 val times = (seen[call to result] ?: 0) + 1
@@ -255,6 +243,73 @@ class Engine(
             stage.remember(messages.drop(1))
         }
         if (!stopped) stage.say("I stopped after $rounds steps. Ask me again to go on.")
+    }
+
+    private class Ran(val result: String, val ok: Boolean, val refused: Boolean = false, val opened: Boolean = false)
+
+    private fun guarded(work: () -> Ran): Ran = try {
+        work()
+    } catch (e: ToolError) {
+        Ran("Not done: ${e.message}", false)
+    } catch (e: Exception) {
+        Ran("Failed: ${e.message ?: e.javaClass.simpleName}", false)
+    }
+
+    /** The step of [call] when it may run, or what to answer instead. */
+    private fun prepare(call: ToolCall, denied: Set<ToolCall>): Pair<Step?, Ran?> {
+        var step: Step? = null
+        val instead = guarded {
+            if (call.args.values.any { it.contains(ChatMemory.CLEARED) }) {
+                throw ToolError("That text was cleared from memory. Read the file and give the real text.")
+            }
+            val planned = stage.plan(call)
+            if (call in denied || !allowed(planned)) {
+                Ran("The person denied this. It did not run.", false, refused = true)
+            } else {
+                step = planned
+                Ran("", true)
+            }
+        }
+        return if (step != null) step to null else null to instead
+    }
+
+    /** Null when the task was stopped before the action could run. */
+    private fun perform(call: ToolCall, denied: Set<ToolCall>): Ran? {
+        val (step, instead) = prepare(call, denied)
+        if (step == null) return instead
+        if (stopped) return null
+        return guarded {
+            stage.working(step.title)
+            Ran(step.run(), true, opened = call.tool == AppTools.SKILL_TOOL)
+        }
+    }
+
+    /** Asks about the helpers that start at [from] one by one, then runs the approved ones side by side. */
+    private fun together(calls: List<ToolCall>, from: Int, denied: Set<ToolCall>): Map<Int, Ran> {
+        val out = ConcurrentHashMap<Int, Ran>()
+        val steps = ArrayList<Pair<Int, Step>>()
+        var i = from
+        while (i < calls.size && calls[i].tool == SubAgent.TOOL && !stopped) {
+            val (step, instead) = prepare(calls[i], denied)
+            if (step != null) steps.add(i to step)
+            if (instead != null) {
+                out[i] = instead
+                if (instead.refused) break
+            }
+            i++
+        }
+        val gate = Semaphore(stage.helperLimit.coerceAtLeast(1))
+        steps.map { (at, step) ->
+            thread(name = "helper-$at") {
+                gate.acquireUninterruptibly()
+                try {
+                    out[at] = if (stopped) Ran("Not done: stopped.", false) else guarded { Ran(step.run(), true) }
+                } finally {
+                    gate.release()
+                }
+            }
+        }.forEach { it.join() }
+        return out
     }
 
     /** The person's own words, so they are not marked as mere information. */

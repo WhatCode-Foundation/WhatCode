@@ -170,6 +170,8 @@
     <string name="set_a_asst_key_address_note">The key is kept for this address only. Changing the address means typing the key again.</string>
     <string name="set_a_asst_max_chars">Most text sent</string>
     <string name="set_a_asst_max_chars_note">Longer selections and diffs are cut, and what is left out is said in the text shown before sending.</string>
+    <string name="set_a_asst_helpers">Helpers at the same time</string>
+    <string name="set_a_asst_helpers_note">The most helper agents that may work at once. Each one sends its own requests.</string>
     <string name="set_a_asst_vision">Send screenshots to model (vision)</string>
     <string name="set_a_asst_vision_note">Turn on only if your model supports image inputs. When on, web testing sub-agents can inspect screenshots visually instead of relying only on layout checks.</string>
     <string name="set_a_asst_section_key">KEY</string>

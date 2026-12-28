@@ -22,6 +22,8 @@ import com.whatcode.accessibility.Modal
 import com.whatcode.assistant.assistantSettings
 import com.whatcode.adaptive.SidebarDock
 import com.whatcode.files.Workspace
+import com.whatcode.assistant.AgentRun
+import com.whatcode.assistant.HelperViews
 import com.whatcode.palette.Command
 import com.whatcode.plugins.ui.PluginPanel
 import com.whatcode.plugins.ui.Surface
@@ -276,10 +278,20 @@ class Sidebar(
     private val termuxPanel = simplePanel(activity.getString(R.string.exp_termux_files))
     private val agentModel = panelRow { host.pickAgentModel(false) }
     private val agentSmallModel = panelRow { host.pickAgentModel(true) }
-    private val agentPanel = simplePanel(activity.getString(R.string.exp_agent)).apply {
+    private val agentHelpers = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+    private val refreshHelpers = object : Runnable {
+        override fun run() {
+            if (!agentPanel.isShown) return
+            HelperViews.list(activity, agentHelpers, palette)
+            // Only running helpers change.
+            if (AgentRun.working != null) agentHelpers.postDelayed(this, 1_000L)
+        }
+    }
+    private val agentPanel: LinearLayout = simplePanel(activity.getString(R.string.exp_agent)).apply {
         // Under the title, above Settings.
         addView(agentModel, 1, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)))
         addView(agentSmallModel, 2, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)))
+        addView(ScrollView(activity).apply { addView(agentHelpers) }, 3, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
     }
 
     private fun panelRow(tap: () -> Unit) = TextView(activity).apply {
@@ -300,6 +312,10 @@ class Sidebar(
         val settings = assistantSettings(activity)
         agentModel.text = activity.getString(R.string.model_row_main, settings.model.ifEmpty { activity.getString(R.string.agent_no_model) })
         agentSmallModel.text = activity.getString(R.string.model_row_small, settings.smallModel.ifEmpty { activity.getString(R.string.model_pick_same) })
+        HelperViews.list(activity, agentHelpers, palette)
+        agentHelpers.removeCallbacks(refreshHelpers)
+        // After the panel has been shown.
+        agentHelpers.postDelayed(refreshHelpers, 500L)
     }
 
     init {

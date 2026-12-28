@@ -13,6 +13,7 @@ import com.whatcode.plugins.ui.UiParser
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The agent's state, which outlives its screen: the session, the task that runs, the question being asked and what
@@ -68,8 +69,27 @@ object AgentRun {
     /** The folder the agent works on, or null when none it can use is open. */
     val project: String? get() = folder
 
-    /** The last few actions of the helper that is running. */
-    val live = ArrayList<String>()
+    /** The helpers of the session that is shown, oldest first. Main thread. */
+    val helpers = ArrayList<HelperRecord>()
+
+    private var app: Context? = null
+
+    private fun refresh() {
+        changed()
+        app?.let { AgentService.sync(it) }
+    }
+
+    private fun helpersFile(context: Context, id: Long) = File(home(context), "$id.helpers")
+
+    private fun loadHelpers(context: Context) {
+        helpers.clear()
+        val file = helpersFile(context, session.id)
+        if (file.isFile) helpers.addAll(HelperRecord.read(runCatching { file.readText() }.getOrDefault("")))
+    }
+
+    private fun saveHelpers(context: Context) {
+        runCatching { helpersFile(context, session.id).writeText(HelperRecord.write(helpers)) }
+    }
 
     private val declined = HashSet<String>()
 
@@ -122,7 +142,9 @@ object AgentRun {
         activePlan = null
         currentRound = 0
         session = sessions(context).firstOrNull() ?: AgentSession(System.currentTimeMillis())
-        changed()
+        app = context.applicationContext
+        loadHelpers(context)
+        refresh()
     }
 
     fun sessions(context: Context): List<AgentSession> = home(context).listFiles { f -> f.name.endsWith(".json") }.orEmpty()
@@ -131,10 +153,11 @@ object AgentRun {
     fun show(chosen: AgentSession) {
         if (working != null) return
         session = chosen
+        app?.let { loadHelpers(it) }
         before.clear()
         activePlan = null
         currentRound = 0
-        changed()
+        refresh()
     }
 
     fun memory(context: Context): String = memoryFile(context).let { if (it.isFile) it.readText() else "" }
@@ -148,6 +171,7 @@ object AgentRun {
             home(context).listFiles { f -> f.name.endsWith(".json") }.orEmpty().sortedByDescending { it.name }
                 .drop(MAX_SESSIONS).forEach {
                     File(it.parentFile, it.name.removeSuffix(".json") + ".chat").delete()
+                    File(it.parentFile, it.name.removeSuffix(".json") + ".helpers").delete()
                     it.delete()
                 }
         }
@@ -156,7 +180,7 @@ object AgentRun {
     private fun add(context: Context, who: String, text: String, detail: String = "") {
         session.add(who, text, detail)
         save(context)
-        changed()
+        refresh()
     }
 
     fun answer(decision: Decision) {
@@ -164,33 +188,35 @@ object AgentRun {
         pending = null
         asked.decision = decision
         asked.answered.countDown()
-        changed()
+        refresh()
     }
 
     fun reply(words: String) {
         val open = asking ?: return
         open.answer(words)
         if (open.finished) asking = null
-        changed()
+        refresh()
     }
 
     fun stop() {
         if (working == null) return
         run++
         engine?.stop()
-        helper?.stop()
+        for (one in active.values) one.stop()
+        val stoppedBy = app?.getString(R.string.agent_helper_stopped).orEmpty()
+        for (record in helpers) record.end(HelperRecord.STOPPED, stoppedBy)
+        app?.let { saveHelpers(it) }
         sandbox?.stop()
         http?.cancel()
         asking?.cancel()
         asking = null
         answer(Decision.DENY)
-        live.clear()
         streamingThinking = ""
         streamingText = ""
         engine = null
         working = null
         session.add("step", "Stopped.")
-        changed()
+        refresh()
     }
 
     /** Retries the last request after a stop or error. */
@@ -275,8 +301,31 @@ object AgentRun {
         add(context, "step", if (failed == 0) context.getString(R.string.asst_run_put_back_all, count) else context.getString(R.string.asst_run_put_back_fail, failed, count))
     }
 
-    /** The engine of the helper that is running, so that Stop reaches it. */
-    @Volatile private var helper: Engine? = null
+    /** What a running helper is stopped with. Each has its own connection, so one can be ended alone. */
+    private class Active(val engine: Engine, private val wire: HttpsHostHttp) {
+        fun stop() {
+            engine.stop()
+            wire.cancel()
+        }
+    }
+
+    private val active = ConcurrentHashMap<Int, Active>()
+
+    /** One permission card at a time. */
+    private val askLock = Any()
+
+    /** Changes and commands of helpers run one at a time. */
+    private val toolLock = Any()
+    private val LOCKED = setOf("write_file", "edit_file", "create_folder", "delete_file", "propose_edit", "run_command", "run_code")
+
+    /** Ends one helper; the agent goes on with what the others find. Main thread. */
+    fun stopHelper(number: Int) {
+        val one = active[number] ?: return
+        one.stop()
+        helpers.firstOrNull { it.id == number }?.end(HelperRecord.STOPPED, app?.getString(R.string.agent_helper_stopped).orEmpty())
+        if (pending?.helper == number) answer(Decision.DENY) else refresh()
+        app?.let { saveHelpers(it) }
+    }
 
     fun ask(context: Context, request: String): String? {
         if (working != null) return context.getString(R.string.asst_run_still_working)
@@ -303,8 +352,10 @@ object AgentRun {
         val wire = HttpsHostHttp(if (local) 600_000 else 120_000, loopbackHttp = true)
         sandbox = box
         http = wire
+        this.app = app
         working = app.getString(R.string.asst_thinking)
-        changed()
+        AgentService.start(app)
+        refresh()
         val help = assistantHelp(app)
         val tools = AppTools(box, help, commandTimeoutMs = 600_000, keepEnd = true)
         val chat = File(home(app), "${session.id}.chat")
@@ -320,6 +371,9 @@ object AgentRun {
                 var system = Protocol.agent(tools.helpIndex(), tools.pluginIndex())
                 system += runCatching { ChatMemory.project(root) }.getOrDefault("")
                 if (notes.isNotBlank()) system += "\n" + Protocol.data("Notes kept about this project", notes)
+                system += "\nUp to ${settings.maxHelpers} helpers can work at the same time. In bigger tasks, split the work into " +
+                    "independent parts and put several run_subagent calls next to each other in one reply, so that they run together. " +
+                    "Decide what each may change: helpers that edit must be given different files.\n"
                 var body = request
                 // A session from before conversations were kept has only the lines that were shown.
                 if (earlier.isEmpty() && history.isNotBlank()) body += "\n\n" + Protocol.data("Earlier in this session", history)
@@ -343,7 +397,7 @@ object AgentRun {
                 activeStage = null
                 streamingThinking = ""
                 streamingText = ""
-                changed()
+                refresh()
             }
         }.start()
         return null
@@ -357,7 +411,9 @@ object AgentRun {
         private val settings: AssistantSettings,
         private val chat: File,
     ) : Stage {
-        private var helpers = 0
+        private var started = 0
+
+        override val helperLimit: Int get() = settings.maxHelpers
 
         override fun remember(messages: List<ChatMessage>) = onMain {
             // Also after Stop, but not once a newer task has begun.
@@ -393,7 +449,7 @@ object AgentRun {
                     session.addUsage(usage)
                     save(context)
                 }
-                changed()
+                refresh()
             }
         }
 
@@ -418,7 +474,10 @@ object AgentRun {
         private var planFolder: String? = null
         private var planFiles = emptySet<String>()
 
-        private fun project(): File = File(onMain { Assistant.app()?.assistantFolder() } ?: throw ToolError("No folder is open."))
+        private fun project(): File = File(
+            // With the screen gone, the task stays in the folder it began in.
+            onMain { Assistant.app().let { if (it == null) folder else it.assistantFolder() } } ?: throw ToolError("No folder is open."),
+        )
 
         private fun proposeUi(call: ToolCall): Step {
             val title = call.arg("title").trim().ifEmpty { "Proposed UI" }
@@ -454,36 +513,66 @@ object AgentRun {
         }
 
         private fun delegate(sub: SubAgent): Step {
-            if (helpers >= SubAgent.MAX_PER_TASK) throw ToolError("No more than ${SubAgent.MAX_PER_TASK} helpers for one task.")
+            if (started >= SubAgent.MAX_PER_TASK) throw ToolError("No more than ${SubAgent.MAX_PER_TASK} helpers for one task.")
             val model = if (sub.strong) settings.model else settings.smallModel.ifEmpty { settings.model }
             val host = (if (sub.strong) settings.endpoint else settings.smallEndpoint)?.host
             val destination = "$host ($model)"
             return Step(ActionKind.SUBAGENT, "Start a ${sub.title}", "To $destination\n\n${sub.task}") {
-                helpers++
                 val root = project()
                 val web = if (sub.kind == SubAgent.Kind.WEB) {
                     WebTester(Assistant.activity() ?: throw ToolError("The app is not on screen."), root, sendImages = settings.vision)
                 } else {
                     null
                 }
-                val stage = HelperStage(sub, web)
-                onMain { live.clear() }
+                val wire = HttpsHostHttp(if (settings.endpoint?.local == true) 600_000 else 120_000, loopbackHttp = true)
+                val record = onMain {
+                    val number = (helpers.maxOfOrNull { it.id } ?: 0) + 1
+                    HelperRecord(number, sub.title, sub.task, System.currentTimeMillis()).also {
+                        it.add("parent", sub.task)
+                        if (id == run) {
+                            helpers.add(it)
+                            saveHelpers(context)
+                        }
+                    }
+                }
+                val stage = HelperStage(sub, web, record, AssistantClient(settings, wire))
                 val engine = Engine(stage, assistantPermissions(context), SubAgent.ROUNDS, trustDone = false)
-                helper = engine
+                stage.stopped = { engine.stopped }
+                active[record.id] = Active(engine, wire)
+                count()
                 try {
                     if (id != run) engine.stop()
                     // The request was approved with this step, so it is not asked about twice.
                     engine.run(sub.system(settings.vision), sub.task, destination)
+                } catch (e: Exception) {
+                    if (!engine.stopped) {
+                        val why = e.message ?: e.javaClass.simpleName
+                        onMain { record.end(HelperRecord.FAILED, why) }
+                        throw e
+                    }
                 } finally {
-                    helper = null
+                    active.remove(record.id)
                     web?.close()
+                    onMain {
+                        if (engine.stopped) record.end(HelperRecord.STOPPED, context.getString(R.string.agent_helper_stopped))
+                        if (id == run) {
+                            saveHelpers(context)
+                            count()
+                        }
+                    }
                 }
-                val report = stage.report.ifEmpty { "The helper gave no report." }
+                val report = if (engine.stopped) {
+                    context.getString(R.string.agent_helper_stopped)
+                } else {
+                    stage.report.ifEmpty { "The helper gave no report." }
+                }
                 val shots = web?.shots?.map { it.path }.orEmpty()
                 onMain {
-                    live.clear()
+                    record.add("report", (listOf(report) + shots.map { SHOT + it }).joinToString("\n"))
+                    record.end(if (stage.report.isEmpty()) HelperRecord.FAILED else HelperRecord.DONE, if (stage.report.isEmpty()) report else "")
                     if (id == run) {
-                        val meta = "${sub.title} · ${stage.done.size} tool uses"
+                        saveHelpers(context)
+                        val meta = "${sub.title} · ${stage.done.size} tool uses · ${record.seconds()} s"
                         val head = "Task(${sub.task.lineSequence().first().take(60)})"
                         add(
                             context,
@@ -494,43 +583,100 @@ object AgentRun {
                     }
                 }
                 report
-            }
+            }.also { started++ }
+        }
+
+        /** Says how many helpers work, from any thread. */
+        private fun count() = onMain {
+            if (id == run && active.isNotEmpty()) working = context.getString(R.string.agent_helpers_working, active.size)
+            if (id == run) refresh()
         }
 
         /** The same questions and screen as the agent, with the tools of one kind of helper. */
-        private inner class HelperStage(private val sub: SubAgent, private val web: WebTester?) : Stage {
+        private inner class HelperStage(
+            private val sub: SubAgent,
+            private val web: WebTester?,
+            private val record: HelperRecord,
+            private val own: AssistantClient,
+        ) : Stage {
             var report = ""
                 private set
             val done = ArrayList<String>()
             val details = ArrayList<String>()
+            var stopped: () -> Boolean = { false }
+
+            private fun status(words: String, since: Long = System.currentTimeMillis()) {
+                ui.post {
+                    if (id == run && record.running) {
+                        record.now = words
+                        record.since = since
+                        refresh()
+                    }
+                }
+            }
 
             override fun did(call: ToolCall, result: String, ok: Boolean) {
-                val line = (if (ok) "· " else "✗ ") + Transcript.label(call)
-                done.add(line)
-                details.add((if (ok) "✓ " else "✗ ") + Transcript.label(call) + "\n" + Transcript.detail(call, result, ok))
+                val label = Transcript.label(call)
+                done.add((if (ok) "· " else "✗ ") + label)
+                val detail = Transcript.detail(call, result, ok)
+                details.add((if (ok) "✓ " else "✗ ") + label + "\n" + detail)
                 onMain {
-                    live.add(line)
-                    while (live.size > 3) live.removeAt(0)
-                    if (id == run) changed()
+                    val text = if (ok) label else label + "\n" + Transcript.summary(call, result, ok)
+                    record.add(if (ok) "step" else "fail", text, detail)
+                    if (id == run) {
+                        saveHelpers(context)
+                        refresh()
+                    }
                 }
             }
 
             override fun think(text: String) = onMain {
-                if (id == run && text.isNotBlank()) add(context, "think", text)
+                if (id == run && text.isNotBlank()) record.add("think", text)
+            }
+
+            override fun roundUsage(round: Int, maxRounds: Int, usage: TokenUsage?) = onMain {
+                if (id == run && usage != null) {
+                    record.tokens += usage.total
+                    session.addUsage(usage)
+                    save(context)
+                    refresh()
+                }
             }
 
             override fun plan(call: ToolCall): Step {
                 if (call.tool !in sub.kind.tools) throw ToolError("This helper has no tool called ${call.tool}.")
+                if (call.tool in WEB_TOOLS) return web!!.plan(call)
                 // File changes and commands go the agent's way, so they are reviewed and can be undone.
-                return if (call.tool in WEB_TOOLS) web!!.plan(call) else this@AgentStage.plan(call)
+                if (call.tool !in LOCKED) return this@AgentStage.plan(call)
+                val step = synchronized(toolLock) { this@AgentStage.plan(call) }
+                return Step(step.kind, step.title, step.detail, step.target) { synchronized(toolLock) { step.run() } }
+                    .also { it.free = step.free }
             }
 
-            override fun ask(step: Step): Decision =
-                if (step.kind == ActionKind.SEND) Decision.ACCEPT else this@AgentStage.ask(step)
+            override fun ask(step: Step): Decision {
+                if (step.kind == ActionKind.SEND) return Decision.ACCEPT
+                status(context.getString(R.string.agent_helper_approval))
+                return this@AgentStage.ask(step, record.title + " " + record.id, record.id, stopped)
+            }
 
             override fun questions(questions: List<UserQuestion>): List<String>? = null
 
-            override fun model(messages: List<ChatMessage>): Answer = client.ask(Prepared("", messages), small = !sub.strong)
+            override fun model(messages: List<ChatMessage>): Answer {
+                val began = System.currentTimeMillis()
+                status(context.getString(R.string.agent_helper_waiting), began)
+                var receiving = false
+                return own.askStream(
+                    Prepared("", messages),
+                    small = !sub.strong,
+                    onDelta = { _, _ ->
+                        if (!receiving) {
+                            receiving = true
+                            status(context.getString(R.string.agent_helper_receiving), began)
+                        }
+                    },
+                    onRetry = { attempt, max, reason -> status(context.getString(R.string.asst_run_retrying, attempt, max, reason)) },
+                )
+            }
 
             override fun pendingImages(): List<String> = web?.drainImages().orEmpty()
 
@@ -538,12 +684,7 @@ object AgentRun {
                 report = text
             }
 
-            override fun working(title: String) = onMain {
-                if (id == run) {
-                    working = "${sub.kind.label}: $title"
-                    changed()
-                }
-            }
+            override fun working(title: String) = status(title)
         }
 
         private fun approval(asked: AgentPlan): Step {
@@ -557,7 +698,7 @@ object AgentRun {
                 onMain {
                     if (id == run) {
                         activePlan = asked
-                        changed()
+                        refresh()
                     }
                 }
                 "Approved. Go on without asking again."
@@ -574,9 +715,12 @@ object AgentRun {
             }
             if (file == null) return step.also { if (approved) it.free = true }
             val write = call.tool == "write_file"
+            fun held() = if (file.isFile && file.length() <= MAX_KEPT) file.readBytes() else null
+            val seen = held()
             val title = if (write) REVIEW + file.name else step.title
             val detail = if (write) changes(file, call.arg("content")) else step.detail
             return Step(ActionKind.REVIEW, title, detail) {
+                if (!seen.contentEquals(held())) throw ToolError("${file.name} changed while this waited. Read it again.")
                 keep(file)
                 step.run()
             }.also { it.free = write && approved && rest }
@@ -617,18 +761,25 @@ object AgentRun {
             }
         }
 
-        override fun ask(step: Step): Decision {
+        override fun ask(step: Step): Decision = ask(step, "", 0) { false }
+
+        private fun ask(step: Step, from: String, helper: Int, cancelled: () -> Boolean): Decision = synchronized(askLock) {
+            // Another card may have answered this kind for good while this one waited.
+            if (assistantPermissions(context).automatic(step.kind)) return@synchronized Decision.ACCEPT
             val asked = Pending(step)
+            asked.from = from
+            asked.helper = helper
             val shown = onMain {
-                if (id == run) {
+                val wanted = id == run && !cancelled()
+                if (wanted) {
                     pending = asked
-                    changed()
+                    refresh()
                 }
-                id == run
+                wanted
             }
-            if (!shown) return Decision.DENY
+            if (!shown) return@synchronized Decision.DENY
             asked.answered.await()
-            return asked.decision
+            asked.decision
         }
 
         override fun questions(questions: List<UserQuestion>): List<String>? {
@@ -636,7 +787,7 @@ object AgentRun {
             val shown = onMain {
                 if (id == run) {
                     asking = open
-                    changed()
+                    refresh()
                 }
                 id == run
             }
@@ -655,7 +806,7 @@ object AgentRun {
                     streamingThinking = ""
                     streamingText = ""
                     streamingWriting = ""
-                    changed()
+                    refresh()
                 }
             }
             return client.askStream(
@@ -680,7 +831,7 @@ object AgentRun {
                     ui.post {
                         if (id == run) {
                             working = context.getString(R.string.asst_run_retrying, attempt, max, reason)
-                            changed()
+                            refresh()
                         }
                     }
                 },
@@ -705,7 +856,7 @@ object AgentRun {
         override fun working(title: String) = onMain {
             if (id == run) {
                 working = title
-                changed()
+                refresh()
             }
         }
     }

@@ -75,6 +75,11 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
         get() = (values.get(MAX_CHARS) as? Int)?.takeIf { it in CHARS_RANGE } ?: DEFAULT_CHARS
         set(v) = values.put(MAX_CHARS, v.coerceIn(CHARS_RANGE))
 
+    /** How many helpers of the agent may work at the same time. */
+    var maxHelpers: Int
+        get() = (values.get(MAX_HELPERS) as? Int)?.takeIf { it in HELPERS_RANGE } ?: DEFAULT_HELPERS
+        set(v) = values.put(MAX_HELPERS, v.coerceIn(HELPERS_RANGE))
+
     /** Whether web testing sub-agents attach screenshot images for vision-capable models. */
     var vision: Boolean
         get() = values.get(VISION) as? Boolean ?: false
@@ -149,7 +154,7 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
 
     /** Turns the assistant off and forgets the address, the model and the limit. The key stays, tied to its address. */
     fun reset() {
-        for (name in listOf(ENABLED, ENDPOINT, MODEL, MAX_CHARS, VISION, SMALL_MODEL, SMALL_ENDPOINT)) values.put(name, null)
+        for (name in listOf(ENABLED, ENDPOINT, MODEL, MAX_CHARS, MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)) values.put(name, null)
         for (name in listOf(LOCAL, SMALL_LOCAL, INLINE)) secrets.put(name, null)
     }
 
@@ -160,6 +165,10 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
         const val MODEL = "model"
         const val MAX_CHARS = "max_chars"
         const val VISION = "vision"
+        const val MAX_HELPERS = "max_helpers"
+        const val DEFAULT_HELPERS = 5
+        val HELPERS_RANGE = 1..20
+        val HELPERS_PRESETS = listOf(2, 3, 5, 8)
         const val SMALL_MODEL = "small_model"
         const val SMALL_ENDPOINT = "small_endpoint"
         const val SMALL_LOCAL = "assistant.small_local"

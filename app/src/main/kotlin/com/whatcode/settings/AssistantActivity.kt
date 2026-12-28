@@ -106,6 +106,13 @@ class AssistantActivity : SettingsPage("Assistant") {
             note = getString(R.string.set_a_asst_max_chars_note),
         ) { settings.maxChars = it }
 
+        numberRow(
+            getString(R.string.set_a_asst_helpers), settings.maxHelpers, AssistantSettings.HELPERS_PRESETS,
+            AssistantSettings.HELPERS_RANGE.first, AssistantSettings.HELPERS_RANGE.last,
+            show = { it.toString() },
+            note = getString(R.string.set_a_asst_helpers_note),
+        ) { settings.maxHelpers = it }
+
         switchRow(
             getString(R.string.set_a_asst_vision), settings.vision,
             getString(R.string.set_a_asst_vision_note),

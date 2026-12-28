@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agent_bg_channel">Agent at work</string>
+    <string name="agent_bg_channel_notice">Agent needs you or has finished</string>
+    <string name="agent_bg_working">Agent is working</string>
+    <string name="agent_bg_needs_you">Agent needs your answer</string>
+    <string name="agent_bg_finished">Agent has finished</string>
+    <string name="agent_helpers">Helpers</string>
+    <string name="agent_helpers_none">No helpers in this session yet.</string>
+    <string name="agent_helpers_working">Helpers at work: %1$d</string>
+    <string name="agent_helper_waiting">Waiting for the model</string>
+    <string name="agent_helper_receiving">Receiving the reply</string>
+    <string name="agent_helper_approval">Waiting for your approval</string>
+    <string name="agent_helper_line">%1$s · %2$s · %3$d s · %4$d tokens</string>
+    <string name="agent_helper_from_parent">From the parent</string>
+    <string name="agent_helper_to_parent">To the parent</string>
+    <string name="agent_helper_thought">Thought</string>
+    <string name="agent_helper_stopped">The person stopped this helper.</string>
+    <string name="agent_helper_from">From %1$s</string>
+</resources>

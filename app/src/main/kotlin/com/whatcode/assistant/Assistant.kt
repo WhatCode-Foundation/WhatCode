@@ -47,6 +47,10 @@ fun assistantPermissions(context: Context) = Permissions(savedValues(context, Pe
 /** A question waiting for the person's answer. */
 class Pending(val step: Step) {
     var decision = Decision.DENY
+
+    /** The helper that asks, and its number; empty and 0 for the agent itself. */
+    var from = ""
+    var helper = 0
     val answered = CountDownLatch(1)
 }
 

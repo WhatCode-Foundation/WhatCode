@@ -74,6 +74,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private var liveTimerView: TextView? = null
     private var liveDetail: TextView? = null
     private var liveReply: LinearLayout? = null
+    private val helperRows = ArrayList<Pair<HelperRecord, TextView>>()
     private val markdown = MarkdownView(activity, palette)
     private var shown = false
     private var asked: String? = null
@@ -83,6 +84,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         override fun run() {
             if (!shown || AgentRun.working == null) return
             liveTimerView?.text = formatElapsed()
+            for ((record, view) in helperRows) view.text = HelperViews.line(activity, record)
             ui.postDelayed(this, 1_000L)
         }
     }
@@ -508,12 +510,13 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         place(shownRows)
 
         // Active dock. The working bar is kept while it says the same, so its spinner does not start over.
-        val keptBar = workingView?.takeIf { working != null && pending == null && asking == null && it.first == working + AgentRun.live }
+        val keptBar = workingView?.takeIf { working != null && pending == null && asking == null && it.first == working + helperState() }
         if (keptBar == null) {
             card.removeAllViews()
             liveTimerView = null
             liveDetail = null
             workingView = null
+            helperRows.clear()
         }
         ui.removeCallbacks(tick)
         when {
@@ -522,7 +525,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             working != null -> {
                 if (keptBar == null) {
                     val bar = workingBar(working)
-                    workingView = (working + AgentRun.live) to bar
+                    workingView = (working + helperState()) to bar
                     card.addView(bar)
                 }
                 ui.postDelayed(tick, 1_000L)
@@ -1287,6 +1290,9 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         }
     }
 
+    /** What the rows of the running helpers are made from, apart from their clocks. */
+    private fun helperState() = AgentRun.helpers.filter { it.running }.joinToString { "${it.id} ${it.now} ${it.tokens}" }
+
     private fun workingBar(status: String): View {
         val box = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -1315,12 +1321,19 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         }
         liveDetail = detail
         box.addView(detail, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4); marginStart = dp(26) })
-        if (AgentRun.live.isNotEmpty()) {
-            box.addView(
-                mono(AgentRun.live.joinToString("\n"), 11f, palette.muted),
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); marginStart = dp(26) },
-            )
+        helperRows.clear()
+        val helpers = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        for (record in AgentRun.helpers.filter { it.running }) {
+            val line = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
+            val words = mono(HelperViews.line(activity, record), 11f, palette.muted).apply {
+                setOnClickListener { HelperViews.show(activity, record) }
+            }
+            helperRows.add(record to words)
+            line.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
+            line.addView(button(str(R.string.common_stop)) { AgentRun.stopHelper(record.id) })
+            helpers.addView(line, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
         }
+        if (helpers.childCount > 0) box.addView(CappedScrollView(activity, dp(200)).apply { addView(helpers) })
         return box
     }
 
@@ -1357,6 +1370,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         head.addView(pill(str(R.string.agent_badge_approval), withAlpha(WARN, 0x26), WARN, size = 10f))
         head.addView(words(step.title, 14f).apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
         box.addView(head)
+        if (pending.from.isNotEmpty()) box.addView(words(str(R.string.agent_helper_from, pending.from), 12f, palette.muted))
 
         val detailView = mono(formatDetail(step.detail), 11.5f, palette.text).apply {
             setTextIsSelectable(true)

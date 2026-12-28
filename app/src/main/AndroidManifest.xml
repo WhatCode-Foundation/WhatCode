@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Only held while the agent works, so that a task goes on with the screen off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!--
       Only used by the file explorer, and only asked for when a folder on the phone's storage is opened (never at
@@ -80,6 +82,15 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps the terminal sessions, servers and jobs that the person started running while the app is not shown" />
+        </service>
+
+        <service
+            android:name=".assistant.AgentService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a coding task that the person started running while the app is not shown" />
         </service>
 
         <!-- Termux reports how a command went through a pending intent that names this receiver. -->
