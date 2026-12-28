@@ -238,11 +238,31 @@ object Assistant {
     fun ask(request: String, context: String = "", act: Boolean = true) {
         val tree = attached
         attached = null
+        var wording = request
+        val front = current.get()
+        if (front != null && context.isEmpty() && act && !busy()) {
+            when (val own = Personal.read(request)) {
+                Personal.Ask.Todos -> return TodoViews.dialog(front)
+                Personal.Ask.Summary -> return tell(PersonalTools.summary(front))
+                is Personal.Ask.Add -> {
+                    PersonalStore.of(front).addTodo(own.text, null)
+                    return TodoViews.dialog(front)
+                }
+                null -> Unit
+            }
+            val name = PhoneActions.openRequest(request)
+            if (name != null && assistantPermissions(front).automatic(ActionKind.NAVIGATE)) {
+                val opened = runCatching { PersonalTools.openNamed(front.applicationContext, name) }.getOrNull()
+                if (opened != null && opened.startsWith("Opened")) return tell(opened)
+            }
+            PersonalTools.routine(front, request)?.let { wording = PersonalTools.routineRequest(it) }
+        }
         start(small = !act) { settings, stage, permissions, id ->
             val tools = stage.tools
-            val system = Protocol.system(tools.commands(), tools.screens(), tools.helpIndex(), tools.pluginIndex())
+            val system = Protocol.system(tools.commands(), tools.screens(), tools.helpIndex(), tools.pluginIndex()) +
+                tools.personal?.let { PersonalTools.prompt(it) }.orEmpty()
             val where = onMain { describe() }
-            var body = request + "\n\n" + Protocol.data("Where the person is", where)
+            var body = wording + "\n\n" + Protocol.data("Where the person is", where)
             if (context.isNotEmpty()) body += "\n\n" + Protocol.data("What the person pointed at", context.take(settings.maxChars))
             var kind = ActionKind.SEND
             // A typed request is about the code on screen; a circled one is about the app.
@@ -309,7 +329,7 @@ object Assistant {
         http = wire
         working = thinking(app, app.getString(R.string.asst_thinking), local)
         refresh()
-        val stage = AppStage(id, settings, AppTools(box, helpPages(app)), AssistantClient(settings, wire), small)
+        val stage = AppStage(id, settings, AppTools(box, helpPages(app), personal = app), AssistantClient(settings, wire), small)
         val permissions = assistantPermissions(app)
         Thread {
             try {

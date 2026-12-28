@@ -2,4 +2,5 @@
 <!-- Passwords, private keys and trusted servers never leave the phone, not even in Android's own backup. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="remote_private.xml" />
+    <exclude domain="database" path="assistant_personal.db" />
 </full-backup-content>

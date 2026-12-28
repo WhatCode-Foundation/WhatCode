@@ -41,6 +41,9 @@ enum class Icon {
     // the SQL schema editor
     SCHEMA,
 
+    // the Assistant section
+    SPARK,
+
     // file explorer: the add button, the layouts, hidden files and the orders
     PLUS, VIEW_DETAILED, VIEW_COMPACT, VIEW_GRID, HIDDEN, SORT_NAME, SORT_SIZE, SORT_DATE, SORT_DESC,
 
@@ -94,6 +97,7 @@ class VectorIcon(private val icon: Icon, private val sizePx: Int) : Drawable() {
             Icon.PLUGINS -> plug(canvas)
             Icon.API -> exchange(canvas)
             Icon.SCHEMA -> tables(canvas)
+            Icon.SPARK -> spark(canvas)
             Icon.PREVIOUS -> arrow(canvas, 180f)
             Icon.TERMINAL -> terminal(canvas)
             Icon.RUN -> run(canvas)
@@ -328,6 +332,18 @@ class VectorIcon(private val icon: Icon, private val sizePx: Int) : Drawable() {
         c.drawLine(20f, 16f, 5f, 16f, line)
         c.drawLine(9f, 12f, 5f, 16f, line)
         c.drawLine(9f, 20f, 5f, 16f, line)
+    }
+
+    /** A four pointed star. */
+    private fun spark(c: Canvas) {
+        val p = Path().apply {
+            moveTo(12f, 3f)
+            quadTo(13f, 11f, 21f, 12f)
+            quadTo(13f, 13f, 12f, 21f)
+            quadTo(11f, 13f, 3f, 12f)
+            quadTo(11f, 11f, 12f, 3f)
+        }
+        c.drawPath(p, line)
     }
 
     /** A folder with a tab. */

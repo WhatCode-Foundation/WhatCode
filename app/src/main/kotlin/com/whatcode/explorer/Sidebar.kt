@@ -85,6 +85,8 @@ interface SidebarHost {
     fun showApiTester()
     fun showAgent()
     fun agentShowing(): Boolean
+    fun showAssistant()
+    fun assistantShowing(): Boolean
 
     /** Lets the person change the agent's model, or with [small] the one for quick jobs. */
     fun pickAgentModel(small: Boolean)
@@ -181,10 +183,10 @@ class Sidebar(
     private val host: SidebarHost,
     private val palette: AppTheme.Palette,
 ) {
-    enum class Panel { FILES, SEARCH, RUN, GIT, REGISTRY, EXPLORER, TERMINAL, TERMUX, AGENT, PLUGIN }
+    enum class Panel { FILES, SEARCH, RUN, GIT, REGISTRY, EXPLORER, TERMINAL, TERMUX, AGENT, ASSISTANT, PLUGIN }
 
     /** The screens the strip switches between. */
-    private enum class Screen { EXPLORER, EDITOR, TERMINAL, TERMUX, AGENT }
+    private enum class Screen { EXPLORER, EDITOR, TERMINAL, TERMUX, AGENT, ASSISTANT }
 
     private val colorBg get() = palette.background
     private val colorRail get() = palette.rail
@@ -274,6 +276,9 @@ class Sidebar(
     /** The panel beside the strip on the terminal's screen. */
     private val terminalPanel = simplePanel(activity.getString(R.string.exp_terminal))
 
+    /** The panel beside the strip on the Assistant screen. */
+    private val assistantPanel = simplePanel(activity.getString(R.string.personal_title))
+
     /** The panel beside the strip on the Termux files screen. */
     private val termuxPanel = simplePanel(activity.getString(R.string.exp_termux_files))
     private val agentModel = panelRow { host.pickAgentModel(false) }
@@ -341,6 +346,7 @@ class Sidebar(
         panels.addView(pluginView.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         panels.addView(explorerPanel.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         panels.addView(terminalPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        panels.addView(assistantPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         panels.addView(agentPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         panels.addView(termuxPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         drawer.addView(panels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
@@ -407,7 +413,7 @@ class Sidebar(
     fun open(panel: Panel? = null) {
         syncScreen()
         showAgentModels()
-        if (panel != null && !host.explorerShowing() && !host.terminalShowing() && !host.termuxFilesShowing() && !host.agentShowing()) showPanel(panel)
+        if (panel != null && !host.explorerShowing() && !host.terminalShowing() && !host.termuxFilesShowing() && !host.agentShowing() && !host.assistantShowing()) showPanel(panel)
         if (dock.docked) {
             dock.reveal()
             renderCurrent()
@@ -539,6 +545,13 @@ class Sidebar(
             },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)),
         )
+        railEditor.addView(
+            Icons.button(activity, Icon.SPARK, activity.getString(R.string.personal_title), colorMuted) {
+                close()
+                host.showAssistant()
+            },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)),
+        )
         railEditor.addView(pluginRail, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         switchBack = Icons.button(activity, Icon.CLOSE, activity.getString(R.string.exp_back_to_panels), colorMuted) { setSwitching(false) }
@@ -595,6 +608,7 @@ class Sidebar(
             host.showSchemaEditor()
         }
         (tables.first.tag as View).visibility = View.INVISIBLE
+        screenOption(Screen.ASSISTANT, Icon.SPARK, activity.getString(R.string.personal_title), activity.getString(R.string.personal_title))
 
         // Plugins can add more icons than a short screen holds, so the editor's strip scrolls.
         val editorScroll = ScrollView(activity).apply {
@@ -614,6 +628,7 @@ class Sidebar(
     private fun showing(): Screen = when {
         host.termuxFilesShowing() -> Screen.TERMUX
         host.agentShowing() -> Screen.AGENT
+        host.assistantShowing() -> Screen.ASSISTANT
         host.terminalShowing() -> Screen.TERMINAL
         host.explorerShowing() -> Screen.EXPLORER
         else -> Screen.EDITOR
@@ -649,6 +664,7 @@ class Sidebar(
                 // It has no option of its own: Storage in the explorer's panel opens it.
                 Screen.TERMUX -> Unit
                 Screen.AGENT -> host.showAgent()
+                Screen.ASSISTANT -> host.showAssistant()
             }
         }
         syncScreen()
@@ -669,13 +685,17 @@ class Sidebar(
                 setSwitching(true)
                 showPanel(Panel.AGENT)
             }
+            Screen.ASSISTANT -> {
+                setSwitching(true)
+                showPanel(Panel.ASSISTANT)
+            }
             Screen.TERMUX -> {
                 setSwitching(true)
                 showPanel(Panel.TERMUX)
             }
             Screen.EDITOR -> {
                 setSwitching(false)
-                if (current == Panel.EXPLORER || current == Panel.TERMINAL || current == Panel.TERMUX || current == Panel.AGENT) showPanel(editorPanel)
+                if (current == Panel.EXPLORER || current == Panel.TERMINAL || current == Panel.TERMUX || current == Panel.AGENT || current == Panel.ASSISTANT) showPanel(editorPanel)
             }
         }
     }
@@ -699,6 +719,7 @@ class Sidebar(
         LayoutMotion.reveal(terminalPanel, panel == Panel.TERMINAL)
         LayoutMotion.reveal(termuxPanel, panel == Panel.TERMUX)
         LayoutMotion.reveal(agentPanel, panel == Panel.AGENT)
+        LayoutMotion.reveal(assistantPanel, panel == Panel.ASSISTANT)
         if (panel == Panel.AGENT) showAgentModels()
         for ((p, item) in railItems) {
             val on = p == panel

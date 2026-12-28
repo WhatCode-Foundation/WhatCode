@@ -107,6 +107,8 @@ class AppTools(
     private val onImage: ((String) -> Unit)? = null,
     /** Where commands left running are kept; null when there are none. */
     private val jobs: Jobs? = null,
+    /** Set for the bubble, which gets the tools of the Assistant section and runs no commands; null for the agent. */
+    val personal: android.content.Context? = null,
 ) {
 
     private var seen: List<Element> = emptyList()
@@ -187,7 +189,11 @@ class AppTools(
         }
     }
 
-    fun plan(call: ToolCall): Step = required(call).let { build(call) }
+    fun plan(call: ToolCall): Step {
+        if (personal != null && call.tool in COMMAND_TOOLS) throw ToolError("Commands are the agent's work: use hand_to_agent.")
+        required(call)
+        return build(call)
+    }
 
     private fun build(call: ToolCall): Step = when (call.tool) {
         Engine.HELP_TOOL -> readHelp(call.arg("page"), call.arg("part").toIntOrNull() ?: 1)
@@ -240,6 +246,7 @@ class AppTools(
         "run_code" -> code(call.arg("code"))
         "hand_to_agent" -> handOff(call.arg("task").trim())
         SKILL_TOOL -> skill(call.arg("name"))
+        in PersonalTools.NAMES -> PersonalTools.step(personal ?: throw ToolError("There is no tool called ${call.tool}."), call)
         else ->
             if (call.tool.startsWith(PLUGIN_PREFIX)) pluginTool(call) else throw ToolError("There is no tool called ${call.tool}.")
     }
@@ -657,6 +664,7 @@ class AppTools(
             "read_file" to "path", "write_file" to "path", "delete_file" to "path", "propose_edit" to "path",
             "open_file" to "path", "create_folder" to "path", "check_code" to "path", "web_search" to "query", "web_fetch" to "url", "job_output" to "id", "job_stop" to "id", "run_command" to "command", "run_code" to "code",
         )
+        private val COMMAND_TOOLS = setOf("run_command", "run_code", "job_output", "job_stop")
         private const val TOOL_WAITS = 150
         private const val HOOK_MS = 120_000L
         private val PICTURES = setOf("png", "jpg", "jpeg", "gif", "webp")

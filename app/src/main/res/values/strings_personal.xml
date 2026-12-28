@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="personal_title">Assistant</string>
+    <string name="personal_menu">Menu</string>
+    <string name="personal_settings">Assistant settings</string>
+    <string name="personal_today">Today</string>
+    <string name="personal_todos">To-do</string>
+    <string name="personal_notes">Notes</string>
+    <string name="personal_sites">Websites</string>
+    <string name="personal_routines">Routines</string>
+    <string name="personal_about">About you</string>
+    <string name="personal_no_todos">No to-dos yet.</string>
+    <string name="personal_summary">%1$d due today, %2$d open in all.</string>
+    <string name="personal_channel">To-do reminders</string>
+    <string name="personal_reminder">Reminder</string>
+    <string name="personal_add_todo">Add a to-do</string>
+    <string name="personal_add_note">Add a note</string>
+    <string name="personal_add_site">Add a website</string>
+    <string name="personal_add_routine">Add a routine</string>
+    <string name="personal_add_fact">Add a fact</string>
+    <string name="personal_todo_hint">What to do</string>
+    <string name="personal_time_hint">Remind me at (HH:mm or yyyy-MM-dd HH:mm), optional</string>
+    <string name="personal_name_hint">Name</string>
+    <string name="personal_url_hint">Address</string>
+    <string name="personal_steps_hint">Steps, such as: open Gmail and show my to-dos</string>
+    <string name="personal_note_hint">Note</string>
+    <string name="personal_fact_hint">Something about you</string>
+    <string name="personal_hold">Press and hold an item to delete it.</string>
+    <string name="personal_delete">Delete</string>
+    <string name="personal_bad_url">That is not a web address.</string>
+    <string name="personal_bad_time">Use HH:mm or yyyy-MM-dd HH:mm.</string>
+    <string name="personal_allow_notifications">Allow notifications</string>
+    <string name="personal_allow_exact">Allow exact reminder times</string>
+    <string name="personal_app_info">Open app info</string>
+    <string name="personal_reminder_note">Reminders work with WhatCode closed. Some phones stop them unless Autostart is on and battery saving is off for WhatCode; both are in app info.</string>
+    <string name="personal_about_note">Saved on this phone only and left out of backups. The bubble asks before saving anything, and sends these facts with your requests to the service you set up.</string>
+    <string name="personal_show_todos">To-do</string>
+</resources>

@@ -27,6 +27,7 @@ enum class ActionKind(val key: String, val label: String, val about: String, val
     REVIEW("review", "Review the agent's file changes", "Each file the agent writes or deletes is shown first", false),
     CONTROL("control", "Tap a control", "Its effect cannot be known in advance", false),
     SENSITIVE("sensitive", "Other app actions", "Saving, closing, running, Git and plugins", false),
+    PERSONAL("personal", "Save or delete in your lists", "To-dos, notes, websites, routines and facts about you", false),
     COMMAND("command", "Run commands", "Any terminal command without asking, even one that deletes files or uses the network"),
     CHANGE_FILE("change_file", "Overwrite or delete files", "May not be reversible", false),
 }

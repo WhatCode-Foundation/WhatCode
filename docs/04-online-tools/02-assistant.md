@@ -40,9 +40,22 @@ To call it by holding Home or Power, tap **Set as the phone's assistant** on the
 
 It can open apps, scroll, go back or home, tap, press and hold and type, over several steps. Each step is shown first. **Allow** runs that one. **Always allow** also lets later steps that open, scroll, go back or tap plain items run by themselves; typing, pressing and holding, switches, unlabelled buttons and buttons with words such as *send*, *pay* or *delete* still ask. The check knows English words only, so keep watching. Turn **Move around without asking** off on the Experimental page to go back. **Stop** ends the request. It works from the text and labels on screen, not from pictures, so apps and games that draw their own screen cannot be read. Password fields are never read or typed into. Drag the bubble onto **×** to hide it.
 
+## The Assistant section
+
+**Assistant** on the sidebar strip, below **SQL**, opens a screen of its own, like the code editor. It works without a service set up.
+
+- **Today** shows what is due, and the permissions that reminders need.
+- **To-do**: tick items off, or give one a time to get a reminder.
+- **Notes**, **Websites** (some well known ones are already there) and **Routines** (plain requests saved under a name; say the name to run them).
+- **About you**: the facts the bubble saved. It asks before saving each one. Press and hold to delete.
+
+Ask the bubble to "add milk to my to-do list", "show my to-do list", "daily summary", "remind me at 18:00 to call home" or "open Wikipedia". An installed app opens first, else the saved website. Only the bubble has these tools, not the Agent.
+
+Reminders are system alarms, so they arrive with WhatCode closed and are set again after a restart. Allow notifications and exact reminder times on **Today**. Some phones also need Autostart on and battery saving off for WhatCode.
+
 ## What it can do
 
-It can open screens, settings pages and files, run app commands, tap controls, type into fields, insert code, list, read, create, overwrite and delete files of the open folder, create folders in it, make a new project (in **WhatCodeProjects** on the phone's storage) and open it in the editor, run shell commands in the [built-in terminal](../01-basics/05-terminal.md)'s Linux, and run JavaScript with no files or network. It cannot change its own settings.
+It can open screens, settings pages and files, run app commands, tap controls, type into fields, insert code, list, read, create, overwrite and delete files of the open folder, create folders in it and make a new project (in **WhatCodeProjects** on the phone's storage) and open it in the editor. It does not run commands or code: it hands that work to the [Agent](#the-agent). It cannot change its own settings.
 
 The older entry points still work: **Assistant: explain the selection** and **Assistant: fix a problem** in the [Command palette](../02-editing/09-command-palette.md), **Ask the assistant** on a problem card (see [Language servers](../02-editing/07-language-servers.md#errors-and-warnings)) and **Write message** in the [Git](../01-basics/07-git.md#the-git-panel) panel.
 

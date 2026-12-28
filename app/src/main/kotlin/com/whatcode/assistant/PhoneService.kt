@@ -243,6 +243,7 @@ class PhoneService : AccessibilityService() {
      */
     private fun card(
         words: String, field: EditText?, picks: List<Pair<String, () -> Unit>>, buttons: List<Pair<Int, () -> Unit>>,
+        extra: View? = null,
     ): TextView {
         close()
         hideOrb()
@@ -278,9 +279,10 @@ class PhoneService : AccessibilityService() {
         val inside = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(text)
+            if (extra != null) addView(extra)
             for ((name, click) in picks) addView(button(name, false, click), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         }
-        val limit = resources.displayMetrics.heightPixels / 3
+        val limit = resources.displayMetrics.heightPixels / (if (extra != null) 2 else 3)
         val scroll = object : ScrollView(this) {
             override fun onMeasure(widthSpec: Int, heightSpec: Int) =
                 super.onMeasure(widthSpec, View.MeasureSpec.makeMeasureSpec(limit, View.MeasureSpec.AT_MOST))
@@ -407,10 +409,60 @@ class PhoneService : AccessibilityService() {
         )
     }
 
-    /** "Open …" with an app that is found needs no model; anything else goes to it. */
+    /** What needs no model is done here; anything else goes to it. */
     private fun handle(request: String) {
-        val found = PhoneActions.openRequest(request)?.let { apps(it) }.orEmpty()
+        when (val own = Personal.read(request)) {
+            Personal.Ask.Todos -> checklist()
+            Personal.Ask.Summary -> tell(PersonalTools.summary(this))
+            is Personal.Ask.Add -> {
+                PersonalStore.of(this).addTodo(own.text, null)
+                checklist()
+            }
+            null -> openOrAsk(request)
+        }
+    }
+
+    private fun checklist() {
+        card(
+            getString(R.string.personal_todos), null, emptyList(), listOf(R.string.common_close to { stop() }),
+            TodoViews.list(this, palette),
+        )
+    }
+
+    /** A tool of the Assistant section that the model asked for. */
+    private fun personal(request: String, done: MutableList<String>, call: ToolCall) {
+        if (done.size >= PhoneActions.MAX_STEPS) return tell(getString(R.string.asst_phone_too_many))
+        val step = try {
+            PersonalTools.step(this, call)
+        } catch (e: ToolError) {
+            done.add("${call.tool} was not done: ${e.message}")
+            return next(request, done)
+        }
+        val go: () -> Unit = {
+            val result = runCatching { step.run() }.getOrElse { "Not done: ${it.message}" }
+            done.add(step.title + "\n" + Protocol.data("Result", result))
+            if (call.tool == "todo_list") checklist() else next(request, done)
+        }
+        if (step.free) {
+            go()
+        } else {
+            show(step.title + "\n\n" + step.detail, null, R.string.asst_phone_allow to go, R.string.asst_phone_stop to { stop() })
+        }
+    }
+
+    private fun openOrAsk(request: String) {
+        val name = PhoneActions.openRequest(request)
+        val found = name?.let { apps(it) }.orEmpty()
+        val sites = if (name != null && found.isEmpty()) PersonalTools.sites(this, name) else emptyList()
+        val routine = PersonalTools.routine(this, request)
         when {
+            sites.size == 1 -> {
+                val site = sites[0]
+                if (assistantSettings(this).phoneAuto) browse(site) else {
+                    propose("", getString(R.string.asst_phone_open, site.name), PhoneStep.Open(site.name), null) { browse(site) }
+                }
+            }
+            found.isEmpty() && routine != null -> next(PersonalTools.routineRequest(routine), mutableListOf())
             found.isEmpty() -> next(request, mutableListOf())
             found.size > 1 -> choose(found) { go(it) }
             assistantSettings(this).phoneAuto -> go(found[0])
@@ -419,6 +471,11 @@ class PhoneService : AccessibilityService() {
                 propose("", getString(R.string.asst_phone_open, app.name), PhoneStep.Open(app.name), null) { go(app) }
             }
         }
+    }
+
+    private fun browse(site: PersonalStore.Entry) {
+        close()
+        if (PersonalTools.browse(this, site.value)) refresh() else tell(getString(R.string.asst_phone_cant_open, site.name))
     }
 
     private fun go(app: App) {
@@ -471,8 +528,13 @@ class PhoneService : AccessibilityService() {
             val screen = PhoneActions.describe(seen.map { it.info }, assistantSettings(this).maxChars)
             var body = "The request: $request\n\n" + Protocol.data("The screen", screen)
             if (done.isNotEmpty()) body += "\n\nSteps done so far:\n" + done.joinToString("\n")
-            send(listOf(ChatMessage("system", PhoneActions.SYSTEM), ChatMessage("user", body))) { answer ->
+            send(listOf(ChatMessage("system", PhoneActions.SYSTEM + PersonalTools.prompt(this)), ChatMessage("user", body))) { answer ->
                 val reply = Protocol.parse(answer)
+                val call = reply.calls.firstOrNull()
+                if (call != null && call.tool in PersonalTools.NAMES) {
+                    personal(request, done, call)
+                    return@send
+                }
                 val step = PhoneActions.step(reply)
                 val target = step?.let { s -> seen.firstOrNull { it.info.id == idOf(s) } }
                 when {

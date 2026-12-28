@@ -64,8 +64,6 @@ object Protocol {
                 "open_file {path, line}\nlist_files {path}\nread_file {path}\nwrite_file {path, content}\n" +
                 "propose_edit {path, content}: the whole new content of a file, for the person to review change by change; " +
                 "use one per file, and prefer it to write_file for changing files\ndelete_file {path}\n" +
-                "run_command {command}: shell command in a Linux sandbox, started in the project folder\n" +
-                "run_code {code}: JavaScript with no files or network; print with console.log\n" +
                 "ask_user {questions: [{question, options}]}: ask the person to decide something you cannot work out. At most " +
                 "${Questions.MAX} questions, each with 2 to ${Questions.MAX_OPTIONS} short options; they can also type their own " +
                 "answer, so give no 'other' option. Put it last in the list, then wait for the answers\n" +

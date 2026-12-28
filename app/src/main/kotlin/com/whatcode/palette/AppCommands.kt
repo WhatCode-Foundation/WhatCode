@@ -56,6 +56,7 @@ class AppCommands(
                 if (host.terminalEnabled()) Command("panel.TERMINAL", activity.getString(R.string.pal_panel_terminal)) { host.showTerminal() } else null
             Sidebar.Panel.TERMUX -> Command("panel.TERMUX", activity.getString(R.string.pal_panel_termux)) { host.showTermuxFiles() }
             Sidebar.Panel.AGENT -> Command("panel.AGENT", activity.getString(R.string.pal_panel_agent)) { host.showAgent() }
+            Sidebar.Panel.ASSISTANT -> Command("panel.ASSISTANT", activity.getString(R.string.personal_title)) { host.showAssistant() }
             // The panels of plugins are chosen by their own icons; they come and go with the plugins.
             Sidebar.Panel.PLUGIN -> null
         }

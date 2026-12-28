@@ -162,7 +162,7 @@ object PluginScreenLayer : ScreenSurface {
     /** The view of element [number], when it may be pressed or typed into. */
     private fun target(activity: Activity, number: Int, use: (View) -> ApiResult): ApiResult {
         val screen = name(activity)
-        if (screen == "terminal" || screen == "agent") return refuse("Plugins cannot press or type on this screen.")
+        if (screen == "terminal" || screen == "agent" || screen == "assistant") return refuse("Plugins cannot press or type on this screen.")
         if (Screen.windows(activity, layer).size > 1) return refuse("A dialog or menu is open. The person answers it.")
         val view = elements.firstOrNull { it.number == number }?.view
         if (screen != readOn || view == null || !view.isShown) return refuse("Read the screen again.")
