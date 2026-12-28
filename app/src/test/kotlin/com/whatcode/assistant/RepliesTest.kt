@@ -22,6 +22,16 @@ class RepliesTest {
     }
 
     @Test
+    fun aTaskListOfObjectsIsReadAsMarkedLines() {
+        val reply = """{"say":"","actions":[{"tool":"todo_write","args":{"todos":[
+            {"content":"Add a page","status":"completed"},
+            {"content":"Write questions","status":"in_progress"},
+            {"content":"Check files","status":" "},
+            "[x] Plain line"]}}]}"""
+        assertEquals("[x] Add a page\n[~] Write questions\n[ ] Check files\n[x] Plain line", call(reply).arg("todos"))
+    }
+
+    @Test
     fun lineBreaksInsideStringsAreAccepted() {
         val reply = "{\"say\":\"\",\"actions\":[{\"tool\":\"write_file\",\"args\":{\"path\":\"a.css\",\"content\":\"a {\n\tb: c;\n}\"}}]}"
         assertEquals("a {\n\tb: c;\n}", call(reply).arg("content"))

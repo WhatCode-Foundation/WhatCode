@@ -260,11 +260,12 @@ object Protocol {
             val tool = Replies.tool(action) ?: return@mapNotNull null
             val held = Replies.args(action)
             val args = held.entries.associate { (k, v) ->
-                k.toString() to when (v) {
-                    is Double -> if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
-                    null -> ""
-                    is List<*> -> v.joinToString("\n")
-                    is Map<*, *> -> Json.write(v)
+                k.toString() to when {
+                    tool == "todo_write" && k == "todos" -> Replies.tasks(v)
+                    v is Double -> if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
+                    v == null -> ""
+                    v is List<*> -> v.joinToString("\n")
+                    v is Map<*, *> -> Json.write(v)
                     else -> v.toString()
                 }
             }

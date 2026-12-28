@@ -31,6 +31,37 @@ object Replies {
         return action.filterKeys { it !in TOOL_NAMES && it !in ARG_HOLDERS }
     }
 
+    /**
+     * A task list as one task per line, each starting with [ ], [~] or [x]. Models send it as that text, or as a list
+     * of objects with the words and a status.
+     */
+    fun tasks(value: Any?): String {
+        val read = if (value is String && value.trimStart().startsWith("[{")) {
+            runCatching { Json.parse(value) }.getOrNull() ?: value
+        } else value
+        return when (read) {
+            null -> ""
+            is List<*> -> read.joinToString("\n") { task(it) }
+            is Map<*, *> -> task(read)
+            else -> read.toString()
+        }
+    }
+
+    private fun task(item: Any?): String {
+        if (item !is Map<*, *>) return item?.toString().orEmpty()
+        val words = listOf("content", "task", "title", "text", "description", "name")
+            .firstNotNullOfOrNull { (item[it] as? String)?.takeIf(String::isNotBlank) }
+            ?: return Json.write(item)
+        val status = item["status"]?.toString().orEmpty().trim().lowercase().removeSurrounding("[", "]")
+        val mark = when {
+            item["done"] == true || status in setOf("x", "done", "completed", "complete") -> "[x]"
+            status in setOf("~", "doing", "in_progress", "in-progress", "in progress", "active") -> "[~]"
+            else -> "[ ]"
+        }
+        // One line for each task, whatever the words hold.
+        return "$mark ${words.trim().replace('\n', ' ')}"
+    }
+
     /** [args] with the names [tool] knows filled in from the other names models use for them. */
     fun named(tool: String, args: Map<String, String>): Map<String, String> {
         val out = LinkedHashMap(args)
