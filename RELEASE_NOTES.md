@@ -15,13 +15,13 @@
 ## ✨ Newly added
 
 - **Quick setup** for OpenRouter, OpenAI, Gemini and Groq: pick one, paste your key and choose a model ([`7e2369f`](https://github.com/WhatCode-Foundation/WhatCode/commit/7e2369ffa2179e8c49a0f94661b52d280ff03e9b))
-- Say “hey assistant”, or your own phrase, to open the **Assistant Bubble**, also with the screen off; it is heard on the phone after a one-time model download ([`f2726d6`](https://github.com/WhatCode-Foundation/WhatCode/commit/f2726d6d63538c402044c703bb46ae57107523d2))
+- Say “hey assistant”, or your own phrase, to open the **Assistant**, also with the screen off; it is heard on the phone after a one-time model download ([`f2726d6`](https://github.com/WhatCode-Foundation/WhatCode/commit/f2726d6d63538c402044c703bb46ae57107523d2))
 - Apps asked for on the lock screen open after you unlock, and risky actions can be set to wait for the unlock ([`14af903`](https://github.com/WhatCode-Foundation/WhatCode/commit/14af9034ffebb88c8a707b78864f77de35271b77))
 - A card with Undo and tap to edit shows after the Assistant saves a to-do, note or fact, with an option to turn its animation off ([`1b951a6`](https://github.com/WhatCode-Foundation/WhatCode/commit/1b951a6fffecb17dfa42c28ea7990b4115759f63))
 - Ask the Assistant to open a channel or its latest or most popular video on YouTube, Facebook or Instagram, or to search Amazon ([`f7eee5d`](https://github.com/WhatCode-Foundation/WhatCode/commit/f7eee5d9cc75c2ce983e1be68b71939fd4e74661))
 - The Assistant follows the conversation, keeps past chats for 30 days (you can change this) and can remember facts about you without asking ([`b8b0856`](https://github.com/WhatCode-Foundation/WhatCode/commit/b8b0856615665382273fb34c5b27b420ab7a3d4d))
 - The Assistant asks OpenRouter, OpenAI, Gemini and Groq models to answer without thinking first, or with as little as they allow ([`9e087ab`](https://github.com/WhatCode-Foundation/WhatCode/commit/9e087ab3508ddac438d738401942c99d80553b58))
-- After you speak to the **Assistant Bubble** outside WhatCode, it reads the answer aloud, keeps listening for your reply and takes a spoken yes or no when it asks first ([`4eaa6a2`](https://github.com/WhatCode-Foundation/WhatCode/commit/4eaa6a229776d216d1c7d67833c6561dc41e0c13))
+- After you speak to the **Assistant** outside WhatCode, it reads the answer aloud, keeps listening for your reply and takes a spoken yes or no when it asks first ([`4eaa6a2`](https://github.com/WhatCode-Foundation/WhatCode/commit/4eaa6a229776d216d1c7d67833c6561dc41e0c13))
 
 
 
@@ -34,13 +34,13 @@
 
 - The whole Assistant is now marked as Beta, not only its bubble ([`6450a5a`](https://github.com/WhatCode-Foundation/WhatCode/commit/6450a5a2b147b0da8b38c0db937503767fd99230))
 - The Agent and the Assistant now have separate settings. An address or key saved in one fills the other only where it is empty ([`48e2ffc`](https://github.com/WhatCode-Foundation/WhatCode/commit/48e2ffc8bac974f1b45050d335119deb4cafaf6f))
-- Every settings page now ends with an Experimental section, and **Assistant Bubble** outside WhatCode moved from the Experimental page, which is gone, to Settings > Tools > Assistant ([`6b29ff4`](https://github.com/WhatCode-Foundation/WhatCode/commit/6b29ff4a0d82bc5f84838d9741916e1b68fa74fc))
+- Every settings page now ends with an Experimental section, and **Assistant** outside WhatCode moved from the Experimental page, which is gone, to Settings > Tools > Assistant ([`6b29ff4`](https://github.com/WhatCode-Foundation/WhatCode/commit/6b29ff4a0d82bc5f84838d9741916e1b68fa74fc))
 
 
 ## 🧩 Bug fixes
 
-- The **Assistant Bubble** says why it cannot read the screen, and no longer fills the chat with the same message ([`918ca52`](https://github.com/WhatCode-Foundation/WhatCode/commit/918ca52df269311410ab006de2d8f55984c6872b))
-- Circling something with the **Assistant Bubble** outside WhatCode no longer crashes the app ([`50df944`](https://github.com/WhatCode-Foundation/WhatCode/commit/50df944324f06951adc629f2c2b0abbad28ed7ca))
+- The **Assistant** says why it cannot read the screen, and no longer fills the chat with the same message ([`918ca52`](https://github.com/WhatCode-Foundation/WhatCode/commit/918ca52df269311410ab006de2d8f55984c6872b))
+- Circling something with the **Assistant** outside WhatCode no longer crashes the app ([`50df944`](https://github.com/WhatCode-Foundation/WhatCode/commit/50df944324f06951adc629f2c2b0abbad28ed7ca))
 
 
 

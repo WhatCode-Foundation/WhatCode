@@ -376,9 +376,9 @@ object SettingsRows {
         on(
             AssistantActivity::class.java,
             "Use the assistant" to "Explains code and writes commit messages",
-            "Assistant Bubble outside WhatCode" to "Call it over any app to ask about the screen",
+            "Assistant over other apps" to "Call it over any app to ask about the screen",
             "Open apps without asking" to "Opens the app or website you name by itself",
-            "Set as the phone's assistant" to "Open Assistant Bubble by holding Home or Power",
+            "Set as the phone's assistant" to "Open the Assistant by holding Home or Power",
             "Bubble look, in WhatCode and outside" to "Floating card or bottom sheet",
             "Most text sent" to "Limit on what is sent to the service",
             "Use a server on this phone" to "Local models with llama-server or Ollama",

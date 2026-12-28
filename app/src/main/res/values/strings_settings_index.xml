@@ -433,12 +433,12 @@
     <string name="sx_seconds_before_an_idle_server_stops">Seconds before an idle server stops</string>
     <string name="sx_start_servers_only_when_needed">Start servers only when needed</string>
     <string name="sx_lazy_start">Lazy start</string>
-    <string name="sx_assistant_bubble_outside_whatcode">Assistant Bubble outside WhatCode</string>
+    <string name="sx_assistant_bubble_outside_whatcode">Assistant over other apps</string>
     <string name="sx_call_it_over_any_app">Call it over any app to ask about the screen</string>
     <string name="sx_open_apps_without_asking">Open apps without asking</string>
     <string name="sx_opens_the_app_or_website_you_name">Opens the app or website you name by itself</string>
     <string name="sx_set_as_the_phone_s_assistant">Set as the phone\'s assistant</string>
-    <string name="sx_open_assistant_bubble_by_holding_home_or_power">Open Assistant Bubble by holding Home or Power</string>
+    <string name="sx_open_assistant_bubble_by_holding_home_or_power">Open the Assistant by holding Home or Power</string>
     <string name="sx_use_github_and_gitlab">Use GitHub and GitLab</string>
     <string name="sx_pull_requests_merge_requests_and_ci">Pull requests, merge requests and CI</string>
     <string name="sx_pull">Pull</string>
@@ -733,7 +733,7 @@
     <string name="sx_github_and_gitlab">GitHub and GitLab</string>
     <string name="sx_pull_requests_merge_requests_and_ci_with_your_to">Pull requests, merge requests and CI, with your token</string>
     <string name="sx_assistant">Assistant</string>
-    <string name="sx_assistant_bubble_beta_explains_and_does_things_i">Assistant Bubble explains and does things in the app, with your own key or a model on this phone</string>
+    <string name="sx_assistant_bubble_beta_explains_and_does_things_i">The Assistant explains and does things in the app, with your own key or a model on this phone</string>
     <string name="sx_ftp_ftps_sftp_and_ssh_servers_and_your_ssh_keys">FTP, FTPS, SFTP and SSH servers, and your SSH keys</string>
     <string name="sx_termux_the_server_sessions_look_and_keys">Termux, the server, sessions, look and keys</string>
     <string name="sx_environment_check">Environment check</string>

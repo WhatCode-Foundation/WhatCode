@@ -4,7 +4,7 @@ Use an optional assistant, with your own API key and any HTTPS OpenAI-compatible
 
 ## Agent and Assistant
 
-The two are set up separately. **Settings > Tools > Agent** is for coding tasks, inline suggestions, commit messages and help with code. **Settings > Tools > Assistant** is for the Assistant Bubble. Each has its own switch, address, model, key, **Most text sent** and **Always accept** choices. An address or key saved in one is copied to the other only where that field is still empty, so nothing you have set is replaced. The model is not copied.
+The two are set up separately. **Settings > Tools > Agent** is for coding tasks, inline suggestions, commit messages and help with code. **Settings > Tools > Assistant** is for the Assistant. Each has its own switch, address, model, key, **Most text sent** and **Always accept** choices. An address or key saved in one is copied to the other only where that field is still empty, so nothing you have set is replaced. The model is not copied.
 
 ## Turning it on
 
@@ -22,7 +22,7 @@ For OpenRouter, OpenAI, Gemini and Groq, the Assistant also asks the model not t
 
 ## Chats and memory
 
-Each time the Assistant Bubble is opened, a new chat starts, and the Assistant follows what was said in it. Past chats are under **Chats** in the Assistant section and in both bubbles. They stay on this phone, are left out of backups and are deleted 30 days after their last use; change this in **Settings > Tools > Assistant**. Parts of the present chat are sent with each request.
+Each time the Assistant is opened, a new chat starts, and the Assistant follows what was said in it. Past chats are under **Chats** in the Assistant section and in both bubbles. They stay on this phone, are left out of backups and are deleted 30 days after their last use; change this in **Settings > Tools > Assistant**. Parts of the present chat are sent with each request.
 
 With **Remember facts about you** on, lasting facts you mention are saved without asking. They are listed under **About you**, where you can delete them.
 
@@ -34,9 +34,9 @@ Ask for a channel, its latest or most popular video, or something on Amazon, and
 
 After the Assistant saves a to-do, note, website, routine or fact, a card shows in the middle of the screen. Tap its words to change them, or **Undo** to remove it. How long it stays and whether it moves are in **Settings > Tools > Assistant**.
 
-## Assistant Bubble (Beta)
+## The bubble (Beta)
 
-The floating button is called **Assistant Bubble** and is in Beta.
+The floating button is called **the bubble** and is in Beta.
 
 While the assistant is on, a round button floats over every screen. Drag it anywhere; it stays on screen and remembers its place. Tap it to open assistant mode, which dims the screen (and blurs it on Android 12 and later). Tap it again, or press Back, to close it.
 
@@ -44,15 +44,15 @@ While the assistant is on, a round button floats over every screen. Drag it anyw
 - **Tap anywhere else** to type a request next to that spot.
 - The answer appears in a bubble, one short sentence at a time. Tap it to move on. Long answers and code have a **Full answer** button.
 
-To take the bubble away, drag it onto the **×** that appears at the bottom. To bring it back, choose **Show Assistant Bubble** in the [command palette](../02-editing/09-command-palette.md), or switch it on under **Settings > Tools > Assistant**. It still shows while a task is working or has a question for you.
+To take the bubble away, drag it onto the **×** that appears at the bottom. To bring it back, choose **Show the bubble** in the [command palette](../02-editing/09-command-palette.md), or switch it on under **Settings > Tools > Assistant**. It still shows while a task is working or has a question for you.
 
 **Bubble look** under **Settings > Tools > Assistant** picks how its panels appear, in WhatCode and outside: **Floating card** or **Bottom sheet**.
 
 ## Outside WhatCode (Beta)
 
-This is an experimental feature, so it is in the [**Experimental** section](../05-the-app/10-experimental.md) of the Assistant page and may change. WhatCode can be the phone's assistant, so that Assistant Bubble opens over any app.
+This is an experimental feature, so it is in the [**Experimental** section](../05-the-app/10-experimental.md) of the Assistant page and may change. WhatCode can be the phone's assistant, so that the Assistant opens over any app.
 
-1. With the assistant on, open **Settings > Tools > Assistant**, go to **Experimental**, switch on **Assistant Bubble outside WhatCode**, read what is sent and tap **Agree**.
+1. With the assistant on, open **Settings > Tools > Assistant**, go to **Experimental**, switch on **Assistant over other apps**, read what is sent and tap **Agree**.
 2. Pick WhatCode as the digital assistant app and allow it to use text from the screen.
 3. Hold Home or Power and say what you want: it opens listening. Tap the orb to finish, or to try again. The keyboard button switches to typing, and the circle button lets you draw around or tap something to have it explained.
 

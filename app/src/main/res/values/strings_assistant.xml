@@ -84,11 +84,11 @@
     <string name="asst_card_question_count">Question %1$d of %2$d</string>
 
     <!-- Overlay -->
-    <string name="asst_phone_title">Assistant Bubble outside WhatCode</string>
+    <string name="asst_phone_title">Assistant over other apps</string>
     <string name="asst_phone_note">Call it over any app to ask about the screen.</string>
     <string name="asst_phone_disclosure">WhatCode can be your phone\'s assistant. When you call it and ask, it sends the text on screen, or what you circled, with your request to the assistant service you set up. Password fields are left out. If you speak a request, your phone\'s speech service turns it into text. It asks before opening an app unless you turn that off. Pick WhatCode as the digital assistant app on the next screen.</string>
     <string name="asst_phone_agree">Agree</string>
-    <string name="asst_phone_intro">Assistant Bubble. Ask for help with what is on screen.</string>
+    <string name="asst_phone_intro">Assistant. Ask for help with what is on screen.</string>
     <string name="asst_phone_hint">Ask WhatCode</string>
     <string name="asst_phone_hint_circle">Ask about what you circled</string>
     <string name="asst_phone_explain">Explain this.</string>
@@ -101,11 +101,11 @@
     <string name="asst_phone_no_step">There is nothing more I can do here.</string>
     <string name="asst_phone_too_many">Stopped after too many steps.</string>
     <string name="asst_phone_open">Open %1$s?</string>
-    <string name="asst_bubble_group">ASSISTANT BUBBLE</string>
-    <string name="asst_orb_show">Show Assistant Bubble</string>
+    <string name="asst_bubble_group">BUBBLE</string>
+    <string name="asst_orb_show">Show the bubble</string>
     <string name="asst_orb_show_note">Drag the bubble onto the X to take it away.</string>
-    <string name="asst_orb_hide">Hide Assistant Bubble</string>
-    <string name="asst_orb_hidden">Assistant Bubble hidden. Bring it back from the command palette or the assistant settings.</string>
+    <string name="asst_orb_hide">Hide the bubble</string>
+    <string name="asst_orb_hidden">Bubble hidden. Bring it back from the command palette or the assistant settings.</string>
     <string name="asst_orb_category">Assistant</string>
     <string name="asst_overlay_type_action">Type a request</string>
     <string name="asst_overlay_orb_working">Assistant, working</string>
@@ -159,7 +159,7 @@
     <string name="asst_phone_listening">Listening…</string>
     <string name="asst_phone_which">Which one do you want to open?</string>
     <string name="asst_phone_cant_open">Could not open %1$s.</string>
-    <string name="asst_phone_setup">Turn on the assistant and Assistant Bubble outside WhatCode first.</string>
+    <string name="asst_phone_setup">Turn on the assistant and Assistant over other apps first.</string>
     <string name="asst_phone_default">Set as the phone\'s assistant</string>
     <string name="asst_phone_default_note">Pick WhatCode as the digital assistant app and allow it to use text from the screen, then hold Home or Power. Some phones keep these buttons for their own assistant.</string>
     <string name="asst_look_title">Bubble look, in WhatCode and outside</string>
@@ -167,7 +167,7 @@
     <string name="asst_look_sheet">Bottom sheet</string>
     <string name="asst_phone_circle_hint">Circle or tap something</string>
     <string name="asst_phone_nothing_there">There is no readable text there.</string>
-    <string name="asst_screen_off">I can\'t read this screen. Turn on Assistant Bubble outside WhatCode in Settings > Tools > Assistant, under Experimental.</string>
+    <string name="asst_screen_off">I can\'t read this screen. Turn on Assistant over other apps in Settings > Tools > Assistant, under Experimental.</string>
     <string name="asst_screen_not_assistant">I can\'t read this screen. Make WhatCode the phone\'s digital assistant app to allow it.</string>
     <string name="asst_phone_no_screen_text">The phone did not share this screen. In the digital assistant settings, allow using text from the screen.</string>
     <string name="asst_phone_voice_error">Voice input failed (error %1$d).</string>
