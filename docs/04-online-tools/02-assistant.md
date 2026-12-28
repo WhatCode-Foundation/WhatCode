@@ -44,7 +44,7 @@ The orb is for quick help and getting around the app. The **Agent** is for longe
 - It makes a plan that you approve once; the active approved plan is pinned at the top with a **Revoke** button. Commands that can lose work are still asked about.
 - After files change, the changed-files bar opens a review sheet with per-file **Diff**, **Open**, and **Undo** (plus **Undo all**). Commands are not undone.
 - Stopped or failed runs show inline **Continue** and **Retry** buttons.
-- The composer includes an **`@file`** picker to attach the current file or any project file reference.
+- The **+** button under the box opens a picker to attach the current file or any project file reference.
 - The **⋮** menu opens the **Projects** page, opens or creates a project, and has new and earlier sessions, **Project memory** (notes it reads with every request), and **Review proposed changes**.
 - **Voice** lets you talk to it hands-free. Approvals are never taken by voice.
 

@@ -23,7 +23,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -321,36 +320,23 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         )
         root.addView(bar)
 
-        // Sub-header strip: session switcher, model badge, round/token counter
-        val chipRow = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
+        // Under the header: the session on the left, the counter on the right.
+        val sessionRow = LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(palette.surface)
-            setPadding(dp(12), 0, dp(12), dp(8))
+            setPadding(dp(14), 0, dp(14), 0)
         }
-        sessionChip = pill(str(R.string.agent_sessions), palette.key, palette.text, palette.outline, size = 11f).apply {
+        sessionChip = words("", 13f).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(40)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             setOnClickListener { pickSession() }
         }
-        chipRow.addView(sessionChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
-
-        modelChip = pill("", palette.code, palette.muted, palette.outline, size = 10.5f).apply {
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            setOnClickListener { pickModel() }
-        }
-        chipRow.addView(modelChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-
-        metaBar = words("", 11f, palette.muted).apply {
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        }
-        // The row scrolls sideways, so the counter takes the width it needs.
-        chipRow.addView(metaBar, LinearLayout.LayoutParams(-2, -2))
-        root.addView(HorizontalScrollView(activity).apply {
-            isHorizontalScrollBarEnabled = false
-            setBackgroundColor(palette.surface)
-            addView(chipRow)
-        })
+        sessionRow.addView(sessionChip, LinearLayout.LayoutParams(0, -2, 1f))
+        metaBar = words("", 12f, palette.muted).apply { maxLines = 1 }
+        sessionRow.addView(metaBar, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
+        root.addView(sessionRow)
         root.addView(divider(), LinearLayout.LayoutParams(-1, 1))
 
         // Approved plan pinned dock
@@ -408,55 +394,35 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val attachFile = TextView(activity).apply {
-            text = str(R.string.agent_attach_file)
-            textSize = 12f
-            setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-            setTextColor(palette.accent)
-            gravity = Gravity.CENTER
-            background = rounded(palette.accentSoft, 10f, withAlpha(palette.accent, 0x40))
-            setPadding(dp(10), dp(6), dp(10), dp(6))
-            setOnClickListener { pickContextFile() }
-        }
-        actionRow.addView(attachFile, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
-        planToggle = TextView(activity).apply {
-            text = str(R.string.agent_plan_mode)
-            textSize = 12f
-            setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-            gravity = Gravity.CENTER
-            setPadding(dp(10), dp(6), dp(10), dp(6))
-            setOnClickListener {
-                if (AgentRun.working == null) {
-                    AgentRun.planMode = !AgentRun.planMode
-                    stylePlan()
-                }
+        actionRow.addView(
+            Icons.button(activity, Icon.PLUS, str(R.string.agent_attach_file_title), palette.text) { pickContextFile() },
+            LinearLayout.LayoutParams(dp(40), dp(40)),
+        )
+        planToggle = action(str(R.string.agent_plan_mode)) {
+            if (AgentRun.working == null) {
+                AgentRun.planMode = !AgentRun.planMode
+                stylePlan()
             }
         }
         stylePlan()
-        actionRow.addView(planToggle, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
-        actionRow.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
+        actionRow.addView(planToggle, LinearLayout.LayoutParams(-2, -2))
 
-        talk = TextView(activity).apply {
-            text = str(R.string.common_voice)
-            textSize = 12f
-            setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-            setTextColor(palette.text)
-            gravity = Gravity.CENTER
-            background = rounded(palette.key, 10f, palette.outline)
-            setPadding(dp(10), dp(6), dp(10), dp(6))
-            setOnClickListener { voice.toggle() }
+        modelChip = action("") { pickModel() }.apply {
+            setTextColor(palette.muted)
+            setTypeface(Typeface.DEFAULT, Typeface.NORMAL)
+            gravity = Gravity.CENTER_VERTICAL
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
         }
-        actionRow.addView(talk, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
+        actionRow.addView(modelChip, LinearLayout.LayoutParams(0, -2, 1f))
 
-        send = TextView(activity).apply {
-            text = str(R.string.common_send)
-            textSize = 12f
-            setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+        talk = action(str(R.string.common_voice)) { voice.toggle() }
+        actionRow.addView(talk, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(4) })
+
+        send = action(str(R.string.common_send)) { sendOrStop() }.apply {
             setTextColor(palette.onAccent)
-            gravity = Gravity.CENTER
-            background = rounded(palette.accent, 10f)
-            setPadding(dp(14), dp(6), dp(14), dp(6))
-            setOnClickListener { sendOrStop() }
+            background = rounded(palette.accent, 999f)
+            minWidth = dp(64)
         }
         actionRow.addView(send, LinearLayout.LayoutParams(-2, -2))
         composer.addView(actionRow, LinearLayout.LayoutParams(-1, -2))
@@ -468,11 +434,20 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         return root
     }
 
+    /** A word to tap under the box, tall enough for a thumb. */
+    private fun action(label: String, tap: () -> Unit) = words(label, 13f).apply {
+        setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+        gravity = Gravity.CENTER
+        minHeight = dp(40)
+        setPadding(dp(10), 0, dp(10), 0)
+        setOnClickListener { tap() }
+    }
+
     private fun stylePlan() {
         val on = AgentRun.planMode
         planToggle.isSelected = on
         planToggle.setTextColor(if (on) palette.onAccent else palette.text)
-        planToggle.background = rounded(if (on) palette.accent else palette.key, 10f, palette.outline)
+        planToggle.background = if (on) rounded(palette.accent, 999f) else null
     }
 
     /** The button answers, stops or sends, as things stand. */
@@ -488,7 +463,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         )
         val red = asking == null && stops
         send.setTextColor(if (red) 0xFFFFFFFF.toInt() else palette.onAccent)
-        send.background = rounded(if (red) FAILED else palette.accent, 10f)
+        send.background = rounded(if (red) FAILED else palette.accent, 999f)
     }
 
     private fun sendOrStop() {
@@ -513,14 +488,14 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
 
     private fun draw(follow: Boolean = true) {
         val project = AgentRun.project
-        folderLine.text = project?.let { str(R.string.agent_folder_change, it.trimEnd('/').substringAfterLast('/')) }
+        folderLine.text = project?.let { it.trimEnd('/').substringAfterLast('/') + " ▾" }
             ?: Assistant.app()?.assistantFolderProblem()?.let { str(R.string.agent_folder_problem, it) }
             ?: str(R.string.agent_folder_tap_open)
 
         val saved = assistantSettings(activity.applicationContext).model
         val settingsModel = if (AgentRun.working != null) AgentRun.modelLabel.ifEmpty { saved } else saved
         modelChip.text = if (settingsModel.isEmpty()) str(R.string.agent_no_model) else settingsModel.substringAfterLast('/').take(24)
-        sessionChip.text = AgentRun.session.title.take(18).ifBlank { str(R.string.agent_new_session) } + " ▾"
+        sessionChip.text = AgentRun.session.title.ifBlank { str(R.string.agent_new_session) } + " ▾"
 
         val parts = ArrayList<String>()
         if (AgentRun.currentRound > 0) parts.add(str(R.string.agent_round_progress, AgentRun.currentRound, AgentRun.maxRounds))
@@ -546,12 +521,9 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 statusPill.setTextColor(palette.accent)
                 statusPill.background = rounded(palette.accentSoft, 999f)
             }
-            else -> {
-                statusPill.text = str(R.string.agent_status_ready)
-                statusPill.setTextColor(OK)
-                statusPill.background = rounded(withAlpha(OK, 0x22), 999f)
-            }
+            else -> {}
         }
+        statusPill.visibility = if (pending == null && asking == null && working == null) View.GONE else View.VISIBLE
 
         // Approved plan dock
         planDock.removeAllViews()
@@ -564,6 +536,8 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             rows.clear()
             scroll.follow = true
         }
+        // With nothing said yet, the starters rest just above the box.
+        log.gravity = if (lines.isEmpty()) Gravity.BOTTOM else Gravity.TOP
         val built = HashMap<Any, View>()
         val shownRows = ArrayList<Pair<View, Int>>()
         fun row(key: Any, gap: Int, make: () -> View) {
@@ -694,7 +668,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         }
         val wrap = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(palette.surface, 12f, if (failCount > 0) withAlpha(FAILED, 0x80) else palette.outline)
+            background = rounded(palette.surface, 12f, if (failCount > 0) withAlpha(FAILED, 0x80) else 0)
         }
         val head = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -851,43 +825,33 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private fun emptyState(project: String?): View {
         val wrap = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(16), dp(32), dp(16), dp(24))
+            setPadding(dp(8), dp(24), dp(8), 0)
         }
-        val box = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(palette.surface, 16f, palette.outline)
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-        }
-        box.addView(words(str(if (project != null) R.string.agent_empty_title else R.string.agent_empty_title_no_project), 17f).apply {
+        wrap.addView(words(str(if (project != null) R.string.agent_empty_title else R.string.agent_empty_title_no_project), 24f).apply {
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         })
-        box.addView(
-            words(str(R.string.agent_empty_body), 13f, palette.muted),
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) },
+        wrap.addView(
+            words(str(R.string.agent_empty_body), 14f, palette.muted),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(16) },
         )
+        if (project == null) return wrap
         val starters = listOf(
             str(R.string.agent_starter_explain),
             str(R.string.agent_starter_bugs),
             str(R.string.agent_starter_tests),
         )
-        val chips = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(12), 0, 0)
-        }
         for (prompt in starters) {
-            val chip = words(prompt, 13f, palette.accent).apply {
-                background = rounded(palette.accentSoft, 10f, withAlpha(palette.accent, 0x40))
-                setPadding(dp(12), dp(9), dp(12), dp(9))
+            wrap.addView(divider(), LinearLayout.LayoutParams(-1, 1))
+            val starter = words(prompt, 15f).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = dp(52)
                 setOnClickListener {
                     input.setText(prompt)
                     input.setSelection(prompt.length)
                 }
             }
-            chips.addView(chip, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+            wrap.addView(starter, LinearLayout.LayoutParams(-1, -2))
         }
-        box.addView(chips)
-        wrap.addView(box, LinearLayout.LayoutParams(-1, -2))
         return wrap
     }
 
