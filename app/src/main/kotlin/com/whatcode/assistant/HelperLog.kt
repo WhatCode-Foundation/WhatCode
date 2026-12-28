@@ -11,6 +11,8 @@ class HelperRecord(val id: Int, val title: String, val task: String, val started
     var status = RUNNING
     var tokens = 0
     var reason = ""
+    /** The name of the model it runs on. */
+    var model = ""
 
     /** What it does right now, and since when. Not saved. */
     var now = ""
@@ -50,7 +52,7 @@ class HelperRecord(val id: Int, val title: String, val task: String, val started
             records.takeLast(MAX_KEPT).map { r ->
                 mapOf(
                     "id" to r.id, "title" to r.title, "task" to r.task, "started" to r.started, "ended" to r.ended,
-                    "status" to r.status, "tokens" to r.tokens, "reason" to r.reason,
+                    "status" to r.status, "tokens" to r.tokens, "reason" to r.reason, "model" to r.model,
                     "events" to r.events.map { listOf(it.who, it.text, it.detail) },
                 )
             },
@@ -68,6 +70,7 @@ class HelperRecord(val id: Int, val title: String, val task: String, val started
                 r.status = words("status")
                 r.tokens = number("tokens").toInt()
                 r.reason = words("reason")
+                r.model = words("model")
                 for (event in (map["events"] as? List<*>).orEmpty()) {
                     val parts = event as? List<*> ?: continue
                     r.add(parts.getOrNull(0) as? String ?: continue, parts.getOrNull(1) as? String ?: "", parts.getOrNull(2) as? String ?: "")

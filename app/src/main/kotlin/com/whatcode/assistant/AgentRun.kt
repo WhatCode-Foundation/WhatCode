@@ -757,6 +757,7 @@ object AgentRun {
                 val record = onMain {
                     val number = (helpers.maxOfOrNull { it.id } ?: 0) + 1
                     HelperRecord(number, sub.title, sub.task, System.currentTimeMillis()).also {
+                        it.model = model
                         it.add("parent", sub.task)
                         if (id == run) {
                             helpers.add(it)
@@ -903,14 +904,16 @@ object AgentRun {
             override fun model(messages: List<ChatMessage>): Answer {
                 val began = System.currentTimeMillis()
                 status(context.getString(R.string.agent_helper_waiting), began)
-                var receiving = false
+                var shownAt = 0L
                 return own.askStream(
                     Prepared("", messages),
                     small = !sub.strong,
-                    onDelta = { _, _ ->
-                        if (!receiving) {
-                            receiving = true
-                            status(context.getString(R.string.agent_helper_receiving), began)
+                    // The count shows that the reply is still growing.
+                    onDelta = { text, thinking ->
+                        val at = System.currentTimeMillis()
+                        if (at - shownAt >= 500L) {
+                            shownAt = at
+                            status(context.getString(R.string.agent_helper_receiving_count, text.length + thinking.length), began)
                         }
                     },
                     onRetry = { attempt, max, reason -> status(context.getString(R.string.asst_run_retrying, attempt, max, reason)) },

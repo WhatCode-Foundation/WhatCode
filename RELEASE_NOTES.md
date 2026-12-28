@@ -43,6 +43,7 @@
 
 ## 🚀 Improved
 
+- Each helper shows a live view: what it is doing, its model, its steps as a checklist and its report
 - The Agent **answers in the language you write in**
 - A calmer **Agent** screen with larger tap targets and a simpler start page
 - Redesigned the **Agent** screen with collapsible **Thought** cards, expandable tool cards (inputs, outputs, line-numbered diffs, **Open file**, copy), grouped tool steps, live SSE streaming with elapsed timer, automatic retries on transient errors, token/round counters, a session switcher, a model picker under the text box, a **+** button to attach files, pinned approved plans with **Revoke**, per-file undo previews, **Continue** / **Retry** recovery buttons, and richer markdown rendering

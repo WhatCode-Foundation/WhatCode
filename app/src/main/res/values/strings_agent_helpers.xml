@@ -9,12 +9,17 @@
     <string name="agent_helpers_none">No helpers in this session yet.</string>
     <string name="agent_helpers_working">Helpers at work: %1$d</string>
     <string name="agent_helper_waiting">Waiting for the model</string>
-    <string name="agent_helper_receiving">Receiving the reply</string>
+    <string name="agent_helper_receiving_count">Writing its reply, %1$d characters so far</string>
+    <string name="agent_helper_quiet">Nothing has arrived yet. The model may be slow or busy; you can stop this helper.</string>
+    <string name="agent_helper_done">Done</string>
+    <string name="agent_helper_failed">Failed</string>
+    <string name="agent_helper_was_stopped">Stopped</string>
+    <string name="agent_helper_task">Task</string>
+    <string name="agent_helper_steps">Steps</string>
+    <string name="agent_helper_report">Report</string>
+    <string name="agent_helper_screenshots">Screenshots saved: %1$d</string>
     <string name="agent_helper_approval">Waiting for your approval</string>
     <string name="agent_helper_line">%1$s · %2$s · %3$d s · %4$d tokens</string>
-    <string name="agent_helper_from_parent">From the parent</string>
-    <string name="agent_helper_to_parent">To the parent</string>
-    <string name="agent_helper_thought">Thought</string>
     <string name="agent_helper_stopped">The person stopped this helper.</string>
     <string name="agent_helper_from">From %1$s</string>
 </resources>
