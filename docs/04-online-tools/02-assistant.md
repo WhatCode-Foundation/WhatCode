@@ -46,7 +46,7 @@ The orb is for quick help and getting around the app. The **Agent** is for longe
 - Stopped or failed runs show inline **Continue** and **Retry** buttons.
 - The **+** button under the box opens a picker to attach the current file or any project file reference.
 - The **⋮** menu opens the **Projects** page, opens or creates a project, and has new and earlier sessions, **Project memory** (notes it reads with every request), and **Review proposed changes**.
-- **Voice** lets you talk to it hands-free. Approvals are never taken by voice.
+- **Voice** swaps the text box for voice controls: **Pause** or **Resume** the microphone, **Send** what was heard, and **End voice**. Replies are read aloud. Approvals are never taken by voice.
 
 ### While it works
 

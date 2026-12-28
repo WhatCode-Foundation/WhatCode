@@ -19,9 +19,15 @@ import android.text.TextWatcher
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
+import android.transition.ChangeBounds
+import android.transition.Fade
+import android.transition.TransitionManager
+import android.transition.TransitionSet
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -78,6 +84,13 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private lateinit var send: TextView
     private lateinit var planToggle: TextView
     private lateinit var talk: TextView
+    private lateinit var composer: LinearLayout
+    private lateinit var typing: LinearLayout
+    private lateinit var voicePanel: LinearLayout
+    private lateinit var voiceStatus: TextView
+    private lateinit var voiceWords: TextView
+    private lateinit var voicePause: TextView
+    private lateinit var voiceSend: TextView
     private var liveTimerView: TextView? = null
     private var liveDetail: TextView? = null
     private var liveReply: LinearLayout? = null
@@ -87,7 +100,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private var asked: String? = null
     /** The project whose files were last looked through for language servers. */
     private var looked: String? = null
-    private val voice = AgentVoice(activity, ::heard) { if (::talk.isInitialized) talk.text = it }
+    private val voice = AgentVoice(activity, ::heard) { showVoice() }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -187,6 +200,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         AgentRun.ask(activity, text)?.let {
             offerGit()
             voice.stop()
+            input.setText(text)
             Toast.makeText(activity, it, Toast.LENGTH_LONG).show()
         }
     }
@@ -365,7 +379,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         root.addView(card)
 
         // Modern rounded composer
-        val composer = LinearLayout(activity).apply {
+        composer = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             background = rounded(palette.surface, 16f, palette.outline)
             setPadding(dp(12), dp(8), dp(8), dp(8))
@@ -388,7 +402,8 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 if (::send.isInitialized) styleSend()
             }
         })
-        composer.addView(input, LinearLayout.LayoutParams(-1, -2))
+        typing = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        typing.addView(input, LinearLayout.LayoutParams(-1, -2))
 
         val actionRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -425,13 +440,83 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             minWidth = dp(64)
         }
         actionRow.addView(send, LinearLayout.LayoutParams(-2, -2))
-        composer.addView(actionRow, LinearLayout.LayoutParams(-1, -2))
+        typing.addView(actionRow, LinearLayout.LayoutParams(-1, -2))
+        composer.addView(typing, LinearLayout.LayoutParams(-1, -2))
+        voicePanel = voiceControls()
+        composer.addView(voicePanel, LinearLayout.LayoutParams(-1, -2))
 
         root.addView(composer, LinearLayout.LayoutParams(-1, -2).apply {
             setMargins(dp(10), dp(2), dp(10), dp(10))
         })
         root.tag = TAG
         return root
+    }
+
+    /** What takes the place of the text box in voice mode: what is heard, then pause, send and end. */
+    private fun voiceControls() = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        visibility = View.GONE
+        voiceStatus = words("", 13f, palette.accent).apply {
+            setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        addView(voiceStatus)
+        voiceWords = words("", 15f).apply { minLines = 2 }
+        addView(voiceWords, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4); bottomMargin = dp(10) })
+        val row = LinearLayout(activity)
+        fun control(label: String, tap: () -> Unit) = action(label, tap).apply {
+            minHeight = dp(48)
+            background = rounded(palette.key, 999f)
+        }
+        voicePause = control(str(R.string.agent_voice_pause)) { voice.togglePause() }
+        voiceSend = control(str(R.string.common_send)) { voice.send() }.apply {
+            setTextColor(palette.onAccent)
+            background = rounded(palette.accent, 999f)
+        }
+        val end = control(str(R.string.agent_voice_end)) { voice.stop() }.apply { setTextColor(FAILED) }
+        listOf(voicePause, voiceSend, end).forEachIndexed { i, one ->
+            row.addView(one, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) marginStart = dp(8) })
+        }
+        addView(row, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    /** Swaps the text box and the voice controls, and keeps the controls up to date. */
+    private fun showVoice() {
+        if (!::voicePanel.isInitialized) return
+        val on = voice.on
+        if (on != (voicePanel.visibility == View.VISIBLE)) {
+            TransitionManager.beginDelayedTransition(
+                view,
+                TransitionSet().addTransition(Fade()).addTransition(ChangeBounds())
+                    .setOrdering(TransitionSet.ORDERING_TOGETHER).setDuration(260L)
+                    .setInterpolator(DecelerateInterpolator()),
+            )
+            typing.visibility = if (on) View.GONE else View.VISIBLE
+            voicePanel.visibility = if (on) View.VISIBLE else View.GONE
+            if (on) {
+                input.clearFocus()
+                (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
+                    ?.hideSoftInputFromWindow(composer.windowToken, 0)
+                voicePanel.translationY = dp(24).toFloat()
+                voicePanel.animate().translationY(0f).setDuration(260L).setInterpolator(DecelerateInterpolator()).start()
+            }
+        }
+        if (!on) return
+        voiceStatus.text = str(
+            when (voice.phase) {
+                AgentVoice.Phase.LISTENING -> R.string.agent_voice_listening
+                AgentVoice.Phase.PAUSED -> R.string.agent_voice_paused
+                AgentVoice.Phase.SENDING -> R.string.agent_voice_sending
+                AgentVoice.Phase.SPEAKING -> R.string.agent_voice_speaking
+                AgentVoice.Phase.WAITING -> R.string.agent_voice_waiting
+            },
+        )
+        // A long dictation shows its latest words.
+        val said = voice.transcript
+        voiceWords.text = if (said.length > 160) "\u2026" + said.takeLast(160) else said
+        voicePause.text = str(if (voice.phase == AgentVoice.Phase.PAUSED) R.string.agent_voice_resume else R.string.agent_voice_pause)
+        voiceSend.isEnabled = voice.canSend
+        voiceSend.alpha = if (voice.canSend) 1f else 0.4f
     }
 
     /** A word to tap under the box, tall enough for a thumb. */

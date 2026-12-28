@@ -82,6 +82,14 @@
     <string name="agent_lsp_offer_message">Download and run these for %1$s? They find errors in the code, for you and for the agent.\n\n%2$s</string>
     <string name="agent_lsp_offer_yes">Download and run</string>
     <string name="agent_lsp_offer_no">No</string>
+    <string name="agent_voice_listening">Listening</string>
+    <string name="agent_voice_paused">Paused</string>
+    <string name="agent_voice_sending">Sending</string>
+    <string name="agent_voice_speaking">Agent speaking</string>
+    <string name="agent_voice_waiting">Agent working</string>
+    <string name="agent_voice_pause">Pause</string>
+    <string name="agent_voice_resume">Resume</string>
+    <string name="agent_voice_end">End voice</string>
     <string name="agent_git_required">The agent needs a Git repository in this project. Initialize one first.</string>
     <string name="agent_memory_title">Project memory</string>
     <string name="agent_memory_hint">Notes the agent reads with every request in this project</string>

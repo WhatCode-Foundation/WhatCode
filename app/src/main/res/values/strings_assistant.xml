@@ -36,9 +36,8 @@
     <!-- Agent voice -->
     <string name="asst_voice_allow_mic">Allow the microphone, then tap Voice again</string>
     <string name="asst_voice_no_service">This phone has no speech recognition service</string>
-    <string name="asst_voice_on">Voice on</string>
     <string name="asst_voice_need_approval">I need your approval on the screen.</string>
-    <string name="asst_voice_stopped_nothing">Voice stopped: nothing was heard</string>
+    <string name="asst_voice_paused_nothing">Paused: nothing was heard</string>
 
     <!-- Dictation -->
     <string name="asst_dict_speak">Speak</string>
