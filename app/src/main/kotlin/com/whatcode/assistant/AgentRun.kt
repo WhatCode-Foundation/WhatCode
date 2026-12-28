@@ -144,6 +144,45 @@ object AgentRun {
 
     private fun memoryFile(context: Context) = File(home(context), "memory.md")
 
+    private fun checkpoints(context: Context) = Checkpoints(File(home(context), "${session.id}.ckpt"))
+
+    fun checkpointList(context: Context): List<Checkpoints.Point> = checkpoints(context).list()
+
+    /**
+     * Goes back to before a request: its [code], the [talk] or both. Returns the request's words when the conversation
+     * was restored, so that they can be sent again or changed.
+     */
+    fun restore(context: Context, point: Checkpoints.Point, code: Boolean, talk: Boolean): String? {
+        if (working != null) return null
+        val app = context.applicationContext
+        val kept = checkpoints(app)
+        var request: String? = null
+        if (talk) {
+            val then = kept.session(point.number)?.let { AgentSession.read(it) } ?: return null
+            // The tokens used since were still used.
+            then.promptTokens = session.promptTokens
+            then.completionTokens = session.completionTokens
+            session = then
+            val chat = File(home(app), "${session.id}.chat")
+            val words = kept.chat(point.number)
+            runCatching {
+                if (words == null) chat.delete() else chat.writeText(words)
+                File(home(app), "${session.id}.json").writeText(session.write())
+            }
+            activePlan = null
+            request = point.request
+        }
+        if (code) {
+            val (done, failed) = kept.restoreCode(point.number)
+            before.clear()
+            Assistant.app()?.assistantFilesChanged()
+            val note = app.getString(R.string.agent_restored_code, done)
+            add(app, "step", if (failed == 0) note else note + " " + app.getString(R.string.agent_restored_code_failed, failed))
+        }
+        refresh()
+        return request
+    }
+
     /** Shows the latest session of the folder that is open, unless a task is running. */
     fun open(context: Context) {
         if (working != null) return
@@ -186,6 +225,7 @@ object AgentRun {
                 .drop(MAX_SESSIONS).forEach {
                     File(it.parentFile, it.name.removeSuffix(".json") + ".chat").delete()
                     File(it.parentFile, it.name.removeSuffix(".json") + ".helpers").delete()
+                    File(it.parentFile, it.name.removeSuffix(".json") + ".ckpt").deleteRecursively()
                     it.delete()
                 }
         }
@@ -362,6 +402,11 @@ object AgentRun {
         turnStartedAt = System.currentTimeMillis()
         modelLabel = settings.model
         queued.clear()
+        val chat = File(home(app), "${session.id}.chat")
+        val points = checkpoints(app)
+        val point = runCatching {
+            points.begin(request, session.write(), if (chat.isFile) chat.readText() else null)
+        }.getOrDefault(0)
         if (shown) add(app, "you", request)
         val id = ++run
         val box = Sandbox(NativeJsEngine)
@@ -385,8 +430,8 @@ object AgentRun {
         jobs.ended = { number, command ->
             ui.post { add(app, "step", app.getString(R.string.agent_job_ended, number, command.take(80))) }
         }
-        val chat = File(home(app), "${session.id}.chat")
-        val stage = AgentStage(app, id, tools, AssistantClient(settings, wire), settings, chat) {
+        val keeper = { file: File, bytes: ByteArray? -> points.keep(point, file, bytes) }
+        val stage = AgentStage(app, id, tools, AssistantClient(settings, wire), settings, chat, keeper) {
             pictures.get()?.toList().orEmpty().also { pictures.remove() }
         }
         activeStage = stage
@@ -443,6 +488,7 @@ object AgentRun {
         private val client: AssistantClient,
         private val settings: AssistantSettings,
         private val chat: File,
+        private val checkpoint: (File, ByteArray?) -> Unit,
         private val pictures: () -> List<String>,
     ) : Stage {
         private var started = 0
@@ -790,6 +836,7 @@ object AgentRun {
         private fun keep(file: File) {
             if (file.isDirectory || (file.isFile && file.length() > MAX_KEPT)) return
             val bytes = if (file.isFile) file.readBytes() else null
+            runCatching { checkpoint(file, bytes) }
             onMain { if (id == run && file !in before) before[file] = bytes }
         }
 

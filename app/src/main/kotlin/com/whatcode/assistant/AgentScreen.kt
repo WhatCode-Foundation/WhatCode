@@ -1471,6 +1471,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 str(R.string.agent_menu_earlier_sessions),
                 str(R.string.agent_memory_title),
                 str(R.string.agent_menu_review),
+                str(R.string.agent_checkpoints),
             ),
         ) { i ->
             if (i in 1..2 && AgentRun.working != null) return@choose
@@ -1484,7 +1485,28 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                     GitUi.choose(activity, str(R.string.agent_sessions), all.map { it.title }) { AgentRun.show(all[it]) }
                 }
                 5 -> memory()
-                else -> Assistant.app()?.assistantReview()
+                6 -> Assistant.app()?.assistantReview()
+                else -> checkpoints()
+            }
+        }
+    }
+
+    private fun checkpoints() {
+        if (AgentRun.working != null) {
+            Toast.makeText(activity, str(R.string.agent_stop_current_first), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val points = AgentRun.checkpointList(activity.applicationContext)
+        if (points.isEmpty()) {
+            Toast.makeText(activity, str(R.string.agent_checkpoints_none), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = points.map { str(R.string.agent_checkpoint_row, it.request.lineSequence().first().take(60), it.files) }
+        GitUi.choose(activity, str(R.string.agent_checkpoints), labels) { at ->
+            val choices = listOf(str(R.string.agent_restore_code), str(R.string.agent_restore_chat), str(R.string.agent_restore_both))
+            GitUi.choose(activity, str(R.string.agent_restore_title), choices) { what ->
+                val request = AgentRun.restore(activity.applicationContext, points[at], code = what != 1, talk = what != 0)
+                if (request != null) input.setText(request)
             }
         }
     }
