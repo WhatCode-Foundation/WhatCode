@@ -110,22 +110,9 @@ function SearchIcon() {
   )
 }
 
-// The editor's own </> mark, as in the app icon.
+// The app's logo (assets/logo.png), as its launcher icon shows it.
 function Mark() {
-  return (
-    <span className="wordmark-mark" aria-hidden="true">
-      <svg viewBox="0 0 32 32" width="20" height="20" focusable="false">
-        <path
-          d="M12 9 5 16l7 7M20 9l7 7-7 7"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </span>
-  )
+  return <img className="wordmark-mark" src={to('/logo.png')} alt="" width="32" height="32" />
 }
 
 export default function App() {

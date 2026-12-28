@@ -1,5 +1,7 @@
 # WhatCode
 
+<img src="assets/logo.png" alt="WhatCode logo" width="128">
+
 A development environment for Android with a code editor, a terminal, a file explorer and plugins, written in Kotlin.
 
 - **File explorer**: browse your phone's folders; bookmarks, recent files, instant Trash with Undo, progress boxes with Hide, archives (zip, 7z, tar and more) you can make with levels, passwords and volumes and open with a password, extract that asks only when a name clashes, file templates, per-folder sorting, and customizable settings.

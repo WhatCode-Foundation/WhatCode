@@ -143,7 +143,7 @@ class BackgroundService : Service() {
         )
         val share = PreviewShare.share
         val builder = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setSmallIcon(com.whatcode.R.drawable.ic_notification)
             .setContentTitle(getString(R.string.bg_notif_title))
             .setContentText(share?.url ?: getString(R.string.bg_notif_keeping, text))
             .setContentIntent(open)

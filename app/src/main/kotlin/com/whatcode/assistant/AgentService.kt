@@ -135,7 +135,7 @@ class AgentService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             return Notification.Builder(context, channel)
-                .setSmallIcon(android.R.drawable.stat_notify_sync)
+                .setSmallIcon(com.whatcode.R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setContentIntent(open)
