@@ -44,7 +44,19 @@ object PersonalTools {
     }
 
     fun browse(context: Context, url: String): Boolean =
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        runCatching { launchNowOrLater(context, Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isSuccess
+
+    /** Starts [intent] now, or after the unlock when the phone is locked. */
+    private fun launchNowOrLater(context: Context, intent: Intent) {
+        val app = context.applicationContext
+        LockGate.run(context, LockGate.Slot.LAUNCH) { app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
+    /** What to say about having opened [name]. */
+    private fun opened(context: Context, name: String) = context.getString(
+        if (LockGate.locked(context)) com.whatcode.R.string.personal_opens_on_unlock else com.whatcode.R.string.personal_opened,
+        name,
+    )
 
     /** The saved apps and websites that [name] may mean, by any of their trigger names. */
     fun sites(context: Context, name: String): List<PersonalStore.Entry> {
@@ -83,12 +95,12 @@ object PersonalTools {
             val found = launchers(context).first { it.loadLabel(context.packageManager).toString() == app }
             val start = context.packageManager.getLaunchIntentForPackage(found.activityInfo.packageName)
                 ?: throw ToolError(context.getString(com.whatcode.R.string.personal_cannot_open))
-            context.startActivity(start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            return context.getString(com.whatcode.R.string.personal_opened, app)
+            launchNowOrLater(context, start)
+            return opened(context, app)
         }
         val address = Personal.site(entry.value) ?: throw ToolError(context.getString(com.whatcode.R.string.personal_cannot_open))
         if (!browse(context, address)) throw ToolError(context.getString(com.whatcode.R.string.personal_no_browser))
-        return context.getString(com.whatcode.R.string.personal_opened, Personal.triggers(entry.name).firstOrNull() ?: entry.name)
+        return opened(context, Personal.triggers(entry.name).firstOrNull() ?: entry.name)
     }
 
     fun openNamed(context: Context, name: String): String {
@@ -101,8 +113,8 @@ object PersonalTools {
         if (apps.size == 1) {
             val start = context.packageManager.getLaunchIntentForPackage(launchers[apps[0]].activityInfo.packageName)
                 ?: throw ToolError(context.getString(com.whatcode.R.string.personal_cannot_open))
-            context.startActivity(start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            return context.getString(com.whatcode.R.string.personal_opened, labels[apps[0]])
+            launchNowOrLater(context, start)
+            return opened(context, labels[apps[0]])
         }
         val found = sites(context, name)
         if (found.size != 1) throw ToolError(if (found.isEmpty()) context.getString(com.whatcode.R.string.personal_no_match) else context.getString(com.whatcode.R.string.personal_several_sites, found.joinToString { it.name }))
@@ -156,7 +168,7 @@ object PersonalTools {
                 Step(ActionKind.NAVIGATE, context.getString(com.whatcode.R.string.asst_phone_open, label), label) {
                     val url = SmartOpen.resolve(context, site, want, query)
                     SmartOpen.open(context, site, url)
-                    context.getString(com.whatcode.R.string.personal_opened, url)
+                    opened(context, url)
                 }
             }
             "routine_add" -> {

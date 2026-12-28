@@ -81,6 +81,16 @@ class AssistantSettings(
         get() = values.get(PHONE_AUTO) as? Boolean ?: false
         set(v) = values.put(PHONE_AUTO, v)
 
+    /** How long an app asked for on the lock screen waits for the unlock. */
+    var lockWaitMinutes: Int
+        get() = (values.get(LOCK_WAIT) as? Int)?.takeIf { it in LOCK_WAIT_RANGE } ?: DEFAULT_LOCK_WAIT
+        set(v) = values.put(LOCK_WAIT, v.coerceIn(LOCK_WAIT_RANGE))
+
+    /** Whether risky actions wait for the unlock. Kept where no import can switch it off. */
+    var requireUnlock: Boolean
+        get() = secrets.get(REQUIRE_UNLOCK) == "on"
+        set(v) = secrets.put(REQUIRE_UNLOCK, if (v) "on" else null)
+
     /** How long Snooze on a reminder waits. */
     var snoozeMinutes: Int
         get() = values.get(SNOOZE) as? Int ?: 10
@@ -250,9 +260,9 @@ class AssistantSettings(
     fun reset() {
         val own = listOf(enabledName, endpointName, modelName, maxName)
         val other = if (agent) listOf(MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)
-        else listOf(ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE, FOLLOW_UP, FOLLOW_SECONDS, CHAT_DAYS, SAVE_FACTS, CARD_ANIMATIONS, CARD_SECONDS)
+        else listOf(ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE, FOLLOW_UP, FOLLOW_SECONDS, CHAT_DAYS, SAVE_FACTS, CARD_ANIMATIONS, CARD_SECONDS, LOCK_WAIT)
         for (name in own + other) values.put(name, null)
-        for (name in if (agent) listOf(localName, SMALL_LOCAL, INLINE) else listOf(localName)) secrets.put(name, null)
+        for (name in if (agent) listOf(localName, SMALL_LOCAL, INLINE) else listOf(localName, REQUIRE_UNLOCK)) secrets.put(name, null)
     }
 
     companion object {
@@ -274,6 +284,11 @@ class AssistantSettings(
         val CHAT_RANGE = 1..365
         val CHAT_PRESETS = listOf(7, 30, 90, 365)
         const val CARD_ANIMATIONS = "card_animations"
+        const val LOCK_WAIT = "lock_wait_minutes"
+        const val DEFAULT_LOCK_WAIT = 3
+        val LOCK_WAIT_RANGE = 1..60
+        val LOCK_WAIT_PRESETS = listOf(1, 3, 5, 10)
+        const val REQUIRE_UNLOCK = "assistant.require_unlock"
         const val CARD_SECONDS = "card_seconds"
         const val DEFAULT_CARD_SECONDS = 4
         val CARD_RANGE = 2..30

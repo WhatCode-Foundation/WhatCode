@@ -181,6 +181,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
+        LockGate.clear(LockGate.Slot.APPROVAL)
         chat = null
         before = emptyList()
         Confirmations.bubble = root?.let { panel -> panel.findViewWithTag(Confirmations.TAG) }
@@ -268,7 +269,10 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         }
     }
 
-    private fun stop() = hide()
+    private fun stop() {
+        LockGate.clear(LockGate.Slot.APPROVAL)
+        hide()
+    }
 
     private fun record(mine: Boolean, words: String) {
         chat = ChatStore.of(context).add(chat, mine, words)
@@ -434,7 +438,8 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
 
     /** Asks before acting. A spoken request can be answered by voice; the buttons work either way. */
     private fun approve(question: String, go: () -> Unit) {
-        val text = show(question, R.string.asst_phone_allow to go, R.string.asst_phone_stop to { stop() })
+        val allow = { if (assistantSettings(context).requireUnlock && LockGate.locked(context)) afterUnlock(go) else go() }
+        val text = show(question, R.string.asst_phone_allow to allow, R.string.asst_phone_stop to { stop() })
         if (!spoken) return
         val hint = context.getString(R.string.asst_voice_say_yes_no)
         text.text = context.ui(question + "\n\n" + hint)
@@ -450,13 +455,20 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
                         res.getStringArray(R.array.asst_voice_filler).toList(),
                     )
                 ) {
-                    true -> go()
+                    true -> allow()
                     false -> stop()
                     null -> if (tries > 1) answer(tries - 1)
                 }
             }
         }
         say(question + " " + hint) { answer(3) }
+    }
+
+    /** Keeps an allowed action until the phone is unlocked. */
+    private fun afterUnlock(go: () -> Unit) {
+        deaf()
+        LockGate.run(context, LockGate.Slot.APPROVAL, go)
+        tell(context.getString(R.string.asst_lock_needed))
     }
 
     /** The bar to type a request in; [note] says why it is shown instead of the microphone. */
@@ -707,8 +719,10 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
             ui.post {
                 if (id != run) return@post
                 result.onSuccess {
-                    record(false, it)
-                    hide()
+                    if (LockGate.locked(context)) tell(it) else {
+                        record(false, it)
+                        hide()
+                    }
                 }.onFailure { tell(it.message?.ifBlank { null } ?: context.getString(R.string.asst_failed_log)) }
             }
         }.start()
@@ -740,12 +754,22 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
     private fun browse(site: PersonalStore.Entry) {
         close()
         val opened = runCatching { PersonalTools.open(context, site) }
-        opened.onSuccess { record(false, it) }
-        if (opened.isSuccess) hide() else tell(context.getString(R.string.asst_phone_cant_open, site.name))
+        opened.onSuccess {
+            if (LockGate.locked(context)) tell(it) else {
+                record(false, it)
+                hide()
+            }
+        }.onFailure { tell(context.getString(R.string.asst_phone_cant_open, site.name)) }
     }
 
     private fun go(app: App) {
         close()
+        val intent = context.packageManager.getLaunchIntentForPackage(app.packageName)
+        if (intent != null && LockGate.locked(context)) {
+            val base = context.applicationContext
+            LockGate.run(context, LockGate.Slot.LAUNCH) { base.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            return tell(context.getString(R.string.personal_opens_on_unlock, app.name))
+        }
         if (launch(app)) {
             record(false, context.getString(R.string.personal_opened, app.name))
             hide()

@@ -62,6 +62,8 @@ It cannot tap, type or scroll in other apps. It works from the text the system g
 
 When you speak to it, the answer is read aloud and the microphone stays open for your reply, so you do not have to tap again. It stops listening after 6 seconds of silence; change or turn this off under **Settings > Tools > Assistant**. A spoken request opens apps and websites without asking. Before something risky, such as deleting, it asks, and you can answer "allow" or "stop". Typed requests are not read aloud.
 
+On the lock screen an app, website or video you ask for waits, and opens when you unlock. It is dropped after 3 minutes; you can change that under **On the lock screen** on the **Assistant** page. Turn on **Unlock for risky actions** there if an allowed risky action should also wait for the unlock.
+
 ## The Assistant section
 
 **Assistant** on the sidebar strip, below **SQL**, opens a screen of its own, like the code editor. It works without a service set up.

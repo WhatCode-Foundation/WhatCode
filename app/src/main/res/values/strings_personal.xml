@@ -70,6 +70,7 @@
     <string name="personal_several_apps">Several apps match: %1$s. Say which one.</string>
     <string name="personal_cannot_open">That app cannot be opened.</string>
     <string name="personal_opened">Opened %1$s.</string>
+    <string name="personal_opens_on_unlock">%1$s will open when you unlock the phone.</string>
     <string name="personal_no_match">No app or saved website has that name.</string>
     <string name="personal_several_sites">Several websites match: %1$s</string>
     <string name="personal_no_browser">No browser could open it.</string>

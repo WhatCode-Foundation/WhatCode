@@ -2,4 +2,5 @@
 <voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:sessionService="com.whatcode.assistant.AssistSessionService"
     android:recognitionService="com.whatcode.assistant.NoRecognitionService"
-    android:supportsAssist="true" />
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="true" />

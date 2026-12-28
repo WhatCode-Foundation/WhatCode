@@ -240,4 +240,9 @@
     <string name="asst_saved_seconds">%1$d seconds</string>
     <string name="asst_saved_animate">Animate cards</string>
     <string name="asst_saved_animate_note">The card grows in, draws a check mark and fades away.</string>
+    <string name="asst_lock_group">On the lock screen</string>
+    <string name="asst_lock_wait">Drop a waiting app after</string>
+    <string name="asst_lock_require">Unlock for risky actions</string>
+    <string name="asst_lock_require_note">After you allow one, it waits until the phone is unlocked.</string>
+    <string name="asst_lock_needed">Unlock the phone to continue.</string>
 </resources>

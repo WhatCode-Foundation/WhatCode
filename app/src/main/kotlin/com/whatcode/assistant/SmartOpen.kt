@@ -40,9 +40,10 @@ object SmartOpen {
 
     fun open(context: Context, site: Site, url: String) {
         val view = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        for (app in APPS.getValue(site)) {
-            if (runCatching { context.startActivity(Intent(view).setPackage(app)) }.isSuccess) return
+        val app = context.applicationContext
+        LockGate.run(context, LockGate.Slot.LAUNCH) {
+            val inApp = APPS.getValue(site).any { runCatching { app.startActivity(Intent(view).setPackage(it)) }.isSuccess }
+            if (!inApp && runCatching { app.startActivity(view) }.isFailure) throw ToolError(app.getString(R.string.personal_no_browser))
         }
-        if (runCatching { context.startActivity(view) }.isFailure) throw ToolError(context.getString(R.string.personal_no_browser))
     }
 }

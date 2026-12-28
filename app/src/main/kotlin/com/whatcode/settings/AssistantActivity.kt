@@ -63,6 +63,7 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
                 bubble()
                 chats()
                 savedCards()
+                locked()
             }
             service()
             if (forAgent) small()
@@ -186,6 +187,19 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
         }
         switchRow(getString(R.string.asst_saved_animate), settings.cardAnimations, getString(R.string.asst_saved_animate_note)) {
             settings.cardAnimations = it
+            render()
+        }
+    }
+
+    private fun locked() {
+        content.addView(sectionTitle(getString(R.string.asst_lock_group)))
+        content.addView(muted(getString(R.string.asst_lock_wait)))
+        choices(AssistantSettings.LOCK_WAIT_PRESETS, settings.lockWaitMinutes, { getString(R.string.personal_minutes, it) }) {
+            settings.lockWaitMinutes = it
+            render()
+        }
+        switchRow(getString(R.string.asst_lock_require), settings.requireUnlock, getString(R.string.asst_lock_require_note)) {
+            settings.requireUnlock = it
             render()
         }
     }
