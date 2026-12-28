@@ -1,10 +1,12 @@
 package com.whatcode.assistant
 
+import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
@@ -12,6 +14,9 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -44,6 +49,10 @@ class PhoneService : AccessibilityService() {
     /** A node as read, with what is needed to act on it. */
     private class Seen(val node: AccessibilityNodeInfo, val bounds: Rect, val info: PhoneNode)
 
+    private class App(val name: String, val packageName: String)
+
+    private var recognizer: SpeechRecognizer? = null
+
     private val ui = Handler(Looper.getMainLooper())
     private var orb: View? = null
     private var panel: View? = null
@@ -69,13 +78,32 @@ class PhoneService : AccessibilityService() {
         if (allowed && !settings.orbHidden && Assistant.activity() == null && panel == null && sheet == null) showOrb() else hideOrb()
     }
 
-    override fun onServiceConnected() = refresh()
+    override fun onServiceConnected() {
+        running = this
+        refresh()
+    }
+
+    override fun onDestroy() {
+        running = null
+        deaf()
+        super.onDestroy()
+    }
+
+    /** Opened as the phone's assistant: listens once the screen has settled. */
+    fun summon() {
+        ui.postDelayed({
+            val settings = assistantSettings(this)
+            val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+            if (settings.enabled && settings.phone && !locked) listen()
+        }, SETTLE_MS)
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = refresh()
 
     override fun onInterrupt() = stop()
 
     override fun onUnbind(intent: Intent?): Boolean {
+        running = null
         stop()
         hideOrb()
         return false
@@ -185,6 +213,7 @@ class PhoneService : AccessibilityService() {
     }
 
     private fun close() {
+        deaf()
         panel?.let { wm.removeView(it) }
         panel = null
         sheet?.let { wm.removeView(it) }
@@ -198,51 +227,117 @@ class PhoneService : AccessibilityService() {
         refresh()
     }
 
-    private fun button(label: Int, click: () -> Unit) = Button(this).apply {
-        setText(label)
-        isAllCaps = false
-        setTextColor(palette.accent)
-        setBackgroundColor(0)
+    private fun button(label: String, primary: Boolean, click: () -> Unit) = Button(this).apply {
+        text = label
+        AppTheme.button(this@PhoneService, this, palette, primary)
+        setPadding(dp(8), 0, dp(8), 0)
         setOnClickListener { click() }
     }
 
-    /** A card at the bottom of the screen: the words, an optional box to type in, and its buttons. */
-    private fun show(words: String, field: EditText?, vararg buttons: Pair<Int, () -> Unit>) {
+    private fun show(words: String, field: EditText?, vararg buttons: Pair<Int, () -> Unit>): TextView =
+        card(words, field, emptyList(), buttons.toList())
+
+    /**
+     * The panel: the words, any choices, an optional box to type in, and its buttons. It is a bottom sheet or a
+     * floating card beside the bubble, as chosen in the assistant settings. Gives back the view of the words.
+     */
+    private fun card(
+        words: String, field: EditText?, picks: List<Pair<String, () -> Unit>>, buttons: List<Pair<Int, () -> Unit>>,
+    ): TextView {
         close()
         hideOrb()
+        val asSheet = assistantSettings(this).bubbleSheet
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(8))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(16).toFloat()
-                setColor(palette.surface)
-                setStroke(dp(1), palette.outline)
+            setPadding(dp(16), dp(14), dp(16), dp(12))
+            background = if (asSheet) {
+                GradientDrawable().apply {
+                    val r = dp(24).toFloat()
+                    cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+                    setColor(palette.surface)
+                    setStroke(dp(1), palette.outline)
+                }
+            } else {
+                AppTheme.card(this@PhoneService, palette, 20f)
             }
+        }
+        if (asSheet) {
+            val title = TextView(this).apply {
+                setText(R.string.asst_bubble_group)
+                textSize = 12f
+                setTextColor(palette.muted)
+                setPadding(0, 0, 0, dp(8))
+            }
+            card.addView(title)
         }
         val text = TextView(this).apply {
             this.text = words
-            textSize = 15f
+            textSize = 16f
             setTextColor(palette.text)
         }
-        val scroll = ScrollView(this).apply { addView(text) }
-        val tall = words.length > 400
-        card.addView(scroll, LinearLayout.LayoutParams(-1, if (tall) resources.displayMetrics.heightPixels / 3 else -2))
-        if (field != null) card.addView(field, LinearLayout.LayoutParams(-1, -2))
-        val row = LinearLayout(this).apply { gravity = Gravity.END }
-        for ((label, click) in buttons) row.addView(button(label, click), LinearLayout.LayoutParams(0, -2, 1f))
-        card.addView(row, LinearLayout.LayoutParams(-1, -2))
-        val params = params(-1, -2, focusable = field != null).apply {
-            gravity = Gravity.BOTTOM
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        val inside = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text)
+            for ((name, click) in picks) addView(button(name, false, click), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         }
-        wm.addView(card, params)
+        val limit = resources.displayMetrics.heightPixels / 3
+        val scroll = object : ScrollView(this) {
+            override fun onMeasure(widthSpec: Int, heightSpec: Int) =
+                super.onMeasure(widthSpec, View.MeasureSpec.makeMeasureSpec(limit, View.MeasureSpec.AT_MOST))
+        }
+        scroll.addView(inside)
+        card.addView(scroll, LinearLayout.LayoutParams(-1, -2))
+        if (field != null) {
+            field.background = AppTheme.rounded(this, palette.key, 12f, palette.outline)
+            field.setPadding(dp(12), dp(10), dp(12), dp(10))
+            card.addView(field, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        }
+        val row = LinearLayout(this)
+        for ((label, click) in buttons) {
+            val primary = label == R.string.asst_phone_ask || label == R.string.asst_phone_allow
+            row.addView(button(getString(label), primary, click), LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = dp(6) })
+        }
+        card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        wm.addView(card, place(card, asSheet, typing = field != null))
         panel = card
+        return text
     }
 
-    private fun tell(words: String) = show(words, null, R.string.common_close to { stop() })
+    private fun place(card: View, asSheet: Boolean, typing: Boolean): WindowManager.LayoutParams {
+        val screen = resources.displayMetrics
+        val width = if (asSheet) -1 else minOf(dp(320), screen.widthPixels - dp(24))
+        val at = params(width, -2, focusable = typing)
+        at.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        if (asSheet) {
+            at.gravity = Gravity.BOTTOM
+        } else if (typing) {
+            // Kept at the bottom, where the window moves up for the keyboard.
+            at.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            at.y = dp(24)
+        } else {
+            card.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(screen.heightPixels, View.MeasureSpec.AT_MOST),
+            )
+            val store = savedValues(this, "assistant_orb")
+            val size = dp(56)
+            val x = (store.get("phone_x") as? Int ?: (screen.widthPixels - size)).toFloat()
+            val y = (store.get("phone_y") as? Int ?: (screen.heightPixels / 2)).toFloat()
+            val area = Box(dp(8).toFloat(), dp(8).toFloat(), (screen.widthPixels - dp(8)).toFloat(), (screen.heightPixels - dp(48)).toFloat())
+            val to = Placement.beside(Box(x, y, x + size, y + size), width.toFloat(), card.measuredHeight.toFloat(), area, dp(8).toFloat())
+            at.gravity = Gravity.TOP or Gravity.LEFT
+            at.x = to.x.toInt()
+            at.y = to.y.toInt()
+        }
+        return at
+    }
+
+    private fun tell(words: String) {
+        show(words, null, R.string.common_close to { stop() })
+    }
 
     /** The box to type a request in. */
-    private fun ask() {
+    private fun ask(intro: String = getString(R.string.asst_phone_intro)) {
         val field = EditText(this).apply {
             hint = getString(R.string.asst_phone_hint)
             setTextColor(palette.text)
@@ -250,9 +345,93 @@ class PhoneService : AccessibilityService() {
         }
         val send: Pair<Int, () -> Unit> = R.string.asst_phone_ask to {
             val request = field.text.toString().trim()
-            if (request.isNotEmpty()) next(request, mutableListOf())
+            if (request.isNotEmpty()) handle(request)
         }
-        show(getString(R.string.asst_phone_intro), field, R.string.asst_phone_circle to { circle() }, send, R.string.common_close to { stop() })
+        show(
+            intro, field,
+            R.string.asst_phone_circle to { circle() }, R.string.asst_phone_speak to { listen() }, send,
+            R.string.common_close to { stop() },
+        )
+    }
+
+    private fun deaf() {
+        recognizer?.destroy()
+        recognizer = null
+    }
+
+    /** Hears one request with the phone's speech service and handles it. */
+    private fun listen() {
+        run++
+        http?.cancel()
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            close()
+            startActivity(Intent(this, MicPermissionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) return ask(getString(R.string.asst_voice_no_service))
+        val shown = show(
+            getString(R.string.asst_phone_listening), null,
+            R.string.asst_phone_keyboard to { ask() }, R.string.common_close to { stop() },
+        )
+        val made = SpeechRecognizer.createSpeechRecognizer(this)
+        recognizer = made
+        fun heard(results: Bundle?) =
+            results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }
+        made.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+
+            override fun onPartialResults(partialResults: Bundle?) {
+                if (recognizer === made) heard(partialResults)?.let { shown.text = it }
+            }
+
+            override fun onResults(results: Bundle?) {
+                if (recognizer !== made) return
+                val words = heard(results) ?: return ask(getString(R.string.asst_dict_nothing_heard))
+                deaf()
+                handle(words)
+            }
+
+            override fun onError(error: Int) {
+                if (recognizer === made) ask(getString(R.string.asst_dict_nothing_heard))
+            }
+        })
+        made.startListening(
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true),
+        )
+    }
+
+    /** "Open …" with an app that is found needs no model; anything else goes to it. */
+    private fun handle(request: String) {
+        val found = PhoneActions.openRequest(request)?.let { apps(it) }.orEmpty()
+        when {
+            found.isEmpty() -> next(request, mutableListOf())
+            found.size > 1 -> choose(found) { go(it) }
+            assistantSettings(this).phoneAuto -> go(found[0])
+            else -> {
+                val app = found[0]
+                propose("", getString(R.string.asst_phone_open, app.name), PhoneStep.Open(app.name), null) { go(app) }
+            }
+        }
+    }
+
+    private fun go(app: App) {
+        close()
+        if (launch(app)) refresh() else tell(getString(R.string.asst_phone_cant_open, app.name))
+    }
+
+    private fun choose(found: List<App>, pick: (App) -> Unit) {
+        card(
+            getString(R.string.asst_phone_which), null,
+            found.take(MAX_CHOICES).map { app -> app.name to { pick(app) } },
+            listOf(R.string.common_close to { stop() }),
+        )
     }
 
     /** Sends [messages] on another thread and gives the answer back, unless the request was stopped meanwhile. */
@@ -299,6 +478,11 @@ class PhoneService : AccessibilityService() {
                 when {
                     step == null || (idOf(step) != null && target == null) -> tell(reply.say.ifBlank { getString(R.string.asst_phone_no_step) })
                     done.size >= PhoneActions.MAX_STEPS -> tell(getString(R.string.asst_phone_too_many))
+                    step is PhoneStep.Open && apps(step.app).size > 1 -> choose(apps(step.app)) { app ->
+                        val did = launch(app)
+                        done.add(getString(R.string.asst_phone_open, app.name) + if (did) "" else " (did not work)")
+                        next(request, done)
+                    }
                     else -> {
                         val what = describe(step, target?.info?.text.orEmpty())
                         propose(reply.say, what, step, target) { perform(request, done, step, target, what) }
@@ -385,12 +569,20 @@ class PhoneService : AccessibilityService() {
         return dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 60)).build(), null, null)
     }
 
-    private fun open(name: String): Boolean {
-        val launchers = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
-        val app = launchers.firstOrNull { it.loadLabel(packageManager).toString().equals(name, ignoreCase = true) } ?: return false
-        val start = packageManager.getLaunchIntentForPackage(app.activityInfo.packageName) ?: return false
+    /** The apps with a launcher icon that [name] may mean. */
+    private fun apps(name: String): List<App> {
+        val all = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .map { App(it.loadLabel(packageManager).toString(), it.activityInfo.packageName) }
+            .distinctBy { it.packageName }
+        return PhoneActions.matchApps(name, all.map { it.name }).map { all[it] }
+    }
+
+    private fun launch(app: App): Boolean {
+        val start = packageManager.getLaunchIntentForPackage(app.packageName) ?: return false
         return runCatching { startActivity(start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
     }
+
+    private fun open(name: String): Boolean = apps(name).singleOrNull()?.let { launch(it) } == true
 
     private fun label(node: AccessibilityNodeInfo): String =
         if (node.isPassword) "" else (node.text?.takeIf { it.isNotEmpty() } ?: node.contentDescription ?: node.hintText ?: "").toString()
@@ -460,7 +652,12 @@ class PhoneService : AccessibilityService() {
         sheet = layer
     }
 
-    private companion object {
+    companion object {
+        /** The service while the system has it running. */
+        var running: PhoneService? = null
+            private set
+
+        private const val MAX_CHOICES = 8
         /** How long a screen is given to settle after a window goes or a step is done. */
         const val SETTLE_MS = 600L
         /** How long a step that runs by itself is shown first, so that there is time to stop it. */

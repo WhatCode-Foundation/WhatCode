@@ -33,8 +33,17 @@ class Panel(context: Context, val body: LinearLayout) : FrameLayout(context) {
     var maxWidth = Int.MAX_VALUE
     var maxHeight = Int.MAX_VALUE
 
+    /** True for the bottom sheet look: the card takes the whole width it is given. */
+    var fill = false
+        set(value) {
+            if (field != value) {
+                field = value
+                requestLayout()
+            }
+        }
+
     override fun onMeasure(widthSpec: Int, heightSpec: Int) = super.onMeasure(
-        MeasureSpec.makeMeasureSpec(minOf(MeasureSpec.getSize(widthSpec), maxWidth), MeasureSpec.AT_MOST),
+        MeasureSpec.makeMeasureSpec(minOf(MeasureSpec.getSize(widthSpec), maxWidth), if (fill) MeasureSpec.EXACTLY else MeasureSpec.AT_MOST),
         MeasureSpec.makeMeasureSpec(minOf(MeasureSpec.getSize(heightSpec), maxHeight), MeasureSpec.AT_MOST),
     )
 
@@ -156,6 +165,14 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
             maxLines = 4
         }
         val panel: Panel
+
+        fun wide(on: Boolean) {
+            val width = if (on) -1 else dp(260)
+            if (field.layoutParams.width != width) {
+                field.layoutParams.width = width
+                field.requestLayout()
+            }
+        }
 
         init {
             fun submit() {

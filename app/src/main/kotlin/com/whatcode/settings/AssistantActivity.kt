@@ -48,6 +48,14 @@ class AssistantActivity : SettingsPage("Assistant") {
                 settings.orbHidden = !it
                 render()
             }
+            content.addView(muted(getString(R.string.asst_look_title)))
+            choices(
+                listOf(false, true), settings.bubbleSheet,
+                { getString(if (it) R.string.asst_look_sheet else R.string.asst_look_card) },
+            ) {
+                settings.bubbleSheet = it
+                render()
+            }
             service()
             small()
             permissions()

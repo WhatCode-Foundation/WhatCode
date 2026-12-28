@@ -359,6 +359,7 @@ object SettingsRows {
         on(ExperimentalActivity::class.java,
             "Assistant Bubble outside WhatCode" to "Circle and ask, and step-by-step help in other apps",
             "Move around without asking" to "Always allow steps that are not risky",
+            "Set as the phone's assistant" to "Open Assistant Bubble by holding Home or Power",
         )
         on(GitHostingActivity::class.java, "Use GitHub and GitLab" to "Pull requests, merge requests and CI")
         on(
@@ -372,6 +373,7 @@ object SettingsRows {
         on(
             AssistantActivity::class.java,
             "Use the assistant" to "Explains code and writes commit messages",
+            "Bubble look" to "Floating card or bottom sheet",
             "Most text sent" to "Limit on what is sent to the service",
             "Send screenshots to model (vision)" to "Attaches web tester screenshots for vision-capable models",
             "Inline suggestions" to "Suggests code from a small model when you pause typing",

@@ -304,8 +304,10 @@ class Overlay(val activity: Activity) {
             else -> activity.getString(R.string.asst_overlay_orb_open)
         }
         val hidden = assistantSettings(activity).orbHidden && !busy && pending == null && asking == null && !Assistant.active
-        orb.visibility = if (hidden) View.INVISIBLE else View.VISIBLE
-        breathe(orb.mood == OrbMood.IDLE && !dragging && !hidden)
+        // A sheet covers the bottom of the screen, so the bubble steps aside while one shows.
+        val covered = !dragging && asSheet && listOf(box.panel, bubble.panel, question.panel, quiz.panel).any { it.wanted }
+        orb.visibility = if (hidden || covered) View.INVISIBLE else View.VISIBLE
+        breathe(orb.mood == OrbMood.IDLE && !dragging && !hidden && !covered)
         schedule()
     }
 
@@ -371,7 +373,23 @@ class Overlay(val activity: Activity) {
         if (Assistant.talk.advance()) render() else if (!Assistant.busy()) Assistant.dismissWords()
     }
 
+    private val asSheet get() = assistantSettings(activity).bubbleSheet
+
+    /** The bottom sheet look: the whole width, sliding in from the bottom, or from the top to leave a target clear. */
+    private fun dock(panel: Panel, top: Boolean = false) {
+        panel.fill = true
+        box.wide(true)
+        cards.measure(panel, minOf(dp(640), area.width()), area.height())
+        val height = panel.measuredHeight.toFloat()
+        val x = area.exactCenterX() - panel.measuredWidth / 2f
+        val y = if (top) area.top.toFloat() else maxOf(area.top.toFloat(), area.bottom - height)
+        panel.present(x, y, x, if (top) area.top - height else area.bottom.toFloat())
+    }
+
     private fun placeBeside(panel: Panel, anchor: Box) {
+        if (asSheet) return dock(panel)
+        panel.fill = false
+        box.wide(false)
         cards.measure(panel, minOf(dp(320), area.width()), area.height())
         val bounds = Box(area.left.toFloat(), area.top.toFloat(), area.right.toFloat(), area.bottom.toFloat())
         val to = Placement.beside(anchor, panel.measuredWidth.toFloat(), panel.measuredHeight.toFloat(), bounds, 8 * d)
@@ -381,10 +399,12 @@ class Overlay(val activity: Activity) {
     /** The question takes the half of the screen that the thing being asked about does not. */
     private fun placeQuestion() {
         val panel = question.panel
-        cards.measure(panel, minOf(dp(420), area.width()), area.height())
-        val x = area.exactCenterX() - panel.measuredWidth / 2f
         val target = asked?.target
         val low = target != null && target.centerY - location()[1] > area.exactCenterY()
+        if (asSheet) return dock(panel, top = low)
+        panel.fill = false
+        cards.measure(panel, minOf(dp(420), area.width()), area.height())
+        val x = area.exactCenterX() - panel.measuredWidth / 2f
         val y = if (low) area.top.toFloat() else (area.bottom - panel.measuredHeight).toFloat()
         panel.present(x, maxOf(area.top.toFloat(), y), orbX.value, orbY.value)
     }
@@ -392,6 +412,8 @@ class Overlay(val activity: Activity) {
     /** At the bottom of what the keyboard leaves free. */
     private fun placeQuiz() {
         val panel = quiz.panel
+        if (asSheet) return dock(panel)
+        panel.fill = false
         cards.measure(panel, minOf(dp(420), area.width()), area.height())
         val x = area.exactCenterX() - panel.measuredWidth / 2f
         panel.present(x, maxOf(area.top.toFloat(), (area.bottom - panel.measuredHeight).toFloat()), orbX.value, orbY.value)

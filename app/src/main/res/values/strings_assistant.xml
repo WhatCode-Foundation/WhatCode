@@ -86,7 +86,7 @@
     <!-- Overlay -->
     <string name="asst_phone_title">Assistant Bubble outside WhatCode</string>
     <string name="asst_phone_note">Circle and ask, and get step-by-step help in other apps.</string>
-    <string name="asst_phone_disclosure">WhatCode uses the Accessibility service to show the Assistant Bubble over other apps. When you ask, it reads the text and controls on screen and sends them, with your request, to the assistant service you set up. Password fields are not read. It asks before each step unless you choose Always allow; typing and risky taps always ask. Turn on Assistant Bubble outside WhatCode on the next screen.</string>
+    <string name="asst_phone_disclosure">WhatCode uses the Accessibility service to show the Assistant Bubble over other apps. When you ask, it reads the text and controls on screen and sends them, with your request, to the assistant service you set up. Password fields are not read. If you speak a request, your phone\'s speech service turns it into text. It asks before each step unless you choose Always allow; typing and risky taps always ask. Turn on Assistant Bubble outside WhatCode on the next screen.</string>
     <string name="asst_phone_agree">Agree</string>
     <string name="asst_phone_intro">Assistant Bubble (Beta). Ask for help with what is on screen.</string>
     <string name="asst_phone_hint">What should I help you do?</string>
@@ -158,4 +158,15 @@
     <string name="model_pick_no_key">Add your key first.</string>
     <string name="model_row_main">Model\n%1$s</string>
     <string name="model_row_small">Quick jobs\n%1$s</string>
+    <string name="asst_phone_speak">Speak</string>
+    <string name="asst_phone_keyboard">Type</string>
+    <string name="asst_phone_listening">Listening…</string>
+    <string name="asst_phone_which">Which one do you want to open?</string>
+    <string name="asst_phone_cant_open">Could not open %1$s.</string>
+    <string name="asst_phone_setup">Turn on the assistant and Assistant Bubble outside WhatCode first.</string>
+    <string name="asst_phone_default">Set as the phone\'s assistant</string>
+    <string name="asst_phone_default_note">Pick WhatCode as the digital assistant app, then hold Home or Power to talk to Assistant Bubble. Some phones keep these buttons for their own assistant.</string>
+    <string name="asst_look_title">Bubble look, in WhatCode and outside</string>
+    <string name="asst_look_card">Floating card</string>
+    <string name="asst_look_sheet">Bottom sheet</string>
 </resources>

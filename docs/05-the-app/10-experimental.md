@@ -8,5 +8,6 @@
 | --- | --- |
 | **Assistant Bubble outside WhatCode** | [The bubble over other apps](../04-online-tools/02-assistant.md#outside-whatcode-beta). It needs the assistant to be on. |
 | **Move around without asking** | Shown when the bubble outside WhatCode is on. Lets steps that are not risky run by themselves. |
+| **Set as the phone's assistant** | Opens the system page to pick WhatCode, so that holding Home or Power starts Assistant Bubble. |
 
 **Return to default** at the bottom turns every experimental feature off.

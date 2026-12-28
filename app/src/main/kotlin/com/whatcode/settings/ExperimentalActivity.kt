@@ -29,6 +29,11 @@ class ExperimentalActivity : SettingsPage("Experimental") {
                 settings.phoneAuto = it
                 render()
             }
+            content.addView(muted(getString(R.string.asst_phone_default_note)))
+            content.addView(wide(getString(R.string.asst_phone_default)) {
+                runCatching { startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)) }
+                    .onFailure { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+            })
         }
         defaultsSection(
             question = getString(R.string.set_experimental_reset_question),

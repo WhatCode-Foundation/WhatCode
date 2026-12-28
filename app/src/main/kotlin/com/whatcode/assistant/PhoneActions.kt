@@ -46,6 +46,33 @@ object PhoneActions {
         else -> false
     }
 
+    private val OPEN = Regex(
+        "^\\s*(?:(?:hey|please|can you|could you)[,\\s]+)*(?:open|launch|start)\\s+(?:(?:the|my)\\s+)?(.+?)(?:\\s+app)?(?:\\s+please)?\\s*[.!?]*\\s*$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** The app a plain "open …" request names, or null when the request is something else. */
+    fun openRequest(request: String): String? = OPEN.find(request)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
+
+    private fun plain(words: String) = words.lowercase().filter { it.isLetterOrDigit() }
+
+    /**
+     * Which of [labels] are meant by [wanted]: the same name if there is one (spaces and case aside), else the names
+     * that have a word starting with it, else, for four letters or more, the names that contain it.
+     */
+    fun matchApps(wanted: String, labels: List<String>): List<Int> {
+        val q = plain(wanted)
+        if (q.isEmpty()) return emptyList()
+        val all = labels.indices.toList()
+        val same = all.filter { plain(labels[it]) == q }
+        if (same.isNotEmpty() || q.length < 3) return same
+        val starting = all.filter { i ->
+            plain(labels[i]).startsWith(q) || labels[i].split(' ', '-', '_', '.').any { plain(it).startsWith(q) }
+        }
+        if (starting.isNotEmpty() || q.length < 4) return starting
+        return all.filter { plain(labels[it]).contains(q) }
+    }
+
     /** One line for each node, cut at [max] characters. */
     fun describe(nodes: List<PhoneNode>, max: Int): String = buildString {
         for (node in nodes) {
