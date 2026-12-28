@@ -72,6 +72,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private lateinit var modelChip: TextView
     private lateinit var sessionChip: TextView
     private lateinit var send: TextView
+    private lateinit var planToggle: TextView
     private lateinit var talk: TextView
     private var liveTimerView: TextView? = null
     private var liveDetail: TextView? = null
@@ -365,6 +366,21 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             setOnClickListener { pickContextFile() }
         }
         actionRow.addView(attachFile, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
+        planToggle = TextView(activity).apply {
+            text = str(R.string.agent_plan_mode)
+            textSize = 12f
+            setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setOnClickListener {
+                if (AgentRun.working == null) {
+                    AgentRun.planMode = !AgentRun.planMode
+                    stylePlan()
+                }
+            }
+        }
+        stylePlan()
+        actionRow.addView(planToggle, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
         actionRow.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
 
         talk = TextView(activity).apply {
@@ -397,6 +413,13 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         })
         root.tag = TAG
         return root
+    }
+
+    private fun stylePlan() {
+        val on = AgentRun.planMode
+        planToggle.isSelected = on
+        planToggle.setTextColor(if (on) palette.onAccent else palette.text)
+        planToggle.background = rounded(if (on) palette.accent else palette.key, 10f, palette.outline)
     }
 
     /** The button answers, stops or sends, as things stand. */
@@ -563,6 +586,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         }
 
         styleSend()
+        stylePlan()
 
         voice.update(
             working != null,

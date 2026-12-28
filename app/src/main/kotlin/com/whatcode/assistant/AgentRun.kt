@@ -126,6 +126,9 @@ object AgentRun {
 
     const val REVIEW = "Review "
 
+    /** Whether the next task may only look until its plan is approved. Main thread. */
+    var planMode = false
+
     /** Accepts this file and the others the plan names, for the task that runs. */
     fun acceptRest() {
         rest = true
@@ -434,6 +437,7 @@ object AgentRun {
         val stage = AgentStage(app, id, tools, AssistantClient(settings, wire), settings, chat, keeper) {
             pictures.get()?.toList().orEmpty().also { pictures.remove() }
         }
+        stage.locked = planMode
         activeStage = stage
         val notes = memory(app)
         val root = File(folder!!)
@@ -448,6 +452,7 @@ object AgentRun {
                 system += "\nUp to ${settings.maxHelpers} helpers can work at the same time. In bigger tasks, split the work into " +
                     "independent parts and put several run_subagent calls next to each other in one reply, so that they run together. " +
                     "Decide what each may change: helpers that edit must be given different files.\n"
+                if (stage.locked) system += PlanMode.NOTE
                 var body = request
                 // A session from before conversations were kept has only the lines that were shown.
                 if (earlier.isEmpty() && history.isNotBlank()) body += "\n\n" + Protocol.data("Earlier in this session", history)
@@ -560,6 +565,9 @@ object AgentRun {
             return plan(ToolCall("write_file", mapOf("path" to call.arg("path"), "content" to text)))
         }
         private var plan: AgentPlan? = null
+
+        /** True while plan mode waits for an approved plan. */
+        @Volatile var locked = false
         private var planFolder: String? = null
         private var planFiles = emptySet<String>()
 
@@ -586,7 +594,14 @@ object AgentRun {
             }.also { it.free = true }
         }
 
-        override fun plan(call: ToolCall): Step = when (call.tool) {
+        override fun plan(call: ToolCall): Step {
+            if (locked && !PlanMode.allows(call)) {
+                throw ToolError("Plan mode is on, so ${call.tool} cannot run yet. Read what you need, then call make_plan.")
+            }
+            return planned(call)
+        }
+
+        private fun planned(call: ToolCall): Step = when (call.tool) {
             AgentPlan.TOOL -> approval(AgentPlan.from(call))
             "remember" -> remember(call.arg("note"))
             TODO -> todo(call.arg("todos"))
@@ -784,8 +799,10 @@ object AgentRun {
                 plan = asked
                 planFolder = root.path
                 planFiles = full
+                locked = false
                 onMain {
                     if (id == run) {
+                        planMode = false
                         activePlan = asked
                         refresh()
                     }
