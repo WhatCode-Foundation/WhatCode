@@ -22,6 +22,9 @@
 - Speak to **Assistant Bubble**, or call it by holding Home or Power ([`bbf0c8b`](https://github.com/WhatCode-Foundation/WhatCode/commit/bbf0c8b36123636d1317fe00df121e24be56a994))
 - "Open YouTube" opens the app directly, even from part of its name ([`bbf0c8b`](https://github.com/WhatCode-Foundation/WhatCode/commit/bbf0c8b36123636d1317fe00df121e24be56a994))
 - Choose a floating card or a bottom sheet for **Assistant Bubble** ([`bbf0c8b`](https://github.com/WhatCode-Foundation/WhatCode/commit/bbf0c8b36123636d1317fe00df121e24be56a994))
+- An **Assistant** section for to-dos, notes, websites and routines ([`be81436`](https://github.com/WhatCode-Foundation/WhatCode/commit/be814368899f7fb1a11d894224713e9e7da825b7))
+- To-do reminders that arrive while the app is closed ([`be81436`](https://github.com/WhatCode-Foundation/WhatCode/commit/be814368899f7fb1a11d894224713e9e7da825b7))
+- **Assistant Bubble** remembers facts about you, only after asking ([`be81436`](https://github.com/WhatCode-Foundation/WhatCode/commit/be814368899f7fb1a11d894224713e9e7da825b7))
 
 ## 🚀 Improved
 
@@ -37,7 +40,7 @@ Nothing to show here.
 
 ## 🧹 Removed
 
-Nothing to show here.
+- **Assistant Bubble** no longer runs commands; the Agent does ([`be81436`](https://github.com/WhatCode-Foundation/WhatCode/commit/be814368899f7fb1a11d894224713e9e7da825b7))
 
 ## 🔧 Under the hood
 
