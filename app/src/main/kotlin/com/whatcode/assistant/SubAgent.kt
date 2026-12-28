@@ -8,7 +8,7 @@ class SubAgent(val kind: Kind, val task: String, val strong: Boolean) {
 
     enum class Kind(val key: String, val label: String, val tools: Set<String>) {
         WEB("web", "Web tester", FILE_TOOLS + WEB_TOOLS),
-        GENERAL("general", "Helper", FILE_TOOLS + setOf("run_command", "run_code", Engine.HELP_TOOL)),
+        GENERAL("general", "Helper", FILE_TOOLS + setOf("run_command", "run_code", Engine.HELP_TOOL, "web_search", "web_fetch")),
     }
 
     val title: String get() = "${kind.label} (${if (strong) "strong" else "fast"} model)"
@@ -39,7 +39,7 @@ class SubAgent(val kind: Kind, val task: String, val strong: Boolean) {
         } else {
             append(
                 "run_command {command}: shell command in a Linux sandbox, started in the project folder\n" +
-                    "run_code {code}: JavaScript with no files or network\nread_help {page, part}\n",
+                    "run_code {code}: JavaScript with no files or network\nweb_search {query}\nweb_fetch {url}\nread_help {page, part}\n",
             )
         }
     }

@@ -20,6 +20,7 @@ enum class ActionKind(val key: String, val label: String, val about: String, val
     READ_COMMAND("read_command", "Look-only commands", "Commands such as ls, cat and grep"),
     RUN_CODE("run_code", "Run code in the sandbox", "JavaScript with no files and no network"),
     SUBAGENT("subagent", "Start a helper agent", "It sends its own requests to the service and asks before changing files like the agent"),
+    WEB("web", "Search and read the web", "The words searched for and the addresses opened are sent to those sites"),
     TEST_LOCAL("test_local", "Test local pages", "Open, click and type in pages of the project or served by this phone"),
     TEST_WEB("test_web", "Test other websites", "Clicks and typing on a site can send or change things there", false),
     PLAN("plan", "Approve the agent's plan", "The files and commands one task may use without asking again", false),

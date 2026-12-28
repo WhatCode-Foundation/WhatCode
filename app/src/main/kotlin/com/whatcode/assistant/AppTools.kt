@@ -211,6 +211,12 @@ class AppTools(
             }
         }
         "check_code" -> checkCode(call.arg("path"))
+        "web_search" -> call.arg("query").let { query ->
+            Step(ActionKind.WEB, "Search the web", query) { Web.search(query) { sandbox.stopped } }
+        }
+        "web_fetch" -> Web.address(call.arg("url")).toString().let { url ->
+            Step(ActionKind.WEB, "Open a web page", url) { Web.fetch(url) { sandbox.stopped } }
+        }
         "write_file" -> changing(saved(call.arg("path")).write(call.arg("path"), call.arg("content")))
         "create_folder" -> changing(files().createFolder(call.arg("path")))
         "create_project" -> project(call.arg("name"))
@@ -614,7 +620,7 @@ class AppTools(
         const val PLUGIN_PREFIX = "plugin:"
         private val REQUIRED = mapOf(
             "read_file" to "path", "write_file" to "path", "delete_file" to "path", "propose_edit" to "path",
-            "open_file" to "path", "create_folder" to "path", "check_code" to "path", "run_command" to "command", "run_code" to "code",
+            "open_file" to "path", "create_folder" to "path", "check_code" to "path", "web_search" to "query", "web_fetch" to "url", "run_command" to "command", "run_code" to "code",
         )
         private const val TOOL_WAITS = 150
         private val PICTURES = setOf("png", "jpg", "jpeg", "gif", "webp")

@@ -900,7 +900,7 @@ object AgentRun {
 
     private val TOOLS = setOf(
         Engine.HELP_TOOL, AppTools.SKILL_TOOL, "list_files", "read_file", "write_file", "create_folder", "delete_file",
-        "propose_edit", "run_command", "run_code", "search", "glob", "check_code", UI_TOOL,
+        "propose_edit", "run_command", "run_code", "search", "glob", "check_code", "web_search", "web_fetch", UI_TOOL,
     )
     private const val TODO = "todo_write"
     const val UI_TOOL = "propose_ui"

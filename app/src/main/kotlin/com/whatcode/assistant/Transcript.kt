@@ -9,13 +9,13 @@ object Transcript {
         "read_file" to "Read", "write_file" to "Write", "edit_file" to "Edit", "list_files" to "List",
         "search" to "Grep", "glob" to "Glob", "run_command" to "Bash", "run_code" to "JavaScript",
         "create_folder" to "Mkdir", "delete_file" to "Delete", "propose_edit" to "Propose", "read_help" to "Help",
-        "make_plan" to "Plan", "check_code" to "Check", "remember" to "Remember", SubAgent.TOOL to "Task",
+        "make_plan" to "Plan", "check_code" to "Check", "web_search" to "Search", "web_fetch" to "Fetch", "remember" to "Remember", SubAgent.TOOL to "Task",
     )
 
     /** Such as `Read(index.html)`. */
     fun label(call: ToolCall): String {
         val name = NAMES[call.tool] ?: call.tool.removePrefix("web_").replaceFirstChar { it.uppercase() }
-        val key = listOf("command", "pattern", "path", "url", "description", "task", "summary", "note", "name", "element")
+        val key = listOf("command", "pattern", "query", "path", "url", "description", "task", "summary", "note", "name", "element")
             .firstOrNull { call.arg(it).isNotBlank() }
         val arg = key?.let { call.arg(it).trim().lineSequence().first() }.orEmpty()
         return "$name(${if (arg.length > 60) arg.take(59) + "…" else arg})"
