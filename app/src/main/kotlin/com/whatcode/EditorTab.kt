@@ -18,6 +18,9 @@ internal class Tab(var uri: Uri?, var name: String) {
     var version = 1L
     var text: String = ""
     var modified = false
+
+    /** A pinned tab stays at the front of the tab bar and is left open by "Close others" and "Close all". */
+    var pinned = false
     var readOnly = false
     var encoding: TextEncoding.Spec = TextEncoding.Spec.UTF_8
     var diskModified: Long = -1L
@@ -34,6 +37,7 @@ internal class Tab(var uri: Uri?, var name: String) {
     fun renewDoc() {
         docId = newDocId()
         version = 1L
+        pinned = false
     }
 
     /** Takes what the file holds now. When the text differs, its undo history belongs to the old one and is dropped. */

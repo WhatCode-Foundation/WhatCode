@@ -32,7 +32,7 @@ internal class TabStrip(
     private val always: Boolean = false,
 ) {
     /** What one tab shows. */
-    class Label(val name: String, val modified: Boolean)
+    class Label(val name: String, val modified: Boolean, val pinned: Boolean = false)
 
     private val colorBg get() = palette.background
     private val colorBar get() = palette.surface
@@ -126,12 +126,15 @@ internal class TabStrip(
         }
         cell.box.setBackgroundColor(if (isActive) colorBg else colorBar)
         cell.mark.setBackgroundColor(if (isActive) colorAccent else colorBar)
-        val text = (if (label.modified) "\u25CF " else "") + label.name
+        val text = (if (label.pinned) "\uD83D\uDCCC " else "") + (if (label.modified) "\u25CF " else "") + label.name
         // Setting the same text again would lay the row out again at every key.
         if (cell.name.text.toString() != text) cell.name.text = text
         cell.name.setTextColor(if (isActive) colorAccent else colorText)
-        cell.name.contentDescription = AccessibilityText.tab(label.name, index, count, label.modified)
+        cell.name.contentDescription = AccessibilityText.tab(label.name, index, count, label.modified, label.pinned)
         cell.name.isSelected = isActive
         cell.close.contentDescription = context.getString(R.string.tab_close_desc, label.name)
+        // No close button on a pinned tab, so a stray tap cannot close it; the long-press menu still can.
+        cell.close.visibility = if (label.pinned) View.GONE else View.VISIBLE
+        cell.name.setPadding(dp(12), 0, dp(if (label.pinned) 12 else 4), 0)
     }
 }

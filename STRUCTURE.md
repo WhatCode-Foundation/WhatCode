@@ -24,6 +24,7 @@ app/src/main/kotlin/com/whatcode/
     MatchJump.kt         where the "jump to matching" key goes, for tags and brackets (plain logic, unit tested)
     MarkupElements.kt    where the elements of HTML, XML and SVG start and end (plain logic, unit tested)
     SelectionExpander.kt the steps of the "expand selection" key, with the ones a language server gives (plain logic, unit tested)
+    SelectionCount.kt    how much is selected, for the status bar (plain logic, unit tested)
     TagWrap.kt           wrapping in a tag and removing the tag around the cursor (plain logic, unit tested)
     Highlighter.kt       syntax highlighting and the language list
     Lang.kt              a language the editor knows
@@ -140,6 +141,7 @@ app/src/main/kotlin/com/whatcode/
     StorageAccess.kt     the access to all files: whether it is given, and the settings page for it
     SessionStore.kt      remembers the open files for the next start
     SessionPlan.kt       how the remembered tabs are brought back, the Termux and server ones last (plain logic, unit tested)
+    PinnedTabs.kt        the order of pinned tabs and what a bulk close may take (plain logic, unit tested)
   run/                 `.http` and `.rest` files (HttpFileParser, HttpRunner, HttpShown, HttpPanel, HttpController); Share on LAN and its QR code (LanShare, LanShareActivity, QrCode); Run and the web view: what to run, the page server, the web view screen, and the console (the script sent into the page, results as rows that open, the log and the history of typed lines; plain logic is unit tested)
   terminal/            the terminal: the emulator (plain logic, unit tested), its view, tabs and quick panel, the built-in Alpine Linux setup (BuiltinEnv, TarExtractor, Proot), the environment check (EnvCheck), the optional Termux bridge (TermuxBridge), the server connection and the messages of its file view (plain logic, unit tested)
   git/                 Git: the built-in Eclipse JGit backend (NativeGitBackend), the client, the parsers, diffs, hunk patches, conflicts, the commit graph and history editing (NativeRebase, RebasePlan; unit tested), the diff, conflict, rebase and Git screens, and the editor's change bars

@@ -147,6 +147,8 @@
 
     <!-- TabStrip -->
     <string name="tab_close_desc">Close %1$s</string>
+    <string name="main_tab_pin">Pin tab</string>
+    <string name="main_tab_unpin">Unpin tab</string>
 
     <!-- EditorStatus -->
     <string name="status_read_only">Read-only</string>
@@ -154,6 +156,8 @@
     <string name="status_long_lines_code">Long lines: not coloured or wrapped</string>
     <string name="status_position">Ln %1$d, Col %2$d</string>
     <string name="status_chars">%1$d chars</string>
+    <string name="status_selected">%1$d selected</string>
+    <string name="status_selected_lines">%1$d selected (%2$d lines)</string>
 
     <!-- CrashActivity -->
     <string name="crash_title">WhatCode stopped</string>

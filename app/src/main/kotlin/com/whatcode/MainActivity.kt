@@ -102,6 +102,7 @@ import com.whatcode.files.FolderLister
 import com.whatcode.files.FolderSource
 import com.whatcode.files.PhoneLister
 import com.whatcode.files.DocumentIo
+import com.whatcode.files.PinnedTabs
 import com.whatcode.files.SessionPlan
 import com.whatcode.files.SessionStore
 import com.whatcode.files.IoPlan
@@ -563,6 +564,7 @@ class MainActivity : Activity(), AssistantApp {
                 Tab(source.uri, source.name).apply {
                     text = source.text
                     modified = source.modified
+                    pinned = source.pinned
                     readOnly = source.readOnly
                     encoding = source.encoding
                     diskModified = source.diskModified
@@ -789,8 +791,8 @@ class MainActivity : Activity(), AssistantApp {
                 ?: return@forEachIndexed
             if (showing) active = entries.size
             entries.add(
-                if (showing) SessionStore.Entry(address, editor.selectionStart, editor.selectionEnd, editor.scrollY)
-                else SessionStore.Entry(address, tab.selStart, tab.selEnd, tab.scrollY)
+                if (showing) SessionStore.Entry(address, editor.selectionStart, editor.selectionEnd, editor.scrollY, tab.pinned)
+                else SessionStore.Entry(address, tab.selStart, tab.selEnd, tab.scrollY, tab.pinned)
             )
         }
         // Tabs still being read from Termux or a server are not lost if the app is left before they are back.
@@ -809,6 +811,7 @@ class MainActivity : Activity(), AssistantApp {
         selStart = f.entry.selStart
         selEnd = f.entry.selEnd
         scrollY = f.entry.scrollY
+        pinned = f.entry.pinned
     }
 
     /** Runs a step that only redraws something. If it fails, the failure is logged and the rest carries on. */
@@ -2243,9 +2246,9 @@ class MainActivity : Activity(), AssistantApp {
         commands.register("tabs") {
             buildList {
                 if (tabs.size > 1) {
-                    add(Command("tabs.closeothers", getString(R.string.main_cmd_close_others), needsEditor = true, category = getString(R.string.main_category_tabs)) { closeTabs(tabs.filterIndexed { i, _ -> i != activeTab }) })
+                    add(Command("tabs.closeothers", getString(R.string.main_cmd_close_others), needsEditor = true, category = getString(R.string.main_category_tabs)) { closeTabs(PinnedTabs.closable(tabs, { it.pinned }, keep = tabs[activeTab])) })
                 }
-                add(Command("tabs.closeall", getString(R.string.main_cmd_close_all), needsEditor = true, category = getString(R.string.main_category_tabs)) { closeTabs(tabs.toList()) })
+                add(Command("tabs.closeall", getString(R.string.main_cmd_close_all), needsEditor = true, category = getString(R.string.main_category_tabs)) { closeTabs(PinnedTabs.closable(tabs, { it.pinned })) })
             }
         }
         commands.register("remote") { remoteCommands() }
@@ -2614,7 +2617,7 @@ class MainActivity : Activity(), AssistantApp {
     /** Draws the tab bar again from the open files; see [TabStrip]. */
     private fun refreshTabs() {
         if (!::tabStrip.isInitialized) return
-        tabStrip.render(tabs.map { TabStrip.Label(nameOf(it), isModified(it)) }, activeTab)
+        tabStrip.render(tabs.map { TabStrip.Label(nameOf(it), isModified(it), it.pinned) }, activeTab)
         // The tab already carries the unsaved dot, so the title has it only while the tab bar is hidden.
         val dot = modified && tabStrip.view.visibility != View.VISIBLE
         titleView.text = (if (dot) "\u25CF " else "") + fileName
@@ -2629,6 +2632,9 @@ class MainActivity : Activity(), AssistantApp {
 
     private fun tabMenu(t: Tab, anchor: View) {
         val popup = AppTheme.popup(this, anchor)
+        if (t.pinned || uriOf(t) != null || termuxOf(t) != null) {
+            popup.menu.add(0, 5, 0, getString(if (t.pinned) R.string.main_tab_unpin else R.string.main_tab_pin))
+        }
         popup.menu.add(0, 1, 0, getString(R.string.common_close))
         if (tabs.size > 1) popup.menu.add(0, 2, 1, getString(R.string.main_tab_close_others))
         popup.menu.add(0, 3, 2, getString(R.string.main_tab_close_all))
@@ -2639,13 +2645,30 @@ class MainActivity : Activity(), AssistantApp {
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> closeTabs(listOf(t))
-                2 -> closeTabs(tabs.filter { it !== t })
-                3 -> closeTabs(tabs.toList())
+                2 -> closeTabs(PinnedTabs.closable(tabs, { it.pinned }, keep = t))
+                3 -> closeTabs(PinnedTabs.closable(tabs, { it.pinned }))
+                5 -> togglePin(t)
                 4 -> openSplitView(idx)
             }
             true
         }
         popup.show()
+    }
+
+    private fun togglePin(t: Tab) {
+        t.pinned = !t.pinned
+        orderPinned()
+        guard("session") { saveSession() }
+    }
+
+    /** Moves pinned tabs to the front. The showing tab stays the showing one. */
+    private fun orderPinned() {
+        val current = tabs.getOrNull(activeTab) ?: return
+        val ordered = PinnedTabs.ordered(tabs.toList()) { it.pinned }
+        tabs.clear()
+        tabs.addAll(ordered)
+        activeTab = tabs.indexOf(current)
+        refreshTabs()
     }
 
     /** Puts the showing file's state into its tab, so another tab can take the editor. */
@@ -2977,6 +3000,7 @@ class MainActivity : Activity(), AssistantApp {
                             selStart = entry.selStart
                             selEnd = entry.selEnd
                             scrollY = entry.scrollY
+                            pinned = entry.pinned
                         }
                         val blankStart = tabs.size == 1 && fileUri == null && termuxRef == null && !modified && !readOnly && editor.text.isEmpty()
                         if (blankStart) {
@@ -2988,6 +3012,8 @@ class MainActivity : Activity(), AssistantApp {
                             tabs.add(tab)
                             refreshTabs()
                             if (i == activeIndex && tabs.getOrNull(activeTab) === start && !modified) switchTo(tabs.size - 1)
+                            // A file from Termux or a server arrives last, but a pinned one belongs at the front.
+                            orderPinned()
                         }
                         sessionKept = false
                     }

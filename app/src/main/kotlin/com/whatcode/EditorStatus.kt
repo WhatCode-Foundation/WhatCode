@@ -16,6 +16,7 @@ import com.whatcode.editor.Lang
 import com.whatcode.editor.LineCounter
 import com.whatcode.editor.LineEndings
 import com.whatcode.editor.Outline
+import com.whatcode.editor.SelectionCount
 import com.whatcode.plugins.ui.PluginStatusItem
 import com.whatcode.plugins.ui.StatusLine
 import com.whatcode.plugins.ui.Surface
@@ -237,7 +238,7 @@ internal class EditorStatus(
         }
         serverSpot = add(server)
         positionSpot = add(if (tweaks.on(Tweaks.STATUS_POSITION)) context.getString(R.string.status_position, at.line, at.column) else "")
-        add(if (tweaks.on(Tweaks.STATUS_COUNT)) context.getString(R.string.status_chars, text.length) else "")
+        add(if (tweaks.on(Tweaks.STATUS_COUNT)) countText(text) else "")
         add(if (tweaks.on(Tweaks.STATUS_LANGUAGE)) lang().name else "")
         endingSpot = add(if (tweaks.on(Tweaks.STATUS_ENDING)) lineEnding?.label.orEmpty() else "")
         encodingSpot = add(if (tweaks.on(Tweaks.STATUS_ENCODING)) encodingLabel else "")
@@ -249,6 +250,14 @@ internal class EditorStatus(
         val laid = StatusLine.lay(line.toString(), pluginItems)
         pluginSpots = laid.spots
         label.text = laid.text
+    }
+
+    /** The size of the selection, or of the whole text when nothing is selected. */
+    private fun countText(text: CharSequence): String {
+        val selected = SelectionCount.of(text, editor().selectionStart, editor().selectionEnd)
+            ?: return context.getString(R.string.status_chars, text.length)
+        return if (selected.lines == 1) context.getString(R.string.status_selected, selected.chars)
+        else context.getString(R.string.status_selected_lines, selected.chars, selected.lines)
     }
 
     /** The line ending of the showing text; null while a big file is still being scanned. */

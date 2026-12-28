@@ -12,7 +12,7 @@ import org.json.JSONObject
 class SessionStore(context: Context) {
 
     /** One remembered file: its address, cursor and scroll position. */
-    class Entry(val uri: String, val selStart: Int, val selEnd: Int, val scrollY: Int)
+    class Entry(val uri: String, val selStart: Int, val selEnd: Int, val scrollY: Int, val pinned: Boolean = false)
 
     /** The remembered files, and which of them ([active], an index into [entries]) was showing. */
     class Session(val entries: List<Entry>, val active: Int)
@@ -28,6 +28,7 @@ class SessionStore(context: Context) {
                     .put("start", e.selStart)
                     .put("end", e.selEnd)
                     .put("scroll", e.scrollY)
+                    .put("pinned", e.pinned)
             )
         }
         prefs.edit().putString(KEY_FILES, array.toString()).putInt(KEY_ACTIVE, active).apply()
@@ -38,7 +39,7 @@ class SessionStore(context: Context) {
         val array = JSONArray(prefs.getString(KEY_FILES, null) ?: return null)
         val entries = (0 until array.length()).map {
             val o = array.getJSONObject(it)
-            Entry(o.getString("uri"), o.optInt("start"), o.optInt("end"), o.optInt("scroll"))
+            Entry(o.getString("uri"), o.optInt("start"), o.optInt("end"), o.optInt("scroll"), o.optBoolean("pinned"))
         }
         if (entries.isEmpty()) null else Session(entries, prefs.getInt(KEY_ACTIVE, 0))
     } catch (_: Exception) {

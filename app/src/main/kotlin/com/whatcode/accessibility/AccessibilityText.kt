@@ -9,8 +9,8 @@ object AccessibilityText {
     /** The size a layout should have: a fixed one below [min] grows to it; filling, wrapping and weighted ones stay. */
     fun grown(size: Int, min: Int): Int = if (size > 0 && size < min) min else size
 
-    fun tab(name: String, index: Int, count: Int, modified: Boolean): String =
-        "$name, tab ${index + 1} of $count" + if (modified) ", unsaved changes" else ""
+    fun tab(name: String, index: Int, count: Int, modified: Boolean, pinned: Boolean = false): String =
+        "$name, tab ${index + 1} of $count" + (if (pinned) ", pinned" else "") + if (modified) ", unsaved changes" else ""
 
     fun editor(file: String, line: Int, breakpoint: Boolean, stopped: Boolean): String = buildString {
         append("Editor")
