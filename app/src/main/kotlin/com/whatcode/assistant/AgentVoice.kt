@@ -177,7 +177,7 @@ class AgentVoice(
     }
 
     private fun listen() {
-        val made = recognizer ?: SpeechRecognizer.createSpeechRecognizer(activity).also {
+        val made = recognizer ?: Recognizers.create(activity).also {
             it.setRecognitionListener(listener)
             recognizer = it
         }

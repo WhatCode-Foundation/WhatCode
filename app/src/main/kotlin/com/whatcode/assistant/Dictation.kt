@@ -153,7 +153,7 @@ internal class Dictation(private val activity: Activity, private val host: Host)
         recognizer?.destroy()
         val local = !general && onDevice()
         val made = if (local && Build.VERSION.SDK_INT >= 31) SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
-        else SpeechRecognizer.createSpeechRecognizer(activity)
+        else Recognizers.create(activity)
         recognizer = made
         made.setRecognitionListener(listener(local))
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)

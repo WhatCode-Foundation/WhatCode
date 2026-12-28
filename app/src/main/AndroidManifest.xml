@@ -103,30 +103,29 @@
                 android:value="Keeps a coding task that the person started running while the app is not shown" />
         </service>
 
-        <!-- The floating circle over other apps (Beta). Off until the person turns it on in the system settings. -->
+        <!-- WhatCode as the phone's assistant (Beta). Off until the person picks it in the system settings. -->
         <service
-            android:name=".assistant.PhoneService"
-            android:exported="false"
-            android:label="@string/asst_phone_title"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/phone_service" />
-        </service>
-
-        <!-- Lets WhatCode be picked as the phone's assistant; holding Home or Power then opens the bubble. -->
-        <activity
-            android:name=".assistant.AssistActivity"
+            android:name=".assistant.AssistService"
             android:exported="true"
-            android:excludeFromRecents="true"
-            android:taskAffinity=""
-            android:theme="@android:style/Theme.NoDisplay">
+            android:label="@string/asst_phone_title"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
             <intent-filter>
-                <action android:name="android.intent.action.ASSIST" />
-                <category android:name="android.intent.category.DEFAULT" />
+                <action android:name="android.service.voice.VoiceInteractionService" />
             </intent-filter>
-        </activity>
+            <meta-data android:name="android.voice_interaction" android:resource="@xml/assist_service" />
+        </service>
+        <service
+            android:name=".assistant.AssistSessionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+        <service
+            android:name=".assistant.NoRecognitionService"
+            android:exported="true"
+            android:label="@string/asst_phone_title">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+            </intent-filter>
+        </service>
 
         <activity
             android:name=".assistant.MicPermissionActivity"

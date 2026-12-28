@@ -85,30 +85,22 @@
 
     <!-- Overlay -->
     <string name="asst_phone_title">Assistant Bubble outside WhatCode</string>
-    <string name="asst_phone_note">Circle and ask, and get step-by-step help in other apps.</string>
-    <string name="asst_phone_disclosure">WhatCode uses the Accessibility service to show the Assistant Bubble over other apps. When you ask, it reads the text and controls on screen and sends them, with your request, to the assistant service you set up. Password fields are not read. If you speak a request, your phone\'s speech service turns it into text. It asks before each step unless you choose Always allow; typing and risky taps always ask. Turn on Assistant Bubble outside WhatCode on the next screen.</string>
+    <string name="asst_phone_note">Call it over any app to ask about the screen.</string>
+    <string name="asst_phone_disclosure">WhatCode can be your phone\'s assistant. When you call it and ask, it sends the text on screen, or what you circled, with your request to the assistant service you set up. Password fields are left out. If you speak a request, your phone\'s speech service turns it into text. It asks before opening an app unless you turn that off. Pick WhatCode as the digital assistant app on the next screen.</string>
     <string name="asst_phone_agree">Agree</string>
     <string name="asst_phone_intro">Assistant Bubble (Beta). Ask for help with what is on screen.</string>
     <string name="asst_phone_hint">What should I help you do?</string>
     <string name="asst_phone_hint_circle">Ask about what you circled</string>
     <string name="asst_phone_explain">Explain this.</string>
-    <string name="asst_phone_always">Always allow</string>
-    <string name="asst_phone_long_press">Press and hold “%1$s”?</string>
-    <string name="asst_phone_auto">Move around without asking</string>
-    <string name="asst_phone_auto_note">Opens apps, scrolls, goes back and taps plain items by itself. Typing, switches and risky buttons still ask.</string>
+    <string name="asst_phone_auto">Open apps without asking</string>
+    <string name="asst_phone_auto_note">Opens the app or website you name by itself.</string>
     <string name="asst_phone_ask">Ask</string>
     <string name="asst_phone_circle">Circle</string>
     <string name="asst_phone_stop">Stop</string>
     <string name="asst_phone_allow">Allow</string>
     <string name="asst_phone_no_step">There is nothing more I can do here.</string>
     <string name="asst_phone_too_many">Stopped after too many steps.</string>
-    <string name="asst_phone_tap">Tap “%1$s”?</string>
-    <string name="asst_phone_type">Type “%1$s” into “%2$s”?</string>
-    <string name="asst_phone_scroll_down">Scroll down?</string>
-    <string name="asst_phone_scroll_up">Scroll up?</string>
     <string name="asst_phone_open">Open %1$s?</string>
-    <string name="asst_phone_back">Go back?</string>
-    <string name="asst_phone_home">Go to the home screen?</string>
     <string name="asst_bubble_group">ASSISTANT BUBBLE (BETA)</string>
     <string name="asst_orb_show">Show Assistant Bubble</string>
     <string name="asst_orb_show_note">Drag the bubble onto the X to take it away.</string>
@@ -165,7 +157,7 @@
     <string name="asst_phone_cant_open">Could not open %1$s.</string>
     <string name="asst_phone_setup">Turn on the assistant and Assistant Bubble outside WhatCode first.</string>
     <string name="asst_phone_default">Set as the phone\'s assistant</string>
-    <string name="asst_phone_default_note">Pick WhatCode as the digital assistant app, then hold Home or Power to talk to Assistant Bubble. Some phones keep these buttons for their own assistant.</string>
+    <string name="asst_phone_default_note">Pick WhatCode as the digital assistant app and allow it to use text from the screen, then hold Home or Power. Some phones keep these buttons for their own assistant.</string>
     <string name="asst_look_title">Bubble look, in WhatCode and outside</string>
     <string name="asst_look_card">Floating card</string>
     <string name="asst_look_sheet">Bottom sheet</string>

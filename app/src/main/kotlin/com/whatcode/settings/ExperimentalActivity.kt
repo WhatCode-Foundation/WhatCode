@@ -31,8 +31,7 @@ class ExperimentalActivity : SettingsPage("Experimental") {
             }
             content.addView(muted(getString(R.string.asst_phone_default_note)))
             content.addView(wide(getString(R.string.asst_phone_default)) {
-                runCatching { startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)) }
-                    .onFailure { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                openAssistantChoice()
             })
         }
         defaultsSection(
@@ -44,7 +43,12 @@ class ExperimentalActivity : SettingsPage("Experimental") {
         }
     }
 
-    /** Says what is read and sent before the system's accessibility page is opened. */
+    private fun openAssistantChoice() {
+        runCatching { startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)) }
+            .onFailure { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+    }
+
+    /** Says what is read and sent before the system's assistant page is opened. */
     private fun askForPhone() {
         val dialog = AppTheme.dialogBuilder(this)
             .setTitle(R.string.asst_phone_title)
@@ -53,7 +57,7 @@ class ExperimentalActivity : SettingsPage("Experimental") {
             .setPositiveButton(R.string.asst_phone_agree) { _, _ ->
                 settings.phone = true
                 render()
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                openAssistantChoice()
             }
             .show()
         AppTheme.styleDialog(dialog, this)

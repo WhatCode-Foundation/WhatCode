@@ -28,17 +28,15 @@ To take the bubble away, drag it onto the **×** that appears at the bottom. To 
 
 ## Outside WhatCode (Beta)
 
-This is an experimental feature, so it is under [**Settings > Experimental**](../05-the-app/10-experimental.md) and may change. With **Assistant Bubble outside WhatCode** on, the bubble also floats over other apps.
+This is an experimental feature, so it is under [**Settings > Experimental**](../05-the-app/10-experimental.md) and may change. WhatCode can be the phone's assistant, so that Assistant Bubble opens over any app.
 
 1. With the assistant on, open **Settings > Experimental**, switch on **Assistant Bubble outside WhatCode**, read what is sent and tap **Agree**.
-2. On the system's Accessibility page, turn on **Assistant Bubble outside WhatCode** under WhatCode. On Android 13 and newer, an app installed from an APK may first need **Allow restricted settings** in the **⋮** menu of its system App info page.
-3. Tap the bubble, then type what you want and tap **Ask**, tap **Speak** to say it, or tap **Circle** and draw around something to have it explained.
+2. Pick WhatCode as the digital assistant app and allow it to use text from the screen.
+3. Hold Home or Power, then type what you want and tap **Ask**, tap **Speak** to say it, or tap **Circle** and draw around something to have it explained.
 
-A request such as "open YouTube" opens the app without asking your assistant service. Part of a name is enough, and if several apps match you choose one. It asks first unless you chose **Always allow**. The words *open*, *launch* and *start* are recognised in English only.
+A request such as "open YouTube" opens the app without asking your assistant service. It asks first unless **Open apps without asking** is on. The words *open*, *launch* and *start* are recognised in English only.
 
-To call it by holding Home or Power, tap **Set as the phone's assistant** on the Experimental page and pick WhatCode. It starts listening straight away. Which button does this depends on the phone, and some phones keep it for their own assistant. Speech is turned into text by the phone's speech service, which may send the audio over the network.
-
-It can open apps, scroll, go back or home, tap, press and hold and type, over several steps. Each step is shown first. **Allow** runs that one. **Always allow** also lets later steps that open, scroll, go back or tap plain items run by themselves; typing, pressing and holding, switches, unlabelled buttons and buttons with words such as *send*, *pay* or *delete* still ask. The check knows English words only, so keep watching. Turn **Move around without asking** off on the Experimental page to go back. **Stop** ends the request. It works from the text and labels on screen, not from pictures, so apps and games that draw their own screen cannot be read. Password fields are never read or typed into. Drag the bubble onto **×** to hide it.
+It cannot tap, type or scroll in other apps. It works from the text the system gives it, not from pictures, so apps that draw their own screen or block this cannot be read. Password fields are left out. Which button calls the assistant depends on the phone, and some phones keep it for their own assistant.
 
 ## The Assistant section
 
