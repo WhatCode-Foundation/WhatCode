@@ -105,7 +105,7 @@ class PersonalTransferActivity : Activity() {
             each(kind.table) { item ->
                 val name = item.getString("name")
                 var value = item.getString("value")
-                if (kind == PersonalStore.Kind.SITES) value = Personal.site(value) ?: return@each
+                if (kind == PersonalStore.Kind.SITES) value = Personal.target(value)
                 if (store.list(kind).none { it.name == name && it.value == value }) {
                     store.add(kind, name, value)
                     added++

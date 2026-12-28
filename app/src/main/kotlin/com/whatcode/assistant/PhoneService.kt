@@ -452,14 +452,17 @@ class PhoneService : AccessibilityService() {
 
     private fun openOrAsk(request: String) {
         val name = PhoneActions.openRequest(request)
-        val found = name?.let { apps(it) }.orEmpty()
-        val sites = if (name != null && found.isEmpty()) PersonalTools.sites(this, name) else emptyList()
+        val saved = name?.let { PersonalTools.saved(this, it) }
+        // A saved trigger goes first: it names its own app, or none when it is a website.
+        val wanted = if (saved != null) PersonalTools.appName(this, saved) else name
+        val found = wanted?.let { apps(it) }.orEmpty()
+        val sites = if (found.isNotEmpty()) emptyList() else saved?.let { listOf(it) } ?: name?.let { PersonalTools.sites(this, it) }.orEmpty()
         val routine = PersonalTools.routine(this, request)
         when {
             sites.size == 1 -> {
                 val site = sites[0]
                 if (assistantSettings(this).phoneAuto) browse(site) else {
-                    propose("", getString(R.string.asst_phone_open, site.name), PhoneStep.Open(site.name), null) { browse(site) }
+                    propose("", getString(R.string.asst_phone_open, site.name), PhoneStep.Open(site.name.substringBefore(',')), null) { browse(site) }
                 }
             }
             found.isEmpty() && routine != null -> next(PersonalTools.routineRequest(routine), mutableListOf())
@@ -475,7 +478,7 @@ class PhoneService : AccessibilityService() {
 
     private fun browse(site: PersonalStore.Entry) {
         close()
-        if (PersonalTools.browse(this, site.value)) refresh() else tell(getString(R.string.asst_phone_cant_open, site.name))
+        if (runCatching { PersonalTools.open(this, site) }.isSuccess) refresh() else tell(getString(R.string.asst_phone_cant_open, site.name))
     }
 
     private fun go(app: App) {

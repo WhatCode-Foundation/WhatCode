@@ -46,11 +46,12 @@ It can open apps, scroll, go back or home, tap, press and hold and type, over se
 
 - **Today** shows what is due, and the permissions that reminders need.
 - **To-do**: tick items off, or give one a time to get a reminder.
-- **Notes**, **Websites** (some well known ones are already there) and **Routines** (plain requests saved under a name; say the name to run them).
+- **Notes**, **Apps and websites** (some well known ones are already there) and **Routines** (plain requests saved under a name; say the name to run them).
 - **About you**: the facts the bubble saved. It asks before saving each one. Press and hold to delete.
 
 Ask the bubble to "add milk to my to-do list", "show my to-do list", "daily summary", "remind me at 18:00 to call home" or "open Wikipedia". An installed app opens first, else the saved website. Only the bubble has these tools, not the Agent.
 
+- An app or website can have several names with commas between them, such as `YouTube, yt`; "open yt" then works. It opens a web address or an installed app. Press and hold one to edit it.
 - A reminder can repeat **daily** or **weekly**, and has **Done** and **Snooze** buttons. Set the snooze time under **Settings > Tools > Assistant**. Ticking a repeating to-do in the list ends it.
 - Add the **To-do** widget from the Home screen's widget list to see open tasks.
 - Choose WhatCode in another app's **Share** menu to save text as a note or to-do, or a link as a website.

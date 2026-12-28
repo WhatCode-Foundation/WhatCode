@@ -6,6 +6,13 @@ import org.junit.Test
 
 class PersonalTest {
     @Test
+    fun anEntryCanHaveSeveralTriggers() {
+        assertEquals(listOf("YouTube", "yt"), Personal.triggers("YouTube, yt, "))
+        assertEquals("Camera", Personal.target(" Camera "))
+        assertEquals("https://youtube.com", Personal.target("youtube.com"))
+    }
+
+    @Test
     fun aPasswordSealsAndOpens() {
         val sealed = PersonalBackup.seal("data".toByteArray(), "secret")
         assertEquals("data", String(PersonalBackup.open(sealed, "secret")))

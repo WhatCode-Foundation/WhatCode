@@ -68,6 +68,12 @@ object Personal {
         return runCatching { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).apply { isLenient = false }.parse(words)?.time }.getOrNull()
     }
 
+    /** The names an entry answers to, written with commas between them: "YouTube, yt". */
+    fun triggers(names: String): List<String> = names.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** What a saved entry opens: a web address, else the name of an app as written. */
+    fun target(value: String): String = site(value) ?: value.trim()
+
     /** The address with https added when it has no scheme; null for anything that is not a web address. */
     fun site(address: String): String? {
         val words = address.trim()

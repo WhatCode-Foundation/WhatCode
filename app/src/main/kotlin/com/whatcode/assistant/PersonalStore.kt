@@ -84,6 +84,10 @@ class PersonalStore private constructor(context: Context) : SQLiteOpenHelper(con
         writableDatabase.insert(kind.table, null, row(name.take(MAX_TEXT), value.take(MAX_TEXT)))
     }
 
+    fun update(kind: Kind, id: Long, name: String, value: String) {
+        writableDatabase.update(kind.table, row(name.take(MAX_TEXT), value.take(MAX_TEXT)), "id = ?", arrayOf(id.toString()))
+    }
+
     fun delete(kind: Kind, id: Long) {
         writableDatabase.delete(kind.table, "id = ?", arrayOf(id.toString()))
     }
@@ -92,10 +96,10 @@ class PersonalStore private constructor(context: Context) : SQLiteOpenHelper(con
         private const val MAX_TEXT = 2_000
 
         private val SITES = listOf(
-            "Google" to "https://www.google.com", "YouTube" to "https://www.youtube.com", "GitHub" to "https://github.com",
+            "Google" to "https://www.google.com", "YouTube, yt" to "https://www.youtube.com", "GitHub" to "https://github.com",
             "Stack Overflow" to "https://stackoverflow.com", "Wikipedia" to "https://www.wikipedia.org", "Gmail" to "https://mail.google.com",
-            "Google Maps" to "https://maps.google.com", "Reddit" to "https://www.reddit.com", "X" to "https://x.com",
-            "Instagram" to "https://www.instagram.com", "Facebook" to "https://www.facebook.com", "LinkedIn" to "https://www.linkedin.com",
+            "Google Maps, maps" to "https://maps.google.com", "Reddit" to "https://www.reddit.com", "X" to "https://x.com",
+            "Instagram, insta" to "https://www.instagram.com", "Facebook" to "https://www.facebook.com", "LinkedIn" to "https://www.linkedin.com",
             "WhatsApp Web" to "https://web.whatsapp.com", "Amazon" to "https://www.amazon.in", "Flipkart" to "https://www.flipkart.com",
             "Netflix" to "https://www.netflix.com", "Spotify" to "https://open.spotify.com", "MDN" to "https://developer.mozilla.org",
             "npm" to "https://www.npmjs.com", "Google Drive" to "https://drive.google.com",

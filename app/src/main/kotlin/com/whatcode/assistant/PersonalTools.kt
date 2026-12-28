@@ -18,7 +18,7 @@ object PersonalTools {
             "todo_add {text, at, repeat}: at is optional, \"yyyy-MM-dd HH:mm\", and sets a reminder; repeat is daily or weekly, with at\n" +
             "todo_list {}\ntodo_done {id}\ntodo_delete {id}\n" +
             "note_add {text}\nnote_list {}\nnote_delete {id}\n" +
-            "site_add {name, url}\nopen_named {name}: open an installed app, else a saved website\n" +
+            "site_add {name, url}: name may list several trigger names with commas; url is a web address or an installed app's name\nopen_named {name}: open an installed app, else a saved website\n" +
             "routine_add {name, steps}: steps are plain requests, one per line\nroutine_list {}\ndaily_summary {}\n" +
             "remember_fact {fact}: when the person shares a lasting fact about themselves that would help later, offer to " +
             "save it; they are always asked first. Never save passwords, keys or card or ID numbers\nfact_delete {id}\n" +
@@ -37,10 +37,27 @@ object PersonalTools {
     fun browse(context: Context, url: String): Boolean =
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
-    /** The saved websites that [name] may mean. */
+    /** The saved apps and websites that [name] may mean, by any of their trigger names. */
     fun sites(context: Context, name: String): List<PersonalStore.Entry> {
-        val all = PersonalStore.of(context).list(PersonalStore.Kind.SITES)
-        return PhoneActions.matchApps(name, all.map { it.name }).map { all[it] }
+        val all = PersonalStore.of(context).list(PersonalStore.Kind.SITES).flatMap { entry -> Personal.triggers(entry.name).map { it to entry } }
+        return PhoneActions.matchApps(name, all.map { it.first }).map { all[it].second }.distinctBy { it.id }
+    }
+
+    /** The one entry that has [name] itself as a trigger; it goes before apps whose names only look like it. */
+    fun saved(context: Context, name: String): PersonalStore.Entry? =
+        PersonalStore.of(context).list(PersonalStore.Kind.SITES).filter { entry -> Personal.triggers(entry.name).any { same(it, name) } }.singleOrNull()
+
+    private fun same(a: String, b: String) = a.filter { it.isLetterOrDigit() }.equals(b.filter { it.isLetterOrDigit() }, ignoreCase = true)
+
+    private fun launchers(context: Context) =
+        context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .distinctBy { it.activityInfo.packageName }
+
+    /** The installed app an entry means; null when it should open as a website. */
+    fun appName(context: Context, entry: PersonalStore.Entry): String? {
+        val labels = launchers(context).map { it.loadLabel(context.packageManager).toString() }
+        if (Personal.site(entry.value) == null) return PhoneActions.matchApps(entry.value, labels).singleOrNull()?.let { labels[it] }
+        return Personal.triggers(entry.name).firstNotNullOfOrNull { trigger -> labels.firstOrNull { same(it, trigger) } }
     }
 
     fun routine(context: Context, request: String): PersonalStore.Entry? {
@@ -50,9 +67,25 @@ object PersonalTools {
 
     fun routineRequest(routine: PersonalStore.Entry): String = "Do these steps, which I saved as \"${routine.name}\":\n${routine.value}"
 
+    /** Opens a saved entry: its app when one is installed, else its website. */
+    fun open(context: Context, entry: PersonalStore.Entry): String {
+        val app = appName(context, entry)
+        if (app != null) {
+            val found = launchers(context).first { it.loadLabel(context.packageManager).toString() == app }
+            val start = context.packageManager.getLaunchIntentForPackage(found.activityInfo.packageName)
+                ?: throw ToolError(context.getString(com.whatcode.R.string.personal_cannot_open))
+            context.startActivity(start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return context.getString(com.whatcode.R.string.personal_opened, app)
+        }
+        val address = Personal.site(entry.value) ?: throw ToolError(context.getString(com.whatcode.R.string.personal_cannot_open))
+        if (!browse(context, address)) throw ToolError(context.getString(com.whatcode.R.string.personal_no_browser))
+        return context.getString(com.whatcode.R.string.personal_opened, Personal.triggers(entry.name).firstOrNull() ?: entry.name)
+    }
+
     fun openNamed(context: Context, name: String): String {
-        val launchers = context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
-            .distinctBy { it.activityInfo.packageName }
+        val entry = saved(context, name)
+        if (entry != null) return open(context, entry)
+        val launchers = launchers(context)
         val labels = launchers.map { it.loadLabel(context.packageManager).toString() }
         val apps = PhoneActions.matchApps(name, labels)
         if (apps.size > 1) throw ToolError(context.getString(com.whatcode.R.string.personal_several_apps, apps.joinToString { labels[it] }))
@@ -64,8 +97,7 @@ object PersonalTools {
         }
         val found = sites(context, name)
         if (found.size != 1) throw ToolError(if (found.isEmpty()) context.getString(com.whatcode.R.string.personal_no_match) else context.getString(com.whatcode.R.string.personal_several_sites, found.joinToString { it.name }))
-        if (!browse(context, found[0].value)) throw ToolError(context.getString(com.whatcode.R.string.personal_no_browser))
-        return context.getString(com.whatcode.R.string.personal_opened, found[0].name)
+        return open(context, found[0])
     }
 
     fun step(context: Context, call: ToolCall): Step {
@@ -102,10 +134,10 @@ object PersonalTools {
             "note_delete" -> id().let { n -> asked(context.getString(com.whatcode.R.string.personal_ask_note_delete), context.getString(com.whatcode.R.string.personal_note_number, n)) { store.delete(PersonalStore.Kind.NOTES, n); "Deleted." } }
             "site_add" -> {
                 val name = arg("name")
-                val url = Personal.site(arg("url")) ?: throw ToolError("That is not a web address.")
+                val url = Personal.target(arg("url"))
                 asked(context.getString(com.whatcode.R.string.personal_ask_site_add), "$name\n$url") { store.add(PersonalStore.Kind.SITES, name, url); "Saved." }
             }
-            "open_named" -> arg("name").let { n -> Step(ActionKind.NAVIGATE, "Open $n", n) { openNamed(context, n) } }
+            "open_named" -> arg("name").let { n -> Step(ActionKind.NAVIGATE, context.getString(com.whatcode.R.string.asst_phone_open, n), n) { openNamed(context, n) } }
             "routine_add" -> {
                 val name = arg("name")
                 val steps = arg("steps")

@@ -127,7 +127,7 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
                 body.put(words(activity.getString(R.string.personal_hold), 13f, palette.muted))
             }
             Tab.NOTES -> entries(body, PersonalStore.Kind.NOTES, R.string.personal_add_note, listOf(R.string.personal_note_hint))
-            Tab.SITES -> entries(body, PersonalStore.Kind.SITES, R.string.personal_add_site, listOf(R.string.personal_name_hint, R.string.personal_url_hint))
+            Tab.SITES -> entries(body, PersonalStore.Kind.SITES, R.string.personal_add_site, listOf(R.string.personal_triggers_hint, R.string.personal_target_hint))
             Tab.ROUTINES -> entries(body, PersonalStore.Kind.ROUTINES, R.string.personal_add_routine, listOf(R.string.personal_name_hint, R.string.personal_steps_hint))
             Tab.ABOUT -> {
                 body.put(button(activity.getString(R.string.personal_export)) { PersonalTransferActivity.open(activity, false) })
@@ -157,9 +157,8 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
                 val first = v[0].trim()
                 val value = v.last().trim()
                 if (first.isNotEmpty() && value.isNotEmpty()) {
-                    val saved = if (kind == PersonalStore.Kind.SITES) Personal.site(value) else value
-                    if (saved == null) GitUi.toast(activity, activity.getString(R.string.personal_bad_url))
-                    else store.add(kind, first.take(60), saved)
+                    if (kind == PersonalStore.Kind.SITES) store.add(kind, first.take(200), Personal.target(value))
+                    else store.add(kind, first.take(60), value)
                     render()
                 }
             }
@@ -168,10 +167,37 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
             val title = if (hints.size == 1) entry.value else entry.name
             val detail = if (hints.size == 1) "" else entry.value
             body.put(card(title, detail, {
-                if (kind == PersonalStore.Kind.SITES) PersonalTools.browse(activity, entry.value)
-            }, { confirm(title) { store.delete(kind, entry.id) } }))
+                if (kind == PersonalStore.Kind.SITES) runCatching { PersonalTools.open(activity, entry) }.onFailure { GitUi.toast(activity, it.message.orEmpty()) }
+            }, {
+                if (kind == PersonalStore.Kind.SITES) editOrDelete(entry) else confirm(title) { store.delete(kind, entry.id) }
+            }))
         }
-        body.put(words(activity.getString(R.string.personal_hold), 13f, palette.muted))
+        body.put(words(activity.getString(if (kind == PersonalStore.Kind.SITES) R.string.personal_hold_edit else R.string.personal_hold), 13f, palette.muted))
+    }
+
+    private fun editOrDelete(entry: PersonalStore.Entry) {
+        val choices = arrayOf(activity.getString(R.string.personal_edit), activity.getString(R.string.personal_delete))
+        val dialog = com.whatcode.ui.AppTheme.dialogBuilder(activity)
+            .setTitle(entry.name)
+            .setItems(choices) { _, which ->
+                if (which == 1) confirm(entry.name) { store.delete(PersonalStore.Kind.SITES, entry.id) }
+                else {
+                    val fields = listOf(
+                        Triple(activity.getString(R.string.personal_triggers_hint), entry.name, false),
+                        Triple(activity.getString(R.string.personal_target_hint), entry.value, false),
+                    )
+                    GitUi.ask(activity, activity.getString(R.string.personal_edit), fields, activity.getString(R.string.common_save)) { v ->
+                        val names = v[0].trim()
+                        val value = v[1].trim()
+                        if (names.isNotEmpty() && value.isNotEmpty()) {
+                            store.update(PersonalStore.Kind.SITES, entry.id, names.take(200), Personal.target(value))
+                            render()
+                        }
+                    }
+                }
+            }
+            .show()
+        com.whatcode.ui.AppTheme.styleDialog(dialog, activity)
     }
 
     private fun addTodo() {

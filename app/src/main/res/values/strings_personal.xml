@@ -6,7 +6,7 @@
     <string name="personal_today">Today</string>
     <string name="personal_todos">To-do</string>
     <string name="personal_notes">Notes</string>
-    <string name="personal_sites">Websites</string>
+    <string name="personal_sites">Apps and websites</string>
     <string name="personal_routines">Routines</string>
     <string name="personal_about">About you</string>
     <string name="personal_no_todos">No to-dos yet.</string>
@@ -15,7 +15,7 @@
     <string name="personal_reminder">Reminder</string>
     <string name="personal_add_todo">Add a to-do</string>
     <string name="personal_add_note">Add a note</string>
-    <string name="personal_add_site">Add a website</string>
+    <string name="personal_add_site">Add an app or website</string>
     <string name="personal_add_routine">Add a routine</string>
     <string name="personal_add_fact">Add a fact</string>
     <string name="personal_todo_hint">What to do</string>
@@ -27,7 +27,6 @@
     <string name="personal_fact_hint">Something about you</string>
     <string name="personal_hold">Press and hold an item to delete it.</string>
     <string name="personal_delete">Delete</string>
-    <string name="personal_bad_url">That is not a web address.</string>
     <string name="personal_bad_time">Use HH:mm or yyyy-MM-dd HH:mm.</string>
     <string name="personal_allow_notifications">Allow notifications</string>
     <string name="personal_allow_exact">Allow exact reminder times</string>
@@ -76,4 +75,9 @@
     <string name="personal_no_browser">No browser could open it.</string>
     <string name="personal_daily">daily</string>
     <string name="personal_weekly">weekly</string>
+    <string name="personal_triggers_hint">Names to say, with commas: YouTube, yt</string>
+    <string name="personal_target_hint">Web address or app name</string>
+    <string name="personal_edit">Edit</string>
+    <string name="personal_delete">Delete</string>
+    <string name="personal_hold_edit">Press and hold to edit or delete.</string>
 </resources>
