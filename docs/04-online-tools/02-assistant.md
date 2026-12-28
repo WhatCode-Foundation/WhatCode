@@ -48,6 +48,43 @@ The orb is for quick help and getting around the app. The **Agent** is for longe
 - The **⋮** menu opens the **Projects** page, opens or creates a project, and has new and earlier sessions, **Project memory** (notes it reads with every request), and **Review proposed changes**.
 - **Voice** lets you talk to it hands-free. Approvals are never taken by voice.
 
+### While it works
+
+Type and tap **Send** to redirect the agent without stopping it; it reads your words before its next step. With the box empty the button is **Stop**.
+
+**Plan** (under the box) starts a task that can only read and search until you approve its plan.
+
+**Checkpoints** (menu) go back to before an earlier request: the code, the conversation or both. Changes made by commands are not restored.
+
+### Tools
+
+- After each file it writes, the agent is told the errors and warnings of the file's language server, when one is set up.
+- Search takes a regular expression and a file filter, and pictures can be read when **Vision screenshots** is on.
+- Web search and page reading are asked about like other actions.
+- Commands can be left running in the background. **Stop** ends them.
+
+### Hooks, helpers and MCP
+
+**Hooks, helpers and MCP** (menu) takes JSON for the open project. It is kept in the app's private storage, never in the project.
+
+```json
+{
+  "hooks": {
+    "after_edit": [{"files": "**/*.js", "command": "npx eslint \"$FILE\""}],
+    "before_commit": ["npm test"]
+  },
+  "helpers": {
+    "reviewer": {"instructions": "Look for bugs and report them.", "tools": ["read_file", "search", "glob"]}
+  },
+  "mcp": {
+    "docs": {"url": "https://example.com/mcp", "headers": {"Authorization": "Bearer ..."}},
+    "files": {"command": "npx -y some-mcp-server"}
+  }
+}
+```
+
+Hooks and MCP commands run in the built-in terminal without asking, since you wrote them. Each use of an MCP tool is asked about. The `before_commit` hooks run before a `git commit` the agent makes, and a failure stops it.
+
 ### Proposing native UI
 
 The agent can propose an interactive native UI inside the chat using `propose_ui`, rendered with WhatCode's built-in themed UI schema (`UiDocument` / `PluginUiView`). Each proposal card lets you interact with the live preview, switch between **Preview** and **Code**, **Copy** the JSON, **Save** it to `ui/<name>.json` in the project, or **Accept** / **Dismiss** it. Slips in the proposal are corrected before it is shown: a missing or repeated id is made, a percentage becomes a fraction, and what cannot be used is left out. Plugins' screens are still checked strictly.
@@ -60,7 +97,7 @@ Each action shows as an expandable card with its label and result, such as `Read
 
 The line under **Agent** names the folder it works on; tap it to open another. It needs a folder of this phone: Termux and server folders are not supported yet.
 
-The agent can start helpers, on the main model or the small one. A helper can read, analyse and edit files, and its changes are asked about and undone like the agent's own. Helpers cannot start helpers of their own, one task starts at most six, and Stop ends the running one. Each helper shows as an expandable card; tap it for its actions, full tool details, report and screenshots.
+The agent can start helpers, on the main model or the small one. A helper can read, analyse and edit files, and its changes are asked about and undone like the agent's own. Helpers cannot start helpers of their own, and Stop ends the running one. An explore helper only reads and searches, and a finished helper can be asked more. Each helper shows as an expandable card; tap it for its actions, full tool details, report and screenshots.
 
 A website tester also opens a file of the project, a server on this phone or a website in a hidden browser. It clicks and types, reads the console and failed requests, measures loading, runs a text-based layout/CSS audit (`web_layout`: horizontal overflow, clipped elements, broken images, tiny text, low contrast and overlapping controls) and takes screenshots. By default the screenshots are saved only for you; if your model supports images, turn on **Send screenshots to model (vision)** under **Settings > Tools > Assistant > SERVICE** so downscaled JPEG screenshots are attached to the next turn for visual inspection too. A page cannot move to another host, and hidden files of the project are not served to it.
 

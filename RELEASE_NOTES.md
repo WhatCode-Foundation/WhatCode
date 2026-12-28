@@ -14,6 +14,10 @@
 
 ## ✨ Newly added
 
+- The Agent is told **code errors** from language servers after it writes a file
+- **Web search** and page reading, **background commands**, and regular expression search
+- **Checkpoints**, **Plan** mode, and sending a message while a task runs
+- **Hooks**, **MCP servers**, an explore helper, follow-ups to helpers and your own helper types
 - **Pick the model from the service's list** instead of typing it, in **Settings > Tools > Assistant**, on the Agent's model badge or in its sidebar ([`f0cc3df`](https://github.com/theforgottenmanofwild/WhatCode/commit/f0cc3df))
 - A **Projects** page (in the Agent **⋮** menu) to list every project in `WhatCodeProjects` with file count, size, Git badge, **Open**, **Export ZIP**, **Share**, **Copy path**, **Rename**, and **Delete**
 - **Propose UI (`propose_ui`)** in the Agent: renders interactive native WhatCode UI proposals right inside the chat with Preview/Code toggle, Save, Copy, Accept and Dismiss
