@@ -24,7 +24,7 @@ To take the circle away, drag it onto the **×** that appears at the bottom. To 
 
 ## Outside WhatCode (Beta)
 
-This is an experimental feature, so it is under **Settings > Experimental** and may change. With **Use outside WhatCode (Beta)** on, the circle also floats over other apps.
+This is an experimental feature, so it is under [**Settings > Experimental**](../05-the-app/10-experimental.md) and may change. With **Use outside WhatCode (Beta)** on, the circle also floats over other apps.
 
 1. With the assistant on, open **Settings > Experimental**, switch on **Use outside WhatCode (Beta)**, read what is sent and tap **Agree**.
 2. On the system's Accessibility page, turn on **Use outside WhatCode (Beta)** under WhatCode. On Android 13 and newer, an app installed from an APK may first need **Allow restricted settings** in the **⋮** menu of its system App info page.
