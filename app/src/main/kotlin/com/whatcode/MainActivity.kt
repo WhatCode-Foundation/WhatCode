@@ -2251,6 +2251,13 @@ class MainActivity : Activity(), AssistantApp {
                 add(Command("tabs.closeall", getString(R.string.main_cmd_close_all), needsEditor = true, category = getString(R.string.main_category_tabs)) { closeTabs(PinnedTabs.closable(tabs, { it.pinned })) })
             }
         }
+        commands.register("assistantcircle") {
+            val settings = com.whatcode.assistant.assistantSettings(this)
+            if (!settings.enabled) emptyList() else {
+                val hidden = settings.orbHidden
+                listOf(Command("assistant.circle", getString(if (hidden) R.string.asst_orb_show else R.string.asst_orb_hide), category = getString(R.string.asst_orb_category)) { com.whatcode.assistant.Assistant.hideOrb(!hidden) })
+            }
+        }
         commands.register("remote") { remoteCommands() }
         commands.register("app", AppCommands(this, sidebarHost, { sidebar.open(it) }, ::toggleQuickPanel, { sidebar.toggle() }) { workspace.localPath }::commands)
     }

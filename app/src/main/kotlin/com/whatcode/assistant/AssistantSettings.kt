@@ -56,6 +56,11 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
         get() = values.get(ENABLED) as? Boolean ?: false
         set(v) = values.put(ENABLED, v)
 
+    /** True after the person dragged the floating circle away; a running task or a question still shows it. */
+    var orbHidden: Boolean
+        get() = values.get(ORB_HIDDEN) as? Boolean ?: false
+        set(v) = values.put(ORB_HIDDEN, v)
+
     /** The saved address, or an empty text when none is saved or the saved one is no good. */
     var address: String
         get() = (values.get(ENDPOINT) as? String)?.let { Endpoint.parse(it)?.text } ?: ""
@@ -154,13 +159,14 @@ class AssistantSettings(private val values: ValueStore, private val secrets: Val
 
     /** Turns the assistant off and forgets the address, the model and the limit. The key stays, tied to its address. */
     fun reset() {
-        for (name in listOf(ENABLED, ENDPOINT, MODEL, MAX_CHARS, MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)) values.put(name, null)
+        for (name in listOf(ENABLED, ORB_HIDDEN, ENDPOINT, MODEL, MAX_CHARS, MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)) values.put(name, null)
         for (name in listOf(LOCAL, SMALL_LOCAL, INLINE)) secrets.put(name, null)
     }
 
     companion object {
         const val FILE = "assistant"
         const val ENABLED = "enabled"
+        const val ORB_HIDDEN = "orb_hidden"
         const val ENDPOINT = "endpoint"
         const val MODEL = "model"
         const val MAX_CHARS = "max_chars"

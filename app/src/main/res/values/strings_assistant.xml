@@ -84,6 +84,11 @@
     <string name="asst_card_question_count">Question %1$d of %2$d</string>
 
     <!-- Overlay -->
+    <string name="asst_orb_show">Show the floating circle</string>
+    <string name="asst_orb_show_note">Drag the circle onto the X to take it away.</string>
+    <string name="asst_orb_hide">Hide the floating circle</string>
+    <string name="asst_orb_hidden">Circle hidden. Bring it back from the command palette or the assistant settings.</string>
+    <string name="asst_orb_category">Assistant</string>
     <string name="asst_overlay_type_action">Type a request</string>
     <string name="asst_overlay_orb_working">Assistant, working</string>
     <string name="asst_overlay_orb_close">Close the assistant</string>

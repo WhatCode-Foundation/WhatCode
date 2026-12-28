@@ -1,5 +1,7 @@
 package com.whatcode.assistant
 
+import android.graphics.drawable.GradientDrawable
+import android.widget.TextView
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
@@ -59,6 +61,21 @@ class Overlay(val activity: Activity) {
     private val quiz = cards.Quiz(Assistant::reply, Assistant::previousQuestion, Assistant::stop)
     private val orb = OrbView(activity).apply { colors(palette) }
     private val size = dp(64)
+
+    /** The X at the bottom, shown while the circle is dragged; letting go on it takes the circle away. */
+    private val away = TextView(activity).apply {
+        text = "\u2715"
+        textSize = 22f
+        gravity = Gravity.CENTER
+        setTextColor(palette.text)
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(palette.surface)
+            setStroke(dp(1), palette.outline)
+        }
+        visibility = View.GONE
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
 
     private val orbX = Spring(0f, 260f, 0.68f, 0.5f)
     private val orbY = Spring(0f, 260f, 0.68f, 0.5f)
@@ -125,6 +142,7 @@ class Overlay(val activity: Activity) {
         for (panel in listOf(box.panel, bubble.panel, question.panel, quiz.panel)) {
             root.addView(panel, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT))
         }
+        root.addView(away, FrameLayout.LayoutParams(size, size, Gravity.TOP or Gravity.LEFT))
         root.addView(orb, FrameLayout.LayoutParams(size, size, Gravity.TOP or Gravity.LEFT))
         orb.visibility = View.INVISIBLE
         orb.isFocusable = true
@@ -285,7 +303,9 @@ class Overlay(val activity: Activity) {
             Assistant.active -> activity.getString(R.string.asst_overlay_orb_close)
             else -> activity.getString(R.string.asst_overlay_orb_open)
         }
-        breathe(orb.mood == OrbMood.IDLE && !dragging)
+        val hidden = assistantSettings(activity).orbHidden && !busy && pending == null && asking == null && !Assistant.active
+        orb.visibility = if (hidden) View.INVISIBLE else View.VISIBLE
+        breathe(orb.mood == OrbMood.IDLE && !dragging && !hidden)
         schedule()
     }
 
@@ -500,11 +520,17 @@ class Overlay(val activity: Activity) {
                     if (!dragging && kotlin.math.hypot(dx, dy) > ViewConfiguration.get(activity).scaledTouchSlop) {
                         dragging = true
                         breathe(false)
+                        away.translationX = area.exactCenterX() - size / 2f
+                        away.translationY = (area.bottom - size).toFloat()
+                        away.visibility = View.VISIBLE
                     }
                     if (dragging) {
                         orbX.snap(Placement.clamp(fromX + dx, area.left.toFloat(), area.right.toFloat(), size.toFloat()))
                         orbY.snap(Placement.clamp(fromY + dy, area.top.toFloat(), area.bottom.toFloat(), size.toFloat()))
                         moveOrb()
+                        val near = overAway()
+                        away.scaleX = if (near) 1.3f else 1f
+                        away.scaleY = away.scaleX
                         if (bubble.panel.wanted) placeBeside(bubble.panel, Box(orbX.value, orbY.value, orbX.value + size, orbY.value + size))
                         schedule()
                     }
@@ -523,9 +549,25 @@ class Overlay(val activity: Activity) {
             return true
         }
 
+        private fun overAway() = kotlin.math.hypot(
+            orbX.value - away.translationX, orbY.value - away.translationY,
+        ) < size
+
         private fun release(vx: Float, vy: Float) {
             dragging = false
+            val drop = overAway()
+            away.visibility = View.GONE
+            away.scaleX = 1f
+            away.scaleY = 1f
             val w = size.toFloat()
+            if (drop) {
+                // It comes back where it was before this drag.
+                orbX.snap(fromX)
+                orbY.snap(fromY)
+                moveOrb()
+                Assistant.hideOrb(true)
+                return
+            }
             orbX.target = Placement.clamp(orbX.value + vx * GLIDE, area.left.toFloat(), area.right.toFloat(), w)
             orbY.target = Placement.clamp(orbY.value + vy * GLIDE, area.top.toFloat(), area.bottom.toFloat(), w)
             orbX.kick(vx)

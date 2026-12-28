@@ -20,6 +20,8 @@ While the assistant is on, a round button floats over every screen. Drag it anyw
 - **Tap anywhere else** to type a request next to that spot.
 - The answer appears in a bubble, one short sentence at a time. Tap it to move on. Long answers and code have a **Full answer** button.
 
+To take the circle away, drag it onto the **×** that appears at the bottom. To bring it back, choose **Show the floating circle** in the [command palette](../02-editing/09-command-palette.md), or switch it on under **Settings > Tools > Assistant**. It still shows while a task is working or has a question for you.
+
 ## What it can do
 
 It can open screens, settings pages and files, run app commands, tap controls, type into fields, insert code, list, read, create, overwrite and delete files of the open folder, create folders in it, make a new project (in **WhatCodeProjects** on the phone's storage) and open it in the editor, run shell commands in the [built-in terminal](../01-basics/05-terminal.md)'s Linux, and run JavaScript with no files or network. It cannot change its own settings.

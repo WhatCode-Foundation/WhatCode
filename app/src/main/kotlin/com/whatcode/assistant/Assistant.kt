@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import com.whatcode.ErrorLog
 import com.whatcode.R
 import com.whatcode.git.GitUi
@@ -154,12 +155,21 @@ object Assistant {
 
     fun toggle() {
         active = !active
+        if (active) current.get()?.let { assistantSettings(it).orbHidden = false }
         if (!active) attached = null
         if (!active && !busy()) {
             talk.clear()
             offer = null
         }
         refresh()
+    }
+
+    /** Takes the floating circle off the screen, or brings it back. */
+    fun hideOrb(hidden: Boolean) {
+        val activity = current.get() ?: return
+        assistantSettings(activity).orbHidden = hidden
+        if (hidden && active) toggle() else refresh()
+        if (hidden) Toast.makeText(activity, R.string.asst_orb_hidden, Toast.LENGTH_LONG).show()
     }
 
     /** Back closes assistant mode, or stops the task that runs; false when there was nothing to close. */

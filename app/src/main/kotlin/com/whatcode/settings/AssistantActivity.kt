@@ -43,6 +43,10 @@ class AssistantActivity : SettingsPage("Assistant") {
             render()
         }
         if (settings.enabled) {
+            switchRow(getString(R.string.asst_orb_show), !settings.orbHidden, getString(R.string.asst_orb_show_note)) {
+                settings.orbHidden = !it
+                render()
+            }
             service()
             small()
             permissions()
