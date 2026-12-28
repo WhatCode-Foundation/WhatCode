@@ -12,6 +12,7 @@ fun Context.ui(text: String): String = UiText.ids[text]?.let { getString(it) } ?
 object UiText {
     val ids: Map<String, Int> by lazy {
         HashMap<String, Int>().apply {
+            put("Settings", R.string.ws_settings)
             put("View, sorting, start folder and what taps do", R.string.sx_hub_file_explorer_summary)
             put("Keys, typing, tabs, bars, layout, navigation, snippets, autosave and large files", R.string.sx_hub_code_editor_summary)
             put("Color mode", R.string.sx_color_mode)

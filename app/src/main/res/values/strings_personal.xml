@@ -78,6 +78,5 @@
     <string name="personal_triggers_hint">Names to say, with commas: YouTube, yt</string>
     <string name="personal_target_hint">Web address or app name</string>
     <string name="personal_edit">Edit</string>
-    <string name="personal_delete">Delete</string>
     <string name="personal_hold_edit">Press and hold to edit or delete.</string>
 </resources>

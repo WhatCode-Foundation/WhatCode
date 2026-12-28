@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ws_settings">Settings</string>
     <string name="ws_heading_list">THE LIST</string>
     <string name="ws_heading_using">USING IT</string>
     <string name="ws_unreadable">This folder cannot be read right now.</string>
