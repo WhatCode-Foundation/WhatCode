@@ -307,11 +307,11 @@ object AgentRun {
         changed()
         val help = assistantHelp(app)
         val tools = AppTools(box, help, commandTimeoutMs = 600_000, keepEnd = true)
+        val chat = File(home(app), "${session.id}.chat")
         val stage = AgentStage(app, id, tools, AssistantClient(settings, wire), settings, chat)
         activeStage = stage
         val notes = memory(app)
         val root = File(folder!!)
-        val chat = File(home(app), "${session.id}.chat")
         val earlier = if (chat.isFile) ChatMemory.read(chat.readText()) else emptyList()
         val permissions = assistantPermissions(app)
         Thread {
