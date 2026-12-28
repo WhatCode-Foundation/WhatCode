@@ -21,7 +21,7 @@ object Web {
 
     fun search(query: String, stopped: () -> Boolean): String {
         if (query.isBlank()) throw ToolError("Give the words to search for.")
-        val found = results(get(SEARCH + URLEncoder.encode(query.trim(), "UTF-8"), stopped).second)
+        val found = results(get(SEARCH + URLEncoder.encode(query.trim(), "UTF-8"), stopped).body)
         if (found.isEmpty()) return "No results. The search service may have refused the request; try web_fetch with an address you know."
         return found.joinToString("\n\n") { "${it.title}\n${it.url}\n${it.snippet}".trim() }
     }
