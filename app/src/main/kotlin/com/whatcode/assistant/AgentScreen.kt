@@ -469,16 +469,16 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             background = rounded(palette.key, 999f)
         }
         voicePause = control(str(R.string.agent_voice_pause)) { voice.togglePause() }
-        voiceSend = control(str(R.string.common_send)) { voice.send() }.apply {
-            setTextColor(palette.onAccent)
-            background = rounded(palette.accent, 999f)
-        }
+        voiceSend = control(str(R.string.common_send)) { if (voiceStops()) AgentRun.stop() else voice.send() }
         val end = control(str(R.string.agent_voice_end)) { voice.stop() }.apply { setTextColor(FAILED) }
         listOf(voicePause, voiceSend, end).forEachIndexed { i, one ->
             row.addView(one, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) marginStart = dp(8) })
         }
         addView(row, LinearLayout.LayoutParams(-1, -2))
     }
+
+    /** Working, and not waiting for an answer to a question. */
+    private fun voiceStops() = AgentRun.working != null && AgentRun.asking == null
 
     /** Swaps the text box and the voice controls, and keeps the controls up to date. */
     private fun showVoice() {
@@ -515,8 +515,13 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         val said = voice.transcript
         voiceWords.text = if (said.length > 160) "\u2026" + said.takeLast(160) else said
         voicePause.text = str(if (voice.phase == AgentVoice.Phase.PAUSED) R.string.agent_voice_resume else R.string.agent_voice_pause)
-        voiceSend.isEnabled = voice.canSend
-        voiceSend.alpha = if (voice.canSend) 1f else 0.4f
+        // While the agent works there is nothing to send, so the same place stops it.
+        val stops = voiceStops()
+        voiceSend.text = str(if (stops) R.string.common_stop else R.string.common_send)
+        voiceSend.setTextColor(if (stops) 0xFFFFFFFF.toInt() else palette.onAccent)
+        voiceSend.background = rounded(if (stops) FAILED else palette.accent, 999f)
+        voiceSend.isEnabled = stops || voice.canSend
+        voiceSend.alpha = if (voiceSend.isEnabled) 1f else 0.4f
     }
 
     /** A word to tap under the box, tall enough for a thumb. */
