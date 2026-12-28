@@ -37,7 +37,7 @@ jobs:
   release:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check the deploy key
         env:
@@ -100,6 +100,17 @@ jobs:
           python3 scripts/release-notes.py body --version "$VERSION" > "$RUNNER_TEMP/notes.md"
           echo "### Release notes" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # A release is only built from a commit whose unit tests pass.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Run the tests
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon test
 
       - uses: ./.github/actions/build-apk
         with:

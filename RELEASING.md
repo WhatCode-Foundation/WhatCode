@@ -107,7 +107,7 @@ Development happens on `nightly`; `main` holds the latest stable release and onl
 1. Write the notes in `RELEASE_NOTES.md` on `nightly`.
 2. Actions > **Stable release** > Run workflow, leaving the branch on `main`. Leave the version empty to publish the
    one in `VERSION`, and choose what comes next (patch, minor or major), or type the next version.
-3. The workflow builds `nightly`, moves `main` up to that commit, and publishes the release with your notes as its
+3. The workflow runs the unit tests, builds `nightly`, moves `main` up to that commit, and publishes the release with your notes as its
    description (empty sections left out, and a link to the full changelog added). If the notes are empty it warns and
    publishes a one-line placeholder.
 4. On `nightly` it then resets `RELEASE_NOTES.md`, writes the next version to `VERSION` and starts a nightly build.
