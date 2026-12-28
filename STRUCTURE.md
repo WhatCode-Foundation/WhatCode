@@ -201,6 +201,7 @@ app/src/main/kotlin/com/whatcode/
     PluginAccent.kt      a plugin's accent color, adjusted to stay readable (plain logic, unit tested)
     PluginTile.kt        the lettered tile that stands for a plugin in a list
     Icons.kt             the drawn icons
+    UiText.kt            finds the string resource for text that is written in English in the code
 app/src/main/res/        Android resources, including UI strings (`values/strings*.xml`) and supported locales (`xml/locales_config.xml`)
 app/src/test/            unit tests, in the same folders as the code they test
 terminal-server/       the small Go server that runs in the built-in Linux or in Termux and serves the shells, the file view, git, and the jobs (language servers and installs run without a terminal); `main.go` and `server.go` check each request and hand it to a package in `internal/` (`ws`, `shell`, `fsview`, `gitview`, `jobs`, and `wire` and `wstest` shared by them and their tests) (built by scripts/build-terminal-server.sh into the app's assets)

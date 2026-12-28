@@ -46,4 +46,4 @@ Nothing to show here.
 
 ## 🔧 Under the hood
 
-Nothing to show here.
+- More of the app’s text now comes from string resources, to prepare for translation
