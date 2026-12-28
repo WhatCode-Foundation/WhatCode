@@ -1125,7 +1125,7 @@ object UiText {
             put("The coding agent, code suggestions and commit messages, with their own service and key", R.string.sx_agent_page_summary)
             put("Use the agent", R.string.sx_use_the_agent)
             put("Coding tasks, code suggestions and commit messages", R.string.sx_use_the_agent_about)
-            put("Assistant Bubble (Beta) explains and does things in the app, with your own key or a model on this phone", R.string.sx_assistant_bubble_beta_explains_and_does_things_i)
+            put("Assistant Bubble explains and does things in the app, with your own key or a model on this phone", R.string.sx_assistant_bubble_beta_explains_and_does_things_i)
             put("FTP, FTPS, SFTP and SSH servers, and your SSH keys", R.string.sx_ftp_ftps_sftp_and_ssh_servers_and_your_ssh_keys)
             put("Termux, the server, sessions, look and keys", R.string.sx_termux_the_server_sessions_look_and_keys)
             put("Environment check", R.string.sx_environment_check)

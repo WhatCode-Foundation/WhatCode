@@ -85,8 +85,8 @@
     <string name="set_b_hub_git_desc">Pull, diffs and change bars</string>
     <string name="set_b_hub_hosting_title">GitHub and GitLab</string>
     <string name="set_b_hub_hosting_desc">Pull requests, merge requests and CI, with your token</string>
-    <string name="set_b_hub_assistant_title">Assistant</string>
-    <string name="set_b_hub_assistant_desc">Assistant Bubble (Beta) explains and does things in the app, with your own key</string>
+    <string name="set_b_hub_assistant_title">Assistant (Beta)</string>
+    <string name="set_b_hub_assistant_desc">Assistant Bubble explains and does things in the app, with your own key</string>
     <string name="set_b_hub_remote_title">Remote connections</string>
     <string name="set_b_hub_remote_desc">FTP, FTPS, SFTP and SSH servers, and your SSH keys</string>
     <string name="set_b_hub_terminal_title">Terminal</string>

@@ -69,7 +69,7 @@ object SettingsIndex {
         Entry(GitSettingsActivity::class.java, SettingsGlyph.GIT, "Git", "Pull, diffs and change bars", TOOLS, "merge rebase fast forward context whitespace side by side"),
         Entry(GitHostingActivity::class.java, SettingsGlyph.HOSTING, "GitHub and GitLab", "Pull requests, merge requests and CI, with your token", TOOLS, "git"),
         Entry(AgentSettingsActivity::class.java, SettingsGlyph.ASSISTANT, "Agent", "The coding agent, code suggestions and commit messages, with their own service and key", TOOLS, "model ollama llama"),
-        Entry(AssistantActivity::class.java, SettingsGlyph.ASSISTANT, "Assistant", "Assistant Bubble (Beta) explains and does things in the app, with your own key or a model on this phone", TOOLS, "service local ollama llama"),
+        Entry(AssistantActivity::class.java, SettingsGlyph.ASSISTANT, "Assistant", "Assistant Bubble explains and does things in the app, with your own key or a model on this phone", TOOLS, "service local ollama llama"),
         Entry(RemoteActivity::class.java, SettingsGlyph.REMOTE, "Remote connections", "FTP, FTPS, SFTP and SSH servers, and your SSH keys", TOOLS),
         Entry(TerminalActivity::class.java, SettingsGlyph.TERMINAL, "Terminal", "Termux, the server, sessions, look and keys", TOOLS, "shell folder input quick panel run environment alpine"),
         Entry(EnvCheckActivity::class.java, SettingsGlyph.ENV_CHECK, "Environment check", "Check what the terminal can use", RUNTIME, "termux"),

@@ -39,6 +39,8 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
     /** The Assistant's model is asked for once each time this page is opened. */
     private var askedModel = false
 
+    override val pageTitle: String get() = if (forAgent) super.pageTitle else getString(R.string.set_b_hub_assistant_title)
+
     override val emptyExperimental: Boolean get() = forAgent
 
     override fun onCreate(savedInstanceState: Bundle?) {

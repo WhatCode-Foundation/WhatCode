@@ -733,7 +733,7 @@
     <string name="sx_github_and_gitlab">GitHub and GitLab</string>
     <string name="sx_pull_requests_merge_requests_and_ci_with_your_to">Pull requests, merge requests and CI, with your token</string>
     <string name="sx_assistant">Assistant</string>
-    <string name="sx_assistant_bubble_beta_explains_and_does_things_i">Assistant Bubble (Beta) explains and does things in the app, with your own key or a model on this phone</string>
+    <string name="sx_assistant_bubble_beta_explains_and_does_things_i">Assistant Bubble explains and does things in the app, with your own key or a model on this phone</string>
     <string name="sx_ftp_ftps_sftp_and_ssh_servers_and_your_ssh_keys">FTP, FTPS, SFTP and SSH servers, and your SSH keys</string>
     <string name="sx_termux_the_server_sessions_look_and_keys">Termux, the server, sessions, look and keys</string>
     <string name="sx_environment_check">Environment check</string>
