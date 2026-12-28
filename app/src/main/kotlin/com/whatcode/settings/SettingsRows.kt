@@ -356,7 +356,10 @@ object SettingsRows {
             "Start servers only when needed" to "Lazy start",
         )
 
-        on(ExperimentalActivity::class.java, "Use outside WhatCode (Beta)" to "Circle and ask, and step-by-step help in other apps")
+        on(ExperimentalActivity::class.java,
+            "Assistant Bubble outside WhatCode" to "Circle and ask, and step-by-step help in other apps",
+            "Move around without asking" to "Always allow steps that are not risky",
+        )
         on(GitHostingActivity::class.java, "Use GitHub and GitLab" to "Pull requests, merge requests and CI")
         on(
             GitSettingsActivity::class.java,

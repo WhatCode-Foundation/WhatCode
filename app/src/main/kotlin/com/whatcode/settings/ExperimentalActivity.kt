@@ -24,11 +24,18 @@ class ExperimentalActivity : SettingsPage("Experimental") {
             if (it) askForPhone() else settings.phone = false
             render()
         }
+        if (settings.enabled && settings.phone) {
+            switchRow(getString(R.string.asst_phone_auto), settings.phoneAuto, getString(R.string.asst_phone_auto_note)) {
+                settings.phoneAuto = it
+                render()
+            }
+        }
         defaultsSection(
             question = getString(R.string.set_experimental_reset_question),
             done = getString(R.string.set_experimental_reset_done),
         ) {
             settings.phone = false
+            settings.phoneAuto = false
         }
     }
 

@@ -35,8 +35,8 @@ import kotlin.math.hypot
 
 /**
  * The floating circle outside WhatCode (Beta): circle something to ask about it, or ask for help moving around the
- * phone. It reads another app's screen only after the person taps the circle, and does nothing there without a tap on
- * Allow for each step. Password fields are never read or typed into. Everything but the requests runs on the main thread.
+ * phone. It reads another app's screen only after the person taps the circle. A step waits for Allow unless the person
+ * chose "Always allow", and [PhoneActions.alwaysAsks] steps wait every time. Password fields are never read or typed into. Everything but the requests runs on the main thread.
  */
 @SuppressLint("ClickableViewAccessibility")
 class PhoneService : AccessibilityService() {
@@ -122,7 +122,7 @@ class PhoneService : AccessibilityService() {
             setTextColor(palette.accent)
             background = round()
             contentDescription = getString(R.string.asst_overlay_orb_open)
-            setOnClickListener { ask("", "", act = true) }
+            setOnClickListener { ask() }
         }
         var downX = 0f
         var downY = 0f
@@ -241,22 +241,18 @@ class PhoneService : AccessibilityService() {
 
     private fun tell(words: String) = show(words, null, R.string.common_close to { stop() })
 
-    /** The box to type a request in; [about] is what the person circled, when they did. */
-    private fun ask(words: String, about: String, act: Boolean) {
+    /** The box to type a request in. */
+    private fun ask() {
         val field = EditText(this).apply {
-            hint = getString(if (act) R.string.asst_phone_hint else R.string.asst_phone_hint_circle)
+            hint = getString(R.string.asst_phone_hint)
             setTextColor(palette.text)
             setHintTextColor(palette.muted)
-            setText(words)
         }
         val send: Pair<Int, () -> Unit> = R.string.asst_phone_ask to {
             val request = field.text.toString().trim()
-            if (act && request.isNotEmpty()) next(request, mutableListOf())
-            else if (!act) explain(request.ifEmpty { getString(R.string.asst_phone_explain) }, about)
+            if (request.isNotEmpty()) next(request, mutableListOf())
         }
-        val intro = getString(R.string.asst_phone_intro)
-        if (act) show(intro, field, R.string.asst_phone_circle to { circle() }, send, R.string.common_close to { stop() })
-        else show(intro, field, send, R.string.common_close to { stop() })
+        show(getString(R.string.asst_phone_intro), field, R.string.asst_phone_circle to { circle() }, send, R.string.common_close to { stop() })
     }
 
     /** Sends [messages] on another thread and gives the answer back, unless the request was stopped meanwhile. */
@@ -305,18 +301,39 @@ class PhoneService : AccessibilityService() {
                     done.size >= PhoneActions.MAX_STEPS -> tell(getString(R.string.asst_phone_too_many))
                     else -> {
                         val what = describe(step, target?.info?.text.orEmpty())
-                        show(
-                            listOf(reply.say, what).filter { it.isNotBlank() }.joinToString("\n\n"), null,
-                            R.string.asst_phone_allow to { perform(request, done, step, target, what) },
-                            R.string.asst_phone_stop to { stop() },
-                        )
+                        propose(reply.say, what, step, target) { perform(request, done, step, target, what) }
                     }
                 }
             }
         }, SETTLE_MS)
     }
 
+    /** Shows the step and waits for Allow; a step that may go on by itself is shown with Stop and then runs. */
+    private fun propose(say: String, what: String, step: PhoneStep, target: Seen?, go: () -> Unit) {
+        val settings = assistantSettings(this)
+        val words = listOf(say, what).filter { it.isNotBlank() }.joinToString("\n\n")
+        val risky = PhoneActions.alwaysAsks(step, target?.info?.role.orEmpty(), target?.info?.text.orEmpty())
+        val stop = R.string.asst_phone_stop to { stop() }
+        val allow = R.string.asst_phone_allow to go
+        when {
+            risky -> show(words, null, allow, stop)
+            settings.phoneAuto -> {
+                show(words, null, stop)
+                val id = run
+                ui.postDelayed({ if (id == run) go() }, SHOWN_MS)
+            }
+            else -> {
+                val always: Pair<Int, () -> Unit> = R.string.asst_phone_always to {
+                    settings.phoneAuto = true
+                    go()
+                }
+                show(words, null, allow, always, stop)
+            }
+        }
+    }
+
     private fun idOf(step: PhoneStep): Int? = when (step) {
+        is PhoneStep.LongPress -> step.id
         is PhoneStep.Tap -> step.id
         is PhoneStep.Type -> step.id
         is PhoneStep.Scroll -> step.id
@@ -325,6 +342,7 @@ class PhoneService : AccessibilityService() {
 
     private fun describe(step: PhoneStep, target: String): String = when (step) {
         is PhoneStep.Tap -> getString(R.string.asst_phone_tap, target)
+        is PhoneStep.LongPress -> getString(R.string.asst_phone_long_press, target)
         is PhoneStep.Type -> getString(R.string.asst_phone_type, step.text, target)
         is PhoneStep.Scroll -> getString(if (step.forward) R.string.asst_phone_scroll_down else R.string.asst_phone_scroll_up)
         is PhoneStep.Open -> getString(R.string.asst_phone_open, step.app)
@@ -342,6 +360,7 @@ class PhoneService : AccessibilityService() {
                 label(target.node) == target.info.text)
             val did = same && when (step) {
                 is PhoneStep.Tap -> tap(target!!)
+                is PhoneStep.LongPress -> target!!.node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
                 is PhoneStep.Type -> !target!!.node.isPassword && target.node.performAction(
                     AccessibilityNodeInfo.ACTION_SET_TEXT,
                     Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, step.text) },
@@ -427,7 +446,7 @@ class PhoneService : AccessibilityService() {
                             it.info.text.isNotBlank() && Region.covers(raw, Box(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat()))
                         }
                         if (inside.isEmpty()) tell(getString(R.string.asst_overlay_cant_read))
-                        else ask("", PhoneActions.describe(inside.map { it.info }, assistantSettings(this).maxChars), act = false)
+                        else explain(getString(R.string.asst_phone_explain), PhoneActions.describe(inside.map { it.info }, assistantSettings(this).maxChars))
                     }, SETTLE_MS)
                 }
                 MotionEvent.ACTION_CANCEL -> stop()
@@ -444,6 +463,8 @@ class PhoneService : AccessibilityService() {
     private companion object {
         /** How long a screen is given to settle after a window goes or a step is done. */
         const val SETTLE_MS = 600L
+        /** How long a step that runs by itself is shown first, so that there is time to stop it. */
+        const val SHOWN_MS = 1_200L
         const val MAX_NODES = 250
         const val MAX_DEPTH = 40
     }

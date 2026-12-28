@@ -12,7 +12,9 @@ Use an optional assistant, with your own API key and any HTTPS OpenAI-compatible
 
 A model name has no spaces and at most 100 characters. **Return to default** at the bottom of the page switches the assistant off and inline suggestions off, revokes every **Always accept** and forgets the address, the model, the small model and its address, and **Most text sent**. A saved key is kept for the address it was typed for; **Remove the key** deletes it.
 
-## The floating button
+## Assistant Bubble (Beta)
+
+The floating button is called **Assistant Bubble** and is in Beta.
 
 While the assistant is on, a round button floats over every screen. Drag it anywhere; it stays on screen and remembers its place. Tap it to open assistant mode, which dims the screen (and blurs it on Android 12 and later). Tap it again, or press Back, to close it.
 
@@ -20,17 +22,17 @@ While the assistant is on, a round button floats over every screen. Drag it anyw
 - **Tap anywhere else** to type a request next to that spot.
 - The answer appears in a bubble, one short sentence at a time. Tap it to move on. Long answers and code have a **Full answer** button.
 
-To take the circle away, drag it onto the **×** that appears at the bottom. To bring it back, choose **Show the floating circle** in the [command palette](../02-editing/09-command-palette.md), or switch it on under **Settings > Tools > Assistant**. It still shows while a task is working or has a question for you.
+To take the bubble away, drag it onto the **×** that appears at the bottom. To bring it back, choose **Show Assistant Bubble** in the [command palette](../02-editing/09-command-palette.md), or switch it on under **Settings > Tools > Assistant**. It still shows while a task is working or has a question for you.
 
 ## Outside WhatCode (Beta)
 
-This is an experimental feature, so it is under [**Settings > Experimental**](../05-the-app/10-experimental.md) and may change. With **Use outside WhatCode (Beta)** on, the circle also floats over other apps.
+This is an experimental feature, so it is under [**Settings > Experimental**](../05-the-app/10-experimental.md) and may change. With **Assistant Bubble outside WhatCode** on, the bubble also floats over other apps.
 
-1. With the assistant on, open **Settings > Experimental**, switch on **Use outside WhatCode (Beta)**, read what is sent and tap **Agree**.
-2. On the system's Accessibility page, turn on **Use outside WhatCode (Beta)** under WhatCode. On Android 13 and newer, an app installed from an APK may first need **Allow restricted settings** in the **⋮** menu of its system App info page.
-3. Tap the circle, then type what you want and tap **Ask**, or tap **Circle** and draw around something to ask about it.
+1. With the assistant on, open **Settings > Experimental**, switch on **Assistant Bubble outside WhatCode**, read what is sent and tap **Agree**.
+2. On the system's Accessibility page, turn on **Assistant Bubble outside WhatCode** under WhatCode. On Android 13 and newer, an app installed from an APK may first need **Allow restricted settings** in the **⋮** menu of its system App info page.
+3. Tap the bubble, then type what you want and tap **Ask**, or tap **Circle** and draw around something to have it explained.
 
-Every tap, typed text, scroll or app opening is shown first and runs only when you tap **Allow**. **Stop** ends the request. It works from the text and labels on screen, not from pictures, so apps and games that draw their own screen cannot be read. Password fields are never read or typed into. Drag the circle onto **×** to hide it.
+It can open apps, scroll, go back or home, tap, press and hold and type, over several steps. Each step is shown first. **Allow** runs that one. **Always allow** also lets later steps that open, scroll, go back or tap plain items run by themselves; typing, pressing and holding, switches, unlabelled buttons and buttons with words such as *send*, *pay* or *delete* still ask. The check knows English words only, so keep watching. Turn **Move around without asking** off on the Experimental page to go back. **Stop** ends the request. It works from the text and labels on screen, not from pictures, so apps and games that draw their own screen cannot be read. Password fields are never read or typed into. Drag the bubble onto **×** to hide it.
 
 ## What it can do
 
