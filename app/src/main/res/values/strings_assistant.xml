@@ -267,4 +267,8 @@
     <string name="asst_wake_stop">Turn off</string>
     <string name="asst_wake_default">hey assistant</string>
     <string name="asst_wake_model_url">https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip</string>
+    <string name="asst_page_voice">Voice</string>
+    <string name="asst_page_model">Model</string>
+    <string name="asst_page_chats">Chats</string>
+    <string name="asst_page_privacy">Privacy</string>
 </resources>

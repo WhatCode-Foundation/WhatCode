@@ -39,9 +39,38 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
     /** The Assistant's model is asked for once each time this page is opened. */
     private var askedModel = false
 
-    override val pageTitle: String get() = if (forAgent) super.pageTitle else getString(R.string.set_b_hub_assistant_title)
+    override val pageTitle: String get() = if (forAgent) super.pageTitle else getString(page?.title ?: R.string.set_b_hub_assistant_title)
 
-    override val emptyExperimental: Boolean get() = forAgent
+    override val emptyExperimental: Boolean get() = forAgent || page != null
+
+    /** The Assistant's settings are split over these; null is its first page. The Agent has one page. */
+    private enum class Page(val title: Int) {
+        VOICE(R.string.asst_page_voice), MODEL(R.string.asst_page_model),
+        CHATS(R.string.asst_page_chats), PRIVACY(R.string.asst_page_privacy),
+    }
+
+    private val page: Page? by lazy {
+        if (forAgent) null
+        else if (intent.getBooleanExtra(EXTRA_FIND_LOCAL, false)) Page.MODEL
+        else Page.values().firstOrNull { it.name == intent.getStringExtra(EXTRA_PAGE) }
+    }
+
+    /** A row that shows the chosen value and opens the others in a list. */
+    private fun <T> dropdown(label: String, options: List<T>, chosen: T, show: (T) -> String, onPick: (T) -> Unit) {
+        val row = wide("$label   ·   ${show(chosen)}  ▾") {}
+        row.setOnClickListener {
+            val popup = ThemedPopup(this, row)
+            options.forEachIndexed { i, v -> popup.menu.add(0, i, i, show(v)).apply { isCheckable = true; isChecked = v == chosen } }
+            popup.setOnMenuItemClickListener { item ->
+                onPick(options[item.itemId])
+                render()
+                true
+            }
+            popup.show()
+        }
+        row.isAllCaps = false
+        content.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(4)) })
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,29 +90,48 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
             settings.enabled = it
             render()
         }
-        if (settings.enabled) {
-            if (!forAgent) {
-                bubble()
-                chats()
-                savedCards()
-                locked()
-                wakeUp()
+        if (forAgent) {
+            if (settings.enabled) {
+                service()
+                small()
+                permissions()
             }
-            service()
-            if (forAgent) small()
-            permissions()
+        } else if (settings.enabled) {
+            when (page) {
+                null -> {
+                    bubble()
+                    for (next in Page.values()) action(getString(next.title) + "  ›") {
+                        startActivity(Intent(this, AssistantActivity::class.java).putExtra(EXTRA_PAGE, next.name))
+                    }
+                }
+                Page.VOICE -> {
+                    voice()
+                    wakeUp()
+                }
+                Page.MODEL -> service()
+                Page.CHATS -> {
+                    chats()
+                    savedCards()
+                }
+                Page.PRIVACY -> {
+                    locked()
+                    permissions()
+                }
+            }
         }
 
-        defaultsSection(
-            question = getString(if (forAgent) R.string.set_a_agent_reset_question else R.string.set_a_asst_reset_question),
-            done = getString(if (forAgent) R.string.set_a_agent_reset_done else R.string.set_a_asst_reset_done),
-        ) {
-            settings.reset()
-            permissions.revokeAll()
+        if (page == null) {
+            defaultsSection(
+                question = getString(if (forAgent) R.string.set_a_agent_reset_question else R.string.set_a_asst_reset_question),
+                done = getString(if (forAgent) R.string.set_a_agent_reset_done else R.string.set_a_asst_reset_done),
+            ) {
+                settings.reset()
+                permissions.revokeAll()
+            }
         }
         if (!forAgent) {
-            outside()
-            askForModel()
+            if (page == null) outside()
+            if (page == null || page == Page.MODEL) askForModel()
         }
     }
 
@@ -147,36 +195,35 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
             settings.orbHidden = !it
             render()
         }
-        content.addView(muted(getString(R.string.asst_look_title)))
-        choices(
-            listOf(false, true), settings.bubbleSheet,
+        dropdown(
+            getString(R.string.asst_look_title), listOf(false, true), settings.bubbleSheet,
             { getString(if (it) R.string.asst_look_sheet else R.string.asst_look_card) },
         ) {
             settings.bubbleSheet = it
             render()
         }
-        switchRow(getString(R.string.asst_follow_up), settings.followUp, getString(R.string.asst_follow_up_note)) {
-            settings.followUp = it
-            render()
-        }
-        if (settings.followUp) {
-            content.addView(muted(getString(R.string.asst_follow_wait)))
-            choices(AssistantSettings.FOLLOW_PRESETS, settings.followSeconds, { getString(R.string.asst_follow_seconds, it) }) {
-                settings.followSeconds = it
-                render()
-            }
-        }
-        content.addView(muted(getString(R.string.personal_snooze_title)))
-        choices(listOf(10, 30, 60, 180), settings.snoozeMinutes, { getString(R.string.personal_minutes, it) }) {
+        dropdown(getString(R.string.personal_snooze_title), listOf(10, 30, 60, 180), settings.snoozeMinutes, { getString(R.string.personal_minutes, it) }) {
             settings.snoozeMinutes = it
             render()
         }
     }
 
+    private fun voice() {
+        switchRow(getString(R.string.asst_follow_up), settings.followUp, getString(R.string.asst_follow_up_note)) {
+            settings.followUp = it
+            render()
+        }
+        if (settings.followUp) {
+            dropdown(getString(R.string.asst_follow_wait), AssistantSettings.FOLLOW_PRESETS, settings.followSeconds, { getString(R.string.asst_follow_seconds, it) }) {
+                settings.followSeconds = it
+                render()
+            }
+        }
+    }
+
     private fun chats() {
         content.addView(sectionTitle(getString(R.string.asst_chats_group)))
-        content.addView(muted(getString(R.string.asst_chats_keep)))
-        choices(AssistantSettings.CHAT_PRESETS, settings.chatDays, { getString(R.string.asst_chats_days, it) }) {
+        dropdown(getString(R.string.asst_chats_keep), AssistantSettings.CHAT_PRESETS, settings.chatDays, { getString(R.string.asst_chats_days, it) }) {
             settings.chatDays = it
             render()
         }
@@ -188,8 +235,7 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
 
     private fun savedCards() {
         content.addView(sectionTitle(getString(R.string.asst_saved_group)))
-        content.addView(muted(getString(R.string.asst_saved_stays)))
-        choices(AssistantSettings.CARD_PRESETS, settings.cardSeconds, { getString(R.string.asst_saved_seconds, it) }) {
+        dropdown(getString(R.string.asst_saved_stays), AssistantSettings.CARD_PRESETS, settings.cardSeconds, { getString(R.string.asst_saved_seconds, it) }) {
             settings.cardSeconds = it
             render()
         }
@@ -201,8 +247,7 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
 
     private fun locked() {
         content.addView(sectionTitle(getString(R.string.asst_lock_group)))
-        content.addView(muted(getString(R.string.asst_lock_wait)))
-        choices(AssistantSettings.LOCK_WAIT_PRESETS, settings.lockWaitMinutes, { getString(R.string.personal_minutes, it) }) {
+        dropdown(getString(R.string.asst_lock_wait), AssistantSettings.LOCK_WAIT_PRESETS, settings.lockWaitMinutes, { getString(R.string.personal_minutes, it) }) {
             settings.lockWaitMinutes = it
             render()
         }
@@ -497,6 +542,7 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
     companion object {
         /** Starts looking for a server on this phone as the page opens. */
         const val EXTRA_FIND_LOCAL = "find_local"
+        private const val EXTRA_PAGE = "page"
         private const val REQUEST_WAKE = 41
         private const val PROBE_MS = 3_000
         private const val MAX_CHOICES = 20
