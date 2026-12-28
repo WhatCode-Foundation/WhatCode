@@ -2,6 +2,10 @@
 
 All notable changes to `whatcode-plugin-sdk`, the TypeScript definitions and starter template for [WhatCode](https://github.com/WhatCode-Foundation/WhatCode) plugins. Every release describes API version 1.
 
+## Unreleased
+
+- **Icons**: `spark` added to `IconName`
+
 ## 0.7.0 (2026-12-27)
 
 - **Screens**: `whatcode.screens.read`, `press`, `type`, `set` and `remove`, under the new `ui.screens` permission

@@ -350,6 +350,7 @@ declare namespace WhatCode {
 
   /** The icons of the app. */
   type IconName =
+    | "spark"
     | "previous"
     | "next"
     | "close"

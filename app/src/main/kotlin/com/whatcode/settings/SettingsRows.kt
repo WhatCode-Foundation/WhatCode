@@ -373,7 +373,7 @@ object SettingsRows {
         on(
             AssistantActivity::class.java,
             "Use the assistant" to "Explains code and writes commit messages",
-            "Bubble look" to "Floating card or bottom sheet",
+            "Bubble look, in WhatCode and outside" to "Floating card or bottom sheet",
             "Most text sent" to "Limit on what is sent to the service",
             "Send screenshots to model (vision)" to "Attaches web tester screenshots for vision-capable models",
             "Inline suggestions" to "Suggests code from a small model when you pause typing",
