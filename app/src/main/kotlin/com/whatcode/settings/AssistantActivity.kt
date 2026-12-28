@@ -112,6 +112,10 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
                 settings.phoneAuto = it
                 render()
             }
+            switchRow(getString(R.string.asst_screenshot), settings.sendScreenshot, getString(R.string.asst_screenshot_note)) {
+                settings.sendScreenshot = it
+                render()
+            }
             content.addView(muted(getString(R.string.asst_phone_default_note)))
             content.addView(wide(getString(R.string.asst_phone_default)) { openAssistantChoice() })
         }

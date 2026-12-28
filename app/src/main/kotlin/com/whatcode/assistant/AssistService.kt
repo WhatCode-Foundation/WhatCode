@@ -68,12 +68,14 @@ class AssistService : VoiceInteractionService() {
     }
 
     /** Opens the bubble, with the text of the screen under it. */
-    fun summon() = showSession(Bundle(), VoiceInteractionSession.SHOW_WITH_ASSIST)
+    fun summon() = showSession(Bundle(), VoiceInteractionSession.SHOW_WITH_ASSIST or VoiceInteractionSession.SHOW_WITH_SCREENSHOT)
 
     /** Opens the bubble after the wake phrase. The screen is read only where the person agreed to that. */
     fun wake() = showSession(
         Bundle().apply { putBoolean(WOKEN, true) },
-        if (assistantSettings(this).phone) VoiceInteractionSession.SHOW_WITH_ASSIST else 0,
+        if (assistantSettings(this).phone) {
+            VoiceInteractionSession.SHOW_WITH_ASSIST or VoiceInteractionSession.SHOW_WITH_SCREENSHOT
+        } else 0,
     )
 
     companion object {
@@ -158,6 +160,8 @@ class AssistSession(context: Context) : VoiceInteractionSession(context), Assist
 
     @Deprecated("The newer callback calls this one.")
     override fun onHandleAssist(data: Bundle?, structure: AssistStructure?, content: AssistContent?) = panel.assist(structure)
+
+    override fun onHandleScreenshot(screenshot: android.graphics.Bitmap?) = panel.screenshot(screenshot)
 
     override fun dismiss() = hide()
 

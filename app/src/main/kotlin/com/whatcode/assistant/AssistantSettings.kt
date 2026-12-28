@@ -106,6 +106,11 @@ class AssistantSettings(
         get() = secrets.get(REQUIRE_UNLOCK) == "on"
         set(v) = secrets.put(REQUIRE_UNLOCK, if (v) "on" else null)
 
+    /** Whether a picture of the screen is sent when an app shares no text. Kept out of backups: it is a consent. */
+    var sendScreenshot: Boolean
+        get() = secrets.get(SCREENSHOT) == "on"
+        set(v) = secrets.put(SCREENSHOT, if (v) "on" else null)
+
     /** How long Snooze on a reminder waits. */
     var snoozeMinutes: Int
         get() = values.get(SNOOZE) as? Int ?: 10
@@ -277,7 +282,7 @@ class AssistantSettings(
         val other = if (agent) listOf(MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)
         else listOf(ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE, FOLLOW_UP, FOLLOW_SECONDS, CHAT_DAYS, SAVE_FACTS, CARD_ANIMATIONS, CARD_SECONDS, LOCK_WAIT, WAKE_PHRASES)
         for (name in own + other) values.put(name, null)
-        for (name in if (agent) listOf(localName, SMALL_LOCAL, INLINE) else listOf(localName, REQUIRE_UNLOCK, WAKE, WAKE_NOTIFICATION)) secrets.put(name, null)
+        for (name in if (agent) listOf(localName, SMALL_LOCAL, INLINE) else listOf(localName, SCREENSHOT, REQUIRE_UNLOCK, WAKE, WAKE_NOTIFICATION)) secrets.put(name, null)
     }
 
     companion object {
@@ -308,6 +313,7 @@ class AssistantSettings(
         val LOCK_WAIT_RANGE = 1..60
         val LOCK_WAIT_PRESETS = listOf(1, 3, 5, 10)
         const val REQUIRE_UNLOCK = "assistant.require_unlock"
+        const val SCREENSHOT = "assistant.screenshot"
         const val CARD_SECONDS = "card_seconds"
         const val DEFAULT_CARD_SECONDS = 4
         val CARD_RANGE = 2..30
