@@ -734,7 +734,9 @@ object AgentRun {
             return Step(ActionKind.REVIEW, title, detail) {
                 if (!seen.contentEquals(held())) throw ToolError("${file.name} changed while this waited. Read it again.")
                 keep(file)
-                step.run()
+                val result = step.run()
+                val problems = if (write) tools.checked(file) else null
+                if (problems == null) result else result + "\n" + problems
             }.also { it.free = write && approved && rest }
         }
 
@@ -875,7 +877,7 @@ object AgentRun {
 
     private val TOOLS = setOf(
         Engine.HELP_TOOL, AppTools.SKILL_TOOL, "list_files", "read_file", "write_file", "create_folder", "delete_file",
-        "propose_edit", "run_command", "run_code", "search", "glob", UI_TOOL,
+        "propose_edit", "run_command", "run_code", "search", "glob", "check_code", UI_TOOL,
     )
     private const val TODO = "todo_write"
     const val UI_TOOL = "propose_ui"

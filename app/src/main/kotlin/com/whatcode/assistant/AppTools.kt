@@ -15,6 +15,7 @@ import com.whatcode.editor.CodeEditText
 import com.whatcode.explorer.projectsHome
 import com.whatcode.files.Projects
 import com.whatcode.files.StorageAccess
+import com.whatcode.lsp.Diagnostic
 import com.whatcode.palette.Command
 import com.whatcode.palette.SettingsPages
 import com.whatcode.plugins.PluginHub
@@ -72,6 +73,12 @@ interface AssistantApp {
 
     /** Why the open folder cannot be used by the agent, or null when it can or none is open. */
     fun assistantFolderProblem(): String?
+
+    /** Gives the file at [path], holding [text], to its language server; false when none handles it. */
+    fun assistantCheckCode(path: String, text: String): Boolean = false
+
+    /** When the server last spoke about the file at [path] and what it said, or null while it has not. */
+    fun assistantProblems(path: String): Pair<Long, List<Diagnostic>>? = null
 }
 
 /** Runs [block] on the main thread and waits for its result. */
@@ -203,6 +210,7 @@ class AppTools(
                 if (grep) Transcript.search(root, pattern, only) else Transcript.glob(root, pattern)
             }
         }
+        "check_code" -> checkCode(call.arg("path"))
         "write_file" -> changing(saved(call.arg("path")).write(call.arg("path"), call.arg("content")))
         "create_folder" -> changing(files().createFolder(call.arg("path")))
         "create_project" -> project(call.arg("name"))
@@ -226,6 +234,26 @@ class AppTools(
         var part = Transcript.lines(text, offset, limit)
         if (numbered) part = Transcript.numbered(part, offset.toIntOrNull()?.coerceAtLeast(1) ?: 1)
         return Step(ActionKind.READ_FILES, "Read " + file.name, "${file.path}\n\n$part") { part }
+    }
+
+    private fun checkCode(path: String): Step {
+        val file = files().resolve(path)
+        if (!file.isFile) throw ToolError("There is no such file.")
+        return Step(ActionKind.READ_FILES, "Check " + file.name, file.path) {
+            checked(file) ?: throw ToolError("No language server answered for ${file.name}.")
+        }
+    }
+
+    /** What the language server says about [file] as it is on the disk; null when none could be asked. */
+    fun checked(file: File): String? {
+        if (!file.isFile || file.length() > ProjectFiles.MAX_BYTES) return null
+        val text = file.readText()
+        val found = CodeCheck.await(
+            send = { onMain { Assistant.app()?.assistantCheckCode(file.path, text) == true } },
+            read = { onMain { Assistant.app()?.assistantProblems(file.path) } },
+            stopped = { sandbox.stopped },
+        ) ?: return null
+        return CodeCheck.report(file.name, found).ifEmpty { "The language server reports no errors in ${file.name}." }
     }
 
     private fun readPicture(file: File): Step {
@@ -586,7 +614,7 @@ class AppTools(
         const val PLUGIN_PREFIX = "plugin:"
         private val REQUIRED = mapOf(
             "read_file" to "path", "write_file" to "path", "delete_file" to "path", "propose_edit" to "path",
-            "open_file" to "path", "create_folder" to "path", "run_command" to "command", "run_code" to "code",
+            "open_file" to "path", "create_folder" to "path", "check_code" to "path", "run_command" to "command", "run_code" to "code",
         )
         private const val TOOL_WAITS = 150
         private val PICTURES = setOf("png", "jpg", "jpeg", "gif", "webp")

@@ -144,6 +144,29 @@ internal class LspEditor(
     private val problems = HashMap<String, List<Diagnostic>>()
     private val sendTask = Runnable { flush() }
 
+    // Files the agent asked about, which need not be open: what was sent of each, and when its server last spoke.
+    private val borrowed = HashMap<String, String>()
+    private val heard = HashMap<String, Long>()
+
+    /** Tells the server of [language] what a file now holds, so that [agentProblems] can be asked about it. */
+    fun agentCheck(uri: String, language: String, text: String): Boolean {
+        val far = remote(language)
+        if (text.length > LspTuning.current.maxChars || (!far && !managed.handles(language, null))) return false
+        // A server says nothing again about a text it already has.
+        if (borrowed.put(uri, text) != text) heard.remove(uri)
+        manager.fileShown(uri, language, text)
+        if (far) {
+            manager.saved(uri, text)
+        } else {
+            managed.fileShown(uri, language, text, null)
+            managed.saved(uri, text)
+        }
+        return true
+    }
+
+    /** When the server last spoke about [uri] and what it said, or null while it has not. */
+    fun agentProblems(uri: String): Pair<Long, List<Diagnostic>>? = heard[uri]?.let { it to problems[uri].orEmpty() }
+
     // Changes whenever a popup is asked for, so an answer that comes late is told from one that is wanted.
     private var popupToken = 0
     private var signatureToken = 0
@@ -243,8 +266,8 @@ internal class LspEditor(
         val before = current
         open = host.openFiles()
         if (before != null && now != null && before.uri == now.uri && before.language == now.language && before.connection == now.connection && !redo) {
-            manager.retain(open)
-            managed.retain(open)
+            manager.retain(open + borrowed.keys)
+            managed.retain(open + borrowed.keys)
             return
         }
         handler.removeCallbacks(sendTask)
@@ -262,7 +285,7 @@ internal class LspEditor(
             breadcrumbs.fileChanged()
             docLinks.fileChanged()
         }
-        problems.keys.retainAll(open)
+        problems.keys.retainAll(open + borrowed.keys)
         editor.nameUses = emptyList()
         mark(if (now == null || !watching) emptyList() else problems[now.uri].orEmpty())
         if (now != null) {
@@ -270,7 +293,7 @@ internal class LspEditor(
             manager.fileShown(now.uri, now.language, text)
             if (remote(now.language)) managed.fileClosed(now.uri) else managed.fileShown(now.uri, now.language, text, now.connection)
         }
-        val keep = open + listOfNotNull(now?.uri)
+        val keep = open + listOfNotNull(now?.uri) + borrowed.keys
         manager.retain(keep)
         managed.retain(keep)
         host.statusChanged()
@@ -408,7 +431,8 @@ internal class LspEditor(
 
     override fun diagnostics(uri: String, list: List<Diagnostic>) {
         val cur = current
-        if (uri != cur?.uri && uri !in open) return
+        if (uri != cur?.uri && uri !in open && uri !in borrowed) return
+        heard[uri] = System.currentTimeMillis()
         if (list.isEmpty()) problems.remove(uri) else problems[uri] = list
         if (cur != null && uri == cur.uri && watching) mark(list)
         host.statusChanged()

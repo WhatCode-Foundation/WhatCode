@@ -323,7 +323,7 @@ class Engine(
     companion object {
         const val HELP_TOOL = "read_help"
         const val MAX_ROUNDS = 8
-        private val READING_TOOLS = setOf(HELP_TOOL, AppTools.SKILL_TOOL, AgentPlan.TOOL, "read_screen", "read_file", "list_files", "run_command", "run_code", "search", "glob", SubAgent.TOOL) + WEB_TOOLS
+        private val READING_TOOLS = setOf(HELP_TOOL, AppTools.SKILL_TOOL, AgentPlan.TOOL, "read_screen", "read_file", "list_files", "run_command", "run_code", "search", "glob", "check_code", SubAgent.TOOL) + WEB_TOOLS
         const val MAX_RESULT = 8_000
         private val UNFINISHED = Regex("(?m)^\\s*(?:[-*]\\s*)?\\[[ ~]]")
         private val TOO_LONG = Regex("(?i)context.{0,20}(length|window)|too long|maximum.{0,20}tokens|error 413")

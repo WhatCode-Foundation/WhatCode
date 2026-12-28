@@ -340,6 +340,11 @@ class MainActivity : Activity(), AssistantApp {
 
     override fun assistantOpenFile(path: String, line: Int): Boolean = openGitPath(path, line)
 
+    override fun assistantCheckCode(path: String, text: String): Boolean =
+        lsp?.agentCheck(Lsp.fileUri(path), Highlighter.languageFor(File(path).name).name, text) == true
+
+    override fun assistantProblems(path: String) = lsp?.agentProblems(Lsp.fileUri(path))
+
     override fun assistantBuffer(path: String): String? {
         val t = tabAt(path) ?: return null
         return if (isActive(t)) editor.text.toString() else t.text

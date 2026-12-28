@@ -118,6 +118,8 @@ object Protocol {
                 "todo_write {todos}: the task list the person sees, one per line starting with [ ], [~] (doing) or [x]. " +
                 "Keep it up to date in tasks of three steps or more\n" +
                 "delete_file {path}\npropose_edit {path, content}: only for a file with unsaved changes\n" +
+                "check_code {path}: errors and warnings from the language server. Writing a file reports them by itself; fix " +
+                "the ones your change caused\n" +
                 "run_command {command}: shell command in a Linux sandbox, started in the project folder\n" +
                 "run_code {code}: JavaScript with no files or network\n" +
                 "run_subagent {kind, task, model}: start a helper and get its report. kind is web (tests a website in a hidden " +
