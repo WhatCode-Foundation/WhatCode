@@ -55,17 +55,17 @@ object PersonalTools {
             .distinctBy { it.activityInfo.packageName }
         val labels = launchers.map { it.loadLabel(context.packageManager).toString() }
         val apps = PhoneActions.matchApps(name, labels)
-        if (apps.size > 1) return "Several apps match: " + apps.joinToString { labels[it] } + ". Ask which one."
+        if (apps.size > 1) throw ToolError(context.getString(com.whatcode.R.string.personal_several_apps, apps.joinToString { labels[it] }))
         if (apps.size == 1) {
             val start = context.packageManager.getLaunchIntentForPackage(launchers[apps[0]].activityInfo.packageName)
-                ?: throw ToolError("That app cannot be opened.")
+                ?: throw ToolError(context.getString(com.whatcode.R.string.personal_cannot_open))
             context.startActivity(start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            return "Opened ${labels[apps[0]]}."
+            return context.getString(com.whatcode.R.string.personal_opened, labels[apps[0]])
         }
         val found = sites(context, name)
-        if (found.size != 1) throw ToolError(if (found.isEmpty()) "No app or saved website has that name." else "Several websites match: " + found.joinToString { it.name })
-        if (!browse(context, found[0].value)) throw ToolError("No browser could open it.")
-        return "Opened ${found[0].name}."
+        if (found.size != 1) throw ToolError(if (found.isEmpty()) context.getString(com.whatcode.R.string.personal_no_match) else context.getString(com.whatcode.R.string.personal_several_sites, found.joinToString { it.name }))
+        if (!browse(context, found[0].value)) throw ToolError(context.getString(com.whatcode.R.string.personal_no_browser))
+        return context.getString(com.whatcode.R.string.personal_opened, found[0].name)
     }
 
     fun step(context: Context, call: ToolCall): Step {
@@ -81,7 +81,7 @@ object PersonalTools {
                 val at = call.arg("at").trim()
                 val due = if (at.isEmpty()) null else Personal.due(at, System.currentTimeMillis()) ?: throw ToolError("at must be yyyy-MM-dd HH:mm.")
                 val repeat = Personal.repeat(call.arg("repeat"))
-                free("Add a to-do", text) {
+                free(context.getString(com.whatcode.R.string.personal_ask_todo_add), text) {
                     store.addTodo(text, due, repeat)
                     Reminders.sync(context)
                     if (due != null && !Reminders.allowed(context)) {
@@ -91,30 +91,30 @@ object PersonalTools {
                     }
                 }
             }
-            "todo_list" -> free("Read your to-dos", "") {
+            "todo_list" -> free(context.getString(com.whatcode.R.string.personal_ask_todo_list), "") {
                 store.todos().joinToString("\n") { "${it.id}. [${if (it.done) "x" else " "}] ${it.text}" + (it.due?.let { d -> " at ${Personal.format(d)}" } ?: "") }
                     .ifEmpty { "Nothing saved." }
             }
-            "todo_done" -> id().let { n -> free("Tick off a to-do", store.todo(n)?.text.orEmpty()) { store.setDone(n, true); Reminders.sync(context); "Done." } }
-            "todo_delete" -> id().let { n -> asked("Delete a to-do", store.todo(n)?.text.orEmpty()) { Reminders.cancel(context, n); store.deleteTodo(n); "Deleted." } }
-            "note_add" -> arg("text").let { t -> free("Save a note", t) { store.add(PersonalStore.Kind.NOTES, t.lineSequence().first().take(60), t); "Saved." } }
-            "note_list" -> free("Read your notes", "") { entries(PersonalStore.Kind.NOTES) }
-            "note_delete" -> id().let { n -> asked("Delete a note", "Note $n") { store.delete(PersonalStore.Kind.NOTES, n); "Deleted." } }
+            "todo_done" -> id().let { n -> free(context.getString(com.whatcode.R.string.personal_ask_todo_done), store.todo(n)?.text.orEmpty()) { store.setDone(n, true); Reminders.sync(context); "Done." } }
+            "todo_delete" -> id().let { n -> asked(context.getString(com.whatcode.R.string.personal_ask_todo_delete), store.todo(n)?.text.orEmpty()) { Reminders.cancel(context, n); store.deleteTodo(n); "Deleted." } }
+            "note_add" -> arg("text").let { t -> free(context.getString(com.whatcode.R.string.personal_ask_note_add), t) { store.add(PersonalStore.Kind.NOTES, t.lineSequence().first().take(60), t); "Saved." } }
+            "note_list" -> free(context.getString(com.whatcode.R.string.personal_ask_note_list), "") { entries(PersonalStore.Kind.NOTES) }
+            "note_delete" -> id().let { n -> asked(context.getString(com.whatcode.R.string.personal_ask_note_delete), context.getString(com.whatcode.R.string.personal_note_number, n)) { store.delete(PersonalStore.Kind.NOTES, n); "Deleted." } }
             "site_add" -> {
                 val name = arg("name")
                 val url = Personal.site(arg("url")) ?: throw ToolError("That is not a web address.")
-                asked("Save a website", "$name\n$url") { store.add(PersonalStore.Kind.SITES, name, url); "Saved." }
+                asked(context.getString(com.whatcode.R.string.personal_ask_site_add), "$name\n$url") { store.add(PersonalStore.Kind.SITES, name, url); "Saved." }
             }
             "open_named" -> arg("name").let { n -> Step(ActionKind.NAVIGATE, "Open $n", n) { openNamed(context, n) } }
             "routine_add" -> {
                 val name = arg("name")
                 val steps = arg("steps")
-                asked("Save a routine", "$name\n$steps") { store.add(PersonalStore.Kind.ROUTINES, name, steps); "Saved." }
+                asked(context.getString(com.whatcode.R.string.personal_ask_routine_add), "$name\n$steps") { store.add(PersonalStore.Kind.ROUTINES, name, steps); "Saved." }
             }
-            "routine_list" -> free("Read your routines", "") { entries(PersonalStore.Kind.ROUTINES) }
-            "daily_summary" -> free("Read today's to-dos", "") { summary(context) }
-            "remember_fact" -> arg("fact").let { f -> asked("Save this about you?", f) { store.add(PersonalStore.Kind.FACTS, f.take(60), f); "Saved." } }
-            "fact_delete" -> id().let { n -> asked("Forget a fact about you", "Fact $n") { store.delete(PersonalStore.Kind.FACTS, n); "Deleted." } }
+            "routine_list" -> free(context.getString(com.whatcode.R.string.personal_ask_routine_list), "") { entries(PersonalStore.Kind.ROUTINES) }
+            "daily_summary" -> free(context.getString(com.whatcode.R.string.personal_ask_summary), "") { summary(context) }
+            "remember_fact" -> arg("fact").let { f -> asked(context.getString(com.whatcode.R.string.personal_ask_fact_add), f) { store.add(PersonalStore.Kind.FACTS, f.take(60), f); "Saved." } }
+            "fact_delete" -> id().let { n -> asked(context.getString(com.whatcode.R.string.personal_ask_fact_delete), context.getString(com.whatcode.R.string.personal_fact_number, n)) { store.delete(PersonalStore.Kind.FACTS, n); "Deleted." } }
             else -> throw ToolError("There is no tool called ${call.tool}.")
         }
     }

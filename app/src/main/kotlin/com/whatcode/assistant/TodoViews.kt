@@ -30,7 +30,7 @@ object TodoViews {
         }
         for (todo in todos) {
             val box = CheckBox(context).apply {
-                text = todo.text + (todo.due?.let { "\n" + Personal.format(it) + if (todo.repeat.isEmpty()) "" else " · " + todo.repeat } ?: "")
+                text = todo.text + (todo.due?.let { "\n" + Personal.format(it) + if (todo.repeat.isEmpty()) "" else " · " + context.getString(if (todo.repeat == "daily") com.whatcode.R.string.personal_daily else com.whatcode.R.string.personal_weekly) } ?: "")
                 textSize = 15f
                 isChecked = todo.done
                 buttonTintList = ColorStateList.valueOf(palette.accent)

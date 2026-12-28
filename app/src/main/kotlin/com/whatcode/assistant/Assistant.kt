@@ -253,7 +253,7 @@ object Assistant {
             val name = PhoneActions.openRequest(request)
             if (name != null && assistantPermissions(front).automatic(ActionKind.NAVIGATE)) {
                 val opened = runCatching { PersonalTools.openNamed(front.applicationContext, name) }.getOrNull()
-                if (opened != null && opened.startsWith("Opened")) return tell(opened)
+                if (opened != null) return tell(opened)
             }
             PersonalTools.routine(front, request)?.let { wording = PersonalTools.routineRequest(it) }
         }

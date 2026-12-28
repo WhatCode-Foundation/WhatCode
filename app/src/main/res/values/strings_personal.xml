@@ -39,6 +39,7 @@
     <string name="personal_snooze">Snooze</string>
     <string name="personal_snooze_title">Snooze a reminder for</string>
     <string name="personal_minutes">%1$d minutes</string>
+    <!-- Translators: the words "daily" and "weekly" are typed by the person and must stay in English. -->
     <string name="personal_repeat_hint">Repeat: daily or weekly, optional</string>
     <string name="personal_export">Export my data</string>
     <string name="personal_import">Import data</string>
@@ -52,4 +53,27 @@
     <string name="personal_exported">Exported.</string>
     <string name="personal_imported">%1$d items added.</string>
     <string name="personal_bad_file">That did not work. Check the password and the file.</string>
+    <string name="personal_ask_todo_add">Add a to-do</string>
+    <string name="personal_ask_todo_list">Read your to-dos</string>
+    <string name="personal_ask_todo_done">Tick off a to-do</string>
+    <string name="personal_ask_todo_delete">Delete a to-do</string>
+    <string name="personal_ask_note_add">Save a note</string>
+    <string name="personal_ask_note_list">Read your notes</string>
+    <string name="personal_ask_note_delete">Delete a note</string>
+    <string name="personal_ask_site_add">Save a website</string>
+    <string name="personal_ask_routine_add">Save a routine</string>
+    <string name="personal_ask_routine_list">Read your routines</string>
+    <string name="personal_ask_summary">Read today\'s to-dos</string>
+    <string name="personal_ask_fact_add">Save this about you?</string>
+    <string name="personal_ask_fact_delete">Forget a fact about you</string>
+    <string name="personal_note_number">Note %1$d</string>
+    <string name="personal_fact_number">Fact %1$d</string>
+    <string name="personal_several_apps">Several apps match: %1$s. Say which one.</string>
+    <string name="personal_cannot_open">That app cannot be opened.</string>
+    <string name="personal_opened">Opened %1$s.</string>
+    <string name="personal_no_match">No app or saved website has that name.</string>
+    <string name="personal_several_sites">Several websites match: %1$s</string>
+    <string name="personal_no_browser">No browser could open it.</string>
+    <string name="personal_daily">daily</string>
+    <string name="personal_weekly">weekly</string>
 </resources>
