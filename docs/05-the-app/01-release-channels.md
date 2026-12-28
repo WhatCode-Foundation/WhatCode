@@ -8,7 +8,7 @@ A stable build is published by hand when the maintainers consider it ready. It h
 
 ## Nightly
 
-A nightly build is made automatically from every change to the main branch, so it contains the newest features and fixes but has had no manual testing. There is always exactly one nightly build, and each new one replaces the last. Its version looks like `0.0.1-nightly.57`, where the last number counts the changes made so far.
+A nightly build is made automatically from every change to the nightly branch, so it contains the newest features and fixes but has had no manual testing. There is always exactly one nightly build, and each new one replaces the last. Its version looks like `0.0.1-nightly.57`, where the last number counts the changes made so far.
 
 Despite the name, nightlies are not made on a timer. Expect one within a few minutes of each change.
 

@@ -33,5 +33,5 @@ export const links = repo && {
   stableDirect: `${repoUrl}/releases/latest/download/${STABLE_APK}`,
   nightlyDirect: `${repoUrl}/releases/download/${NIGHTLY_TAG}/${NIGHTLY_APK}`,
   commit: (sha) => `${repoUrl}/commit/${sha}`,
-  editDoc: (file) => `${repoUrl}/edit/main/docs/${file}`,
+  editDoc: (file) => `${repoUrl}/edit/nightly/docs/${file}`,
 }

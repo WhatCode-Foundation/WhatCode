@@ -1,14 +1,28 @@
 name: Stable release
 
-# Manual only: Actions tab > Stable release > Run workflow.
-# The release description is the content of RELEASE_NOTES.md, which you write by hand, and the
+# Manual only: Actions tab > Stable release > Run workflow (leave the branch on main).
+# It builds the nightly branch, moves main up to it, publishes the release and starts the next version on nightly.
+# This is the only thing that changes main (see CONTRIBUTING.md, "Branches").
+# The release description is the content of RELEASE_NOTES.md on nightly, which you write by hand, and the
 # app shows the same text on its update screen. Write that file before running this (see RELEASING.md).
+# The optional RELEASE_TOKEN secret is needed when GitHub refuses the built-in token's push to main, which it can
+# when workflow files changed or main is protected (see RELEASING.md).
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to publish, e.g. 0.2.0 (becomes tag v0.2.0)'
+        description: 'Version to publish, e.g. 0.2.0. Empty: the one in VERSION on nightly'
+        required: false
+        type: string
+      next:
+        description: 'Which version comes next on nightly?'
         required: true
+        type: choice
+        default: patch
+        options: [patch, minor, major]
+      next_version:
+        description: 'Or type the next version yourself (overrides the choice above)'
+        required: false
         type: string
 
 concurrency:
@@ -17,37 +31,62 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   release:
-    # Stable releases come from main only.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: refs/heads/nightly
           fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
 
-      - name: Check the version
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Version must look like 1.2.3 (got '$VERSION')"
-            exit 1
-          fi
-          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-            echo "::error::Tag v$VERSION already exists"
-            exit 1
-          fi
-          echo "code=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Check the versions
         id: check
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          NEXT: ${{ inputs.next }}
+          INPUT_NEXT: ${{ inputs.next_version }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          pattern='^[0-9]+\.[0-9]+\.[0-9]+$'
+          version="${INPUT_VERSION:-$(tr -d '[:space:]' < VERSION)}"
+          [[ "$version" =~ $pattern ]] || fail "Version must look like 1.2.3 (got '$version')"
+          ! git rev-parse -q --verify "refs/tags/v$version" >/dev/null || fail "Tag v$version already exists"
+          git merge-base --is-ancestor origin/main HEAD ||
+            fail "main has commits that nightly does not. Merge main into nightly first."
+
+          if [ -n "$INPUT_NEXT" ]; then
+            next="$INPUT_NEXT"
+          else
+            IFS=. read -r major minor patch <<< "$version"
+            case "$NEXT" in
+              major) next="$((10#$major + 1)).0.0" ;;
+              minor) next="$((10#$major)).$((10#$minor + 1)).0" ;;
+              *) next="$((10#$major)).$((10#$minor)).$((10#$patch + 1))" ;;
+            esac
+          fi
+          [[ "$next" =~ $pattern ]] || fail "Next version must look like 1.2.3 (got '$next')"
+          [ "$next" != "$version" ] && [ "$(printf '%s\n%s\n' "$version" "$next" | sort -V | tail -n 1)" = "$next" ] ||
+            fail "Next version $next must be higher than $version"
+
+          {
+            echo "version=$version"
+            echo "next=$next"
+            echo "sha=$(git rev-parse HEAD)"
+            echo "code=$(git rev-list --count HEAD)"
+          } >> "$GITHUB_OUTPUT"
+          echo "Releasing $version, then nightly moves on to $next." >> "$GITHUB_STEP_SUMMARY"
 
       # The hand-written RELEASE_NOTES.md becomes the release description.
       - name: Prepare the release notes
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ steps.check.outputs.version }}
         run: |
           python3 scripts/release-notes.py body --version "$VERSION" > "$RUNNER_TEMP/notes.md"
           echo "### Release notes" >> "$GITHUB_STEP_SUMMARY"
@@ -55,7 +94,7 @@ jobs:
 
       - uses: ./.github/actions/build-apk
         with:
-          version-name: ${{ inputs.version }}
+          version-name: ${{ steps.check.outputs.version }}
           version-code: ${{ steps.check.outputs.code }}
           apk-name: WhatCode.apk
           keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -63,11 +102,22 @@ jobs:
           key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
           key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
+      # A fast-forward, so main is exactly what was built. Nothing is published if this is refused.
+      - name: Move main up to the released commit
+        env:
+          SHA: ${{ steps.check.outputs.sha }}
+        run: |
+          if ! git push origin "$SHA:refs/heads/main"; then
+            echo "::error::GitHub refused to move main. Add the RELEASE_TOKEN secret (see RELEASING.md) and run this again."
+            exit 1
+          fi
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ steps.check.outputs.version }}
+          SHA: ${{ steps.check.outputs.sha }}
         run: |
           set -euo pipefail
           # Installed copies of the app take the last APK of a release, so the universal one is uploaded last,
@@ -76,25 +126,49 @@ jobs:
             build/WhatCode-*.apk \
             build/WhatCode-*.apk.sha256 \
             --draft \
-            --target "$GITHUB_SHA" \
+            --target "$SHA" \
             --title "WhatCode $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md"
           gh release upload "v$VERSION" build/WhatCode.apk build/WhatCode.apk.sha256
           gh release edit "v$VERSION" --draft=false --latest
 
-      # The notes are published, so start the next version with the empty template.
-      - name: Reset RELEASE_NOTES.md for the next release
+      - name: Start the next version on nightly
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+          NEXT: ${{ steps.check.outputs.next }}
+          SHA: ${{ steps.check.outputs.sha }}
         run: |
-          python3 scripts/release-notes.py reset
+          set -euo pipefail
+          # Commits may have reached nightly during the build. Creates the branch again if it was deleted.
+          git fetch origin +refs/heads/nightly:refs/remotes/origin/nightly || true
+          git checkout -f -B nightly origin/nightly 2>/dev/null || git checkout -f -B nightly "$SHA"
+          if git diff --quiet "$SHA" HEAD -- RELEASE_NOTES.md; then
+            python3 scripts/release-notes.py reset
+          else
+            echo "::warning::RELEASE_NOTES.md changed during the release, so it was not reset. Remove what was published."
+          fi
+          echo "$NEXT" > VERSION
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add RELEASE_NOTES.md
-          git diff --cached --quiet && exit 0
-          git commit -m "Release notes: reset after v${{ inputs.version }} [skip notes]"
+          git add VERSION RELEASE_NOTES.md
+          git commit -m "Start $NEXT development after v$VERSION [skip notes]"
           for i in 1 2 3; do
-            if git pull --rebase origin main && git push origin HEAD:main; then
+            if git push origin HEAD:refs/heads/nightly; then
               exit 0
             fi
-            sleep 3
+            git pull --rebase origin refs/heads/nightly
           done
-          echo "::warning::The release is published, but RELEASE_NOTES.md could not be reset (is main protected?). Reset it by hand: python3 scripts/release-notes.py reset"
+          echo "::error::v$VERSION is published, but nightly could not be moved to $NEXT. Edit VERSION by hand."
+          exit 1
+
+      # Pushes made with the built-in token start no workflows, so the website and nightly build are started here.
+      - name: Update the website and the nightly build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
+        run: |
+          if [ "$HAS_RELEASE_TOKEN" != "true" ]; then
+            gh workflow run site.yml --ref main
+            gh workflow run nightly.yml --ref refs/heads/nightly
+          fi

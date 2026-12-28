@@ -1,0 +1,25 @@
+name: Pull request branch
+
+# main only takes stable releases, so a pull request opened against it is moved to nightly.
+# pull_request_target is safe here: nothing from the pull request is checked out or run.
+on:
+  pull_request_target:
+    types: [opened, reopened, edited]
+    branches: [main]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  retarget:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Move the pull request to nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --method PATCH "repos/$REPO/pulls/$NUMBER" -f base=nightly --silent
+          gh api "repos/$REPO/issues/$NUMBER/comments" --silent \
+            -f body="Thanks! Changes go to the \`nightly\` branch, and \`main\` only changes at a stable release, so this pull request now targets \`nightly\`."

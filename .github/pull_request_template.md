@@ -29,6 +29,7 @@
 
 ## Checklist
 
+- [ ] This pull request targets `nightly`, not `main`
 - [ ] My changes stay focused on a single topic
 - [ ] New code follows the existing package layout and conventions in `CONTRIBUTING.md`
 - [ ] If the plugin API changed, `plugin-sdk/whatcode.d.ts` and `docs/06-plugins/` are updated in the same commit

@@ -4,7 +4,7 @@ Two channels, both published as GitHub Releases and listed on the website:
 
 | Channel | Workflow | Runs | Release |
 | --- | --- | --- | --- |
-| Nightly | `.github/workflows/nightly.yml` | on every push to `main` | one pre-release tagged `nightly`, deleted and recreated each time |
+| Nightly | `.github/workflows/nightly.yml` | on every push to the `nightly` branch | one pre-release tagged `nightly`, deleted and recreated each time |
 | Stable | `.github/workflows/release.yml` | by hand only | one release per version, tagged `vX.Y.Z`, marked "latest" |
 
 Both release workflows build with Gradle (`./gradlew :app:assembleRelease`), passing the version and build number as `-PversionName` and `-PversionCode`. The release key reaches Gradle through the `KEYSTORE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` environment variables.
@@ -19,7 +19,7 @@ The app updates itself from these same releases (see `app/src/main/kotlin/com/wh
 - Each release carries a universal `.apk` and one for each processor type (`-arm64-v8a`, `-armeabi-v7a`, `-x86_64`, `-x86`), each with a `.apk.sha256` file in `sha256sum` format next to it. The app updates from the universal one and checks the download against its file.
 - The release description (Markdown) is what the app shows as the release notes. Plain Markdown is fine; the app renders headings, lists, bold, code and links.
 
-The website (`site/`) is deployed by `.github/workflows/site.yml` on every push to `main` (so the Source pages stay up to date), as well as on GitHub Discussions events, every six hours and when run manually. It reads the releases from the GitHub API in the visitor's browser, so publishing a release needs no site rebuild.
+The website (`site/`) is deployed by `.github/workflows/site.yml` from `main`, so it changes with each stable release, as well as on GitHub Discussions events, every six hours and when run manually. It reads the releases from the GitHub API in the visitor's browser, so publishing a release needs no site rebuild.
 
 ### Forums
 
@@ -46,7 +46,7 @@ The documentation for plugins is in `docs/06-plugins/` and should be updated wit
 
 ### Code scanning
 
-`.github/workflows/codeql.yml` runs CodeQL on every push and pull request to `main` and every Friday, for the workflows, Go, Java and Kotlin, JavaScript and TypeScript, and Python. The Java and Kotlin scan builds the app by hand (`./gradlew --no-daemon --no-build-cache :app:assembleDebug`), because the automatic build fails for this project.
+`.github/workflows/codeql.yml` runs CodeQL on pushes and pull requests to `nightly` and `main`, and every Friday, for the workflows, Go, Java and Kotlin, JavaScript and TypeScript, and Python. The Java and Kotlin scan builds the app by hand (`./gradlew --no-daemon --no-build-cache :app:assembleDebug`), because the automatic build fails for this project.
 
 ## One-time setup
 
@@ -73,6 +73,14 @@ Without these the workflows still run, but sign with the debug key and print a w
 
 **2. GitHub Pages.** Settings > Pages > Source: **GitHub Actions**. The site is then at `https://<owner>.github.io/<repo>/`.
 
+### Protecting main (optional, recommended)
+
+1. Create a fine-grained token for this repository with **Contents** and **Workflows** set to read and write, and
+   save it as the Actions secret `RELEASE_TOKEN`. The token's owner must be allowed to push to `main`. The release
+   needs it when GitHub refuses the built-in token, for example when workflow files changed.
+2. Settings > Rules > Rulesets: add a branch ruleset for `main` with **Restrict updates** and **Restrict deletions**,
+   and put **Repository admin** on its bypass list, so the token of an admin can still release.
+
 ## Release notes
 
 `RELEASE_NOTES.md` (repository root) holds the notes for the next stable release. **You write them by hand**; nothing fills them in from commits. It has these sections: **✨ Newly added**, **🚀 Improved**, **⚙️ Changed**, **🧩 Bug fixes**, **🧹 Removed** and **🔧 Under the hood**.
@@ -86,14 +94,18 @@ The stable release uses this file as the release description, and the app shows 
 
 ## Publishing a stable release
 
-1. Write the notes in `RELEASE_NOTES.md` on `main`.
-2. Actions > **Stable release** > Run workflow, on `main`, and enter the version, for example `0.2.0`.
-3. The workflow builds and publishes the release with your notes as its description (empty sections left out, and a link to the full changelog added). If the file is empty it warns and publishes a one-line placeholder.
-4. It then resets `RELEASE_NOTES.md` to the empty template and pushes that to `main`. (If `main` is protected against pushes by the workflow, run `python3 scripts/release-notes.py reset` yourself.)
-5. When it finishes, the release appears on the website's Stable card.
-6. Edit `VERSION` to the next planned version, so nightly builds are labelled `0.3.0-nightly.N`.
+Development happens on `nightly`; `main` holds the latest stable release and only this workflow changes it
+(see [Branches](CONTRIBUTING.md#branches)).
 
-The workflow stops if the version is not `X.Y.Z` or the tag already exists.
+1. Write the notes in `RELEASE_NOTES.md` on `nightly`.
+2. Actions > **Stable release** > Run workflow, leaving the branch on `main`. Leave the version empty to publish the
+   one in `VERSION`, and choose what comes next (patch, minor or major), or type the next version.
+3. The workflow builds `nightly`, moves `main` up to that commit, and publishes the release with your notes as its
+   description (empty sections left out, and a link to the full changelog added). If the notes are empty it warns and
+   publishes a one-line placeholder.
+4. On `nightly` it then resets `RELEASE_NOTES.md`, writes the next version to `VERSION` and starts a nightly build.
+
+The workflow stops if the version is not `X.Y.Z` or the tag already exists, or if `main` has commits that `nightly` does not.
 
 ## Version numbers
 

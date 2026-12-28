@@ -205,7 +205,7 @@ docs/                  user documentation, shown on the website and readable her
 plugin-sdk/            the whatcode-plugin-sdk npm package (MIT): whatcode.d.ts, the types of the plugin API, the template that Load as plugin starts from, and CHANGELOG.md
 js-engine/             the script engine that plugins run in: QuickJS, its bridge to the app and the prebuilt libraries for each processor type (scripts/build-js-engine.sh)
 site/                  React website (Vite): downloads, docs, Forums, Plugins and Source
-.github/               workflows: nightly.yml (every push to main), release.yml (stable, manual),
+.github/               workflows: nightly.yml (every push to nightly), release.yml (stable, manual),
                        site.yml, codeql.yml (code scanning), tests.yml, pull_request_template.md,
                        and the shared build-apk action
 scripts/release-notes.py   turns RELEASE_NOTES.md into the release description

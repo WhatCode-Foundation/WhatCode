@@ -12,7 +12,7 @@ const COPY = {
   nightly: {
     title: 'Nightly',
     blurb: 'Built from the latest commit with no manual testing. It has the newest changes and may break.',
-    empty: 'No nightly build yet. One is created after the next commit to the main branch.',
+    empty: 'No nightly build yet. One is created after the next commit to the nightly branch.',
   },
 }
 

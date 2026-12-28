@@ -3,12 +3,25 @@
 Contributions and pull requests are welcome! If you want to ask a question or talk an idea through before opening a
 PR, you can join the [Discord server](https://discord.gg/bJxwDj492x).
 
+## Branches
+
+| Branch | What it holds | How it changes |
+| --- | --- | --- |
+| `nightly` | development | commits and merged pull requests |
+| `main` | the latest stable release | only the **Stable release** workflow |
+
+**Never commit to, push to or merge into `main`.** This includes documentation and urgent fixes: they go to
+`nightly` and reach `main` with the next release. The `badges` branch is written by a workflow; leave it alone too.
+
+A tag is also called `nightly` (the nightly release), so use `git switch nightly`, and if Git says the name is
+ambiguous, spell out the branch: `git push origin HEAD:refs/heads/nightly`.
+
 ## Pull request process
 
-1. Fork the repository and create a branch from `main` (for example, `fix/editor-indent` or `feat/new-shortcut`).
+1. Fork the repository and create a branch from `nightly` (for example, `fix/editor-indent` or `feat/new-shortcut`).
 2. Keep each pull request focused on one change so it is easy to review.
 3. Add or update unit tests for logic that can run without a device, and run `./gradlew test` locally.
-4. Open a pull request against `main` and fill out the
+4. Open a pull request against `nightly` and fill out the
    [pull request template](.github/pull_request_template.md):
    - **Summary** — what changed and why.
    - **Related issue** — link any relevant issue or discussion.
@@ -17,7 +30,7 @@ PR, you can join the [Discord server](https://discord.gg/bJxwDj492x).
    - **Screenshots** — include before/after images for UI changes.
    - **Checklist** — confirm conventions, plugin SDK/docs updates, and `js-engine` prebuilts when applicable.
 
-GitHub runs `./gradlew test` and CodeQL automatically on pull requests targeting `main`.
+GitHub runs `./gradlew test` and CodeQL automatically on pull requests. A pull request opened against `main` is moved to `nightly`.
 
 ## Where things are
 
