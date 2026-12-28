@@ -1,5 +1,6 @@
 package com.whatcode.run
 
+import com.whatcode.ui.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -69,7 +70,7 @@ internal class HttpPanel(private val context: Context, private val scheme: () ->
     }
 
     private fun word(words: String, tap: (View) -> Unit) = TextView(context).apply {
-        text = words
+        text = context.ui(words)
         setTextColor(palette.accent)
         textSize = 14f
         gravity = Gravity.CENTER
@@ -110,7 +111,7 @@ internal class HttpPanel(private val context: Context, private val scheme: () ->
 
     private fun show(heading: String, body: String, running: Boolean) {
         view.visibility = View.VISIBLE
-        title.text = heading
+        title.text = title.context.ui(heading)
         shownBody = body
         text.text = ""
         cancel.visibility = if (running) View.VISIBLE else View.GONE

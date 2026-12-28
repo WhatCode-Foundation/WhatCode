@@ -67,7 +67,7 @@ class ThemedPopup(
         fun row(position: Int): View {
             val item = items[position]
             val title = TextView(context).apply {
-                text = item.title
+                text = context.ui(item.title)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 setTextColor(if (item.isEnabled) palette.text else palette.muted)
                 maxLines = 1
@@ -82,7 +82,7 @@ class ThemedPopup(
                 addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 shortcuts[item.itemId]?.let { label ->
                     val keys = TextView(context).apply {
-                        text = label
+                        text = context.ui(label)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                         setTextColor(palette.muted)
                         maxLines = 1

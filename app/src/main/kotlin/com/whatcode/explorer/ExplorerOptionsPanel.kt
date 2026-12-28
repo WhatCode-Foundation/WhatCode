@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Color
 import android.text.TextUtils
@@ -67,7 +68,7 @@ internal class ExplorerOptionsPanel(
         fun heading(text: String) {
             rows.addView(
                 TextView(activity).apply {
-                    this.text = text
+                    this.text = context.ui(text)
                     setTextColor(colorMuted)
                     textSize = 12f
                     setPadding(dp(18), dp(14), dp(14), dp(2))
@@ -89,7 +90,7 @@ internal class ExplorerOptionsPanel(
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
                     setPadding(0, dp(10), 0, 0)
-                    contentDescription = c.label
+                    contentDescription = context.ui(c.label)
                     background = AppTheme.pressable(activity, Color.TRANSPARENT, palette.ripple, 8f)
                     setOnClickListener {
                         c.tap()
@@ -105,7 +106,7 @@ internal class ExplorerOptionsPanel(
                 )
                 cell.addView(
                     TextView(activity).apply {
-                        text = c.label
+                        text = context.ui(c.label)
                         textSize = 11f
                         gravity = Gravity.CENTER
                         maxLines = 1
@@ -153,7 +154,7 @@ internal class ExplorerOptionsPanel(
         fun row(action: ExplorerAction, label: CharSequence) {
             rows.addView(
                 TextView(activity).apply {
-                    text = label
+                    text = context.ui(label)
                     setTextColor(colorText)
                     textSize = 15f
                     gravity = Gravity.CENTER_VERTICAL
@@ -201,7 +202,7 @@ internal class ExplorerOptionsPanel(
             }
             line.addView(
                 TextView(activity).apply {
-                    text = label
+                    text = context.ui(label)
                     setTextColor(colorText)
                     textSize = 13f
                     maxLines = 1

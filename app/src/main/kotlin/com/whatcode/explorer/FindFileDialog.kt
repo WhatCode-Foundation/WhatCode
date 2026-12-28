@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Typeface
 import android.os.Handler
@@ -67,7 +68,7 @@ internal class FindFileDialog(
         lateinit var triggerSearch: () -> Unit
 
         fun filterChip(label: String, onClick: () -> Unit) = TextView(activity).apply {
-            text = label
+            text = context.ui(label)
             textSize = 12f
             setTextColor(palette.text)
             setPadding(dp(10), dp(5), dp(10), dp(5))

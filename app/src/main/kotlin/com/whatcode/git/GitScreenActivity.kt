@@ -1,5 +1,6 @@
 package com.whatcode.git
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -233,7 +234,7 @@ class GitScreenActivity : Activity() {
         body.removeAllViews()
         body.addView(
             TextView(this).apply {
-                this.text = text
+                this.text = context.ui(text)
                 setTextColor(palette.muted)
                 textSize = 14f
                 gravity = Gravity.CENTER
@@ -304,14 +305,14 @@ class GitScreenActivity : Activity() {
         }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(TextView(this).apply {
-            text = r.title
+            text = context.ui(r.title)
             setTextColor(palette.text)
             textSize = 14.5f
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         })
         if (r.subtitle != null) col.addView(TextView(this).apply {
-            text = r.subtitle
+            text = context.ui(r.subtitle)
             setTextColor(palette.muted)
             textSize = 11.5f
             maxLines = 2

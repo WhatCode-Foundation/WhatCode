@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.ui
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -73,8 +74,8 @@ internal class Dictation(private val activity: Activity, private val host: Host)
     }
 
     private fun button(label: String, about: String, run: () -> Unit) = TextView(activity).apply {
-        text = label
-        contentDescription = about
+        text = context.ui(label)
+        contentDescription = context.ui(about)
         textSize = 14f
         setTextColor(palette.accent)
         gravity = Gravity.CENTER
@@ -139,7 +140,7 @@ internal class Dictation(private val activity: Activity, private val host: Host)
         listening = false
         speak.text = activity.getString(R.string.asst_dict_speak)
         speak.contentDescription = activity.getString(R.string.asst_dict_start_desc)
-        status.text = words
+        status.text = status.context.ui(words)
     }
 
     private fun listen() {

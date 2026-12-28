@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.ui
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
@@ -228,7 +229,7 @@ class PhoneService : AccessibilityService() {
     }
 
     private fun button(label: String, primary: Boolean, click: () -> Unit) = Button(this).apply {
-        text = label
+        text = context.ui(label)
         AppTheme.button(this@PhoneService, this, palette, primary)
         setPadding(dp(8), 0, dp(8), 0)
         setOnClickListener { click() }
@@ -272,7 +273,7 @@ class PhoneService : AccessibilityService() {
             card.addView(title)
         }
         val text = TextView(this).apply {
-            this.text = words
+            this.text = context.ui(words)
             textSize = 16f
             setTextColor(palette.text)
         }

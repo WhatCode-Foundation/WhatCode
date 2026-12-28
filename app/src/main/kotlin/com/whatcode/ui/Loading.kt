@@ -27,7 +27,7 @@ object Loading {
             setPadding(dp(14), dp(8), dp(14), dp(8))
             addView(spinner(context, palette), LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(10) })
             addView(TextView(context).apply {
-                text = label
+                text = context.ui(label)
                 textSize = 13f
                 setTextColor(palette.muted)
             })

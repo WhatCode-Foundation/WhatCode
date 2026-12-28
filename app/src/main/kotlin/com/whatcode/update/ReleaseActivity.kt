@@ -109,7 +109,7 @@ class ReleaseActivity : Activity() {
     // ---------------------------------------------------------------------- UI
 
     private fun button(label: String, primary: Boolean = false, onClick: () -> Unit): Button = Button(this).apply {
-        text = label
+        text = context.ui(label)
         isAllCaps = false
         textSize = 14f
         setTextColor(if (primary) palette.onAccent else colorText)
@@ -233,7 +233,7 @@ class ReleaseActivity : Activity() {
     }
 
     private fun sectionTitle(text: String) = TextView(this).apply {
-        this.text = text
+        this.text = context.ui(text)
         setTextColor(colorAccent)
         textSize = 13f
         typeface = Typeface.DEFAULT_BOLD

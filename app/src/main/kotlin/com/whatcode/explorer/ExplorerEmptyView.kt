@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Typeface
 import android.view.Gravity
@@ -53,8 +54,8 @@ internal class ExplorerEmptyView(
         showing = state
         view.visibility = if (state == null) View.GONE else View.VISIBLE
         if (state == null) return
-        title.text = state.title
-        detail.text = state.detail
+        title.text = title.context.ui(state.title)
+        detail.text = detail.context.ui(state.detail)
         button.text = state.action.orEmpty()
         button.visibility = if (state.action == null) View.GONE else View.VISIBLE
     }

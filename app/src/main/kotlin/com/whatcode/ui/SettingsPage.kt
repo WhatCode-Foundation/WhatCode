@@ -192,7 +192,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
         isFocusable = true
         setOnClickListener { row.onClick() }
         addView(TextView(this@SettingsPage).apply {
-            text = row.label
+            text = context.ui(row.label)
             textSize = 15f
             setTextColor(if (row.danger) palette.error else colorText)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -486,7 +486,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
             preview.text = "$sample   Aa"
             preview.setTextColor(shown)
             preview.background = AppTheme.rounded(this, back, 12f, p.outline)
-            note.text = words
+            note.text = note.context.ui(words)
         }
 
         fun setDraft(color: Int, fromHex: Boolean) {

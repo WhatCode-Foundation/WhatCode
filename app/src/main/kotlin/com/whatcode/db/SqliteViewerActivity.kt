@@ -89,7 +89,7 @@ class SqliteViewerActivity : Activity() {
     }
 
     private fun word(words: String, tap: (View) -> Unit) = TextView(this).apply {
-        text = words
+        text = context.ui(words)
         setTextColor(palette.accent)
         textSize = 14f
         gravity = Gravity.CENTER
@@ -199,7 +199,7 @@ class SqliteViewerActivity : Activity() {
         busy = true
         val stop = CancellationSignal()
         signal = stop
-        status.text = words
+        status.text = status.context.ui(words)
         cancel.visibility = View.VISIBLE
         worker.execute {
             var result: Result<T>
@@ -342,7 +342,7 @@ class SqliteViewerActivity : Activity() {
     }
 
     private fun cell(words: String, heading: Boolean, width: Int, lines: Int = 2) = TextView(this).apply {
-        text = words
+        text = context.ui(words)
         setTextColor(palette.text)
         textSize = 13f
         typeface = if (heading) Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) else Typeface.MONOSPACE

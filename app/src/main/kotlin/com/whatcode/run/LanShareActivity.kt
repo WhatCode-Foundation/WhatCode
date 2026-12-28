@@ -1,5 +1,6 @@
 package com.whatcode.run
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -192,7 +193,7 @@ class LanShareActivity : Activity() {
     private fun say(words: String) {
         content.addView(
             TextView(this).apply {
-                text = words
+                text = context.ui(words)
                 setTextColor(palette.text)
                 textSize = 14f
                 setPadding(0, dp(10), 0, dp(10))
@@ -214,7 +215,7 @@ class LanShareActivity : Activity() {
 
     private fun button(words: String, primary: Boolean = false, tap: () -> Unit) {
         val button = Button(this).apply {
-            text = words
+            text = context.ui(words)
             minHeight = dp(48)
             setOnClickListener { tap() }
         }

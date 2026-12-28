@@ -1,5 +1,6 @@
 package com.whatcode.git
 
+import com.whatcode.ui.ui
 import com.whatcode.settings.TweakSettings
 import com.whatcode.adaptive.savedWidths
 import android.app.Activity
@@ -359,7 +360,7 @@ class GitDiffActivity : Activity() {
     private fun showEmpty(text: String) {
         items = emptyList()
         adapter.notifyDataSetChanged()
-        emptyView.text = text
+        emptyView.text = emptyView.context.ui(text)
         emptyView.visibility = View.VISIBLE
         fileBar.visibility = View.GONE
         buildBottom()
@@ -700,7 +701,7 @@ class GitDiffActivity : Activity() {
         fun action(label: String, what: String) {
             row.addView(
                 TextView(this).apply {
-                    text = label
+                    text = context.ui(label)
                     setTextColor(palette.accent)
                     textSize = 12f
                     gravity = Gravity.CENTER

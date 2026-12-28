@@ -143,7 +143,7 @@ class ThemeEditActivity : SettingsPage("Edit theme") {
         }
         val words = android.text.SpannableString(row.text)
         words.setSpan(android.text.style.ForegroundColorSpan(now), 0, 1, 0)
-        row.text = words
+        row.text = row.context.ui(words)
         content.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, 0, 0, dp(4)) })
         if (open != key) return
         content.addView(colorEditor(

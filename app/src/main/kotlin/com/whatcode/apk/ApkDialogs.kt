@@ -282,7 +282,7 @@ object ApkDialogs {
             }
             fun line(text: String, muted: Boolean = false, topDp: Int = 0) = box.addView(
                 TextView(activity).apply {
-                    this.text = text
+                    this.text = context.ui(text)
                     textSize = 14f
                     setTextColor(if (muted) palette.muted else palette.text)
                 },
@@ -547,7 +547,7 @@ object ApkDialogs {
         }
         box.addView(
             TextView(activity).apply {
-                text = summary
+                text = context.ui(summary)
                 setTextColor(palette.text)
                 textSize = 13f
             }

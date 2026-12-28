@@ -186,7 +186,7 @@ class RunController(private val activity: Activity, private val host: Host) {
             setPadding(dp(22), dp(6), dp(22), 0)
         }
         column.addView(TextView(activity).apply {
-            text = why
+            text = context.ui(why)
             setTextColor(palette.text)
             textSize = 14f
         })
@@ -232,7 +232,7 @@ class RunController(private val activity: Activity, private val host: Host) {
             for (task in tasks) {
                 chips.addView(
                     TextView(activity).apply {
-                        text = task.label
+                        text = context.ui(task.label)
                         setTextColor(palette.text)
                         textSize = 13f
                         gravity = Gravity.CENTER

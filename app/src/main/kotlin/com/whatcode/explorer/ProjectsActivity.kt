@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -119,13 +120,13 @@ class ProjectsActivity : Activity() {
     }
 
     private fun words(text: CharSequence, size: Float = 14f, color: Int = palette.text) = TextView(this).apply {
-        this.text = text
+        this.text = context.ui(text)
         textSize = size
         setTextColor(color)
     }
 
     private fun pill(label: String, fill: Int, ink: Int) = TextView(this).apply {
-        text = label
+        text = context.ui(label)
         textSize = 10f
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         setTextColor(ink)

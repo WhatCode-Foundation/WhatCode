@@ -48,21 +48,21 @@ class RemoteConnectionDialog(
     private fun dp(v: Int) = (v * activity.resources.displayMetrics.density).toInt()
 
     private fun label(text: String) = TextView(activity).apply {
-        this.text = text
+        this.text = context.ui(text)
         setTextColor(palette.muted)
         textSize = 12f
         setPadding(0, dp(12), 0, dp(2))
     }
 
     private fun field(hint: String, text: String = "", type: Int = InputType.TYPE_CLASS_TEXT) = EditText(activity).apply {
-        this.hint = hint
+        this.hint = context.ui(hint)
         setText(text)
         setSingleLine()
         inputType = type
     }
 
     private fun chip(label: String, selected: Boolean, onClick: () -> Unit) = Button(activity).apply {
-        text = label
+        text = context.ui(label)
         isAllCaps = false
         textSize = 13f
         setTextColor(palette.text)
@@ -340,7 +340,7 @@ class RemoteConnectionDialog(
                 RemoteConnection.Field.START_FOLDER -> folderField.error = p.message
                 RemoteConnection.Field.KEY, RemoteConnection.Field.AUTH -> {
                     status.setTextColor(palette.accent)
-                    status.text = p.message
+                    status.text = status.context.ui(p.message)
                 }
             }
         }

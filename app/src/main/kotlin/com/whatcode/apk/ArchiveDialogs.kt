@@ -150,7 +150,7 @@ object ArchiveDialogs {
             .apply { topMargin = dp(activity, topDp) }
 
         fun caption(text: String) = TextView(activity).apply {
-            this.text = text
+            this.text = context.ui(text)
             textSize = 12f
             setTextColor(palette.muted)
             setPadding(dp(activity, 2), 0, 0, dp(activity, 4))
@@ -277,7 +277,7 @@ object ArchiveDialogs {
 
         // Delete the sources, and one archive for each.
         fun check(box: CheckBox, text: String) = box.apply {
-            this.text = text
+            this.text = context.ui(text)
             setTextColor(palette.text)
             buttonTintList = android.content.res.ColorStateList.valueOf(palette.accent)
             textSize = 15f

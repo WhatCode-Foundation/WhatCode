@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.ui
 import android.content.Context
 import android.graphics.Typeface
 import android.view.Gravity
@@ -46,7 +47,7 @@ internal class ReviewBar(context: Context, actions: List<Pair<String, () -> Unit
             val primary = label.equals(context.getString(R.string.common_accept), ignoreCase = true) ||
                 label.equals(context.getString(R.string.asst_review_accept_all), ignoreCase = true)
             val button = TextView(context).apply {
-                text = label
+                text = context.ui(label)
                 textSize = 12.5f
                 setTypeface(Typeface.DEFAULT, Typeface.BOLD)
                 setTextColor(if (primary) palette.onAccent else palette.accent)

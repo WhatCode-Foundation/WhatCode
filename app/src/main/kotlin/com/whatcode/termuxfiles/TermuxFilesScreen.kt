@@ -263,7 +263,7 @@ internal class TermuxFilesScreen(
     }
 
     private fun chip(text: String, onClick: () -> Unit): TextView = TextView(activity).apply {
-        this.text = text
+        this.text = context.ui(text)
         setTextColor(palette.text)
         textSize = 13f
         typeface = Typeface.MONOSPACE
@@ -498,7 +498,7 @@ internal class TermuxFilesScreen(
         message.removeAllViews()
         message.addView(
             TextView(activity).apply {
-                this.text = text
+                this.text = context.ui(text)
                 setTextColor(palette.text)
                 textSize = 14f
                 gravity = Gravity.CENTER
@@ -508,7 +508,7 @@ internal class TermuxFilesScreen(
         for ((label, run) in actions) {
             message.addView(
                 TextView(activity).apply {
-                    this.text = label
+                    this.text = context.ui(label)
                     setTextColor(palette.accent)
                     textSize = 14f
                     typeface = Typeface.DEFAULT_BOLD
@@ -970,7 +970,7 @@ internal class TermuxFilesScreen(
                 showNote()
             }
         } else if (last != null) {
-            noteText.text = last.summary
+            noteText.text = noteText.context.ui(last.summary)
             noteAction.text = activity.getString(R.string.termux_undo)
             noteAction.setOnClickListener { last.run() }
             noteCancel.text = activity.getString(R.string.common_dismiss)

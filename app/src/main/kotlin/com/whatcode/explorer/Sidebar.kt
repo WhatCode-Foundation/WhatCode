@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
 import android.net.Uri
@@ -250,7 +251,7 @@ class Sidebar(
     private fun simplePanel(heading: String) = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         fun row(label: String, tap: () -> Unit) = TextView(activity).apply {
-            text = label
+            text = context.ui(label)
             setTextColor(palette.text)
             textSize = 15f
             gravity = Gravity.CENTER_VERTICAL
@@ -262,7 +263,7 @@ class Sidebar(
             }
         }
         val title = TextView(activity).apply {
-            text = heading
+            text = context.ui(heading)
             setTextColor(palette.text)
             textSize = 16f
             gravity = Gravity.CENTER_VERTICAL
@@ -563,7 +564,7 @@ class Sidebar(
                 setColorFilter(colorMuted)
             }
             val label = TextView(activity).apply {
-                text = caption
+                text = context.ui(caption)
                 textSize = 10f
                 gravity = Gravity.CENTER
                 setTextColor(colorMuted)
@@ -576,7 +577,7 @@ class Sidebar(
             }
             val bar = View(activity).apply { setBackgroundColor(colorAccent) }
             val cell = FrameLayout(activity).apply {
-                contentDescription = description
+                contentDescription = context.ui(description)
                 setOnClickListener { tap() }
             }
             cell.addView(column, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))

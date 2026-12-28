@@ -1,5 +1,6 @@
 package com.whatcode.plugins.registry
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
 import android.graphics.Typeface
@@ -355,7 +356,7 @@ class RegistryView(
         body.addView(text(activity.getString(R.string.plg_section_about), 12f, palette.accent, bold = true).apply { setPadding(0, dp(18), 0, dp(4)); letterSpacing = 0.1f })
         for (page in AboutPage.values()) {
             val button = Button(activity).apply {
-                text = page.title
+                text = context.ui(page.title)
                 textSize = 14f
                 AppTheme.button(activity, this, palette, primary = false)
                 setOnClickListener { activity.startActivity(PluginAboutActivity.intentFor(activity, page, entry.name, entry.repo.slug, entry.tag)) }

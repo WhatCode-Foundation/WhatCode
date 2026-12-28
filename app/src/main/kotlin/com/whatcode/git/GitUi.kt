@@ -132,7 +132,7 @@ object GitUi {
         }
         if (message != null) {
             col.addView(TextView(activity).apply {
-                text = message
+                text = context.ui(message)
                 setTextColor(p.muted)
                 textSize = 13f
                 setPadding(0, 0, 0, dp(activity, 8))
@@ -140,7 +140,7 @@ object GitUi {
         }
         val edits = fields.map { (hint, start, secret) ->
             EditText(activity).apply {
-                this.hint = hint
+                this.hint = context.ui(hint)
                 setText(start)
                 setSelection(start.length)
                 setTextColor(p.text)
@@ -207,7 +207,7 @@ object GitUi {
 
     fun smallButton(activity: Activity, palette: AppTheme.Palette, label: String, primary: Boolean = false, tap: () -> Unit): Button =
         Button(activity).apply {
-            text = label
+            text = context.ui(label)
             textSize = 13f
             AppTheme.button(activity, this, palette, primary)
             minHeight = dp(activity, 38)

@@ -73,7 +73,7 @@ internal class TermuxTrashDialog(
             val detail = listOf(TermuxTrash.from(item), date).filter { it.isNotEmpty() }.joinToString("  \u00B7  ")
             if (detail.isNotEmpty()) {
                 line.addView(TextView(activity).apply {
-                    text = detail
+                    text = context.ui(detail)
                     setTextColor(palette.muted)
                     textSize = 11f
                     maxLines = 2

@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
@@ -90,11 +91,11 @@ internal class SearchPanel(
         }
         fun toggle(key: String, label: String, description: String) {
             val t = TextView(activity).apply {
-                text = label
+                text = context.ui(label)
                 textSize = 14f
                 typeface = Typeface.MONOSPACE
                 gravity = Gravity.CENTER
-                contentDescription = description
+                contentDescription = context.ui(description)
                 setOnClickListener {
                     prefs.edit().putBoolean(key, !prefs.getBoolean(key, false)).apply()
                     paintToggles()
@@ -264,7 +265,7 @@ internal class SearchPanel(
         val filter = try {
             replace.filter()
         } catch (e: PathFilterException) {
-            status.text = e.message
+            status.text = status.context.ui(e.message)
             return
         }
         val case = prefs.getBoolean("case", false)
@@ -310,7 +311,7 @@ internal class SearchPanel(
                 override fun onError(message: String) {
                     if (search !== s) return
                     setSearching(false)
-                    status.text = message
+                    status.text = status.context.ui(message)
                 }
             }
         )

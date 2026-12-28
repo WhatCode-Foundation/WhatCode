@@ -232,7 +232,7 @@ class LargeFileViewerActivity : Activity() {
     }
 
     private fun actionChip(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
-        text = label
+        text = context.ui(label)
         textSize = 12f
         setTextColor(palette.text)
         gravity = Gravity.CENTER

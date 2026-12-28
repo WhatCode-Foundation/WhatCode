@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -151,7 +152,7 @@ class SyntaxColorsActivity : SettingsPage("Syntax colors") {
 
         val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         labels.addView(TextView(this).apply {
-            text = role.label
+            text = context.ui(role.label)
             textSize = 16f
             setTextColor(p.text)
             typeface = Typeface.DEFAULT_BOLD

@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -364,7 +365,7 @@ object Assistant {
         val palette = AppTheme.palette(activity)
         val pad = GitUi.dp(activity, 20)
         val words = TextView(activity).apply {
-            this.text = text
+            this.text = context.ui(text)
             textSize = 14f
             setTextColor(palette.text)
             setTextIsSelectable(true)

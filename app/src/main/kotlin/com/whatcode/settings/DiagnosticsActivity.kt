@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -38,7 +39,7 @@ class DiagnosticsActivity : SettingsPage("Share diagnostics") {
         )
         content.addView(sectionTitle(getString(R.string.set_a_diag_section_contents)))
         content.addView(TextView(this).apply {
-            this.text = text
+            this.text = context.ui(text)
             setTextColor(colorText)
             textSize = 12f
             typeface = android.graphics.Typeface.MONOSPACE

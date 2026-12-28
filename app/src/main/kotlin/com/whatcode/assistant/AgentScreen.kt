@@ -224,14 +224,14 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         }
 
     private fun words(text: CharSequence, size: Float = 14f, color: Int = palette.text) = TextView(activity).apply {
-        this.text = text
+        this.text = context.ui(text)
         textSize = size
         setTextColor(color)
         setLineSpacing(0f, 1.2f)
     }
 
     private fun mono(text: CharSequence, size: Float = 12f, color: Int = palette.text) = TextView(activity).apply {
-        this.text = text
+        this.text = context.ui(text)
         textSize = size
         typeface = Typeface.MONOSPACE
         setTextColor(color)
@@ -239,7 +239,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     }
 
     private fun pill(label: String, fill: Int, ink: Int, stroke: Int = 0, size: Float = 11f) = TextView(activity).apply {
-        text = label
+        text = context.ui(label)
         textSize = size
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         setTextColor(ink)
@@ -261,7 +261,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         setImageDrawable(VectorIcon(icon, dp(sizeDp)))
         setColorFilter(color)
         scaleType = ImageView.ScaleType.FIT_CENTER
-        contentDescription = description
+        contentDescription = context.ui(description)
     }
 
     private fun divider() = View(activity).apply {

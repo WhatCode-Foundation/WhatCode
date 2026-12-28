@@ -267,7 +267,7 @@ class KeyEditorActivity : SettingsPage("Key Editor") {
         onLong: (() -> Unit)? = null,
     ): Button = button(label) { if (enabled) onClick() }.apply {
         textSize = 17f
-        contentDescription = description
+        contentDescription = context.ui(description)
         background = AppTheme.pressable(this@KeyEditorActivity, colorKeyHi, palette.ripple, 9f, palette.outline)
         setPadding(0, 0, 0, 0)
         alpha = if (enabled) 1f else 0.3f

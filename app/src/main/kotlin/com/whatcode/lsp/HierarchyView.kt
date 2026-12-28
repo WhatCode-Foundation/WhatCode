@@ -1,5 +1,6 @@
 package com.whatcode.lsp
 
+import com.whatcode.ui.ui
 import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Typeface
@@ -83,7 +84,7 @@ internal class HierarchyView(
         val bar = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         tabs = ways.map { w ->
             TextView(context).apply {
-                text = w.label
+                text = context.ui(w.label)
                 textSize = 15f
                 gravity = Gravity.CENTER
                 minHeight = dp(MIN_ROW_DP)

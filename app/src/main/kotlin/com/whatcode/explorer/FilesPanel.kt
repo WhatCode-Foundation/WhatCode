@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Typeface
 import android.net.Uri
@@ -115,7 +116,7 @@ internal class FilesPanel(
     }
 
     private fun smallButton(label: String, onClick: () -> Unit): Button = Button(activity).apply {
-        text = label
+        text = context.ui(label)
         isAllCaps = false
         textSize = 12f
         setTextColor(colorAccent)
@@ -177,7 +178,7 @@ internal class FilesPanel(
     }
 
     private fun note(text: String, depth: Int = 0) = TextView(activity).apply {
-        this.text = text
+        this.text = context.ui(text)
         setTextColor(colorMuted)
         textSize = 13f
         setPadding(dp(14 + depth * 16), dp(10), dp(14), dp(10))
@@ -475,7 +476,7 @@ internal fun noFolderView(activity: Activity, palette: AppTheme.Palette, workspa
         orientation = LinearLayout.VERTICAL
         setPadding(dp(14), dp(14), dp(14), dp(14))
         addView(TextView(activity).apply {
-            text = message
+            text = context.ui(message)
             setTextColor(palette.muted)
             textSize = 14f
         })

@@ -754,7 +754,7 @@ object Icons {
             setImageDrawable(VectorIcon(icon, (22 * density).toInt()))
             scaleType = ImageView.ScaleType.CENTER
             setColorFilter(color)
-            contentDescription = description
+            contentDescription = context.ui(description)
             background = AppTheme.pressable(context, Color.TRANSPARENT, AppTheme.palette(context).ripple, 12f)
             setOnClickListener { onClick() }
         }

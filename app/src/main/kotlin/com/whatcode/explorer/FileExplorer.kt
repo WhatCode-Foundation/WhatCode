@@ -367,7 +367,7 @@ class FileExplorer(
             }
             crumbs.addView(
                 TextView(activity).apply {
-                    text = step.label
+                    text = context.ui(step.label)
                     val inArch = archiveFile != null
                     typeface = if (last && !inArch) Typeface.create(font, Typeface.BOLD) else font
                     setTextColor(if (last && !inArch) palette.accent else palette.text)
@@ -396,7 +396,7 @@ class FileExplorer(
                 )
                 crumbs.addView(
                     TextView(activity).apply {
-                        text = label
+                        text = context.ui(label)
                         typeface = if (bold) Typeface.create(font, Typeface.BOLD) else font
                         setTextColor(if (bold) palette.accent else palette.text)
                         textSize = 15f
@@ -1507,7 +1507,7 @@ class FileExplorer(
         val undo = lastUndo
         if (undo != null) {
             note.visibility = View.VISIBLE
-            noteText.text = undo.summary
+            noteText.text = noteText.context.ui(undo.summary)
             noteAction.text = activity.getString(R.string.exp_undo)
             noteAction.setOnClickListener { undoLastBatch() }
             noteCancel.text = activity.getString(R.string.common_dismiss)

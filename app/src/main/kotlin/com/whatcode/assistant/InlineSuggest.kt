@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Typeface
 import android.os.Handler
@@ -43,7 +44,7 @@ class InlineSuggest(private val activity: Activity, private val editor: CodeEdit
             ellipsize = TextUtils.TruncateAt.END
         }
         fun button(label: String, run: () -> Unit) = TextView(activity).apply {
-            text = label
+            text = context.ui(label)
             textSize = 14f
             gravity = Gravity.CENTER
             minWidth = dp(48)
@@ -130,7 +131,7 @@ class InlineSuggest(private val activity: Activity, private val editor: CodeEdit
         if (text.isEmpty()) return
         offered = text
         at = cursor
-        words.text = text
+        words.text = words.context.ui(text)
         view.visibility = View.VISIBLE
     }
 

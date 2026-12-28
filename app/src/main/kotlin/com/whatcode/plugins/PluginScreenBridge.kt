@@ -1,5 +1,6 @@
 package com.whatcode.plugins
 
+import com.whatcode.ui.ui
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
@@ -111,7 +112,7 @@ class PluginScreenBridge(
                 orientation = LinearLayout.VERTICAL
                 setPadding(pad, pad / 2, pad, 0)
                 addView(TextView(activity).apply {
-                    this.text = text
+                    this.text = context.ui(text)
                     textSize = 15f
                     setTextColor(AppTheme.palette(activity).text)
                 })
@@ -128,7 +129,7 @@ class PluginScreenBridge(
             is PluginDialog.Prompt -> {
                 val field = EditText(activity).apply {
                     setText(wanted.value)
-                    hint = wanted.hint
+                    hint = context.ui(wanted.hint)
                     setSingleLine()
                     setTextColor(AppTheme.palette(activity).text)
                     setHintTextColor(AppTheme.palette(activity).muted)

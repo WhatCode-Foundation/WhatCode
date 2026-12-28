@@ -1,5 +1,6 @@
 package com.whatcode.git
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.ClipData
 import android.content.Context
@@ -62,7 +63,7 @@ class GitRebaseActivity : Activity() {
     private fun dp(v: Int) = GitUi.dp(this, v)
 
     private fun line(words: String, size: Float, color: Int) = TextView(this).apply {
-        text = words
+        text = context.ui(words)
         textSize = size
         setTextColor(color)
     }
@@ -151,13 +152,13 @@ class GitRebaseActivity : Activity() {
             setBackgroundColor(palette.background)
         }
         fun button(label: String, says: String, tap: () -> Unit) = TextView(this).apply {
-            text = label
+            text = context.ui(label)
             textSize = 13f
             gravity = Gravity.CENTER
             minWidth = dp(44)
             minHeight = dp(48)
             setTextColor(palette.accent)
-            contentDescription = says
+            contentDescription = context.ui(says)
             setOnClickListener { tap() }
         }
         row.addView(button(step.action.label, getString(R.string.git_rebase_action_desc, step.subject, step.action.label)) { choose(step) }, LinearLayout.LayoutParams(dp(70), -2))

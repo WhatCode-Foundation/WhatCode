@@ -628,7 +628,7 @@ class WebViewActivity : Activity() {
 
     private inner class Chrome : WebChromeClient() {
         override fun onReceivedTitle(view: WebView?, title: String?) {
-            if (!title.isNullOrBlank() && !title.startsWith("http")) titleView.text = title
+            if (!title.isNullOrBlank() && !title.startsWith("http")) titleView.text = titleView.context.ui(title)
         }
 
         override fun onProgressChanged(view: WebView?, newProgress: Int) {

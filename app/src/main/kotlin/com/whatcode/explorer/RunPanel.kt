@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Typeface
 import android.text.TextUtils
@@ -135,7 +136,7 @@ internal class RunPanel(
 
     private fun section(title: String) {
         content.addView(TextView(activity).apply {
-            text = title
+            text = context.ui(title)
             setTextColor(palette.accent)
             textSize = 11f
             setTypeface(Typeface.DEFAULT, Typeface.BOLD)
@@ -145,7 +146,7 @@ internal class RunPanel(
     }
 
     private fun noteView(text: String) = TextView(activity).apply {
-        this.text = text
+        this.text = context.ui(text)
         setTextColor(palette.muted)
         textSize = 12f
         setPadding(dp(14), dp(6), dp(14), dp(6))
@@ -166,7 +167,7 @@ internal class RunPanel(
             setPadding(dp(14), dp(8), dp(14), dp(8))
             background = AppTheme.pressable(activity, palette.background, palette.ripple, 0f)
             addView(TextView(activity).apply {
-                text = title
+                text = context.ui(title)
                 setTextColor(palette.text)
                 textSize = 15f
             })

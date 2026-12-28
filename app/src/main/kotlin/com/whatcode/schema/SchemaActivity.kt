@@ -1,5 +1,6 @@
 package com.whatcode.schema
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -148,7 +149,7 @@ class SchemaActivity : Activity() {
     }
 
     private fun line(words: String, color: Int, tap: () -> Unit) = TextView(this).apply {
-        text = words
+        text = context.ui(words)
         textSize = 13f
         setTextColor(color)
         setPadding(0, dp(9), 0, dp(9))

@@ -271,13 +271,13 @@ class AppearanceActivity : SettingsPage("Appearance") {
         row.addView(leading, LinearLayout.LayoutParams(dp(42), dp(42)).apply { setMargins(0, 0, dp(14), 0) })
         val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         labels.addView(TextView(this).apply {
-            text = title
+            text = context.ui(title)
             textSize = 16f
             setTextColor(p.text)
             typeface = Typeface.DEFAULT_BOLD
         })
         labels.addView(TextView(this).apply {
-            text = description
+            text = context.ui(description)
             textSize = 13f
             setTextColor(p.muted)
             setPadding(0, dp(2), 0, 0)
@@ -304,7 +304,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
             setPadding(dp(16), dp(8), dp(10), dp(8))
         }
         row.addView(TextView(this).apply {
-            text = title
+            text = context.ui(title)
             textSize = 15f
             setTextColor(p.text)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -314,7 +314,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
                 textSize = 20f
                 isEnabled = enabled
                 alpha = if (enabled) 1f else 0.4f
-                contentDescription = description
+                contentDescription = context.ui(description)
                 setPadding(0, 0, 0, 0)
             }
 

@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.ui
 import android.content.Context
 import android.graphics.Typeface
 import android.text.Editable
@@ -117,7 +118,7 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
     }
 
     fun button(label: String, primary: Boolean = false, run: () -> Unit) = Button(context).apply {
-        text = label
+        text = context.ui(label)
         AppTheme.button(context, this, palette, primary)
         minHeight = dp(48)
         minimumHeight = dp(48)
@@ -224,8 +225,8 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
         }
 
         fun show(step: Step, height: Int) {
-            title.text = step.title
-            detail.text = step.detail
+            title.text = title.context.ui(step.title)
+            detail.text = detail.context.ui(step.detail)
             // What is left of a low screen after the title and the buttons.
             scroll.limit = maxOf(dp(40), minOf(dp(260), height / 3, height - dp(230)))
             scroll.scrollTo(0, 0)
@@ -302,7 +303,7 @@ class Cards(private val context: Context, val palette: AppTheme.Palette) {
             at = asking.index
             val question = asking.current
             count.text = context.getString(R.string.asst_card_question_count, asking.index + 1, asking.questions.size)
-            title.text = question.text
+            title.text = title.context.ui(question.text)
             options.removeAllViews()
             for (option in question.options) {
                 options.addView(button(option) { reply(option) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })

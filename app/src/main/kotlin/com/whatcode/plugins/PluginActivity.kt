@@ -52,7 +52,7 @@ class PluginActivity : SettingsPage("Plugin") {
         content.addView(muted(getString(R.string.plg_version_id, m.version, m.id)))
         if (m.author.isNotEmpty()) content.addView(muted(getString(R.string.plg_by_author, m.author)))
         if (m.description.isNotEmpty()) content.addView(TextView(this).apply {
-            text = m.description
+            text = context.ui(m.description)
             setTextColor(colorText)
             textSize = 14f
             setPadding(0, dp(8), 0, 0)

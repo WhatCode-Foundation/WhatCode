@@ -1,5 +1,6 @@
 package com.whatcode.search
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
@@ -88,8 +89,8 @@ internal class ReplaceSection(
     }
 
     private fun field(label: String, key: String) = EditText(activity).apply {
-        hint = label
-        contentDescription = label
+        hint = context.ui(label)
+        contentDescription = context.ui(label)
         setText(prefs.getString(key, ""))
         setHintTextColor(palette.muted)
         setTextColor(palette.text)
@@ -106,7 +107,7 @@ internal class ReplaceSection(
     }
 
     private fun button(label: String, tap: () -> Unit) = Button(activity).apply {
-        text = label
+        text = context.ui(label)
         textSize = 13f
         AppTheme.button(activity, this, palette)
         setOnClickListener { tap() }

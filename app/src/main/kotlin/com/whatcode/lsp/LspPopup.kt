@@ -1,5 +1,6 @@
 package com.whatcode.lsp
 
+import com.whatcode.ui.ui
 import android.content.Intent
 import android.graphics.Rect
 import android.graphics.Typeface
@@ -182,7 +183,7 @@ internal class LspPopup(
             val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             if (c.heading != null) {
                 col.addView(TextView(context).apply {
-                    text = c.heading
+                    text = context.ui(c.heading)
                     setTextColor(c.color)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                     typeface = Typeface.DEFAULT_BOLD
@@ -286,7 +287,7 @@ internal class LspPopup(
         actionsScroll.visibility = if (actions.isEmpty() || !settings().popupActions) View.GONE else View.VISIBLE
         for (a in actions) {
             val b = TextView(context).apply {
-                text = a.label
+                text = context.ui(a.label)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER

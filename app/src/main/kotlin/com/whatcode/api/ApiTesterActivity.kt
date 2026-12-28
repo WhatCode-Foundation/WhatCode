@@ -1,5 +1,6 @@
 package com.whatcode.api
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -91,14 +92,14 @@ class ApiTesterActivity : Activity() {
     private fun tap(label: String, primary: Boolean = false, action: () -> Unit) = GitUi.smallButton(this, palette, label, primary, action)
 
     private fun heading(words: String) = TextView(this).apply {
-        text = words
+        text = context.ui(words)
         textSize = 12f
         setTextColor(palette.muted)
         setPadding(0, dp(10), 0, dp(2))
     }
 
     private fun field(hint: String, lines: Int) = EditText(this).apply {
-        this.hint = hint
+        this.hint = context.ui(hint)
         textSize = 13f
         typeface = Typeface.MONOSPACE
         setTextColor(palette.text)

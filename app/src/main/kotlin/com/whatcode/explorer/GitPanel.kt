@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
 import android.graphics.Typeface
@@ -120,7 +121,7 @@ internal class GitPanel(
         }
         row.addView(
             TextView(activity).apply {
-                text = title
+                text = context.ui(title)
                 setTextColor(palette.accent)
                 textSize = 11f
                 setTypeface(Typeface.DEFAULT, Typeface.BOLD)
@@ -131,7 +132,7 @@ internal class GitPanel(
         for ((label, tap) in actions) {
             row.addView(
                 TextView(activity).apply {
-                    text = label
+                    text = context.ui(label)
                     setTextColor(palette.accent)
                     textSize = 12f
                     gravity = Gravity.CENTER
@@ -145,7 +146,7 @@ internal class GitPanel(
     }
 
     private fun noteView(text: String, color: Int = palette.muted) = TextView(activity).apply {
-        this.text = text
+        this.text = context.ui(text)
         setTextColor(color)
         textSize = 12.5f
         setPadding(dp(14), dp(6), dp(14), dp(6))
@@ -173,13 +174,13 @@ internal class GitPanel(
                 setPadding(dp(14), dp(8), dp(14), dp(8))
                 background = AppTheme.pressable(activity, palette.background, palette.ripple, 0f)
                 addView(TextView(activity).apply {
-                    text = title
+                    text = context.ui(title)
                     setTextColor(palette.text)
                     textSize = 15f
                 })
                 if (subtitle != null) {
                     addView(TextView(activity).apply {
-                        text = subtitle
+                        text = context.ui(subtitle)
                         setTextColor(palette.muted)
                         textSize = 12f
                         maxLines = 2
@@ -885,11 +886,11 @@ internal class GitPanel(
         fun glyph(text: String, description: String, tap: () -> Unit) {
             row.addView(
                 TextView(activity).apply {
-                    this.text = text
+                    this.text = context.ui(text)
                     textSize = 20f
                     gravity = Gravity.CENTER
                     setTextColor(palette.accent)
-                    contentDescription = description
+                    contentDescription = context.ui(description)
                     background = AppTheme.pressable(activity, palette.background, palette.ripple, 12f)
                     setOnClickListener { tap() }
                 },

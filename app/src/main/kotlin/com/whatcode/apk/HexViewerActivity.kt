@@ -119,7 +119,7 @@ class HexViewerActivity : Activity() {
         val titleCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titleCol.addView(
             TextView(this).apply {
-                text = title
+                text = context.ui(title)
                 setTextColor(palette.text)
                 textSize = 15f
                 setTypeface(Typeface.DEFAULT, Typeface.BOLD)
@@ -193,7 +193,7 @@ class HexViewerActivity : Activity() {
     }
 
     private fun actionChip(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
-        text = label
+        text = context.ui(label)
         textSize = 12f
         setTextColor(palette.text)
         gravity = Gravity.CENTER

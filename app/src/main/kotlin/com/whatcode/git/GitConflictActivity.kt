@@ -1,5 +1,6 @@
 package com.whatcode.git
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -137,7 +138,7 @@ class GitConflictActivity : Activity() {
 
     private fun note(words: String, color: Int = palette.muted) {
         content.addView(TextView(this).apply {
-            text = words
+            text = context.ui(words)
             setTextColor(color)
             textSize = 13.5f
             setPadding(dp(14), dp(12), dp(14), dp(6))
@@ -206,7 +207,7 @@ class GitConflictActivity : Activity() {
     }
 
     private fun label(words: String, color: Int) = TextView(this).apply {
-        text = words
+        text = context.ui(words)
         setTextColor(color)
         textSize = 11f
         setTypeface(Typeface.DEFAULT, Typeface.BOLD)

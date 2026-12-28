@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.view.Gravity
 import android.view.View
@@ -47,7 +48,7 @@ internal class ExplorerAddButton(
             }
             line.addView(
                 TextView(activity).apply {
-                    text = label
+                    text = context.ui(label)
                     textSize = 13f
                     setTextColor(palette.text)
                     background = AppTheme.rounded(activity, palette.surface, 8f, palette.outline)
@@ -63,7 +64,7 @@ internal class ExplorerAddButton(
                     scaleType = ImageView.ScaleType.CENTER
                     background = AppTheme.pressable(activity, palette.surface, palette.ripple, 22f, palette.outline)
                     elevation = dp(4).toFloat()
-                    contentDescription = label
+                    contentDescription = context.ui(label)
                 },
                 LinearLayout.LayoutParams(dp(44), dp(44))
             )

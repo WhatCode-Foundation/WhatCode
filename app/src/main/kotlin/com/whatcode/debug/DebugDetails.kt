@@ -1,5 +1,6 @@
 package com.whatcode.debug
 
+import com.whatcode.ui.ui
 import com.whatcode.settings.Tweaks
 import com.whatcode.settings.TweakSettings
 import android.app.Activity
@@ -156,7 +157,7 @@ internal class DebugDetails(
 
     private fun heading(parent: LinearLayout, text: String) {
         parent.addView(TextView(activity).apply {
-            this.text = text
+            this.text = context.ui(text)
             textSize = 12f
             setTextColor(palette.muted)
             setPadding(0, dp(12), 0, dp(4))
@@ -164,7 +165,7 @@ internal class DebugDetails(
     }
 
     private fun line(parent: LinearLayout, text: String, action: (() -> Unit)?) = TextView(activity).apply {
-        this.text = text
+        this.text = context.ui(text)
         textSize = 13f
         typeface = Typeface.MONOSPACE
         setTextColor(palette.text)

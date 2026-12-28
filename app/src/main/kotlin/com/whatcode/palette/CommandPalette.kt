@@ -1,5 +1,6 @@
 package com.whatcode.palette
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -93,7 +94,7 @@ class CommandPalette(
                 val command = shown[position]
                 val view = convertView ?: newRow()
                 val row = view.tag as Row
-                row.title.text = command.title
+                row.title.text = row.title.context.ui(command.title)
                 row.category.showIfAny(command.category)
                 row.shortcut.showIfAny(command.shortcut)
                 val highlighted = position == selected

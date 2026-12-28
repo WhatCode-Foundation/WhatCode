@@ -1,5 +1,6 @@
 package com.whatcode.debug
 
+import com.whatcode.ui.ui
 import android.content.Context
 import android.view.Gravity
 import android.view.View
@@ -50,7 +51,7 @@ internal class DebugBar(
     }
 
     private fun button(context: Context, label: String, action: () -> Unit) = TextView(context).apply {
-        text = label
+        text = context.ui(label)
         textSize = 14f
         setTextColor(palette.accent)
         gravity = Gravity.CENTER

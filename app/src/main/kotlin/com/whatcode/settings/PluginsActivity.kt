@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -95,7 +96,7 @@ class PluginsActivity : SettingsHubPage("Plugins") {
         listOf(installedLabel to false, getString(R.string.set_a_plg_tab_explore) to true).forEach { (label, explore) ->
             val chosen = exploring == explore
             val tab = TextView(this@PluginsActivity).apply {
-                text = label
+                text = context.ui(label)
                 textSize = 14f
                 gravity = Gravity.CENTER
                 typeface = if (chosen) Typeface.DEFAULT_BOLD else Typeface.DEFAULT

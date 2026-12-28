@@ -1,5 +1,6 @@
 package com.whatcode.search
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.res.ColorStateList
@@ -131,7 +132,7 @@ internal class ReplacePreviewDialog(
     }
 
     private fun tick(label: CharSequence) = CheckBox(activity).apply {
-        text = label
+        text = context.ui(label)
         isChecked = true
         setTextColor(palette.text)
         textSize = 13f

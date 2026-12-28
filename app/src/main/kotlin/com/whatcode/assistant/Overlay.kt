@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.ui
 import android.graphics.drawable.GradientDrawable
 import android.widget.TextView
 import android.animation.ObjectAnimator
@@ -343,7 +344,7 @@ class Overlay(val activity: Activity) {
             return
         }
         bubble.words.text = words ?: status
-        bubble.status.text = status
+        bubble.status.text = bubble.status.context.ui(status)
         bubble.status.visibility = if (words != null && status != null) View.VISIBLE else View.GONE
         bubble.place.text = if (Assistant.talk.hasNext) activity.getString(R.string.asst_overlay_tap_next, Assistant.talk.place) else Assistant.talk.place
         bubble.place.visibility = if (Assistant.talk.place.isEmpty()) View.GONE else View.VISIBLE

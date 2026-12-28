@@ -1,5 +1,6 @@
 package com.whatcode.remote
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.text.InputType
@@ -62,7 +63,7 @@ class RemoteTester(
         when (result) {
             is CheckResult.Connected -> {
                 status.setTextColor(palette.text)
-                status.text = result.summary
+                status.text = status.context.ui(result.summary)
             }
             is CheckResult.NeedsTrust -> askTrust(c, typed, result)
             is CheckResult.Failed -> failed(c, typed, result.failure)
@@ -75,7 +76,7 @@ class RemoteTester(
             return
         }
         status.setTextColor(palette.accent)
-        status.text = failure.message
+        status.text = status.context.ui(failure.message)
         if (failure.kind == FailureKind.HOST_KEY_CHANGED || failure.kind == FailureKind.CERT_CHANGED) warnChanged(c, typed, failure)
     }
 

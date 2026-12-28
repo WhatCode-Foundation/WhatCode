@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.text.InputType
@@ -36,7 +37,7 @@ internal fun editSnippet(
     var lang: String? = snippet?.lang
 
     fun label(text: String) = TextView(activity).apply {
-        this.text = text
+        this.text = context.ui(text)
         setTextColor(palette.muted)
         textSize = 12f
         setPadding(0, dp(10), 0, 0)

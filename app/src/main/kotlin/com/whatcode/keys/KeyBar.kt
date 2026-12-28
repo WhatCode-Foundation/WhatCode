@@ -355,12 +355,12 @@ class KeyBar(
         action: () -> Unit,
     ): KeyView {
         val v = KeyView(activity)
-        v.text = label
+        v.text = v.context.ui(label)
         v.gravity = Gravity.CENTER
         v.textSize = tweaks[Tweaks.KEY_TEXT].toFloat()
         v.setTextColor(colorText)
         v.background = AppTheme.pressable(activity, rest(), palette.ripple, corner(), palette.outline)
-        v.contentDescription = description
+        v.contentDescription = v.context.ui(description)
         var fired = false
         v.setOnClickListener {
             // The click that ends a hold has already been acted on by the repeats.

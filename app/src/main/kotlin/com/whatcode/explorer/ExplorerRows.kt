@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Color
 import android.graphics.Typeface
@@ -181,7 +182,7 @@ internal class ExplorerRows(
         val name = label(entry, look)
         holder.name.text = name
         val detail = if (entry != null && !compact) detail(entry, look) else ""
-        holder.detail.text = detail
+        holder.detail.text = holder.detail.context.ui(detail)
         holder.detail.visibility = if (detail.isEmpty()) View.GONE else View.VISIBLE
         val menu = entry != null && look.menuButton
         holder.menu.visibility = if (menu) View.VISIBLE else View.GONE

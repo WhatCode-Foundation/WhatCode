@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.ui
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -41,13 +42,13 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
     }
 
     private fun words(text: String, size: Float = 15f, color: Int = palette.text) = TextView(activity).apply {
-        this.text = text
+        this.text = context.ui(text)
         textSize = size
         setTextColor(color)
     }
 
     private fun button(label: String, primary: Boolean = false, run: () -> Unit) = Button(activity).apply {
-        text = label
+        text = context.ui(label)
         AppTheme.button(activity, this, palette, primary)
         setOnClickListener { run() }
     }

@@ -1,5 +1,6 @@
 package com.whatcode.settings.explorer
 
+import com.whatcode.ui.ui
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -60,7 +61,7 @@ class ExplorerRowMenuActivity : SettingsPage("Row menu") {
     private fun arrow(glyph: String, description: String, enabled: Boolean, onClick: () -> Unit) = button(glyph) {
         if (enabled) onClick()
     }.apply {
-        contentDescription = description
+        contentDescription = context.ui(description)
         setPadding(0, 0, 0, 0)
         if (!enabled) {
             disableRow(this, getString(R.string.set_b_ex_menu_cannot_move))

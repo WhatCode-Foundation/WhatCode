@@ -219,7 +219,7 @@ class ProcessesActivity : SettingsPage("Processes") {
                 val text = log?.takeLast(MAX_LOG)?.ifEmpty { getString(R.string.set_b_proc_log_empty) } ?: getString(R.string.set_b_proc_log_unreadable)
                 val view = ScrollView(this).apply {
                     addView(TextView(this@ProcessesActivity).apply {
-                        this.text = text
+                        this.text = context.ui(text)
                         setTextColor(colorText)
                         textSize = 11f
                         typeface = android.graphics.Typeface.MONOSPACE
