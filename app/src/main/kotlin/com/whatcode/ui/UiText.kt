@@ -9,6 +9,8 @@ import com.whatcode.R
  */
 fun Context.ui(text: String): String {
     UiText.ids[text]?.let { return getString(it) }
+    // Long text is output or a document, not a message of the app: leave it, and do not search it.
+    if (text.length > 600) return text
     for ((pattern, id) in UiText.patterns) {
         val found = pattern.matchEntire(text) ?: continue
         return getString(id, *found.groupValues.drop(1).map { ui(it) }.toTypedArray())
