@@ -59,13 +59,13 @@ object ChatMemory {
         messages.add(1, ChatMessage("user", text))
     }
 
-    /** Clears long tool results and long arguments of actions, except in the newest [keep] characters. */
+    /** Clears long tool results and long arguments of actions, except in the newest message and the newest [keep] characters. */
     fun prune(messages: MutableList<ChatMessage>, keep: Int) {
         var newer = 0
         for (i in messages.indices.reversed()) {
             val m = messages[i]
             newer += m.content.length
-            if (i == 0 || newer <= keep || m.content.length <= LONG) continue
+            if (i == 0 || i == messages.lastIndex || newer <= keep || m.content.length <= LONG) continue
             val smaller = if (m.role == "assistant") clearArguments(m.content) else clearData(m.content)
             messages[i] = ChatMessage(m.role, smaller)
         }

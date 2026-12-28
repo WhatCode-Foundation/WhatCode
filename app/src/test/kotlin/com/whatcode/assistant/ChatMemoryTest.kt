@@ -32,6 +32,12 @@ class ChatMemoryTest {
         assertEquals("assistant", messages[2].role)
     }
 
+    @Test fun theNewestResultIsKeptEvenWhenLarge() {
+        val messages = conversation()
+        ChatMemory.fit(messages, 12_000, "") { error("no summary needed") }
+        assertTrue(messages.last().content.contains(long('b')))
+    }
+
     @Test fun itIsKeptAsText() {
         val back = ChatMemory.read(ChatMemory.write(listOf(ChatMessage("user", "a\n\"b"))))
         assertEquals("a\n\"b", back.single().content)
