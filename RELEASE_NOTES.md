@@ -27,7 +27,7 @@ Nothing to show here.
 
 ## 🧩 Bug fixes
 
-Nothing to show here.
+- Agent task lists show plain text and tick off properly ([`5a00e71`](https://github.com/WhatCode-Foundation/WhatCode/commit/5a00e71a90d3c45be404722fbcf43b74da1853e1))
 
 ## 🧹 Removed
 
