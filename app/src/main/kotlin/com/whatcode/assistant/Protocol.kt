@@ -13,6 +13,9 @@ data class ToolCall(
     val questions: List<UserQuestion> = emptyList(),
 ) {
     fun arg(name: String): String = args[name] ?: ""
+
+    /** The arguments as the model wrote them, for tools that take more than text. */
+    var raw: Map<String, Any?> = emptyMap()
 }
 
 /** [done] is true when the model needs no results back: these actions finish the request. */
@@ -255,6 +258,7 @@ object Protocol {
             }
             val questions = if (tool == Questions.TOOL) Questions.parse(held["questions"]) else emptyList()
             ToolCall(tool, Replies.named(tool, args), questions)
+                .also { call -> call.raw = held.entries.associate { it.key.toString() to it.value } }
         }
         return ModelReply((map["say"] as? String).orEmpty().trim(), calls, map["done"] == true, thinking = thinking)
     }

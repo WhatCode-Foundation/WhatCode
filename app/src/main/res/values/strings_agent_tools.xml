@@ -13,4 +13,5 @@
     <string name="agent_plan_mode">Plan</string>
     <string name="agent_config">Hooks, helpers and MCP</string>
     <string name="agent_config_bad">The hooks, helpers and MCP settings are not used: %1$s</string>
+    <string name="agent_mcp_failed">The MCP server %1$s is not used: %2$s</string>
 </resources>

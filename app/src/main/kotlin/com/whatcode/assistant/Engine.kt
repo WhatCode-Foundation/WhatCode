@@ -202,7 +202,7 @@ class Engine(
                 return
             }
             // Another round is only worth its wait when the model has something to learn from this one.
-            var finished = trustDone && reply.done && calls.none { it.tool in READING_TOOLS || it.tool.startsWith(AppTools.PLUGIN_PREFIX) }
+            var finished = trustDone && reply.done && calls.none { it.tool in READING_TOOLS || it.tool.startsWith(AppTools.PLUGIN_PREFIX) || it.tool.startsWith(McpTool.PREFIX) }
             // Helpers asked for next to each other run at the same time; their results are taken in order.
             val ready = HashMap<Int, Ran>()
             for ((at, call) in calls.withIndex()) {
