@@ -246,6 +246,8 @@ object AgentRun {
                     File(it.parentFile, it.name.removeSuffix(".json") + ".chat").delete()
                     File(it.parentFile, it.name.removeSuffix(".json") + ".helpers").delete()
                     File(it.parentFile, it.name.removeSuffix(".json") + ".ckpt").deleteRecursively()
+                    val prefix = it.name.removeSuffix(".json") + ".helper"
+                    it.parentFile?.listFiles { f -> f.name.startsWith(prefix) && f.name.endsWith(".chat") }?.forEach { f -> f.delete() }
                     it.delete()
                 }
         }
@@ -636,7 +638,7 @@ object AgentRun {
             TODO -> todo(call.arg("todos"))
             UI_TOOL -> proposeUi(call)
             "edit_file" -> edit(call)
-            SubAgent.TOOL -> delegate(SubAgent.from(call, config.helpers))
+            SubAgent.TOOL -> helper(call)
             "run_command" -> hooked(call, covered(call, tools.plan(call)))
             else -> {
                 if (call.tool !in TOOLS && !call.tool.startsWith(AppTools.PLUGIN_PREFIX)) {
@@ -668,7 +670,28 @@ object AgentRun {
             }.joinToString("\n")
         }
 
-        private fun delegate(sub: SubAgent): Step {
+        /** Where the conversation of helper [number] of this session is kept. */
+        private fun helperChat(number: Int) = File(chat.parentFile, chat.name.removeSuffix(".chat") + ".helper$number.chat")
+
+        /** A new helper, or with an id, a finished one that goes on with what it already knows. */
+        private fun helper(call: ToolCall): Step {
+            val asked = call.arg("id").trim()
+            if (asked.isEmpty()) return delegate(SubAgent.from(call, config.helpers), emptyList())
+            val file = helperChat(asked.toIntOrNull() ?: throw ToolError("id is the number of a finished helper."))
+            val saved = (if (file.isFile) runCatching { Json.parse(file.readText()) }.getOrNull() else null) as? Map<*, *>
+                ?: throw ToolError("There is no finished helper with that number.")
+            val again = ToolCall(
+                SubAgent.TOOL,
+                mapOf(
+                    "kind" to saved["kind"].toString(),
+                    "task" to call.arg("task"),
+                    "model" to call.arg("model").ifBlank { saved["model"].toString() },
+                ),
+            )
+            return delegate(SubAgent.from(again, config.helpers), ChatMemory.read(saved["chat"] as? String ?: ""))
+        }
+
+        private fun delegate(sub: SubAgent, earlier: List<ChatMessage>): Step {
             if (started >= SubAgent.MAX_PER_TASK) throw ToolError("No more than ${SubAgent.MAX_PER_TASK} helpers for one task.")
             val model = if (sub.strong) settings.model else settings.smallModel.ifEmpty { settings.model }
             val host = (if (sub.strong) settings.endpoint else settings.smallEndpoint)?.host
@@ -692,7 +715,7 @@ object AgentRun {
                     }
                 }
                 val stage = HelperStage(sub, web, record, AssistantClient(settings, wire))
-                val engine = Engine(stage, assistantPermissions(context), SubAgent.ROUNDS, trustDone = false)
+                val engine = Engine(stage, assistantPermissions(context), SubAgent.ROUNDS, trustDone = false, earlier = earlier)
                 stage.stopped = { engine.stopped }
                 active[record.id] = Active(engine, wire)
                 count()
@@ -738,7 +761,8 @@ object AgentRun {
                         )
                     }
                 }
-                report
+                if (engine.stopped) report
+                else "$report\n(Helper ${record.id}. To ask it more, call run_subagent with id ${record.id} and a new task.)"
             }.also { started++ }
         }
 
@@ -760,6 +784,15 @@ object AgentRun {
             val done = ArrayList<String>()
             val details = ArrayList<String>()
             var stopped: () -> Boolean = { false }
+
+            override fun remember(messages: List<ChatMessage>) {
+                val saved = mapOf(
+                    "kind" to (sub.type?.name ?: sub.kind.key),
+                    "model" to if (sub.strong) "strong" else "fast",
+                    "chat" to ChatMemory.write(messages),
+                )
+                runCatching { helperChat(record.id).writeText(Json.write(saved)) }
+            }
 
             private fun status(words: String, since: Long = System.currentTimeMillis()) {
                 ui.post {

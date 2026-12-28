@@ -131,7 +131,8 @@ object Protocol {
                 "browser: it opens project files or addresses, clicks, types, reads the console, measures and takes " +
                 "screenshots) general (reads files and runs commands to look into something) or explore (only reads and searches, cheap: use it " +
                 "to find things). The first two can also edit files, " +
-                "and see only the task, so put everything they need in it. model is fast for routine checks, strong for " +
+                "and see only the task, so put everything they need in it. To ask a finished helper more, give {id, task} " +
+                "with its number instead of a kind. model is fast for routine checks, strong for " +
                 "hard or unexplained problems. After fixing what a tester found, test it again\n" +
                 "remember {note}: keep one short lasting fact about this project, such as how to build it\n" +
                 "propose_ui {title, ui}: propose a native themed UI screen to the user for interactive preview. " +
