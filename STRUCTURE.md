@@ -138,6 +138,7 @@ app/src/main/kotlin/com/whatcode/
     CrashRecovery.kt     unsaved buffer recovery after a crash
     SharedFiles.kt       hands files, read only, to the app picked in Open with or Share
     DocumentIo.kt        reads and writes the opened documents by address
+    PickedFile.kt        checks the address a file picker gave back before it is opened
     StorageAccess.kt     the access to all files: whether it is given, and the settings page for it
     SessionStore.kt      remembers the open files for the next start
     SessionPlan.kt       how the remembered tabs are brought back, the Termux and server ones last (plain logic, unit tested)

@@ -34,4 +34,5 @@
 
 ## 🔧 Under the hood
 
+- Import and export, Assistant data and API request imports no longer accept `file:` addresses or the app's own private files from a file picker
 

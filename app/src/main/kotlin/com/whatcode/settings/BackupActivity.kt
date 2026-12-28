@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.files.isSafeToOpen
 import com.whatcode.ui.ui
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -87,6 +88,7 @@ class BackupActivity : SettingsPage("Import and export") {
 
     private fun writeFile(uri: Uri) {
         try {
+            if (!isSafeToOpen(uri, packageName)) throw java.io.IOException(getString(R.string.set_a_file_not_opened))
             val out = contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException(getString(R.string.set_a_file_not_opened))
             out.use { it.write(SettingsBackupStore.export(this, appVersion())) }
             result = getString(R.string.set_a_bak_saved_result)
@@ -125,6 +127,7 @@ class BackupActivity : SettingsPage("Import and export") {
 
     private fun readFile(uri: Uri) {
         val parsed = try {
+            if (!isSafeToOpen(uri, packageName)) throw java.io.IOException(getString(R.string.set_a_file_not_opened))
             val input = contentResolver.openInputStream(uri) ?: throw java.io.IOException(getString(R.string.set_a_file_not_opened))
             input.use { BackupZip.read(it) }
         } catch (e: Exception) {

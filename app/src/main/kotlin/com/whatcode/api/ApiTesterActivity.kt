@@ -1,5 +1,6 @@
 package com.whatcode.api
 
+import com.whatcode.files.isSafeToOpen
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
@@ -409,6 +410,7 @@ class ApiTesterActivity : Activity() {
         val uri = data?.data
         if (resultCode != RESULT_OK || uri == null) return
         runCatching {
+            if (!isSafeToOpen(uri, packageName)) throw java.io.IOException(getString(R.string.set_a_file_not_opened))
             val text = contentResolver.openInputStream(uri)!!.use { input ->
                 val bytes = java.io.ByteArrayOutputStream()
                 val buffer = ByteArray(16 * 1024)

@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.files.isSafeToOpen
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
@@ -32,6 +33,7 @@ class PersonalTransferActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         val uri = data?.data
         if (resultCode != RESULT_OK || uri == null) return finish()
+        if (!isSafeToOpen(uri, packageName)) return done(getString(R.string.personal_bad_file))
         if (!importing) {
             ask(R.string.personal_password_optional) { password ->
                 run {
