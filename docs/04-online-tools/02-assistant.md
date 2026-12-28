@@ -91,7 +91,7 @@ The agent can propose an interactive native UI inside the chat using `propose_ui
 
 ### Project, helpers and website testing
 
-When the folder is in no Git repository, the Agent offers to initialize one. **Not now** goes on without it.
+When the folder is in no Git repository, the Agent asks to initialize one. It takes no tasks in that folder until there is one.
 
 Each action shows as an expandable card with its label and result, such as `Read(index.html)`, and longer tasks keep a task list card showing progress (`done/total`). The agent can find files, search their text and change part of a file.
 

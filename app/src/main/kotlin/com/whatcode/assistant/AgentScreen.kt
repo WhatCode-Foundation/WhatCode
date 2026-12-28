@@ -109,8 +109,8 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         asked = path
         val dialog = AppTheme.dialogBuilder(activity).setTitle(str(R.string.agent_git_init_title))
             .setMessage(str(R.string.agent_git_init_message, File(path).name))
-            .setPositiveButton(str(R.string.agent_git_init_yes)) { _, _ -> AgentRun.initGit(activity.applicationContext, path, true) }
-            .setNegativeButton(str(R.string.agent_git_init_no)) { _, _ -> AgentRun.initGit(activity.applicationContext, path, false) }
+            .setPositiveButton(str(R.string.agent_git_init_yes)) { _, _ -> AgentRun.initGit(activity.applicationContext, path) }
+            .setNegativeButton(str(R.string.common_cancel), null)
             .setOnDismissListener { asked = null }
             .show()
         AppTheme.styleDialog(dialog, activity)
@@ -134,6 +134,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         if (AgentRun.asking != null) return AgentRun.reply(text)
         if (AgentRun.working != null) return
         AgentRun.ask(activity, text)?.let {
+            offerGit()
             voice.stop()
             Toast.makeText(activity, it, Toast.LENGTH_LONG).show()
         }
@@ -451,7 +452,9 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         }
         if (text.isEmpty()) return
         val refused = AgentRun.ask(activity, text)
-        if (refused == null) input.setText("") else Toast.makeText(activity, refused, Toast.LENGTH_LONG).show()
+        if (refused == null) return input.setText("")
+        offerGit()
+        Toast.makeText(activity, refused, Toast.LENGTH_LONG).show()
     }
 
     // ------------------------------------------------------------------ rendering

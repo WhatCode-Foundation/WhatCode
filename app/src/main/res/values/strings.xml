@@ -78,9 +78,9 @@
     <string name="agent_hide_tool_details">Hide tool details</string>
     <string name="agent_screenshot">Screenshot</string>
     <string name="agent_git_init_title">Initialize Git?</string>
-    <string name="agent_git_init_message">%1$s is not a Git repository. With Git you can see and undo what the agent changes.</string>
+    <string name="agent_git_init_message">%1$s is not a Git repository. The agent needs one before it can work here, so that you can see and undo what it changes.</string>
     <string name="agent_git_init_yes">Initialize</string>
-    <string name="agent_git_init_no">Not now</string>
+    <string name="agent_git_required">The agent needs a Git repository in this project. Initialize one first.</string>
     <string name="agent_memory_title">Project memory</string>
     <string name="agent_memory_hint">Notes the agent reads with every request in this project</string>
     <string name="agent_menu_projects">Projects</string>

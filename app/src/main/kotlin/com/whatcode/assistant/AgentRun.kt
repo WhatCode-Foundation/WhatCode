@@ -131,8 +131,6 @@ object AgentRun {
         runCatching { helpersFile(context, session.id).writeText(HelperRecord.write(helpers)) }
     }
 
-    private val declined = HashSet<String>()
-
     /** Commands left running. They outlive a task, and end with Stop or another folder. */
     private val jobs = Jobs()
 
@@ -146,14 +144,10 @@ object AgentRun {
         add(context.applicationContext, "you", words)
     }
 
-    /** The open folder, when it is in no Git repository and the person has not said no to making one. */
-    fun needsGit(): String? = folder?.takeIf { path -> path !in declined && generateSequence(File(path)) { it.parentFile }.none { File(it, ".git").exists() } }
+    /** The open folder, when it is in no Git repository. The agent does not work there until there is one. */
+    fun needsGit(): String? = folder?.takeIf { path -> generateSequence(File(path)) { it.parentFile }.none { File(it, ".git").exists() } }
 
-    fun initGit(context: Context, path: String, yes: Boolean) {
-        if (!yes) {
-            declined.add(path)
-            return
-        }
+    fun initGit(context: Context, path: String) {
         val done = runCatching { Git.init().setDirectory(File(path)).call().close() }
         add(context, "step", if (done.isSuccess) context.getString(R.string.asst_run_git_ok) else context.getString(R.string.asst_run_git_fail, done.exceptionOrNull()?.message.orEmpty()))
     }
@@ -453,6 +447,7 @@ object AgentRun {
         settings.missing()?.let { return it }
         open(app)
         if (folder == null) return app.getString(R.string.asst_run_open_folder_first)
+        if (needsGit() != null) return app.getString(R.string.agent_git_required)
         val history = session.recent(HISTORY)
         before.clear()
         rest = false
