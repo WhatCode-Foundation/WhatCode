@@ -12,10 +12,10 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.InputType
-import android.text.TextWatcher
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextUtils
+import android.text.TextWatcher
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
@@ -32,10 +32,15 @@ import android.widget.Toast
 import com.whatcode.R
 import com.whatcode.explorer.ProjectsActivity
 import com.whatcode.git.GitUi
+import com.whatcode.lsp.InstallOp
 import com.whatcode.lsp.Json
+import com.whatcode.lsp.LspInstalls
+import com.whatcode.lsp.LspServerSettings
+import com.whatcode.lsp.lspStore
 import com.whatcode.plugins.ui.PluginUiView
 import com.whatcode.plugins.ui.UiParser
 import com.whatcode.plugins.ui.UiValues
+import com.whatcode.settings.LspServerActivity
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.CappedScrollView
 import com.whatcode.ui.Icon
@@ -81,6 +86,8 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private val markdown = MarkdownView(activity, palette)
     private var shown = false
     private var asked: String? = null
+    /** The project whose files were last looked through for language servers. */
+    private var looked: String? = null
     private val voice = AgentVoice(activity, ::heard) { if (::talk.isInitialized) talk.text = it }
 
     private val tick = object : Runnable {
@@ -104,14 +111,59 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     }
 
     private fun offerGit() {
-        val path = AgentRun.needsGit() ?: return
+        val path = AgentRun.needsGit() ?: return offerServers()
         if (asked == path) return
         asked = path
         val dialog = AppTheme.dialogBuilder(activity).setTitle(str(R.string.agent_git_init_title))
             .setMessage(str(R.string.agent_git_init_message, File(path).name))
-            .setPositiveButton(str(R.string.agent_git_init_yes)) { _, _ -> AgentRun.initGit(activity.applicationContext, path) }
+            .setPositiveButton(str(R.string.agent_git_init_yes)) { _, _ ->
+                AgentRun.initGit(activity.applicationContext, path)
+                offerServers()
+            }
             .setNegativeButton(str(R.string.common_cancel), null)
             .setOnDismissListener { asked = null }
+            .show()
+        AppTheme.styleDialog(dialog, activity)
+    }
+
+    /** Asks once for each project and server whether to download it and run it for this project. */
+    private fun offerServers() {
+        val path = AgentRun.project ?: return
+        if (AgentRun.needsGit() != null || looked == path) return
+        looked = path
+        val app = activity.applicationContext
+        Thread {
+            val languages = runCatching { ProjectServers.languages(File(path)) }.getOrDefault(emptyList())
+            ui.post { askServers(path, languages) }
+        }.start()
+    }
+
+    private fun askServers(path: String, languages: List<String>) {
+        val app = activity.applicationContext
+        if (!shown || activity.isFinishing || AgentRun.project != path) {
+            looked = null
+            return
+        }
+        val prefs = app.getSharedPreferences("agent_lsp_offers", Context.MODE_PRIVATE)
+        val servers = ProjectServers.missing(app, languages).filter { !prefs.getBoolean("$path|${it.id}", false) }
+        if (servers.isEmpty()) return
+        fun answered() = prefs.edit().apply { servers.forEach { putBoolean("$path|${it.id}", true) } }.apply()
+        val names = servers.joinToString("\n") { "\u2022 ${it.spec.name} (${it.spec.languages.joinToString()})" }
+        val dialog = AppTheme.dialogBuilder(activity).setTitle(str(R.string.agent_lsp_offer_title))
+            .setMessage(str(R.string.agent_lsp_offer_message, File(path).name, names))
+            .setPositiveButton(str(R.string.agent_lsp_offer_yes)) { _, _ ->
+                answered()
+                val choices = LspServerSettings(lspStore(app))
+                for (server in servers) {
+                    choices.setEnabled(server.id, true)
+                    LspInstalls.enqueue(app, server, InstallOp.INSTALL)
+                }
+                // Its page shows how the download goes, and why if it does not work.
+                activity.startActivity(
+                    Intent(activity, LspServerActivity::class.java).putExtra(LspServerActivity.EXTRA_ID, servers.first().id),
+                )
+            }
+            .setNegativeButton(str(R.string.agent_lsp_offer_no)) { _, _ -> answered() }
             .show()
         AppTheme.styleDialog(dialog, activity)
     }

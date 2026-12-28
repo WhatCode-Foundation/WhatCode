@@ -80,6 +80,10 @@
     <string name="agent_git_init_title">Initialize Git?</string>
     <string name="agent_git_init_message">%1$s is not a Git repository. The agent needs one before it can work here, so that you can see and undo what it changes.</string>
     <string name="agent_git_init_yes">Initialize</string>
+    <string name="agent_lsp_offer_title">Download language servers?</string>
+    <string name="agent_lsp_offer_message">Download and run these for %1$s? They find errors in the code, for you and for the agent.\n\n%2$s</string>
+    <string name="agent_lsp_offer_yes">Download and run</string>
+    <string name="agent_lsp_offer_no">No</string>
     <string name="agent_git_required">The agent needs a Git repository in this project. Initialize one first.</string>
     <string name="agent_memory_title">Project memory</string>
     <string name="agent_memory_hint">Notes the agent reads with every request in this project</string>

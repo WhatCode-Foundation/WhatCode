@@ -93,6 +93,8 @@ The agent can propose an interactive native UI inside the chat using `propose_ui
 
 When the folder is in no Git repository, the Agent asks to initialize one. It takes no tasks in that folder until there is one.
 
+It then asks whether to download and run the language servers for the languages in the project that have none installed. Each project is asked about once for each server.
+
 Each action shows as an expandable card with its label and result, such as `Read(index.html)`, and longer tasks keep a task list card showing progress (`done/total`). The agent can find files, search their text and change part of a file.
 
 The line under **Agent** names the folder it works on; tap it to open another. It needs a folder of this phone: Termux and server folders are not supported yet.
