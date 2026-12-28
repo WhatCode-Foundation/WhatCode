@@ -22,7 +22,7 @@ GitHub runs `./gradlew test` and CodeQL automatically on pull requests targeting
 ## Where things are
 
 The app's code lives in `app/src/main/kotlin/com/whatcode/`, one folder per area. The full list is in the
-[README](README.md#structure). The short version:
+[project structure](STRUCTURE.md). The short version:
 
 | You want to change...                              | Look in            |
 | -------------------------------------------------- | ------------------ |
