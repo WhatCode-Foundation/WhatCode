@@ -56,6 +56,12 @@ interface Stage {
 
     /** How many helpers may run at the same time. */
     val helperLimit: Int get() = 1
+
+    /**
+     * What arrived since the last call and belongs in the next message: words the person sent while the task ran, and
+     * notices from the app. Each block says which it is.
+     */
+    fun incoming(): List<String> = emptyList()
 }
 
 /**
@@ -183,6 +189,11 @@ class Engine(
             if (answer.cut) stage.say("The answer stopped early because the service ran out of room.")
             messages.add(ChatMessage("assistant", answer.text))
             if (calls.isEmpty()) {
+                val late = stage.incoming()
+                if (late.isNotEmpty()) {
+                    messages.add(ChatMessage("user", late.joinToString("\n\n")))
+                    continue
+                }
                 // A model that only says what it will do next is told to do it.
                 if (act && !reply.done && denied.isEmpty() && UNFINISHED.containsMatchIn(todo) && ++nudges <= 2) {
                     messages.add(ChatMessage("user", "Your task list still has unfinished items. Do them now with actions. If you cannot, say why and set done to true."))
@@ -237,7 +248,9 @@ class Engine(
                     break
                 }
             }
-            if (finished) return
+            val late = stage.incoming()
+            if (finished && late.isEmpty()) return
+            for (words in late) results.append(words).append('\n')
             messages.add(ChatMessage("user", results.toString(), stage.pendingImages()))
             results.clear()
             stage.remember(messages.drop(1))

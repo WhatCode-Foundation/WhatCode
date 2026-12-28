@@ -93,6 +93,16 @@ object AgentRun {
 
     private val declined = HashSet<String>()
 
+    /** What the person sent while the task ran and the model has not been given yet. Main thread. */
+    private val queued = ArrayList<String>()
+
+    /** Adds the person's words to the task that runs; the model gets them before its next step. */
+    fun tell(context: Context, words: String) {
+        if (working == null || words.isBlank()) return
+        queued.add(words)
+        add(context.applicationContext, "you", words)
+    }
+
     /** The open folder, when it is in no Git repository and the person has not said no to making one. */
     fun needsGit(): String? = folder?.takeIf { path -> path !in declined && generateSequence(File(path)) { it.parentFile }.none { File(it, ".git").exists() } }
 
@@ -211,6 +221,7 @@ object AgentRun {
         asking?.cancel()
         asking = null
         answer(Decision.DENY)
+        queued.clear()
         streamingThinking = ""
         streamingText = ""
         engine = null
@@ -327,7 +338,7 @@ object AgentRun {
         app?.let { saveHelpers(it) }
     }
 
-    fun ask(context: Context, request: String): String? {
+    fun ask(context: Context, request: String, shown: Boolean = true): String? {
         if (working != null) return context.getString(R.string.asst_run_still_working)
         val app = context.applicationContext
         val settings = assistantSettings(app)
@@ -345,7 +356,8 @@ object AgentRun {
         streamingWriting = ""
         turnStartedAt = System.currentTimeMillis()
         modelLabel = settings.model
-        add(app, "you", request)
+        queued.clear()
+        if (shown) add(app, "you", request)
         val id = ++run
         val box = Sandbox(NativeJsEngine)
         val local = settings.endpoint?.local == true
@@ -406,6 +418,10 @@ object AgentRun {
                 activeStage = null
                 streamingThinking = ""
                 streamingText = ""
+                // Words that came too late for the task start the next one.
+                val left = queued.joinToString("\n\n")
+                queued.clear()
+                if (left.isNotEmpty() && lastError == null) ask(app, left, shown = false)
                 refresh()
             }
         }.start()
@@ -426,6 +442,13 @@ object AgentRun {
         override fun pendingImages(): List<String> = pictures()
 
         override val helperLimit: Int get() = settings.maxHelpers
+
+        override fun incoming(): List<String> = onMain {
+            if (id != run) return@onMain emptyList<String>()
+            val words = queued.map { "The person says, while you work:\n$it" }
+            queued.clear()
+            words
+        }
 
         override fun remember(messages: List<ChatMessage>) = onMain {
             // Also after Stop, but not once a newer task has begun.

@@ -10,7 +10,9 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextUtils
@@ -339,6 +341,13 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             setHintTextColor(palette.muted)
             setPadding(0, dp(2), 0, dp(6))
         }
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                if (::send.isInitialized) styleSend()
+            }
+        })
         composer.addView(input, LinearLayout.LayoutParams(-1, -2))
 
         val actionRow = LinearLayout(activity).apply {
@@ -390,13 +399,33 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         return root
     }
 
+    /** The button answers, stops or sends, as things stand. */
+    private fun styleSend() {
+        val asking = AgentRun.asking
+        val stops = AgentRun.working != null && input.text.isBlank()
+        send.text = str(
+            when {
+                asking != null -> R.string.common_answer
+                stops -> R.string.common_stop
+                else -> R.string.common_send
+            },
+        )
+        val red = asking == null && stops
+        send.setTextColor(if (red) 0xFFFFFFFF.toInt() else palette.onAccent)
+        send.background = rounded(if (red) FAILED else palette.accent, 10f)
+    }
+
     private fun sendOrStop() {
         val text = input.text.toString().trim()
         if (AgentRun.asking != null) {
             input.setText("")
             return AgentRun.reply(text)
         }
-        if (AgentRun.working != null) return AgentRun.stop()
+        if (AgentRun.working != null) {
+            if (text.isEmpty()) return AgentRun.stop()
+            input.setText("")
+            return AgentRun.tell(activity, text)
+        }
         if (text.isEmpty()) return
         val refused = AgentRun.ask(activity, text)
         if (refused == null) input.setText("") else Toast.makeText(activity, refused, Toast.LENGTH_LONG).show()
@@ -533,23 +562,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             AgentRun.undoable > 0 -> card.addView(changedFilesBar())
         }
 
-        when {
-            asking != null -> {
-                send.text = str(R.string.common_answer)
-                send.setTextColor(palette.onAccent)
-                send.background = rounded(palette.accent, 10f)
-            }
-            working != null -> {
-                send.text = str(R.string.common_stop)
-                send.setTextColor(0xFFFFFFFF.toInt())
-                send.background = rounded(FAILED, 10f)
-            }
-            else -> {
-                send.text = str(R.string.common_send)
-                send.setTextColor(palette.onAccent)
-                send.background = rounded(palette.accent, 10f)
-            }
-        }
+        styleSend()
 
         voice.update(
             working != null,
