@@ -26,6 +26,13 @@ object Web {
         return found.joinToString("\n\n") { "${it.title}\n${it.url}\n${it.snippet}".trim() }
     }
 
+    /** The results for [query] as they are. */
+    fun lookUp(query: String, stopped: () -> Boolean): List<Result> =
+        results(get(SEARCH + URLEncoder.encode(query.trim(), "UTF-8"), stopped).body)
+
+    /** The page at [address] as the server sent it. */
+    fun raw(address: String, stopped: () -> Boolean): String = get(address, stopped).body
+
     /** The page at [address] as text, with the address it ended up at. */
     fun fetch(address: String, stopped: () -> Boolean): String {
         val (type, body, last) = get(address, stopped)

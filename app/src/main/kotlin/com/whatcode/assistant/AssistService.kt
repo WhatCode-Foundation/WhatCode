@@ -666,6 +666,12 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
             done.add("${call.tool} was not done: ${e.message}")
             return next(request, done)
         }
+        if (call.tool == "open_content") {
+            if (spoken && step.kind.automatable || assistantSettings(context).phoneAuto) openContent(step) else {
+                approve(step.title) { openContent(step) }
+            }
+            return
+        }
         val go: () -> Unit = {
             val result = runCatching { step.run() }.getOrElse { "Not done: ${it.message}" }
             done.add(step.title + "\n" + Protocol.data("Result", result))
@@ -677,6 +683,25 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         } else {
             approve(step.title + "\n\n" + step.detail, go)
         }
+    }
+
+    /** Looking the page up reads the web, so it runs aside; the panel closes once the page is open. */
+    private fun openContent(step: Step) {
+        val id = ++run
+        card(
+            context.getString(R.string.asst_thinking), emptyList(), listOf(R.string.asst_phone_stop to { stop() }),
+            centred(orb(OrbMood.THINKING), 72),
+        )
+        Thread {
+            val result = runCatching { step.run() }
+            ui.post {
+                if (id != run) return@post
+                result.onSuccess {
+                    record(false, it)
+                    hide()
+                }.onFailure { tell(it.message?.ifBlank { null } ?: context.getString(R.string.asst_failed_log)) }
+            }
+        }.start()
     }
 
     private fun openOrAsk(request: String) {

@@ -26,6 +26,10 @@ Each time the Assistant Bubble is opened, a new chat starts, and the Assistant f
 
 With **Remember facts about you** on, lasting facts you mention are saved without asking. They are listed under **About you**, where you can delete them.
 
+## Channels, videos and shopping
+
+Ask for a channel, its latest or most popular video, or something on Amazon, and the Assistant opens that page in the site's app. It looks the page up with a web search. When it cannot find the video, it opens the channel's list of videos; the latest video is picked out on YouTube only.
+
 ## Assistant Bubble (Beta)
 
 The floating button is called **Assistant Bubble** and is in Beta.
