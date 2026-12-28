@@ -1049,7 +1049,11 @@ class AssistPanel(private val context: Context, private val host: Host) {
                     if (inside.isEmpty()) tell(context.getString(R.string.asst_phone_nothing_there))
                     else explain(context.getString(R.string.asst_phone_explain), PhoneActions.describe(inside.map { it.info }, assistantSettings(context).maxChars))
                 }
-                MotionEvent.ACTION_CANCEL -> ask()
+                // Removing this layer also sends a cancel, in the middle of the removal: no view may change here.
+                MotionEvent.ACTION_CANCEL -> {
+                    gesture = null
+                    ink.clear()
+                }
             }
             true
         }
