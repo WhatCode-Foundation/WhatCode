@@ -249,7 +249,7 @@ class PhoneService : AccessibilityService() {
             setHintTextColor(palette.muted)
             setText(words)
         }
-        val send = R.string.asst_phone_ask to {
+        val send: Pair<Int, () -> Unit> = R.string.asst_phone_ask to {
             val request = field.text.toString().trim()
             if (act && request.isNotEmpty()) next(request, mutableListOf())
             else if (!act) explain(request.ifEmpty { "Explain this." }, about)
