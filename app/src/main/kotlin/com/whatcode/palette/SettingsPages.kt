@@ -48,6 +48,7 @@ object SettingsPages {
         ".settings.TerminalActivity" to "Terminal",
         ".settings.EnvCheckActivity" to "Environment check",
         ".settings.ProcessesActivity" to "Processes",
+        ".settings.ExperimentalActivity" to "Experimental",
         ".settings.BackupActivity" to "Import and export",
         ".settings.SettingsSyncActivity" to "Settings sync",
         ".settings.DiagnosticsActivity" to "Share diagnostics",

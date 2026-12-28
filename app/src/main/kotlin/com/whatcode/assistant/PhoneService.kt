@@ -252,7 +252,7 @@ class PhoneService : AccessibilityService() {
         val send: Pair<Int, () -> Unit> = R.string.asst_phone_ask to {
             val request = field.text.toString().trim()
             if (act && request.isNotEmpty()) next(request, mutableListOf())
-            else if (!act) explain(request.ifEmpty { "Explain this." }, about)
+            else if (!act) explain(request.ifEmpty { getString(R.string.asst_phone_explain) }, about)
         }
         val intro = getString(R.string.asst_phone_intro)
         if (act) show(intro, field, R.string.asst_phone_circle to { circle() }, send, R.string.common_close to { stop() })

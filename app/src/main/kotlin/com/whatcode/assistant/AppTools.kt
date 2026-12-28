@@ -23,6 +23,7 @@ import com.whatcode.plugins.runtime.HookReply
 import com.whatcode.plugins.runtime.NativeJsEngine
 import com.whatcode.settings.AppearanceSettings
 import com.whatcode.settings.AssistantActivity
+import com.whatcode.settings.ExperimentalActivity
 import com.whatcode.settings.SettingsActivity
 import com.whatcode.settings.UserThemes
 import com.whatcode.terminal.BuiltinEnv
@@ -112,13 +113,16 @@ class AppTools(
 
     fun screens(): List<Pair<String, String>> =
         listOf("editor" to "Code editor", "settings" to "Settings") +
-            SettingsPages.ALL.filter { it.first != OWN_PAGE }
+            SettingsPages.ALL.filter { it.first !in OWN_PAGES }
 
     fun commands(): List<Pair<String, String>> = onMain {
         Assistant.app()?.assistantCommands().orEmpty().filter { allowedCommand(it.id) }.map { it.id to it.title }
     }
 
-    private fun allowedCommand(id: String) = !id.startsWith("assistant.") && !id.endsWith("AssistantActivity")
+    /** The pages that hold the assistant's own switches. */
+    private fun ownPage(screen: Any?) = screen is AssistantActivity || screen is ExperimentalActivity
+
+    private fun allowedCommand(id: String) = !id.startsWith("assistant.") && !id.endsWith("AssistantActivity") && !id.endsWith("ExperimentalActivity")
 
     fun helpIndex(): String = help.index()
 
@@ -430,7 +434,7 @@ class AppTools(
         seen.firstOrNull { it.number == number.toIntOrNull() } ?: throw ToolError("Read the screen first, then use one of its numbers.")
 
     private fun here(element: Element): View {
-        if (activity() is AssistantActivity) throw ToolError("The assistant cannot change its own settings.")
+        if (ownPage(activity())) throw ToolError("The assistant cannot change its own settings.")
         val view = element.view
         var above: Any? = view
         while (above is View) {
@@ -497,7 +501,7 @@ class AppTools(
                     while (v != null && !scrolls(v, sideways, forward)) v = v.parent as? View
                     v
                 } else {
-                    if (activity() is AssistantActivity) throw ToolError("The assistant cannot change its own settings.")
+                    if (ownPage(activity())) throw ToolError("The assistant cannot change its own settings.")
                     findScrolling(Screen.windows(activity(), Assistant.layer()?.root).last(), sideways, forward)
                 } ?: throw ToolError("Nothing there scrolls further that way.")
                 val by = (if (sideways) view.width else view.height) * 3 / 4 * if (forward) 1 else -1
@@ -657,7 +661,7 @@ class AppTools(
         private const val HOOK_MS = 120_000L
         private val PICTURES = setOf("png", "jpg", "jpeg", "gif", "webp")
         private const val MAX_PICTURE = 4_000_000L
-        private const val OWN_PAGE = ".settings.AssistantActivity"
+        private val OWN_PAGES = setOf(".settings.AssistantActivity", ".settings.ExperimentalActivity")
         private const val SETTLE_MS = 450L
     }
 }

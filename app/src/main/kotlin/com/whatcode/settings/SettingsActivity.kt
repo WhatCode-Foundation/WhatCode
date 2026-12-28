@@ -164,6 +164,13 @@ class SettingsActivity : SettingsHubPage("Settings") {
             },
         ))
 
+        list.addView(groupTitle(getString(R.string.set_b_hub_group_experimental)))
+        list.addView(group(
+            settingRow(SettingsGlyph.ADVANCED, getString(R.string.set_experimental_title), getString(R.string.set_experimental_desc)) {
+                startActivity(Intent(this, ExperimentalActivity::class.java))
+            },
+        ))
+
         list.addView(groupTitle(getString(R.string.set_b_hub_group_backup)))
         list.addView(group(
             settingRow(SettingsGlyph.BACKUP, getString(R.string.set_b_hub_backup_title), getString(R.string.set_b_hub_backup_desc)) {

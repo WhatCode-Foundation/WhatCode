@@ -91,6 +91,7 @@
     <string name="asst_phone_intro">Assistant (Beta). Ask for help with what is on screen.</string>
     <string name="asst_phone_hint">What should I help you do?</string>
     <string name="asst_phone_hint_circle">Ask about what you circled</string>
+    <string name="asst_phone_explain">Explain this.</string>
     <string name="asst_phone_ask">Ask</string>
     <string name="asst_phone_circle">Circle</string>
     <string name="asst_phone_stop">Stop</string>

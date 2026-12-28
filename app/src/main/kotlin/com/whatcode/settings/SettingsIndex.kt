@@ -74,6 +74,7 @@ object SettingsIndex {
         Entry(EnvCheckActivity::class.java, SettingsGlyph.ENV_CHECK, "Environment check", "Check what the terminal can use", RUNTIME, "termux"),
         Entry(PluginsActivity::class.java, SettingsGlyph.PLUGINS, "Plugins", "JavaScript plugins, and what each one may do", TOOLS, "extensions permissions"),
         Entry(ProcessesActivity::class.java, SettingsGlyph.PROCESSES, "Processes", "See and stop everything the app is running", RUNTIME),
+        Entry(ExperimentalActivity::class.java, SettingsGlyph.ADVANCED, "Experimental", "Features that are still being finished", "Experimental", "beta outside floating circle accessibility"),
         Entry(BackupActivity::class.java, SettingsGlyph.BACKUP, "Import and export", "Save or restore your settings as JSON", BACKUP),
         Entry(SettingsSyncActivity::class.java, SettingsGlyph.SYNC, "Settings sync", "Keep settings and snippets in step through a folder or file", BACKUP),
         Entry(UpdateAppActivity::class.java, SettingsGlyph.UPDATE, "Update App", "Check for updates and manage downloads", ABOUT, "version release"),

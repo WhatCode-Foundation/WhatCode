@@ -41,6 +41,9 @@ import com.whatcode.settings.sync.SettingsSync
  */
 abstract class SettingsPage(private val title: String) : Activity() {
 
+    /** The words in the top bar; a page that takes them from the string resources overrides this. */
+    protected open val pageTitle: String get() = title
+
     private var currentPalette: AppTheme.Palette? = null
 
     /** The colours of the theme that is showing. [rebuild] reads them again after the theme was changed on this page. */
@@ -601,7 +604,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
         val back = Icons.button(this, Icon.BACK, getString(R.string.common_back), colorText) { finish() }
         bar.addView(back, LinearLayout.LayoutParams(dp(48), dp(44)))
         bar.addView(TextView(this).apply {
-            text = title
+            text = pageTitle
             setTextColor(colorText)
             textSize = 19f
             typeface = Typeface.DEFAULT_BOLD

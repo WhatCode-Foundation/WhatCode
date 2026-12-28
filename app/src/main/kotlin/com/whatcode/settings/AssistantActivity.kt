@@ -47,10 +47,6 @@ class AssistantActivity : SettingsPage("Assistant") {
                 settings.orbHidden = !it
                 render()
             }
-            switchRow(getString(R.string.asst_phone_title), settings.phone, getString(R.string.asst_phone_note)) {
-                if (it) askForPhone() else settings.phone = false
-                render()
-            }
             service()
             small()
             permissions()
@@ -63,21 +59,6 @@ class AssistantActivity : SettingsPage("Assistant") {
             settings.reset()
             assistantPermissions(this).revokeAll()
         }
-    }
-
-    /** Says what is read and sent before the system's accessibility page is opened. */
-    private fun askForPhone() {
-        val dialog = com.whatcode.ui.AppTheme.dialogBuilder(this)
-            .setTitle(R.string.asst_phone_title)
-            .setMessage(R.string.asst_phone_disclosure)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.asst_phone_agree) { _, _ ->
-                settings.phone = true
-                render()
-                startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }
-            .show()
-        com.whatcode.ui.AppTheme.styleDialog(dialog, this)
     }
 
     /** What runs without asking; each can be turned off again here. */
