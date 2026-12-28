@@ -17,6 +17,7 @@
 - Pin tabs so **Close others** and **Close all** keep them ([`1a9ed02`](https://github.com/WhatCode-Foundation/WhatCode/commit/1a9ed02f9b87103c923705e3439afd4748712953))
 - The status bar shows the size of the selected text ([`1a9ed02`](https://github.com/WhatCode-Foundation/WhatCode/commit/1a9ed02f9b87103c923705e3439afd4748712953))
 - Drag the floating circle onto **×** to hide it ([`e6c7155`](https://github.com/WhatCode-Foundation/WhatCode/commit/e6c715565e392359fd575a00bfe3211858ad162f))
+- **Use outside WhatCode (Beta)**: circle and ask, approved phone steps ([`d769a63`](https://github.com/WhatCode-Foundation/WhatCode/commit/d769a63a41ec69a0083ac3ae55fa1aa953d038a7))
 
 ## 🚀 Improved
 
