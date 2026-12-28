@@ -10,7 +10,7 @@ class FeedFallbackTest {
     private val feed = """
         <feed>
           <entry>
-            <link rel="alternate" type="text/html" href="https://github.com/o/r/releases/tag/nightly"/>
+            <link rel="alternate" type="text/html" href="https://github.com/o/r/releases/tag/nightly-build"/>
             <title>Nightly 0.0.6-nightly.120</title>
           </entry>
           <entry>
@@ -33,8 +33,8 @@ class FeedFallbackTest {
         val r = releaseFromFeed(feed, "o/r", Channel.NIGHTLY)!!
         assertEquals("0.0.6-nightly.120", r.versionName)
         assertEquals(120, r.build)
-        assertEquals("https://github.com/o/r/releases/download/nightly/WhatCode-nightly.apk", r.apkUrl)
-        assertEquals("https://github.com/o/r/releases/download/nightly/WhatCode-nightly.apk.sha256", r.sha256Url)
+        assertEquals("https://github.com/o/r/releases/download/nightly-build/WhatCode-nightly.apk", r.apkUrl)
+        assertEquals("https://github.com/o/r/releases/download/nightly-build/WhatCode-nightly.apk.sha256", r.sha256Url)
     }
 
     @Test

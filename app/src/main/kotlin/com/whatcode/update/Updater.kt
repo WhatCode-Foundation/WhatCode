@@ -20,6 +20,9 @@ import java.util.Locale
 
 enum class Channel(val label: String) { STABLE("stable"), NIGHTLY("nightly") }
 
+/** The release tag of the nightly build. Not the branch's name, so that git can tell them apart. */
+const val NIGHTLY_TAG = "nightly-build"
+
 /** A published build on GitHub. [build] is the nightly build number, or -1 for a stable release. */
 data class Release(
     val channel: Channel,
@@ -69,7 +72,7 @@ internal fun releaseFromFeed(feed: String, repo: String, channel: Channel): Rele
         val build: Int
         val apkName: String
         if (nightly) {
-            if (tag != "nightly") continue
+            if (tag != NIGHTLY_TAG) continue
             val m = NIGHTLY_NAME.find(title) ?: continue
             version = m.groupValues[1]
             build = m.groupValues[2].toInt()
@@ -210,7 +213,7 @@ class Updater(context: Context) {
     private fun fetchFromApi(repo: String): Release? {
         val nightly = channel == Channel.NIGHTLY
         val url = if (nightly) {
-            "https://api.github.com/repos/$repo/releases/tags/nightly"
+            "https://api.github.com/repos/$repo/releases/tags/$NIGHTLY_TAG"
         } else {
             "https://api.github.com/repos/$repo/releases/latest"
         }
@@ -254,7 +257,7 @@ class Updater(context: Context) {
     /** The release notes of the installed version, or null if none are published. Blocks; call off the main thread. */
     fun fetchInstalledInfo(): ReleaseInfo? {
         val repo = repo ?: return null
-        val tag = if (installedChannel == Channel.NIGHTLY) "nightly" else "v$installedName"
+        val tag = if (installedChannel == Channel.NIGHTLY) NIGHTLY_TAG else "v$installedName"
         val rel = JSONObject(getText("https://api.github.com/repos/$repo/releases/tags/$tag", api = true) ?: return null)
         return ReleaseInfo(rel.optString("name"), rel.optString("body").trim())
     }

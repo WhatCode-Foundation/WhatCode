@@ -1,6 +1,6 @@
 name: Nightly
 
-# Every commit to the nightly branch replaces the "nightly" pre-release with a fresh build.
+# Every commit to the nightly branch replaces the "nightly-build" pre-release with a fresh build.
 on:
   push:
     branches: [nightly]
@@ -57,10 +57,12 @@ jobs:
             "Built from every commit to the nightly branch and not tested by hand. It may break. Choose the latest stable release for everyday use." \
             > "$RUNNER_TEMP/notes.md"
           # Recreate rather than edit, so the release date and tag always match this commit.
+          gh release delete nightly-build --cleanup-tag --yes || true
+          # The tag used to share the branch's name, which made "git push origin nightly" ambiguous.
           gh release delete nightly --cleanup-tag --yes || true
           # Installed copies of the app take the last APK of a release, so the universal one is uploaded last,
           # and the release stays a draft until everything is there.
-          gh release create nightly \
+          gh release create nightly-build \
             build/WhatCode-nightly-*.apk \
             build/WhatCode-nightly-*.apk.sha256 \
             --draft \
@@ -68,5 +70,5 @@ jobs:
             --prerelease \
             --title "Nightly ${VERSION_NAME}" \
             --notes-file "$RUNNER_TEMP/notes.md"
-          gh release upload nightly build/WhatCode-nightly.apk build/WhatCode-nightly.apk.sha256
-          gh release edit nightly --draft=false --prerelease
+          gh release upload nightly-build build/WhatCode-nightly.apk build/WhatCode-nightly.apk.sha256
+          gh release edit nightly-build --draft=false --prerelease

@@ -33,7 +33,7 @@ A development environment for Android: write, run and manage code on your phone.
 
 [Download the APK](https://github.com/WhatCode-Foundation/WhatCode/releases/latest) (Android 8.0 or newer).
 
-To try the newest changes early, get the [nightly build](https://github.com/WhatCode-Foundation/WhatCode/releases/tag/nightly). It is not tested by hand and may break.
+To try the newest changes early, get the [nightly build](https://github.com/WhatCode-Foundation/WhatCode/releases/tag/nightly-build). It is not tested by hand and may break.
 
 ## Links
 

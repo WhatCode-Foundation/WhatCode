@@ -25,7 +25,7 @@ export const repoUrl = repo ? `https://github.com/${repo}` : null
 // when the GitHub API is unavailable.
 export const STABLE_APK = 'WhatCode.apk'
 export const NIGHTLY_APK = 'WhatCode-nightly.apk'
-export const NIGHTLY_TAG = 'nightly'
+export const NIGHTLY_TAG = 'nightly-build'
 
 export const links = repo && {
   api: `https://api.github.com/repos/${repo}/releases?per_page=100`,
