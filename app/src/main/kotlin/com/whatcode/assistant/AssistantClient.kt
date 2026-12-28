@@ -23,7 +23,11 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
     ): Answer = withRetry(onRetry) {
         val request = buildRequest(prepared, small, maxTokens, stream = false)
         val endpoint = (if (small) settings.smallEndpoint else settings.endpoint)!!
-        val response = sendSafe(request, endpoint)
+        var response = sendSafe(request, endpoint)
+        // A model that cannot stop thinking refuses the request, so it is asked again the plain way.
+        if (response.status == 400 && quickOptions(small).isNotEmpty()) {
+            response = sendSafe(buildRequest(prepared, small, maxTokens, stream = false, quick = false), endpoint)
+        }
         if (Chat.isRetryableStatus(response.status)) {
             throw RetryableHttpException(response.status, response)
         }
@@ -47,16 +51,22 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
             val thinking = StringBuilder()
             var finishReason: String? = null
             var usage: TokenUsage? = null
+            val read: (String) -> Unit = read@{ line ->
+                val delta = Chat.parseSseLine(line) ?: return@read
+                if (delta.text.isNotEmpty()) text.append(delta.text)
+                if (delta.thinking.isNotEmpty()) thinking.append(delta.thinking)
+                if (delta.finishReason != null) finishReason = delta.finishReason
+                if (delta.usage != null) usage = delta.usage
+                if (delta.text.isNotEmpty() || delta.thinking.isNotEmpty()) {
+                    onDelta(text.toString(), thinking.toString())
+                }
+            }
             val fallback = try {
-                streamHttp.stream(request) { line ->
-                    val delta = Chat.parseSseLine(line) ?: return@stream
-                    if (delta.text.isNotEmpty()) text.append(delta.text)
-                    if (delta.thinking.isNotEmpty()) thinking.append(delta.thinking)
-                    if (delta.finishReason != null) finishReason = delta.finishReason
-                    if (delta.usage != null) usage = delta.usage
-                    if (delta.text.isNotEmpty() || delta.thinking.isNotEmpty()) {
-                        onDelta(text.toString(), thinking.toString())
-                    }
+                val first = streamHttp.stream(request, read)
+                if (first?.status == 400 && quickOptions(small).isNotEmpty()) {
+                    streamHttp.stream(buildRequest(prepared, small, maxTokens, stream = true, quick = false), read)
+                } else {
+                    first
                 }
             } catch (e: ConnectException) {
                 if (!endpoint.local) throw e
@@ -77,7 +87,7 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
         }
     }
 
-    private fun buildRequest(prepared: Prepared, small: Boolean, maxTokens: Int?, stream: Boolean): HostRequest {
+    private fun buildRequest(prepared: Prepared, small: Boolean, maxTokens: Int?, stream: Boolean, quick: Boolean = true): HostRequest {
         settings.missing()?.let { throw IOException(it) }
         val endpoint = (if (small) settings.smallEndpoint else settings.endpoint) ?: throw IOException("The address is not set.")
         val headers = linkedMapOf(
@@ -86,8 +96,16 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
             "User-Agent" to "WhatCode",
         )
         if (!endpoint.local) headers["Authorization"] = "Bearer " + (settings.key() ?: throw IOException("The key is not set."))
-        val model = if (small) settings.smallModel.ifEmpty { settings.model } else settings.model
-        return HostRequest("POST", endpoint.chatUrl, headers, Chat.body(model, prepared.messages, maxTokens, stream))
+        val extra = if (quick) quickOptions(small) else emptyMap()
+        return HostRequest("POST", endpoint.chatUrl, headers, Chat.body(modelFor(small), prepared.messages, maxTokens, stream, extra))
+    }
+
+    private fun modelFor(small: Boolean) = if (small) settings.smallModel.ifEmpty { settings.model } else settings.model
+
+    /** Only the Assistant is kept from thinking; the Agent's longer work may need it. */
+    private fun quickOptions(small: Boolean): Map<String, Any> {
+        val endpoint = (if (small) settings.smallEndpoint else settings.endpoint) ?: return emptyMap()
+        return if (settings.agent) emptyMap() else QuickReply.options(endpoint.host, modelFor(small))
     }
 
     private fun sendSafe(request: HostRequest, endpoint: Endpoint) = try {

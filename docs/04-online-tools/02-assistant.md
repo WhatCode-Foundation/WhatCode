@@ -18,6 +18,8 @@ The steps are the same on both pages; on the Agent page the switch is **Use the 
 
 A model name has no spaces and at most 100 characters. **Return to default** at the bottom of the page switches the assistant off and inline suggestions off, revokes every **Always accept** and forgets the address, the model, the small model and its address, and **Most text sent**. A saved key is kept for the address it was typed for; **Remove the key** deletes it.
 
+For OpenRouter, OpenAI, Gemini and Groq, the Assistant also asks the model not to think before answering, or to think as little as it allows. A model that refuses this is asked again the usual way. Other addresses are sent nothing extra.
+
 ## Assistant Bubble (Beta)
 
 The floating button is called **Assistant Bubble** and is in Beta.

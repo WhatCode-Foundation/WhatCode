@@ -39,6 +39,7 @@ object Chat {
         messages: List<ChatMessage>,
         maxTokens: Int? = null,
         stream: Boolean = false,
+        extra: Map<String, Any> = emptyMap(),
     ): String {
         val base = LinkedHashMap<String, Any>()
         base["model"] = model
@@ -58,6 +59,7 @@ object Chat {
         base["stream"] = stream
         if (stream) base["stream_options"] = mapOf("include_usage" to true)
         if (maxTokens != null) base["max_tokens"] = maxTokens
+        base.putAll(extra)
         return Json.write(base)
     }
 
