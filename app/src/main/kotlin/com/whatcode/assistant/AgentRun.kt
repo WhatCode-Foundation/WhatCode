@@ -147,6 +147,23 @@ object AgentRun {
 
     private fun memoryFile(context: Context) = File(home(context), "memory.md")
 
+    private fun configFile(context: Context) = File(context.noBackupFilesDir, "agent/${home(context).name}.json")
+
+    fun config(context: Context): String = configFile(context).let { if (it.isFile) it.readText() else "" }
+
+    /** Saves the hooks, helpers and servers; returns what is wrong with [text] instead, if anything. */
+    fun setConfig(context: Context, text: String): String? {
+        try {
+            AgentConfig.parse(text)
+        } catch (e: ToolError) {
+            return e.message
+        }
+        val file = configFile(context)
+        file.parentFile?.mkdirs()
+        file.writeText(text)
+        return null
+    }
+
     private fun checkpoints(context: Context) = Checkpoints(File(home(context), "${session.id}.ckpt"))
 
     fun checkpointList(context: Context): List<Checkpoints.Point> = checkpoints(context).list()
@@ -434,7 +451,13 @@ object AgentRun {
             ui.post { add(app, "step", app.getString(R.string.agent_job_ended, number, command.take(80))) }
         }
         val keeper = { file: File, bytes: ByteArray? -> points.keep(point, file, bytes) }
-        val stage = AgentStage(app, id, tools, AssistantClient(settings, wire), settings, chat, keeper) {
+        val config = try {
+            AgentConfig.parse(config(app))
+        } catch (e: ToolError) {
+            add(app, "step", app.getString(R.string.agent_config_bad, e.message.orEmpty()))
+            AgentConfig()
+        }
+        val stage = AgentStage(app, id, tools, AssistantClient(settings, wire), settings, chat, keeper, config) {
             pictures.get()?.toList().orEmpty().also { pictures.remove() }
         }
         stage.locked = planMode
@@ -448,6 +471,11 @@ object AgentRun {
                 // The system message is made anew each time, so it has the files and notes as they are now.
                 var system = Protocol.agent(tools.helpIndex(), tools.pluginIndex())
                 system += runCatching { ChatMemory.project(root) }.getOrDefault("")
+                if (config.helpers.isNotEmpty()) {
+                    system += "\nMore kinds of helper, from the person:\n" + config.helpers.values.joinToString("\n") {
+                        "${it.name}: ${it.instructions.lineSequence().first().take(120)}"
+                    } + "\n"
+                }
                 if (notes.isNotBlank()) system += "\n" + Protocol.data("Notes kept about this project", notes)
                 system += "\nUp to ${settings.maxHelpers} helpers can work at the same time. In bigger tasks, split the work into " +
                     "independent parts and put several run_subagent calls next to each other in one reply, so that they run together. " +
@@ -494,6 +522,7 @@ object AgentRun {
         private val settings: AssistantSettings,
         private val chat: File,
         private val checkpoint: (File, ByteArray?) -> Unit,
+        private val config: AgentConfig,
         private val pictures: () -> List<String>,
     ) : Stage {
         private var started = 0
@@ -607,13 +636,36 @@ object AgentRun {
             TODO -> todo(call.arg("todos"))
             UI_TOOL -> proposeUi(call)
             "edit_file" -> edit(call)
-            SubAgent.TOOL -> delegate(SubAgent.from(call))
+            SubAgent.TOOL -> delegate(SubAgent.from(call, config.helpers))
+            "run_command" -> hooked(call, covered(call, tools.plan(call)))
             else -> {
                 if (call.tool !in TOOLS && !call.tool.startsWith(AppTools.PLUGIN_PREFIX)) {
                     throw ToolError("The agent has no tool called ${call.tool}. Moving around the app is the orb's work.")
                 }
                 covered(call, tools.plan(call))
             }
+        }
+
+        /** [step], run only when the hooks before a commit pass, if [call] makes one. */
+        private fun hooked(call: ToolCall, step: Step): Step {
+            if (config.beforeCommit.isEmpty() || !AgentConfig.commits(call.arg("command"))) return step
+            return Step(step.kind, step.title, step.detail, step.target) {
+                for (hook in config.beforeCommit) {
+                    val (passed, words) = tools.hook(hook)
+                    if (!passed) throw ToolError("The hook \"$hook\" failed, so the command did not run:\n$words")
+                }
+                step.run()
+            }.also { it.free = step.free }
+        }
+
+        /** What the hooks after a write of [file] have to say. */
+        private fun afterEdit(file: File): String {
+            val relative = runCatching { file.relativeTo(project().canonicalFile).path }.getOrDefault(file.name)
+            return config.afterEdit.filter { Transcript.globRegex(it.files).matches(relative) }.mapNotNull { hook ->
+                val (passed, words) = tools.hook(hook.command, file)
+                if (passed && words.isEmpty()) null
+                else "Hook \"${hook.command}\" ${if (passed) "says" else "failed"}:\n$words"
+            }.joinToString("\n")
         }
 
         private fun delegate(sub: SubAgent): Step {
@@ -748,7 +800,7 @@ object AgentRun {
             }
 
             override fun plan(call: ToolCall): Step {
-                if (call.tool !in sub.kind.tools) throw ToolError("This helper has no tool called ${call.tool}.")
+                if (call.tool !in sub.tools) throw ToolError("This helper has no tool called ${call.tool}.")
                 if (call.tool in WEB_TOOLS) return web!!.plan(call)
                 // File changes and commands go the agent's way, so they are reviewed and can be undone.
                 if (call.tool !in LOCKED) return this@AgentStage.plan(call)
@@ -825,12 +877,13 @@ object AgentRun {
             val seen = held()
             val title = if (write) REVIEW + file.name else step.title
             val detail = if (write) changes(file, call.arg("content")) else step.detail
-            return Step(ActionKind.REVIEW, title, detail) {
+            return Step(ActionKind.REVIEW, title, detail) review@{
                 if (!seen.contentEquals(held())) throw ToolError("${file.name} changed while this waited. Read it again.")
                 keep(file)
                 val result = step.run()
-                val problems = if (write) tools.checked(file) else null
-                if (problems == null) result else result + "\n" + problems
+                if (!write) return@review result
+                val hooks = afterEdit(file)
+                listOfNotNull(result, hooks.ifEmpty { null }, tools.checked(file)).joinToString("\n")
             }.also { it.free = write && approved && rest }
         }
 

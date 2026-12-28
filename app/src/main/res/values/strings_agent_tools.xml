@@ -11,4 +11,6 @@
     <string name="agent_restored_code">Restored %1$d files to an earlier checkpoint.</string>
     <string name="agent_restored_code_failed">%1$d files could not be restored.</string>
     <string name="agent_plan_mode">Plan</string>
+    <string name="agent_config">Hooks, helpers and MCP</string>
+    <string name="agent_config_bad">The hooks, helpers and MCP settings are not used: %1$s</string>
 </resources>

@@ -597,6 +597,19 @@ class AppTools(
         }
     }
 
+    /** Runs a hook of the person in the built-in Linux, with FILE set to [file]. True with its words when it passed. */
+    fun hook(command: String, file: File? = null): Pair<Boolean, String> {
+        val context = activity().applicationContext
+        if (!BuiltinEnv.isInstalled(context)) return false to "Hooks need the built-in terminal."
+        val folder = files().resolve("").path
+        val named = file?.let { "FILE='" + it.path.replace("'", "'\\''") + "'; export FILE; " }.orEmpty()
+        val launch = BuiltinEnv.proot(context).launch(
+            listOf("/bin/sh", "-c", named + command), cwd = folder, hostEnv = BuiltinEnv.hostEnv(), binds = listOf(folder),
+        )
+        val out = sandbox.process(launch.argv, launch.env, HOOK_MS, keepEnd = true)
+        return out.endsWith("Exit code 0.") to out.removeSuffix("Exit code 0.").trim()
+    }
+
     private fun jobs(): Jobs = jobs ?: throw ToolError("Commands cannot be left running here.")
 
     private fun shell(command: String, background: Boolean = false): Step {
@@ -641,6 +654,7 @@ class AppTools(
             "open_file" to "path", "create_folder" to "path", "check_code" to "path", "web_search" to "query", "web_fetch" to "url", "job_output" to "id", "job_stop" to "id", "run_command" to "command", "run_code" to "code",
         )
         private const val TOOL_WAITS = 150
+        private const val HOOK_MS = 120_000L
         private val PICTURES = setOf("png", "jpg", "jpeg", "gif", "webp")
         private const val MAX_PICTURE = 4_000_000L
         private const val OWN_PAGE = ".settings.AssistantActivity"

@@ -24,7 +24,7 @@ class SubAgentTest {
     @Test
     fun helpersCanEditButStartNoHelpers() {
         for (kind in SubAgent.Kind.values()) {
-            assertTrue("write_file" in kind.tools)
+            assertTrue(("write_file" in kind.tools) == (kind != SubAgent.Kind.EXPLORE))
             assertFalse(SubAgent.TOOL in kind.tools)
         }
     }

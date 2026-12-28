@@ -1496,6 +1496,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 str(R.string.agent_memory_title),
                 str(R.string.agent_menu_review),
                 str(R.string.agent_checkpoints),
+                str(R.string.agent_config),
             ),
         ) { i ->
             if (i in 1..2 && AgentRun.working != null) return@choose
@@ -1510,9 +1511,35 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 }
                 5 -> memory()
                 6 -> Assistant.app()?.assistantReview()
-                else -> checkpoints()
+                7 -> checkpoints()
+                else -> configure()
             }
         }
+    }
+
+    private fun configure(text: String = AgentRun.config(activity.applicationContext)) {
+        val box = EditText(activity).apply {
+            setText(text)
+            hint = AgentConfig.EXAMPLE
+            textSize = 12f
+            typeface = Typeface.MONOSPACE
+            gravity = Gravity.TOP
+            minLines = 10
+            maxLines = 16
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        }
+        val dialog = AppTheme.dialogBuilder(activity).setTitle(str(R.string.agent_config)).setView(box)
+            .setPositiveButton(str(R.string.common_save)) { _, _ ->
+                val typed = box.text.toString()
+                val wrong = AgentRun.setConfig(activity.applicationContext, typed)
+                if (wrong != null) {
+                    Toast.makeText(activity, wrong, Toast.LENGTH_LONG).show()
+                    // Open again, so that nothing typed is lost.
+                    configure(typed)
+                }
+            }
+            .setNegativeButton(str(R.string.common_cancel), null).show()
+        AppTheme.styleDialog(dialog, activity)
     }
 
     private fun checkpoints() {
