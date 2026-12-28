@@ -21,10 +21,10 @@ class ProjectFiles(folder: File) {
         return if (all.size > MAX_ENTRIES) "$shown\n(${all.size - MAX_ENTRIES} more)" else shown.ifEmpty { "(empty)" }
     }
 
-    fun read(path: String): String {
+    fun read(path: String, most: Long = MAX_BYTES): String {
         val file = resolve(path)
         if (!file.isFile) throw ToolError("There is no such file.")
-        if (file.length() > MAX_BYTES) throw ToolError("That file is too large.")
+        if (file.length() > most) throw ToolError("That file is too large. Give offset and limit to read a part of it.")
         return file.readText()
     }
 
@@ -64,8 +64,11 @@ class ProjectFiles(folder: File) {
         }
     }
 
-    private companion object {
-        const val MAX_ENTRIES = 300
+    companion object {
+        private const val MAX_ENTRIES = 300
         const val MAX_BYTES = 200_000L
+
+        /** The largest file a part of which can be read. */
+        const val MAX_PART = 4_000_000L
     }
 }

@@ -357,9 +357,18 @@ object AgentRun {
         AgentService.start(app)
         refresh()
         val help = assistantHelp(app)
-        val tools = AppTools(box, help, commandTimeoutMs = 600_000, keepEnd = true)
+        // Each thread, the agent's or a helper's, takes back only the pictures it opened itself.
+        val pictures = ThreadLocal<ArrayList<String>>()
+        val seeing: ((String) -> Unit)? = if (settings.vision) {
+            { url -> (pictures.get() ?: ArrayList<String>().also { pictures.set(it) }).add(url) }
+        } else {
+            null
+        }
+        val tools = AppTools(box, help, commandTimeoutMs = 600_000, keepEnd = true, numbered = true, onImage = seeing)
         val chat = File(home(app), "${session.id}.chat")
-        val stage = AgentStage(app, id, tools, AssistantClient(settings, wire), settings, chat)
+        val stage = AgentStage(app, id, tools, AssistantClient(settings, wire), settings, chat) {
+            pictures.get()?.toList().orEmpty().also { pictures.remove() }
+        }
         activeStage = stage
         val notes = memory(app)
         val root = File(folder!!)
@@ -410,8 +419,11 @@ object AgentRun {
         private val client: AssistantClient,
         private val settings: AssistantSettings,
         private val chat: File,
+        private val pictures: () -> List<String>,
     ) : Stage {
         private var started = 0
+
+        override fun pendingImages(): List<String> = pictures()
 
         override val helperLimit: Int get() = settings.maxHelpers
 
@@ -678,7 +690,7 @@ object AgentRun {
                 )
             }
 
-            override fun pendingImages(): List<String> = web?.drainImages().orEmpty()
+            override fun pendingImages(): List<String> = web?.drainImages().orEmpty() + this@AgentStage.pendingImages()
 
             override fun say(text: String) {
                 report = text

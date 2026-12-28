@@ -110,7 +110,9 @@ object Protocol {
                 "Tools and their args:\n" +
                 "make_plan {summary, steps, files, commands}: files and commands are one per line. Those exact files may " +
                 "then be written and those exact commands run without asking again\n" +
-                "list_files {path}\nread_file {path, offset, limit}: offset and limit are lines, only for long files\nglob {pattern}: find files, such as **/*.js\nsearch {pattern}: find text in files\n" +
+                "list_files {path}\nread_file {path, offset, limit}: each line comes after its number and a tab, which are not part of the " +
+                "file. offset and limit are lines, only for long files. It also opens pictures\nglob {pattern}: find files, such as **/*.js\n" +
+                "search {pattern, glob}: find lines by regular expression or plain text, ignoring case; glob limits the files\n" +
                 "edit_file {path, old, new, all}: replace old, exactly as in the file, with new. Prefer it for small changes\n" +
                 "write_file {path, content}: the whole new content\ncreate_folder {path}\n" +
                 "todo_write {todos}: the task list the person sees, one per line starting with [ ], [~] (doing) or [x]. " +

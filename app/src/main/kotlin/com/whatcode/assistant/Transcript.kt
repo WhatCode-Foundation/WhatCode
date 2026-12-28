@@ -90,6 +90,7 @@ object Transcript {
 
     const val NOTHING = "Nothing found"
     private const val MAX_FOUND = 100
+    private const val MAX_SEARCHED = 2_000_000L
     private const val MAX_ARG_DETAIL = 6_000
     private const val MAX_RESULT_DETAIL = 16_000
     private val SKIPPED = setOf(".git", "node_modules", "build", ".gradle")
@@ -98,26 +99,42 @@ object Transcript {
         .onEnter { it == root || (it.name !in SKIPPED && it.canonicalFile.startsWith(root.canonicalFile)) }
         .filter { it.isFile && it.canonicalFile.startsWith(root.canonicalFile) }
 
-    /** Lines of the files below [root] that hold [pattern], whatever its case. */
-    fun search(root: File, pattern: String): String {
+    /**
+     * Lines of the files below [root] that fit [pattern], a regular expression or plain text, whatever its case. With
+     * [only], a glob, just those files are searched: by their name, or by their path when it holds a `/`.
+     */
+    fun search(root: File, pattern: String, only: String = ""): String {
         if (pattern.isEmpty()) throw ToolError("Give the text to look for.")
+        val regex = runCatching { Regex(pattern, RegexOption.IGNORE_CASE) }.getOrNull()
+        val wanted = if (only.isBlank()) null else globRegex(only.trim())
         val found = ArrayList<String>()
+        var skipped = 0
         for (file in files(root)) {
-            if (file.length() > 200_000 || found.size >= MAX_FOUND) continue
+            if (found.size >= MAX_FOUND) break
+            val relative = file.relativeTo(root).path
+            if (wanted != null && !wanted.matches(if ('/' in only) relative else file.name)) continue
+            if (file.length() > MAX_SEARCHED) {
+                skipped++
+                continue
+            }
             val text = runCatching { file.readText() }.getOrNull() ?: continue
             if ('\u0000' in text) continue
-            text.lineSequence().forEachIndexed { i, line ->
-                if (found.size < MAX_FOUND && line.contains(pattern, ignoreCase = true)) {
-                    found.add("${file.relativeTo(root).path}:${i + 1}: ${line.trim().take(160)}")
-                }
+            var number = 0
+            for (line in text.lineSequence()) {
+                number++
+                if (!line.contains(pattern, ignoreCase = true) && regex?.containsMatchIn(line) != true) continue
+                found.add("$relative:$number: ${line.trim().take(160)}")
+                if (found.size >= MAX_FOUND) break
             }
         }
-        return found.joinToString("\n").ifEmpty { NOTHING }
+        var out = found.joinToString("\n").ifEmpty { NOTHING }
+        if (found.size >= MAX_FOUND) out += "\n(stopped at $MAX_FOUND matches: narrow the pattern or give a glob)"
+        if (skipped > 0) out += "\n($skipped very large files were not searched)"
+        return out
     }
 
-    /** Files below [root] whose path fits [pattern], where `*` is part of a name and `**` any folders. */
-    fun glob(root: File, pattern: String): String {
-        if (pattern.isEmpty()) throw ToolError("Give a pattern such as **/*.js.")
+    /** The pattern of a glob, where `*` is part of a name and `**` any folders. */
+    fun globRegex(pattern: String): Regex {
         val regex = StringBuilder()
         var i = 0
         while (i < pattern.length) {
@@ -130,7 +147,26 @@ object Transcript {
             }
             i++
         }
-        val match = Regex(regex.toString())
+        return Regex(regex.toString())
+    }
+
+    /** [text] with each line's number and a tab before it, the first being [from]. */
+    fun numbered(text: String, from: Int = 1): String =
+        text.split('\n').mapIndexed { i, line -> "${from + i}\t$line" }.joinToString("\n")
+
+    private val NUMBER = Regex("^\\s*\\d+\t")
+
+    /** [text] without the line numbers of [numbered], or null when some line has none. */
+    private fun unnumbered(text: String): String? {
+        val lines = text.trimEnd('\n').split('\n')
+        if (!lines.all { NUMBER.containsMatchIn(it) }) return null
+        return lines.joinToString("\n") { it.replaceFirst(NUMBER, "") }
+    }
+
+    /** Files below [root] whose path fits [pattern], where `*` is part of a name and `**` any folders. */
+    fun glob(root: File, pattern: String): String {
+        if (pattern.isEmpty()) throw ToolError("Give a pattern such as **/*.js.")
+        val match = globRegex(pattern)
         return files(root).map { it.relativeTo(root).path }.filter { match.matches(it) }.take(MAX_FOUND)
             .joinToString("\n").ifEmpty { NOTHING }
     }
@@ -139,7 +175,12 @@ object Transcript {
     fun edit(text: String, old: String, new: String, all: Boolean): String {
         if (old.isEmpty()) throw ToolError("old is empty. Use write_file for a new file.")
         val count = text.split(old).size - 1
-        if (count == 0) return editLoosely(text, old, new) ?: throw ToolError("old is not in the file. Read it again.")
+        if (count == 0) {
+            editLoosely(text, old, new)?.let { return it }
+            // Line numbers from a read, copied along by mistake.
+            val bare = unnumbered(old) ?: throw ToolError("old is not in the file. Read it again.")
+            return edit(text, bare, unnumbered(new) ?: new, all)
+        }
         if (count > 1 && !all) throw ToolError("old is there $count times. Give more of it, or set all to true.")
         return text.replace(old, new)
     }

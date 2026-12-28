@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.util.Base64
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AbsListView
@@ -92,6 +93,10 @@ class AppTools(
     private val help: HelpPages,
     private val commandTimeoutMs: Long = 60_000,
     private val keepEnd: Boolean = false,
+    /** Whether read_file puts the number of each line before it. */
+    private val numbered: Boolean = false,
+    /** Takes a picture that read_file opened, as a data URL; null when the model cannot see pictures. */
+    private val onImage: ((String) -> Unit)? = null,
 ) {
 
     private var seen: List<Element> = emptyList()
@@ -187,19 +192,15 @@ class AppTools(
             val files = files()
             Step(ActionKind.READ_FILES, "List a folder", files.resolve(path).path) { files.list(path) }
         }
-        "read_file" -> call.arg("path").let { path ->
-            val files = files()
-            val full = files.resolve(path).path
-            val text = onMain { Assistant.app()?.assistantBuffer(full) }?.take(ReviewController.MAX_BYTES.toInt()) ?: files.read(path)
-            val part = Transcript.lines(text, call.arg("offset"), call.arg("limit"))
-            Step(ActionKind.READ_FILES, "Read " + files.resolve(path).name, "${files.resolve(path).path}\n\n$part") { part }
-        }
+        "read_file" -> readFile(call.arg("path"), call.arg("offset"), call.arg("limit"))
         "search", "glob" -> {
             val root = files().resolve("")
             val pattern = call.arg("pattern")
+            val only = call.arg("glob")
             val grep = call.tool == "search"
-            Step(ActionKind.READ_FILES, if (grep) "Search the files" else "Find files", pattern) {
-                if (grep) Transcript.search(root, pattern) else Transcript.glob(root, pattern)
+            val detail = if (grep && only.isNotBlank()) "$pattern\nIn $only" else pattern
+            Step(ActionKind.READ_FILES, if (grep) "Search the files" else "Find files", detail) {
+                if (grep) Transcript.search(root, pattern, only) else Transcript.glob(root, pattern)
             }
         }
         "write_file" -> changing(saved(call.arg("path")).write(call.arg("path"), call.arg("content")))
@@ -213,6 +214,28 @@ class AppTools(
         SKILL_TOOL -> skill(call.arg("name"))
         else ->
             if (call.tool.startsWith(PLUGIN_PREFIX)) pluginTool(call) else throw ToolError("There is no tool called ${call.tool}.")
+    }
+
+    private fun readFile(path: String, offset: String, limit: String): Step {
+        val files = files()
+        val file = files.resolve(path)
+        if (file.extension.lowercase() in PICTURES && file.isFile) return readPicture(file)
+        val most = if (offset.isBlank() && limit.isBlank()) ProjectFiles.MAX_BYTES else ProjectFiles.MAX_PART
+        val text = onMain { Assistant.app()?.assistantBuffer(file.path) }?.take(ReviewController.MAX_BYTES.toInt())
+            ?: files.read(path, most)
+        var part = Transcript.lines(text, offset, limit)
+        if (numbered) part = Transcript.numbered(part, offset.toIntOrNull()?.coerceAtLeast(1) ?: 1)
+        return Step(ActionKind.READ_FILES, "Read " + file.name, "${file.path}\n\n$part") { part }
+    }
+
+    private fun readPicture(file: File): Step {
+        val take = onImage ?: throw ToolError("Pictures can only be read when the setting for models that see pictures is on.")
+        if (file.length() > MAX_PICTURE) throw ToolError("That picture is too large to send.")
+        val type = file.extension.lowercase().let { if (it == "jpg") "jpeg" else it }
+        return Step(ActionKind.READ_FILES, "Look at " + file.name, file.path) {
+            take("data:image/$type;base64," + Base64.encodeToString(file.readBytes(), Base64.NO_WRAP))
+            "The picture ${file.name} is attached to the next message."
+        }
     }
 
     /** [block] on the main thread, unless Stop was pressed while it waited its turn. */
@@ -566,6 +589,8 @@ class AppTools(
             "open_file" to "path", "create_folder" to "path", "run_command" to "command", "run_code" to "code",
         )
         private const val TOOL_WAITS = 150
+        private val PICTURES = setOf("png", "jpg", "jpeg", "gif", "webp")
+        private const val MAX_PICTURE = 4_000_000L
         private const val OWN_PAGE = ".settings.AssistantActivity"
         private const val SETTLE_MS = 450L
     }
