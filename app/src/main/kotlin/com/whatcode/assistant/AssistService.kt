@@ -992,6 +992,7 @@ class AssistPanel(private val context: Context, private val host: Host) {
     private fun next(request: String, done: MutableList<String>) {
         val screen = PhoneActions.describe(seen.map { it.info }, assistantSettings(context).maxChars)
         var body = "The request: $request\n\n" + Protocol.data("The screen", screen) + earlier()
+        if (seen.isEmpty()) body += "\n\nThe screen could not be read. If the request is about what is on it, say: " + context.getString(noScreen())
         if (done.isNotEmpty()) body += "\n\nSteps done so far:\n" + done.joinToString("\n")
         send(listOf(ChatMessage("system", PhoneActions.SYSTEM + PersonalTools.prompt(context)), ChatMessage("user", body))) { answer ->
             val reply = Protocol.parse(answer)
@@ -1013,6 +1014,13 @@ class AssistPanel(private val context: Context, private val host: Host) {
         }
     }
 
+    /** Why there is no text from the screen, as what the person can do about it. */
+    private fun noScreen() = when {
+        !assistantSettings(context).phone -> R.string.asst_screen_off
+        host is WakeActivity -> R.string.asst_screen_not_assistant
+        else -> R.string.asst_phone_no_screen_text
+    }
+
     /** A layer to draw a circle on; what lies inside it is what the question is about. */
     private fun circle() {
         close()
@@ -1020,7 +1028,11 @@ class AssistPanel(private val context: Context, private val host: Host) {
         http?.cancel()
         asked = null
         spoken = false
-        if (seen.isEmpty()) return tell(context.getString(R.string.asst_phone_no_screen_text))
+        if (seen.isEmpty()) {
+            // Shown and not saved to the chat, so trying again does not pile up the same message.
+            show(context.getString(noScreen()))
+            return
+        }
         root?.windowToken?.let { context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it, 0) }
         val ink = InkView(context).apply { colors(palette) }
         val layer = FrameLayout(context).apply {

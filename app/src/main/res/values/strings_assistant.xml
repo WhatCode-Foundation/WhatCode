@@ -167,6 +167,8 @@
     <string name="asst_look_sheet">Bottom sheet</string>
     <string name="asst_phone_circle_hint">Circle or tap something</string>
     <string name="asst_phone_nothing_there">There is no readable text there.</string>
+    <string name="asst_screen_off">I can\'t read this screen. Turn on Assistant Bubble outside WhatCode in Settings > Tools > Assistant, under Experimental.</string>
+    <string name="asst_screen_not_assistant">I can\'t read this screen. Make WhatCode the phone\'s digital assistant app to allow it.</string>
     <string name="asst_phone_no_screen_text">The phone did not share this screen. In the digital assistant settings, allow using text from the screen.</string>
     <string name="asst_phone_voice_error">Voice input failed (error %1$d).</string>
     <string name="asst_phone_try_again">%1$s\nTap the orb to try again.</string>
