@@ -1,5 +1,6 @@
 package com.whatcode.plugins
 
+import com.whatcode.ui.ui
 import android.content.Context
 import android.graphics.Typeface
 import android.os.Handler
@@ -203,9 +204,9 @@ object PluginUi {
             background = AppTheme.rounded(context, dangerFill(p), 14f, danger(p), 2f)
             setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14))
         }
-        box.addView(text(context, p, "⚠ $heading", 16f, danger(p), bold = true))
+        box.addView(text(context, p, "⚠ ${context.ui(heading)}", 16f, danger(p), bold = true))
         for (item in items) {
-            box.addView(text(context, p, "• $item", 14f, p.text).apply { setPadding(0, dp(context, 6), 0, 0) })
+            box.addView(text(context, p, "• ${context.ui(item)}", 14f, p.text).apply { setPadding(0, dp(context, 6), 0, 0) })
         }
         return box
     }
@@ -224,13 +225,13 @@ object PluginUi {
             setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14))
         }
         if (line.strong) card.addView(text(context, p, context.getString(R.string.plg_strong_warning_badge), 11f, danger(p), bold = true).apply { letterSpacing = 0.1f })
-        card.addView(text(context, p, line.title, 16f, p.text, bold = true))
-        card.addView(text(context, p, line.description, 14f, p.text).apply { setPadding(0, dp(context, 4), 0, 0) })
+        card.addView(text(context, p, context.ui(line.title), 16f, p.text, bold = true))
+        card.addView(text(context, p, context.ui(line.description), 14f, p.text).apply { setPadding(0, dp(context, 4), 0, 0) })
         card.addView(text(context, p, context.getString(R.string.plg_card_why, line.reason), 13f, p.muted).apply { setPadding(0, dp(context, 4), 0, 0) })
         line.warning?.let { w ->
-            card.addView(text(context, p, "⚠ $w", 14f, danger(p), bold = true).apply { setPadding(0, dp(context, 8), 0, 0) })
+            card.addView(text(context, p, "⚠ ${context.ui(w)}", 14f, danger(p), bold = true).apply { setPadding(0, dp(context, 8), 0, 0) })
         }
-        line.riskyNote?.let { card.addView(text(context, p, it, 13f, p.muted).apply { setPadding(0, dp(context, 8), 0, 0) }) }
+        line.riskyNote?.let { card.addView(text(context, p, context.ui(it), 13f, p.muted).apply { setPadding(0, dp(context, 8), 0, 0) }) }
         if (firstUse) {
             card.addView(text(context, p, context.getString(R.string.plg_card_first_use), 13f, p.muted).apply { setPadding(0, dp(context, 6), 0, 0) })
         }

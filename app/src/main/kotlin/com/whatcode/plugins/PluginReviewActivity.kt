@@ -1,5 +1,6 @@
 package com.whatcode.plugins
 
+import com.whatcode.ui.ui
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -162,13 +163,13 @@ class PluginReviewActivity : SettingsPage("Review plugin") {
                     )
                 } else {
                     content.addView(muted(line.title).apply { setTextColor(colorText) })
-                    line.details.forEach { content.addView(muted(getString(R.string.plg_bullet_item, it))) }
+                    line.details.forEach { content.addView(muted(getString(R.string.plg_bullet_item, ui(it)))) }
                 }
             }
         }
 
         content.addView(sectionTitle(getString(R.string.plg_section_when_starts)))
-        m.whenItStarts().forEach { content.addView(muted(getString(R.string.plg_bullet_item, it))) }
+        m.whenItStarts().forEach { content.addView(muted(getString(R.string.plg_bullet_item, ui(it)))) }
         if (m.autoUpdate) content.addView(muted(getString(R.string.plg_review_auto_update_note)).apply { setPadding(0, dp(8), 0, 0) })
 
         problem?.let { content.addView(muted(it).apply { setPadding(0, dp(16), 0, 0); setTextColor(PluginUi.danger(palette)) }) }

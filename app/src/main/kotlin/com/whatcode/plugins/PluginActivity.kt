@@ -129,7 +129,7 @@ class PluginActivity : SettingsPage("Plugin") {
         content.addView(muted(getString(R.string.plg_saved_data, data.keyCount(), (data.usedBytes() + 1023) / 1024, PluginData.MAX_BYTES / 1024)))
 
         content.addView(sectionTitle(getString(R.string.plg_section_when_starts)))
-        m.whenItStarts().forEach { content.addView(muted(getString(R.string.plg_bullet_item, it))) }
+        m.whenItStarts().forEach { content.addView(muted(getString(R.string.plg_bullet_item, ui(it)))) }
 
         running(m.id)
         limits(plugin)
