@@ -23,7 +23,6 @@ import com.whatcode.plugins.runtime.HookReply
 import com.whatcode.plugins.runtime.NativeJsEngine
 import com.whatcode.settings.AppearanceSettings
 import com.whatcode.settings.AssistantActivity
-import com.whatcode.settings.ExperimentalActivity
 import com.whatcode.settings.SettingsActivity
 import com.whatcode.settings.UserThemes
 import com.whatcode.terminal.BuiltinEnv
@@ -122,9 +121,9 @@ class AppTools(
     }
 
     /** The pages that hold the assistant's own switches. */
-    private fun ownPage(screen: Any?) = screen is AssistantActivity || screen is ExperimentalActivity
+    private fun ownPage(screen: Any?) = screen is AssistantActivity
 
-    private fun allowedCommand(id: String) = !id.startsWith("assistant.") && !id.endsWith("AssistantActivity") && !id.endsWith("AgentSettingsActivity") && !id.endsWith("ExperimentalActivity")
+    private fun allowedCommand(id: String) = !id.startsWith("assistant.") && !id.endsWith("AssistantActivity") && !id.endsWith("AgentSettingsActivity")
 
     fun helpIndex(): String = help.index()
 
@@ -669,7 +668,7 @@ class AppTools(
         private const val HOOK_MS = 120_000L
         private val PICTURES = setOf("png", "jpg", "jpeg", "gif", "webp")
         private const val MAX_PICTURE = 4_000_000L
-        private val OWN_PAGES = setOf(".settings.AssistantActivity", ".settings.AgentSettingsActivity", ".settings.ExperimentalActivity")
+        private val OWN_PAGES = setOf(".settings.AssistantActivity", ".settings.AgentSettingsActivity")
         private const val SETTLE_MS = 450L
     }
 }

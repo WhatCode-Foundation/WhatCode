@@ -34,6 +34,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class RemoteFilesActivity : SettingsPage("Remote files") {
 
+    override val emptyExperimental: Boolean get() = false
+
     private val ui = Handler(Looper.getMainLooper())
     private val store by lazy { remoteStore(this) }
     private val link by lazy { remoteLink(this) }

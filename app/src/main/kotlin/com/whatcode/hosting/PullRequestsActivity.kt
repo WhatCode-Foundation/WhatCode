@@ -22,6 +22,8 @@ import com.whatcode.ui.SettingsPage
  */
 class PullRequestsActivity : SettingsPage("Pull requests and CI") {
 
+    override val emptyExperimental: Boolean get() = false
+
     /** What was read from the service; [checks] is null when the current commit could not be looked up. */
     private class Loaded(
         val project: HostProject,

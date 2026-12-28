@@ -24,6 +24,8 @@ import java.io.IOException
  */
 class PluginAddActivity : SettingsPage("Add plugin") {
 
+    override val emptyExperimental: Boolean get() = false
+
     private val store by lazy { PluginHub.store(this) }
     private val client = RepoClient(HttpsWeb)
     private var link: PluginLink? = null

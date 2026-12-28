@@ -653,6 +653,8 @@
     <string name="ui_type_number_range">Type a number from %1$d to %2$d.</string>
     <string name="ui_return_default">Return to default</string>
     <string name="ui_defaults">DEFAULTS</string>
+    <string name="ui_experimental">Experimental</string>
+    <string name="ui_experimental_none">Nothing experimental here yet.</string>
     <string name="ui_return">Return</string>
     <string name="ui_hex_color_desc">Hex color for %1$s</string>
     <string name="ui_red">Red</string>

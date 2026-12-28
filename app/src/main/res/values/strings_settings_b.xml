@@ -93,13 +93,8 @@
     <string name="set_b_hub_terminal_desc">Termux, the server, sessions, look and keys</string>
     <string name="set_b_hub_plugins_title">Plugins</string>
     <string name="set_b_hub_plugins_desc">JavaScript plugins, and what each one may do</string>
-    <string name="set_b_hub_group_experimental">EXPERIMENTAL</string>
-    <string name="set_experimental_title">Experimental</string>
-    <string name="set_experimental_desc">Features that are still being finished</string>
     <string name="set_experimental_about">These features are not finished. They may change, break or be removed.</string>
     <string name="set_experimental_needs_assistant">Turn on the assistant first, in Settings &gt; Tools &gt; Assistant.</string>
-    <string name="set_experimental_reset_question">Turn off all experimental features?</string>
-    <string name="set_experimental_reset_done">Experimental features are off.</string>
     <string name="set_b_hub_group_runtime">RUNTIME AND TOOLS</string>
     <string name="set_b_hub_debuggers_title">Debuggers</string>
     <string name="set_b_hub_debuggers_desc">Install or remove the Python and Node.js debuggers</string>

@@ -23,6 +23,7 @@
 ## ⚙️ Changed
 
 - The Agent and the Assistant now have separate settings. An address or key saved in one fills the other only where it is empty
+- Every settings page now ends with an Experimental section, and Assistant Bubble outside WhatCode moved from the Experimental page, which is gone, to Settings > Tools > Assistant
 
 
 ## 🧩 Bug fixes

@@ -1134,8 +1134,6 @@ object UiText {
             put("JavaScript plugins, and what each one may do", R.string.sx_javascript_plugins_and_what_each_one_may_do)
             put("Processes", R.string.sx_processes)
             put("See and stop everything the app is running", R.string.sx_see_and_stop_everything_the_app_is_running)
-            put("Experimental", R.string.sx_experimental)
-            put("Features that are still being finished", R.string.sx_features_that_are_still_being_finished)
             put("Import and export", R.string.sx_import_and_export)
             put("Save or restore your settings as JSON", R.string.sx_save_or_restore_your_settings_as_json)
             put("Backup", R.string.sx_backup)

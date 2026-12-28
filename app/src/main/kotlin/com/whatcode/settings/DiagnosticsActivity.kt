@@ -17,6 +17,8 @@ import com.whatcode.ui.SettingsPage
  */
 class DiagnosticsActivity : SettingsPage("Share diagnostics") {
 
+    override val emptyExperimental: Boolean get() = false
+
     private var report: String? = null
     private var failed = false
 

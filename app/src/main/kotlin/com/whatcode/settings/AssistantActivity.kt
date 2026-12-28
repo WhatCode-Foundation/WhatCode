@@ -9,6 +9,9 @@ import com.whatcode.assistant.ModelPicker
 import com.whatcode.hosting.HttpsHostHttp
 import com.whatcode.ui.ThemedPopup
 import android.view.ViewGroup
+import com.whatcode.ui.AppTheme
+import android.provider.Settings
+import android.content.Intent
 import android.widget.LinearLayout
 import com.whatcode.assistant.AssistantSettings
 import com.whatcode.assistant.agentPermissions
@@ -32,6 +35,8 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
     private fun share() = (if (forAgent) assistantSettings(this) else agentSettings(this)).fillFrom(settings)
 
     private var localButton: View? = null
+
+    override val emptyExperimental: Boolean get() = forAgent
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,6 +69,48 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
             settings.reset()
             permissions.revokeAll()
         }
+        if (!forAgent) outside()
+    }
+
+    /** The experimental part of the Assistant's page: the bubble over other apps. */
+    private fun outside() {
+        content.addView(sectionTitle(getString(R.string.ui_experimental)))
+        content.addView(muted(getString(R.string.set_experimental_about)))
+        switchRow(
+            getString(R.string.asst_phone_title), settings.enabled && settings.phone, getString(R.string.asst_phone_note),
+            enabled = settings.enabled, why = getString(R.string.set_experimental_needs_assistant),
+        ) {
+            if (it) askForPhone() else settings.phone = false
+            render()
+        }
+        if (settings.enabled && settings.phone) {
+            switchRow(getString(R.string.asst_phone_auto), settings.phoneAuto, getString(R.string.asst_phone_auto_note)) {
+                settings.phoneAuto = it
+                render()
+            }
+            content.addView(muted(getString(R.string.asst_phone_default_note)))
+            content.addView(wide(getString(R.string.asst_phone_default)) { openAssistantChoice() })
+        }
+    }
+
+    private fun openAssistantChoice() {
+        runCatching { startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)) }
+            .onFailure { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+    }
+
+    /** Says what is read and sent before the system's assistant page is opened. */
+    private fun askForPhone() {
+        val dialog = AppTheme.dialogBuilder(this)
+            .setTitle(R.string.asst_phone_title)
+            .setMessage(R.string.asst_phone_disclosure)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.asst_phone_agree) { _, _ ->
+                settings.phone = true
+                render()
+                openAssistantChoice()
+            }
+            .show()
+        AppTheme.styleDialog(dialog, this)
     }
 
     private fun bubble() {

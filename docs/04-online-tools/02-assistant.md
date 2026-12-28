@@ -34,9 +34,9 @@ To take the bubble away, drag it onto the **×** that appears at the bottom. To 
 
 ## Outside WhatCode (Beta)
 
-This is an experimental feature, so it is under [**Settings > Experimental**](../05-the-app/10-experimental.md) and may change. WhatCode can be the phone's assistant, so that Assistant Bubble opens over any app.
+This is an experimental feature, so it is in the [**Experimental** section](../05-the-app/10-experimental.md) of the Assistant page and may change. WhatCode can be the phone's assistant, so that Assistant Bubble opens over any app.
 
-1. With the assistant on, open **Settings > Experimental**, switch on **Assistant Bubble outside WhatCode**, read what is sent and tap **Agree**.
+1. With the assistant on, open **Settings > Tools > Assistant**, go to **Experimental**, switch on **Assistant Bubble outside WhatCode**, read what is sent and tap **Agree**.
 2. Pick WhatCode as the digital assistant app and allow it to use text from the screen.
 3. Hold Home or Power and say what you want: it opens listening. Tap the orb to finish, or to try again. The keyboard button switches to typing, and the circle button lets you draw around or tap something to have it explained.
 

@@ -168,7 +168,6 @@ app/src/main/kotlin/com/whatcode/
     GitSettingsActivity.kt   Settings > Tools > Git: pull, diff and change bar choices
     GitHostingActivity.kt   Settings > Tools > GitHub and GitLab: switch, GitLab host and Keystore-locked tokens
     AssistantActivity.kt Settings > Tools > Assistant: switch, service address, model, context limit and API key
-    ExperimentalActivity.kt Settings > Experimental: the switches of features that are not finished
     ProcessesActivity.kt Settings > Runtime and tools > Processes: everything the app runs, with stop, restart and logs
     EnvCheckActivity.kt  Settings > Tools > Terminal > Environment check: whether the built-in Linux can run its programs
     TerminalActivity.kt  Settings > Tools > Terminal, with TerminalSettings.kt (the saved choices, plain logic, unit tested)

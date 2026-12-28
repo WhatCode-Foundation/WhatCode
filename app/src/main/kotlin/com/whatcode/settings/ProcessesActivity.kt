@@ -30,6 +30,8 @@ import java.util.concurrent.Executors
  */
 class ProcessesActivity : SettingsPage("Processes") {
 
+    override val emptyExperimental: Boolean get() = false
+
     private val ui = Handler(Looper.getMainLooper())
     private val reader = Executors.newSingleThreadExecutor()
     private val actions = Executors.newCachedThreadPool()

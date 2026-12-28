@@ -32,6 +32,8 @@ import java.io.IOException
  */
 class PluginReviewActivity : SettingsPage("Review plugin") {
 
+    override val emptyExperimental: Boolean get() = false
+
     private val store by lazy { PluginHub.store(this) }
     private var staged: StagedPlugin? = null
     private var review: PluginReview? = null

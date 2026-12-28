@@ -25,6 +25,8 @@ import java.util.Locale
 /** One plugin's log: what it wrote, what it threw, what it was refused and why it was stopped. Newest first. */
 class PluginLogActivity : SettingsPage("Plugin log") {
 
+    override val emptyExperimental: Boolean get() = false
+
     private val id get() = intent.getStringExtra(EXTRA_ID).orEmpty()
     private val handler = Handler(Looper.getMainLooper())
     private var only: LogKind? = null

@@ -44,7 +44,7 @@ import android.widget.Toast
 import com.whatcode.ErrorLog
 import com.whatcode.R
 import com.whatcode.hosting.HttpsHostHttp
-import com.whatcode.settings.ExperimentalActivity
+import com.whatcode.settings.AssistantActivity
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.ui
 import java.io.IOException
@@ -171,7 +171,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
             else listen()
         } else {
             Toast.makeText(context, R.string.asst_phone_setup, Toast.LENGTH_LONG).show()
-            startAssistantActivity(Intent(context, ExperimentalActivity::class.java))
+            startAssistantActivity(Intent(context, AssistantActivity::class.java))
             hide()
         }
     }

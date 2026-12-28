@@ -1,8 +1,10 @@
 # Experimental features
 
-**Settings > Experimental** is a page of its own for features that are not finished yet. They may change, break or be removed, and each one is off until you turn it on. A feature stays on this page until it is finished.
+Every settings page ends with an **Experimental** section for features that are not finished yet. They may change, break or be removed, and each one is off until you turn it on. Most pages have nothing there yet.
 
-## What is on the page
+## Assistant
+
+These are under **Settings > Tools > Assistant**.
 
 | Feature | What it does |
 | --- | --- |
@@ -10,4 +12,4 @@
 | **Open apps without asking** | Shown when the bubble outside WhatCode is on. Opens the app or website you name by itself. |
 | **Set as the phone's assistant** | Opens the system page to pick WhatCode, which holding Home or Power then starts. |
 
-**Return to default** at the bottom turns every experimental feature off.
+**Return to default** on the Assistant page turns these off.

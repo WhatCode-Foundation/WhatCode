@@ -95,6 +95,13 @@ abstract class SettingsPage(private val title: String) : Activity() {
         }
     }
 
+    /**
+     * Every settings page ends with an Experimental section. A page with nothing in it keeps this as it is and gets the
+     * placeholder; a page that adds its own rows at the end of [render] turns it off. A screen that only shows things
+     * rather than settings turns it off too.
+     */
+    protected open val emptyExperimental: Boolean get() = true
+
     /** Fills [content] from the saved settings. Starts by removing everything that is there. */
     protected abstract fun render()
 
@@ -616,7 +623,19 @@ abstract class SettingsPage(private val title: String) : Activity() {
             setPadding(dp(20), dp(16), dp(20), dp(32))
         }
         scroll = ScrollView(this).apply { isFillViewport = true }
-        scroll.addView(content, AppTheme.scrollContentParams(this))
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // Kept outside [content], which each page empties when it draws itself again.
+        if (emptyExperimental) {
+            content.setPadding(dp(20), dp(16), dp(20), 0)
+            column.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), 0, dp(20), dp(32))
+                addView(sectionTitle(getString(R.string.ui_experimental)))
+                addView(muted(getString(R.string.ui_experimental_none)))
+            })
+        }
+        scroll.addView(column, AppTheme.scrollContentParams(this))
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         setContentView(root)
