@@ -51,6 +51,7 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
     override fun render() {
         content.removeAllViews()
         localButton = null
+        if (!forAgent) com.whatcode.assistant.Wake.sync(this)
         switchRow(
             getString(if (forAgent) R.string.set_a_agent_use else R.string.set_a_asst_use), settings.enabled,
             getString(if (forAgent) R.string.set_a_agent_use_note else R.string.set_a_asst_use_note),
@@ -64,6 +65,7 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
                 chats()
                 savedCards()
                 locked()
+                wakeUp()
             }
             service()
             if (forAgent) small()
@@ -202,6 +204,74 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
             settings.requireUnlock = it
             render()
         }
+    }
+
+    private var downloading = false
+
+    private fun wakeUp() {
+        val wake = com.whatcode.assistant.Wake
+        content.addView(sectionTitle(getString(R.string.asst_wake_group)))
+        switchRow(getString(R.string.asst_wake_use), settings.wake, getString(R.string.asst_wake_note, getString(R.string.asst_wake_default))) {
+            settings.wake = it
+            if (it) askForWake()
+            render()
+        }
+        if (!settings.wake) return
+        val model = com.whatcode.assistant.WakeModel
+        if (!model.ready(this)) {
+            if (downloading) content.addView(muted(getString(R.string.asst_wake_downloading)))
+            else action(getString(R.string.asst_wake_download)) { downloadModel() }
+        }
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            action(getString(R.string.asst_wake_allow_mic)) { askForWake() }
+        }
+        action(settings.wakePhrases.ifEmpty { getString(R.string.asst_wake_add) }) {
+            GitUi.ask(this, getString(R.string.asst_wake_add), listOf(Triple(getString(R.string.asst_wake_add_hint), settings.wakePhrases, false)), getString(R.string.common_save)) { v ->
+                settings.wakePhrases = v[0]
+                render()
+            }
+        }
+        if (wake.assistant(this)) {
+            switchRow(getString(R.string.asst_wake_notification), settings.wakeNotification, getString(R.string.asst_wake_notification_note)) {
+                settings.wakeNotification = it
+                render()
+            }
+        } else {
+            content.addView(muted(getString(R.string.asst_wake_not_assistant)))
+            if (!Settings.canDrawOverlays(this)) action(getString(R.string.asst_wake_overlay)) {
+                val page = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName"))
+                runCatching { startActivity(page) }
+            }
+        }
+        content.addView(muted(getString(R.string.asst_wake_battery)))
+    }
+
+    private fun askForWake() {
+        val asked = mutableListOf(android.Manifest.permission.RECORD_AUDIO)
+        if (android.os.Build.VERSION.SDK_INT >= 33) asked.add(android.Manifest.permission.POST_NOTIFICATIONS)
+        requestPermissions(asked.toTypedArray(), REQUEST_WAKE)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_WAKE) render()
+    }
+
+    private fun downloadModel() {
+        downloading = true
+        render()
+        val app = applicationContext
+        Thread {
+            val result = runCatching { com.whatcode.assistant.WakeModel.download(app) {} }
+            runOnUiThread {
+                downloading = false
+                result.onFailure {
+                    ErrorLog.log(app, "Downloading the wake phrase model", it)
+                    GitUi.toast(this, getString(R.string.asst_wake_download_failed))
+                }
+                if (!isFinishing && !isDestroyed) render()
+            }
+        }.start()
     }
 
     /** What runs without asking; each can be turned off again here. */
@@ -390,6 +460,7 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
     companion object {
         /** Starts looking for a server on this phone as the page opens. */
         const val EXTRA_FIND_LOCAL = "find_local"
+        private const val REQUEST_WAKE = 41
         private const val PROBE_MS = 3_000
         private const val MAX_CHOICES = 20
     }

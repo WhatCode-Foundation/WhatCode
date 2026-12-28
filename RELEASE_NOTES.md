@@ -13,6 +13,7 @@
 -->
 
 ## ✨ Newly added
+- Say “hey assistant”, or your own phrase, to open the Assistant Bubble, also with the screen off; it is heard on the phone after a one-time model download
 - Apps asked for on the lock screen open after you unlock, and risky actions can be set to wait for the unlock
 - A card with Undo and tap to edit shows after the Assistant saves a to-do, note or fact, with an option to turn its animation off
 - Ask the Assistant to open a channel or its latest or most popular video on YouTube, Facebook or Instagram, or to search Amazon

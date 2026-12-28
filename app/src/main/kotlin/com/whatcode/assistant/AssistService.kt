@@ -58,17 +58,27 @@ class AssistService : VoiceInteractionService() {
     override fun onReady() {
         super.onReady()
         running = this
+        Wake.sync(this)
     }
 
     override fun onShutdown() {
         running = null
+        Wake.stop()
         super.onShutdown()
     }
 
     /** Opens the bubble, with the text of the screen under it. */
     fun summon() = showSession(Bundle(), VoiceInteractionSession.SHOW_WITH_ASSIST)
 
+    /** Opens the bubble after the wake phrase. The screen is read only where the person agreed to that. */
+    fun wake() = showSession(
+        Bundle().apply { putBoolean(WOKEN, true) },
+        if (assistantSettings(this).phone) VoiceInteractionSession.SHOW_WITH_ASSIST else 0,
+    )
+
     companion object {
+        const val WOKEN = "woken"
+
         var running: AssistService? = null
             private set
 
@@ -117,12 +127,60 @@ object Recognizers {
         else SpeechRecognizer.createSpeechRecognizer(context, service)
 }
 
+class AssistSession(context: Context) : VoiceInteractionSession(context), AssistPanel.Host {
+    private val panel = AssistPanel(context, this)
+
+    /** Whether the wake phrase called this session. */
+    override var woken = false
+        private set
+
+    override fun onCreateContentView(): View = panel.view()
+
+    override fun onShow(args: Bundle?, showFlags: Int) {
+        super.onShow(args, showFlags)
+        woken = args?.getBoolean(AssistService.WOKEN) == true
+        window?.window?.let {
+            it.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) it.setDecorFitsSystemWindows(false)
+        }
+        panel.shown()
+    }
+
+    override fun onHide() {
+        panel.hidden()
+        super.onHide()
+    }
+
+    override fun onDestroy() {
+        panel.destroy()
+        super.onDestroy()
+    }
+
+    @Deprecated("The newer callback calls this one.")
+    override fun onHandleAssist(data: Bundle?, structure: AssistStructure?, content: AssistContent?) = panel.assist(structure)
+
+    override fun dismiss() = hide()
+
+    override fun open(intent: Intent) = startAssistantActivity(intent)
+}
+
 /**
  * The bubble outside WhatCode (Beta): circle something to ask about it, ask about the screen, or open an app. It gets
  * the screen's text from the system when the person calls the assistant. Password fields are left out.
  */
 @SuppressLint("ClickableViewAccessibility")
-class AssistSession(context: Context) : VoiceInteractionSession(context) {
+class AssistPanel(private val context: Context, private val host: Host) {
+
+    /** What holds the panel on the screen: the phone's voice session, or [WakeActivity]. */
+    interface Host {
+        val woken: Boolean
+        fun dismiss()
+        fun open(intent: Intent)
+    }
+
+    private fun hide() = host.dismiss()
+
+    private fun startAssistantActivity(intent: Intent) = host.open(intent)
 
     /** A piece of text on the screen and where it is. */
     private class Seen(val bounds: Rect, val info: PhoneNode)
@@ -160,7 +218,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
     private val palette get() = AppTheme.palette(context)
     private fun dp(v: Int) = (v * context.resources.displayMetrics.density).toInt()
 
-    override fun onCreateContentView(): View = FrameLayout(context).also {
+    fun view(): View = FrameLayout(context).also {
         it.setOnClickListener { stop() }
         // Keeps the panel above the keyboard and the navigation bar.
         it.setOnApplyWindowInsetsListener { view, insets ->
@@ -179,18 +237,14 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         Confirmations.bubble = cards
     }
 
-    override fun onShow(args: Bundle?, showFlags: Int) {
-        super.onShow(args, showFlags)
+    fun shown() {
+        Wake.busy(context, true)
         LockGate.clear(LockGate.Slot.APPROVAL)
         chat = null
         before = emptyList()
         Confirmations.bubble = root?.let { panel -> panel.findViewWithTag(Confirmations.TAG) }
-        window?.window?.let {
-            it.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) it.setDecorFitsSystemWindows(false)
-        }
         val settings = assistantSettings(context)
-        if (settings.enabled && settings.phone) {
+        if (settings.enabled && (settings.phone || host.woken)) {
             // Voice comes first; listen() asks for the microphone when it is not allowed yet.
             val allowed = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
             if (!allowed && AssistService.micRefused) voice(context.getString(R.string.asst_dict_mic_denied), OrbMood.IDLE) { listen() }
@@ -202,7 +256,8 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         }
     }
 
-    override fun onHide() {
+    fun hidden() {
+        Wake.busy(context, false)
         run++
         http?.cancel()
         close()
@@ -210,20 +265,17 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
         asked = null
         Confirmations.bubble?.removeAllViews()
         Confirmations.bubble = null
-        super.onHide()
     }
 
-    override fun onDestroy() {
+    fun destroy() {
         deaf()
         hush()
         speech?.shutdown()
         speech = null
         speechReady = null
-        super.onDestroy()
     }
 
-    @Deprecated("The newer callback calls this one.")
-    override fun onHandleAssist(data: Bundle?, structure: AssistStructure?, content: AssistContent?) {
+    fun assist(structure: AssistStructure?) {
         seen = structure?.let { read(it) }.orEmpty()
     }
 

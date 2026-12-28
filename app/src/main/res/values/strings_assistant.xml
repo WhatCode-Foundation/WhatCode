@@ -245,4 +245,22 @@
     <string name="asst_lock_require">Unlock for risky actions</string>
     <string name="asst_lock_require_note">After you allow one, it waits until the phone is unlocked.</string>
     <string name="asst_lock_needed">Unlock the phone to continue.</string>
+    <string name="asst_wake_group">Wake phrase</string>
+    <string name="asst_wake_use">Listen for a wake phrase</string>
+    <string name="asst_wake_note">Say \"%1$s\" to open the bubble, also with the screen off. It is heard on this phone and uses more battery.</string>
+    <string name="asst_wake_download">Download the speech model (about 40 MB)</string>
+    <string name="asst_wake_downloading">Downloading the speech model…</string>
+    <string name="asst_wake_download_failed">The speech model could not be downloaded.</string>
+    <string name="asst_wake_allow_mic">Allow the microphone</string>
+    <string name="asst_wake_add">Add your own phrases</string>
+    <string name="asst_wake_add_hint">Separate with commas. Use words from the dictionary.</string>
+    <string name="asst_wake_notification">Keep a notification</string>
+    <string name="asst_wake_notification_note">Helps when the phone stops the listening.</string>
+    <string name="asst_wake_not_assistant">WhatCode is not the phone\'s assistant, so a notification stays while it listens and the bubble cannot read the screen.</string>
+    <string name="asst_wake_overlay">Allow showing over other apps</string>
+    <string name="asst_wake_battery">If it stops listening, allow WhatCode to run in the background in the phone\'s battery settings. Some phones also need pop-ups from the background allowed. After a restart, open WhatCode once.</string>
+    <string name="asst_wake_listening">Listening for the wake phrase</string>
+    <string name="asst_wake_stop">Turn off</string>
+    <string name="asst_wake_default">hey assistant</string>
+    <string name="asst_wake_model_url">https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip</string>
 </resources>

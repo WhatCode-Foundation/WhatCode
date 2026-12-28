@@ -4,4 +4,5 @@
     <exclude domain="sharedpref" path="remote_private.xml" />
     <exclude domain="database" path="assistant_personal.db" />
     <exclude domain="database" path="assistant_chats.db" />
+    <exclude domain="file" path="wake/" />
 </full-backup-content>

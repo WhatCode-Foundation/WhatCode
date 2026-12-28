@@ -16,6 +16,9 @@
     <!-- To-do reminders from the Assistant section: alarms that are set again after a restart or an update. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Only used by the wake phrase, which is off until the person turns it on. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Only held while the agent works, so that a task goes on with the screen off. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
@@ -102,6 +105,19 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps a coding task that the person started running while the app is not shown" />
         </service>
+
+        <service
+            android:name=".assistant.WakeService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <activity
+            android:name=".assistant.WakeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- WhatCode as the phone's assistant (Beta). Off until the person picks it in the system settings. -->
         <service

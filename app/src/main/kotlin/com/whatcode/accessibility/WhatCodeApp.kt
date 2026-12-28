@@ -8,6 +8,8 @@ import android.os.Build
 import android.os.Bundle
 import com.whatcode.CrashReport
 import com.whatcode.assistant.Assistant
+import com.whatcode.assistant.Wake
+import com.whatcode.assistant.assistantSettings
 
 /** Watches every screen of the app, so that its touch targets are large enough. */
 class WhatCodeApp : Application() {
@@ -25,7 +27,11 @@ class WhatCodeApp : Application() {
         Assistant.install(this)
         com.whatcode.plugins.PluginScreenLayer.install(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
-            override fun onActivityResumed(activity: Activity) = TouchTargets.watch(activity.window.decorView)
+            override fun onActivityResumed(activity: Activity) {
+                TouchTargets.watch(activity.window.decorView)
+                // A microphone service may only be started while the app is shown.
+                if (activity !is com.whatcode.assistant.WakeActivity && assistantSettings(activity).wake) Wake.sync(activity)
+            }
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
             override fun onActivityStarted(activity: Activity) {}
             override fun onActivityPaused(activity: Activity) {}

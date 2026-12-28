@@ -64,6 +64,8 @@ When you speak to it, the answer is read aloud and the microphone stays open for
 
 On the lock screen an app, website or video you ask for waits, and opens when you unlock. It is dropped after 3 minutes; you can change that under **On the lock screen** on the **Assistant** page. Turn on **Unlock for risky actions** there if an allowed risky action should also wait for the unlock.
 
+Turn on **Listen for a wake phrase** under **Wake phrase** on the **Assistant** page to open the bubble by saying "hey assistant" or a phrase of your own. The speech model is downloaded once and everything is heard on the phone. When WhatCode is not the phone's assistant, it needs permission to show over other apps, keeps a notification while it listens and cannot read the screen.
+
 ## The Assistant section
 
 **Assistant** on the sidebar strip, below **SQL**, opens a screen of its own, like the code editor. It works without a service set up.

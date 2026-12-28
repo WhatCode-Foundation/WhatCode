@@ -108,6 +108,9 @@ dependencies {
     // The schema editor's connections to PostgreSQL, and to MySQL and MariaDB.
     implementation("org.postgresql:postgresql:42.7.7")
     implementation("org.mariadb.jdbc:mariadb-java-client:3.5.3")
+    // The wake phrase, heard on the phone itself (Vosk, which calls its native library through JNA).
+    implementation("com.alphacephei:vosk-android:0.3.75@aar")
+    implementation("net.java.dev.jna:jna:5.18.1@aar")
     // Unit tests in app/src/test (./gradlew test).
     testImplementation("junit:junit:4.13.2")
 }

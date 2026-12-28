@@ -81,6 +81,21 @@ class AssistantSettings(
         get() = values.get(PHONE_AUTO) as? Boolean ?: false
         set(v) = values.put(PHONE_AUTO, v)
 
+    /** Whether the microphone waits for a wake phrase. Kept where no import can switch it on. */
+    var wake: Boolean
+        get() = secrets.get(WAKE) == "on"
+        set(v) = secrets.put(WAKE, if (v) "on" else null)
+
+    /** Whether listening is kept alive by a permanent notification even when WhatCode is the phone's assistant. */
+    var wakeNotification: Boolean
+        get() = secrets.get(WAKE_NOTIFICATION) == "on"
+        set(v) = secrets.put(WAKE_NOTIFICATION, if (v) "on" else null)
+
+    /** The person's own wake phrases, as typed. */
+    var wakePhrases: String
+        get() = values.get(WAKE_PHRASES) as? String ?: ""
+        set(v) = values.put(WAKE_PHRASES, v.trim().take(MAX_PHRASES).takeIf { it.isNotEmpty() })
+
     /** How long an app asked for on the lock screen waits for the unlock. */
     var lockWaitMinutes: Int
         get() = (values.get(LOCK_WAIT) as? Int)?.takeIf { it in LOCK_WAIT_RANGE } ?: DEFAULT_LOCK_WAIT
@@ -260,9 +275,9 @@ class AssistantSettings(
     fun reset() {
         val own = listOf(enabledName, endpointName, modelName, maxName)
         val other = if (agent) listOf(MAX_HELPERS, VISION, SMALL_MODEL, SMALL_ENDPOINT)
-        else listOf(ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE, FOLLOW_UP, FOLLOW_SECONDS, CHAT_DAYS, SAVE_FACTS, CARD_ANIMATIONS, CARD_SECONDS, LOCK_WAIT)
+        else listOf(ORB_HIDDEN, PHONE, PHONE_AUTO, BUBBLE_SHEET, SNOOZE, FOLLOW_UP, FOLLOW_SECONDS, CHAT_DAYS, SAVE_FACTS, CARD_ANIMATIONS, CARD_SECONDS, LOCK_WAIT, WAKE_PHRASES)
         for (name in own + other) values.put(name, null)
-        for (name in if (agent) listOf(localName, SMALL_LOCAL, INLINE) else listOf(localName, REQUIRE_UNLOCK)) secrets.put(name, null)
+        for (name in if (agent) listOf(localName, SMALL_LOCAL, INLINE) else listOf(localName, REQUIRE_UNLOCK, WAKE, WAKE_NOTIFICATION)) secrets.put(name, null)
     }
 
     companion object {
@@ -284,6 +299,10 @@ class AssistantSettings(
         val CHAT_RANGE = 1..365
         val CHAT_PRESETS = listOf(7, 30, 90, 365)
         const val CARD_ANIMATIONS = "card_animations"
+        const val WAKE = "assistant.wake"
+        const val WAKE_NOTIFICATION = "assistant.wake_notification"
+        const val WAKE_PHRASES = "wake_phrases"
+        const val MAX_PHRASES = 300
         const val LOCK_WAIT = "lock_wait_minutes"
         const val DEFAULT_LOCK_WAIT = 3
         val LOCK_WAIT_RANGE = 1..60
