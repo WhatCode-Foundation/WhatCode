@@ -23,4 +23,5 @@
     <string name="agent_helper_line">%1$s · %2$s · %3$d s · %4$d tokens</string>
     <string name="agent_helper_stopped">The person stopped this helper.</string>
     <string name="agent_helper_from">From %1$s</string>
+    <string name="agent_helper_switched_missing">The service did not find %1$s, so this helper now uses %2$s.</string>
 </resources>

@@ -749,7 +749,7 @@ object AgentRun {
             return Step(ActionKind.SUBAGENT, "Start a ${sub.title}", "To $destination\n\n${sub.task}") {
                 val root = project()
                 val web = if (sub.kind == SubAgent.Kind.WEB) {
-                    WebTester(Assistant.activity() ?: throw ToolError("The app is not on screen."), root, sendImages = settings.vision)
+                    WebTester(Assistant.window() ?: throw ToolError("The app is not on screen."), root, sendImages = settings.vision)
                 } else {
                     null
                 }
@@ -912,11 +912,13 @@ object AgentRun {
                 val canSwitch = small.isNotEmpty() && small != settings.model && settings.smallEndpoint?.host == settings.endpoint?.host
                 return try {
                     send(messages, small = true, attempts = if (canSwitch) 1 else null)
-                } catch (e: java.net.SocketTimeoutException) {
-                    if (!canSwitch || stopped()) throw e
+                } catch (e: IOException) {
+                    val missing = e.message.orEmpty().startsWith("Not found.")
+                    if (!canSwitch || stopped() || !(missing || e is java.net.SocketTimeoutException)) throw e
                     gaveUp = true
+                    val why = if (missing) R.string.agent_helper_switched_missing else R.string.agent_helper_switched
                     onMain {
-                        record.add("fail", context.getString(R.string.agent_helper_switched, small, settings.model))
+                        record.add("fail", context.getString(why, small, settings.model))
                         record.model = settings.model
                     }
                     send(messages, small = false)

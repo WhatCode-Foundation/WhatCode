@@ -17,6 +17,7 @@
 - **Hands-free voice** for the Agent, with replies read aloud. Voice controls take the place of the text box: **Pause**, **Resume**, **Send** (when you are done talking), **Stop** and **End voice**
 - The Agent offers to **download and run the language servers** your project could use
 - The Agent keeps working in the background, and several helpers can work at once, each with its own history
+- A website testing helper can start while another app is in front, and a helper moves to the main model when the service does not find the small one
 - The Agent is told **code errors** from language servers after it writes a file
 - **Web search** and page reading, **background commands**, and regular expression search
 - **Checkpoints**, **Plan** mode, and sending a message while a task runs

@@ -64,6 +64,7 @@ object Assistant {
     private val ui = Handler(Looper.getMainLooper())
     private var current = WeakReference<Activity>(null)
     private var main = WeakReference<Activity>(null)
+    private var last = WeakReference<Activity>(null)
     private var overlay: Overlay? = null
 
     var active = false
@@ -98,6 +99,10 @@ object Assistant {
     private var run = 0
 
     fun activity(): Activity? = current.get()
+
+    /** The screen in front, or else the one that was last, for work that goes on while another app is in front. */
+    fun window(): Activity? = current.get() ?: last.get()?.takeUnless { it.isFinishing || it.isDestroyed }
+
     fun app(): AssistantApp? = main.get() as? AssistantApp
     fun layer() = overlay
     fun enabled(context: Context) = assistantSettings(context).enabled
@@ -107,6 +112,7 @@ object Assistant {
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {
                 current = WeakReference(activity)
+                last = WeakReference(activity)
                 if (activity is AssistantApp) main = WeakReference(activity)
                 // After the screen has set up its own views, so that the orb lies over them.
                 ui.post { if (current.get() === activity) refresh() }
