@@ -2,6 +2,8 @@ package com.whatcode
 
 import com.whatcode.tools.SingleToolMenu
 import com.whatcode.tools.Tools
+import com.whatcode.tools.ToolFolders
+import com.whatcode.assistant.AgentRun
 import com.whatcode.tools.Tool
 import com.whatcode.ui.ui
 import com.whatcode.R
@@ -195,6 +197,7 @@ class MainActivity : Activity(), AssistantApp {
         const val REQ_OPEN = 1
         const val REQ_SAVE_AS = 2
         const val REQ_FOLDER = 3
+        private const val REQ_AGENT_FOLDER = 72
 
         /** The first number of the ⋮ menu entries that come from a language server. */
         private const val LSP_MENU = 100
@@ -357,7 +360,15 @@ class MainActivity : Activity(), AssistantApp {
 
     override fun assistantFilesChanged() = sidebar.filesChanged()
 
-    override fun assistantOpenFile(path: String, line: Int): Boolean = openGitPath(path, line)
+    override fun assistantOpenFile(path: String, line: Int): Boolean {
+        if (openGitPath(path, line)) return true
+        // A file of the agent's folder that is outside the editor's.
+        val file = File(path)
+        if (!file.isFile) return false
+        showEditorScreen()
+        openUri(Uri.fromFile(file))
+        return true
+    }
 
     override fun assistantCheckCode(path: String, text: String): Boolean =
         lsp?.agentCheck(Lsp.fileUri(path), Highlighter.languageFor(File(path).name).name, text) == true
@@ -380,15 +391,9 @@ class MainActivity : Activity(), AssistantApp {
         return ContextCollector.collect(source, max)
     }
 
-    override fun assistantPickFolder() = workspace.pickFolder()
+    override fun assistantPickFolder() = startActivityForResult(ToolFolders.chooser(), REQ_AGENT_FOLDER)
 
-    override fun assistantNewProject() = com.whatcode.explorer.newProject(this, workspace)
-
-    override fun assistantFolderProblem(): String? = when (workspace.folderSource) {
-        is FolderSource.Termux -> getString(R.string.main_agent_termux_unsupported)
-        is FolderSource.Remote -> getString(R.string.main_agent_remote_unsupported)
-        else -> null
-    }
+    override fun assistantNewProject() = com.whatcode.explorer.newProject(this) { openAgentFolder(it.absolutePath) }
 
     override fun assistantShowAgent(task: String) {
         openAgentScreen()
@@ -746,6 +751,8 @@ class MainActivity : Activity(), AssistantApp {
         if (::terminalPane.isInitialized) resumeTerminal()
         // A commit or a checkout may have happened on a git screen or in the terminal.
         if (::editor.isInitialized) gitMarks.refresh()
+        // A project may have been chosen for the agent on the projects screen.
+        if (agentShowing) agentScreen.show()
         // Files may have changed while the app was away, and the access to all files may have been given.
         if (explorerShowing) explorer.onResume() else if (!terminalShowing && !termuxShowing && !agentShowing && !assistantShowing) checkDiskChanged()
     }
@@ -1011,6 +1018,10 @@ class MainActivity : Activity(), AssistantApp {
                 // A file created with Save as must stay reachable after a restart, or it can't be reopened.
                 keepAccess(u)
                 saveByHand(u)
+            }
+            REQ_AGENT_FOLDER -> {
+                val path = ToolFolders.path(u)
+                if (path == null) toast(getString(R.string.main_folder_not_local)) else openAgentFolder(path)
             }
             REQ_FOLDER -> {
                 workspace.onFolderPicked(u)
@@ -2058,6 +2069,13 @@ class MainActivity : Activity(), AssistantApp {
         if (!Tools.on(Tool.ASSISTANT)) return Tools.ask(this, Tool.ASSISTANT, ::openAssistantSection)
         assistantFromExplorer = explorerShowing
         setScreen(explorerOn = false, assistantOn = true)
+    }
+
+    /** Makes [path] the agent's folder, leaving the editor's as it is. */
+    private fun openAgentFolder(path: String) {
+        ToolFolders.keep(this, ToolFolders.AGENT, path)
+        AgentRun.open(applicationContext)
+        if (agentShowing) agentScreen.show() else openAgentScreen()
     }
 
     private fun openAgentScreen() {

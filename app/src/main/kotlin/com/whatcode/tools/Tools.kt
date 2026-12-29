@@ -52,8 +52,8 @@ object Tools {
     /** Switches to [tool], bringing back its screen as it was left when it is still open. */
     fun go(from: Activity, tool: Tool) {
         val intent = Intent(from, tool.info.screen)
-        // Git and CI work in the folder that was open last.
-        if (tool == Tool.GIT || tool == Tool.CI) folder(from)?.let { intent.putExtra(EXTRA_FOLDER, it) }
+        // CI works in the editor's folder; Git keeps its own.
+        if (tool == Tool.CI) folder(from)?.let { intent.putExtra(EXTRA_FOLDER, it) }
         from.startActivity(
             intent
                 .putExtra(EXTRA_SWITCHED, true)

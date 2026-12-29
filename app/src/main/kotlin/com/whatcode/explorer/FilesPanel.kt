@@ -137,7 +137,7 @@ internal class FilesPanel(
         }
         popup.menu.add(0, 3, 2, activity.getString(R.string.exp_new_project))
         popup.setOnMenuItemClickListener { item ->
-            if (item.itemId == 3) newProject(activity, workspace)
+            if (item.itemId == 3) newProject(activity) { workspace.openSource(com.whatcode.files.FolderSource.Phone(it.absolutePath)) }
             else if (parentId != null) create(parentId, isDir = item.itemId == 2)
             true
         }
@@ -498,7 +498,7 @@ internal fun noFolderView(activity: Activity, palette: AppTheme.Palette, workspa
                 textSize = 14f
                 setTextColor(palette.text)
                 AppTheme.button(activity, this, palette)
-                setOnClickListener { newProject(activity, workspace) }
+                setOnClickListener { newProject(activity) { workspace.openSource(com.whatcode.files.FolderSource.Phone(it.absolutePath)) } }
             },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(0, dp(8), 0, 0) }
         )

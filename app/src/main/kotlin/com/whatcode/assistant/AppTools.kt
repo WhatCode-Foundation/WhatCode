@@ -71,9 +71,6 @@ interface AssistantApp {
     /** Asks for a name, makes a project and opens it. */
     fun assistantNewProject()
 
-    /** Why the open folder cannot be used by the agent, or null when it can or none is open. */
-    fun assistantFolderProblem(): String?
-
     /** Gives the file at [path], holding [text], to its language server; false when none handles it. */
     fun assistantCheckCode(path: String, text: String): Boolean = false
 
@@ -108,6 +105,8 @@ class AppTools(
     private val jobs: Jobs? = null,
     /** Set for the bubble, which gets the tools of the Assistant section and runs no commands; null for the agent. */
     val personal: android.content.Context? = null,
+    /** The agent's own folder; null to work in the code editor's. */
+    private val root: (() -> String?)? = null,
 ) {
 
     private var seen: List<Element> = emptyList()
@@ -302,7 +301,7 @@ class AppTools(
 
     private fun app(): AssistantApp = Assistant.app() ?: throw ToolError("The code editor is not open.")
 
-    private fun files() = ProjectFiles(File(onMain { app().assistantFolder() } ?: throw ToolError("No folder is open. Use create_project, or ask the person to open a folder of this phone.")))
+    private fun files() = ProjectFiles(File(onMain { root.let { if (it == null) app().assistantFolder() else it() } } ?: throw ToolError("No folder is open. Use create_project, or ask the person to open a folder of this phone.")))
 
     /** The folder's files, once [path] is known not to hold unsaved changes that writing to the disk would lose. */
     private fun saved(path: String): ProjectFiles {

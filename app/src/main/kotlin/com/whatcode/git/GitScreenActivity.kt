@@ -38,11 +38,13 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import com.whatcode.R
 import com.whatcode.hosting.PullRequestsActivity
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.Icon
 import com.whatcode.ui.Icons
+import com.whatcode.tools.ToolFolders
 
 /**
  * The full screens of git: history (with the graph), branches, stashes, tags, remotes, the reflog, blame and the
@@ -88,7 +90,7 @@ class GitScreenActivity : Activity(), GitHost {
         if (Tools.blocks(this, Tool.GIT)) return
         AppTheme.applyWindow(this)
         palette = AppTheme.palette(this)
-        val cwd = intent.getStringExtra(EXTRA_CWD) ?: Tools.folder(this).orEmpty()
+        val cwd = intent.getStringExtra(EXTRA_CWD) ?: ToolFolders.get(this, ToolFolders.GIT).orEmpty()
         setup = TerminalSetup(this)
         repo = GitRepo(cwd)
         actions = GitActions(this, repo) { refresh() }
@@ -150,6 +152,10 @@ class GitScreenActivity : Activity(), GitHost {
         col.addView(subtitleView)
         bar.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(4) })
         bar.addView(
+            Icons.button(this, Icon.FOLDER, getString(R.string.exp_git_open_a_folder), palette.text) { pickFolder() },
+            LinearLayout.LayoutParams(dp(42), dp(42)),
+        )
+        bar.addView(
             TextView(this).apply {
                 text = "\u21BB"
                 textSize = 20f
@@ -183,7 +189,9 @@ class GitScreenActivity : Activity(), GitHost {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         frame?.newIntent(intent)
-        val folder = intent.getStringExtra(EXTRA_CWD) ?: return
+        // Chosen from the list of tools, the screen goes back to Git's own folder.
+        val own = if (intent.getBooleanExtra(Tools.EXTRA_SWITCHED, false)) ToolFolders.get(this, ToolFolders.GIT).orEmpty() else null
+        val folder = intent.getStringExtra(EXTRA_CWD) ?: own ?: return
         if (::repo.isInitialized && folder != repo.cwd) {
             // Another folder was opened since: the screen starts again for it.
             setIntent(intent)
@@ -196,8 +204,24 @@ class GitScreenActivity : Activity(), GitHost {
     override fun terminalEnabled(): Boolean = TerminalHub.settings.enabled && Tools.on(Tool.TERMINAL)
 
     override fun explorerAction(action: ExplorerAction) {
-        // The panel only asks for a folder to be opened, which the file explorer does.
-        if (action == ExplorerAction.OPEN_FOLDER) Tools.go(this, Tool.EXPLORER)
+        // The panel only asks for a folder to be opened.
+        if (action == ExplorerAction.OPEN_FOLDER) pickFolder()
+    }
+
+    private fun pickFolder() = startActivityForResult(ToolFolders.chooser(), REQ_FOLDER)
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data ?: return
+        if (requestCode != REQ_FOLDER || resultCode != RESULT_OK) return
+        val folder = ToolFolders.path(uri)
+        if (folder == null) {
+            Toast.makeText(this, getString(R.string.main_folder_not_local), Toast.LENGTH_LONG).show()
+            return
+        }
+        ToolFolders.keep(this, ToolFolders.GIT, folder)
+        setIntent(Intent(intent).putExtra(EXTRA_CWD, folder))
+        recreate()
     }
 
     override fun gitFolder(): String? = repo.cwd.ifEmpty { null }
@@ -1134,6 +1158,7 @@ class GitScreenActivity : Activity(), GitHost {
     }
 
     companion object {
+        private const val REQ_FOLDER = 71
         private const val EXTRA_CWD = "cwd"
         private const val EXTRA_TAB = "tab"
         private const val EXTRA_PATH = "path"

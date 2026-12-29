@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.tools.ToolFolders
 import org.eclipse.jgit.api.Git
 import android.content.Context
 import android.os.Handler
@@ -243,7 +244,7 @@ object AgentRun {
     /** Shows the latest session of the folder that is open, unless a task is running. */
     fun open(context: Context) {
         if (working != null) return
-        val now = Assistant.app()?.assistantFolder()
+        val now = ToolFolders.get(context, ToolFolders.AGENT)
         if (opened && now == folder) return
         if (opened) jobs.stopAll()
         opened = true
@@ -495,7 +496,7 @@ object AgentRun {
         } else {
             null
         }
-        val tools = AppTools(box, help, commandTimeoutMs = 600_000, keepEnd = true, numbered = true, onImage = seeing, jobs = jobs)
+        val tools = AppTools(box, help, commandTimeoutMs = 600_000, keepEnd = true, numbered = true, onImage = seeing, jobs = jobs, root = { folder })
         jobs.ended = { number, command ->
             ui.post { add(app, "step", app.getString(R.string.agent_job_ended, number, command.take(80))) }
         }
@@ -654,10 +655,7 @@ object AgentRun {
         private var planFolder: String? = null
         private var planFiles = emptySet<String>()
 
-        private fun project(): File = File(
-            // With the screen gone, the task stays in the folder it began in.
-            onMain { Assistant.app().let { if (it == null) folder else it.assistantFolder() } } ?: throw ToolError("No folder is open."),
-        )
+        private fun project(): File = File(onMain { folder } ?: throw ToolError("No folder is open."))
 
         private fun proposeUi(call: ToolCall): Step {
             val title = call.arg("title").trim().ifEmpty { "Proposed UI" }

@@ -2,6 +2,7 @@ package com.whatcode.explorer
 
 import com.whatcode.ui.ui
 import android.app.Activity
+import com.whatcode.tools.ToolFolders
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -263,7 +264,10 @@ class ProjectsActivity : Activity() {
 
     private fun openProject(project: ProjectInfo) {
         val app = Assistant.app()
-        if (app != null) {
+        if (intent.getBooleanExtra(EXTRA_FOR_AGENT, false)) {
+            ToolFolders.keep(this, ToolFolders.AGENT, project.folder.absolutePath)
+            finish()
+        } else if (app != null) {
             app.assistantOpenFolder(project.folder.absolutePath)
             finish()
         } else {
@@ -373,6 +377,7 @@ class ProjectsActivity : Activity() {
     }
 
     companion object {
+        const val EXTRA_FOR_AGENT = "for_agent"
         private const val REQ_EXPORT = 7041
     }
 }

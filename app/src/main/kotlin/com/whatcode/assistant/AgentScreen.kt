@@ -584,7 +584,6 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private fun draw(follow: Boolean = true) {
         val project = AgentRun.project
         folderLine.text = project?.let { it.trimEnd('/').substringAfterLast('/') + " ▾" }
-            ?: Assistant.app()?.assistantFolderProblem()?.let { str(R.string.agent_folder_problem, it) }
             ?: str(R.string.agent_folder_tap_open)
 
         val saved = agentSettings(activity.applicationContext).model
@@ -907,7 +906,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             if (item.file.isFile) {
                 acts.addView(button(str(R.string.common_open)) {
                     dialog.dismiss()
-                    Assistant.app()?.assistantOpenFile(item.relative, 0)
+                    Assistant.app()?.assistantOpenFile(inProject(item.relative), 0)
                 })
             }
             acts.addView(button(str(R.string.agent_undo)) {
@@ -932,7 +931,10 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
             words(str(R.string.agent_empty_body), 14f, palette.muted),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(16) },
         )
-        if (project == null) return wrap
+        if (project == null) {
+            wrap.addView(button(str(R.string.exp_git_open_a_folder)) { Assistant.app()?.assistantPickFolder() })
+            return wrap
+        }
         val starters = listOf(
             str(R.string.agent_starter_explain),
             str(R.string.agent_starter_bugs),
@@ -1250,7 +1252,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 setTypeface(Typeface.DEFAULT, Typeface.BOLD)
                 setPadding(dp(8), dp(2), dp(8), dp(2))
                 setOnClickListener {
-                    if (Assistant.app()?.assistantOpenFile(filePath, 0) != true) {
+                    if (Assistant.app()?.assistantOpenFile(inProject(filePath), 0) != true) {
                         Toast.makeText(activity, str(R.string.agent_open_file_failed, filePath), Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -1551,6 +1553,12 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         return box
     }
 
+    /** [path] as a full path: the agent's folder need not be the editor's. */
+    private fun inProject(path: String): String {
+        val file = File(path)
+        return if (file.isAbsolute) path else AgentRun.project?.let { File(it, path).path } ?: path
+    }
+
     private fun pickContextFile() {
         val rootPath = AgentRun.project
         if (rootPath == null) {
@@ -1620,7 +1628,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         ) { i ->
             if (i in 1..2 && AgentRun.working != null) return@choose
             when (i) {
-                0 -> activity.startActivity(Intent(activity, ProjectsActivity::class.java))
+                0 -> activity.startActivity(Intent(activity, ProjectsActivity::class.java).putExtra(ProjectsActivity.EXTRA_FOR_AGENT, true))
                 1 -> Assistant.app()?.assistantPickFolder()
                 2 -> Assistant.app()?.assistantNewProject()
                 3 -> AgentRun.show(AgentSession(System.currentTimeMillis()))
