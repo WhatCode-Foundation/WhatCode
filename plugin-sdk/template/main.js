@@ -52,6 +52,12 @@ async function showPanel() {
   if (!result.ok) console.error("The panel could not be shown:", result.error.message);
 }
 
+/** The pages of the screen that plugin.json lists under "screen": each is a screen with the page's id. */
+async function showScreen() {
+  await whatcode.ui.setScreen({ id: "count", title: "Count", body: panelBody() });
+  await whatcode.ui.setScreen({ id: "about", title: "About", body: { type: "text", text: "A plugin made from the template." } });
+}
+
 /** The command listed in plugin.json under the id "template.hello". */
 async function sayHello() {
   const greeting = await whatcode.config.get("greeting");
@@ -75,6 +81,7 @@ async function main() {
     stats.last = event.file.name;
     await saveStats();
     await showPanel();
+    await showScreen();
   });
   if (!following.ok) console.info("Not following saves:", following.error.message);
 
@@ -84,10 +91,12 @@ async function main() {
       stats = { saves: 0, last: "" };
       await saveStats();
       await showPanel();
+      await showScreen();
     }
   });
 
   await showPanel();
+  await showScreen();
 }
 
 main();

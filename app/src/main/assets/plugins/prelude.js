@@ -34,6 +34,7 @@
   var uiAction = null;
   var uiPage = null;
   var configChanged = null;
+  var toolsChanged = null;
   var timers = new Map();
   var nextTimer = 1;
   var started = false;
@@ -506,6 +507,14 @@
       onChange: function (fn) { configChanged = typeof fn === 'function' ? fn : null; },
     },
 
+    // The app's tools and the screens of plugins, in the person's order. It needs no permission.
+    tools: {
+      // [{ id, on }]; a plugin's screen has the id "plugin:<plugin id>".
+      list: function () { return call('tools.list', {}); },
+      // fn(tools) when one is switched on or off, or moved.
+      onChange: function (fn) { toolsChanged = typeof fn === 'function' ? fn : null; },
+    },
+
     // The app's settings, by the sections a settings backup has. list and get need settings.read, set settings.write.
     settings: {
       // { section: { key: value } } of what was changed; anything not there is at its default.
@@ -568,6 +577,9 @@
         break;
       case 'config':
         callBack(configChanged, 'a settings change', message.values || {});
+        break;
+      case 'tools':
+        callBack(toolsChanged, 'a tools change', message.tools || []);
         break;
       case 'page':
         callBack(uiPage, 'a page message', { screen: String(message.screen), data: message.data });
@@ -648,6 +660,7 @@
   Object.freeze(whatcode.notifications);
   Object.freeze(whatcode.storage);
   Object.freeze(whatcode.config);
+  Object.freeze(whatcode.tools);
   Object.freeze(whatcode.settings);
   Object.freeze(whatcode.log);
   Object.freeze(console);

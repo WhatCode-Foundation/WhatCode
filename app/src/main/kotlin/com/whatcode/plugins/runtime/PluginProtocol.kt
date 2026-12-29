@@ -61,6 +61,8 @@ object PluginProtocol {
     fun tool(id: Long, name: String, args: Map<String, String>): String =
         Json.write(mapOf("t" to "tool", "id" to id, "name" to name, "args" to args))
 
+    fun tools(list: List<Map<String, Any?>>): String = Json.write(mapOf("t" to "tools", "tools" to list))
+
     fun tick(): String = Json.write(mapOf("t" to "tick"))
 
     /** The person did something with a piece of the plugin's screen: [kind] is panel, screen, key or status, [source] its id. */

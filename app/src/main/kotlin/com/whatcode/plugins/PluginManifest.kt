@@ -59,6 +59,15 @@ enum class SourceKind(val key: String) { RELEASE("release"), BUILD("build") }
 /** Where a plugin's files come from when it is installed from a repository. [build] is the command that makes them. */
 data class PluginSource(val kind: SourceKind = SourceKind.RELEASE, val build: String? = null)
 
+/** A page of the screen a plugin adds to the list of tools. */
+data class PluginToolPage(val id: String, val title: String)
+
+/** A screen of the plugin's own in the list of tools, with its pages in the side bar. */
+data class PluginToolScreen(val title: String, val pages: List<PluginToolPage>)
+
+/** The page of the plugin's settings that is offered after install and when setup is run again. */
+data class PluginSetupPage(val title: String, val settings: List<String>)
+
 data class PluginManifest(
     val id: String,
     val name: String,
@@ -81,6 +90,8 @@ data class PluginManifest(
     val alters: List<String> = emptyList(),
     /** Plugins it is made to run with, though they change the same screens. */
     val prerequisites: List<String> = emptyList(),
+    val screen: PluginToolScreen? = null,
+    val setup: PluginSetupPage? = null,
 ) {
     /** Whether the two change a screen in common and neither names the other as a prerequisite. */
     fun conflictsWith(other: PluginManifest): Boolean =
@@ -126,11 +137,13 @@ object PluginManifestFile {
     private const val MAX_COMMANDS = 100
     private const val MAX_TAGS = 10
     private const val MAX_SCOPE_WORDS = 20
+    private const val MAX_PAGES = 8
 
     private val ID = Regex("""[a-z][a-z0-9]*(\.[a-z0-9][a-z0-9-]*)+""")
     private val VERSION = Regex("""\d{1,9}\.\d{1,9}\.\d{1,9}(-[0-9A-Za-z.-]{1,30})?""")
     private val COMMAND_ID = Regex("""[A-Za-z0-9][A-Za-z0-9._-]{0,63}""")
     private val WORD = Regex("""[A-Za-z0-9][A-Za-z0-9._+#-]{0,39}""")
+    private val PAGE_ID = Regex("""[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}""")
 
     private class Bad(message: String) : Exception(message)
 
@@ -173,6 +186,11 @@ object PluginManifestFile {
             is Boolean -> v
             else -> throw Bad("\"autoUpdate\" is true or false.")
         }
+        val settings = try {
+            PluginSettingsFile.parse(m["settings"])
+        } catch (e: PluginSettingsError) {
+            throw Bad(e.message ?: "\"settings\" cannot be used.")
+        }
         return PluginManifest(
             id = id,
             name = name,
@@ -198,12 +216,39 @@ object PluginManifestFile {
             } catch (e: ContributesError) {
                 throw Bad(e.message ?: "\"contributes\" cannot be used.")
             },
-            settings = try {
-                PluginSettingsFile.parse(m["settings"])
-            } catch (e: PluginSettingsError) {
-                throw Bad(e.message ?: "\"settings\" cannot be used.")
-            },
+            settings = settings,
+            screen = toolScreen(m["screen"], permissions),
+            setup = setupPage(m["setup"], settings),
         )
+    }
+
+    private fun toolScreen(v: Any?, permissions: List<DeclaredPermission>): PluginToolScreen? {
+        if (v == null) return null
+        val s = v as? Map<*, *> ?: throw Bad("\"screen\" must be an object.")
+        if (permissions.none { it.name == "ui.panels" }) throw Bad("\"screen\" needs the \"ui.panels\" permission.")
+        val title = string(s, "title", 30, required = true)
+        val list = s["pages"] as? List<*> ?: throw Bad("\"screen.pages\" must be a list.")
+        if (list.isEmpty() || list.size > MAX_PAGES) throw Bad("\"screen.pages\" has from 1 to $MAX_PAGES pages.")
+        val pages = list.map { item ->
+            val page = item as? Map<*, *> ?: throw Bad("Every page of \"screen\" is an object.")
+            val id = string(page, "id", 64, required = true)
+            if (!PAGE_ID.matches(id)) throw Bad("The page id \"$id\" is not understood.")
+            PluginToolPage(id, string(page, "title", 30, required = true))
+        }
+        if (pages.distinctBy { it.id }.size != pages.size) throw Bad("Two pages of \"screen\" have the same id.")
+        return PluginToolScreen(title, pages)
+    }
+
+    private fun setupPage(v: Any?, declared: List<PluginSettingDecl>): PluginSetupPage? {
+        if (v == null) return null
+        val s = v as? Map<*, *> ?: throw Bad("\"setup\" must be an object.")
+        val title = string(s, "title", 60, required = true)
+        val list = s["settings"] as? List<*> ?: throw Bad("\"setup.settings\" must list keys of \"settings\".")
+        val keys = list.map { key ->
+            declared.firstOrNull { it.key == key }?.key ?: throw Bad("\"setup.settings\" names a setting that \"settings\" does not declare.")
+        }.distinct()
+        if (keys.isEmpty()) throw Bad("\"setup.settings\" is empty.")
+        return PluginSetupPage(title, keys)
     }
 
     private fun words(value: Any?, key: String, shape: Regex?): List<String> {

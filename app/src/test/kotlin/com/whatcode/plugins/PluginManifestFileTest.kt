@@ -197,4 +197,18 @@ class PluginManifestFileTest {
         assertEquals(listOf("todo", "lint"), m.tags)
         assertFalse(PluginManifestFile.parse(manifest(extra = ""","tags":["a b"]""")).error == null)
     }
+
+    @Test
+    fun aScreenAndASetupPageAreReadAndChecked() {
+        fun parse(extra: String) = PluginManifestFile.parse(
+            """{"id":"com.example.a","name":"A","version":"1.0.0","api":1,"main":"main.js","activation":["onStartup"],
+            "permissions":[{"name":"ui.panels","mode":"strict","reason":"r"}],
+            "settings":[{"key":"name","type":"text","title":"Name","default":""}],$extra}""",
+        )
+        val good = parse(""""screen":{"title":"T","pages":[{"id":"one","title":"One"}]},"setup":{"title":"S","settings":["name"]}""").manifest!!
+        assertEquals(listOf("one"), good.screen!!.pages.map { it.id })
+        assertEquals(listOf("name"), good.setup!!.settings)
+        assertEquals(null, parse(""""screen":{"title":"T","pages":[]}""").manifest)
+        assertEquals(null, parse(""""setup":{"title":"S","settings":["other"]}""").manifest)
+    }
 }

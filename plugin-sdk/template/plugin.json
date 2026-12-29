@@ -20,6 +20,8 @@
   "settings": [
     { "key": "greeting", "type": "text", "title": "Greeting", "description": "The first word of what the command writes to the log.", "maxLength": 40, "default": "Hello" }
   ],
+  "screen": { "title": "Template", "pages": [ { "id": "count", "title": "Count" }, { "id": "about", "title": "About" } ] },
+  "setup": { "title": "Choose a greeting", "settings": ["greeting"] },
   "autoUpdate": true,
   "source": { "kind": "release" }
 }

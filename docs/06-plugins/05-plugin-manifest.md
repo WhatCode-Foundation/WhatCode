@@ -48,6 +48,8 @@ A manifest comes from outside the app, so nothing in it is trusted: sizes are ca
 | `contributes` | No | Themes, snippets, tasks and language servers, as data. See [What a plugin can declare](#what-a-plugin-can-declare). |
 | `settings` | No | Settings the app draws a page for. See [Settings](#settings). |
 | `autoUpdate` | No | `true` (the default) lets a version that asks for nothing more install by itself. `false` makes every update wait for you. |
+| `screen` | No | A screen of your own in the list of tools. Needs `ui.panels`. See [Your own screen](#your-own-screen). |
+| `setup` | No | A page of your settings offered after install. See [Setup page](#setup-page). |
 | `alters` | No | The screens it draws on, such as `["editor", "explorer"]`; `"*"` is every screen, and the default with `ui.screens`. Two plugins that change the same screen cannot both be on. |
 | `prerequisites` | No | Ids of plugins it needs installed and on. It may run beside them although they change the same screens. |
 | `source` | No | `{ "kind": "release" }` (the default) takes the plugin from a release's zip file. `{ "kind": "build", "build": "<command>" }` builds it from the repository on the person's phone. |
@@ -162,6 +164,26 @@ Tasks have the same fields as in [Project tasks](../03-running-code/04-project-t
 | `choice` | One of a list | `options`, each a string or `{ "value", "label" }`, and `default` |
 
 Every setting has a `key` (a short name that starts with a letter) and a `title`, and may have a `description`. A plugin may declare up to 50 settings. A `default` must be a value the setting can hold.
+
+## Your own screen
+
+`screen` adds your plugin to the list of tools, with its pages in the side bar:
+
+```json
+"screen": { "title": "Todo", "pages": [ { "id": "list", "title": "List" }, { "id": "about", "title": "About" } ] }
+```
+
+It takes a `title` of up to 30 characters and 1 to 8 pages. Draw each page with `whatcode.ui.setScreen`, using the page's `id`; these count toward the limit of 8 screens. Opening the screen starts the plugin if it is not running. People can move or remove the screen under **Settings > Tools**; removing it hides the screen and leaves the rest of the plugin running. It cannot be chosen as the start screen.
+
+## Setup page
+
+`setup` offers one page of your own settings after a new install and when setup is run again. It can always be skipped.
+
+```json
+"setup": { "title": "Choose a greeting", "settings": ["greeting"] }
+```
+
+`settings` lists keys declared under [`settings`](#settings), in the order to show them. Versions of WhatCode that do not know `screen` or `setup` ignore them.
 
 ## Checking a manifest
 

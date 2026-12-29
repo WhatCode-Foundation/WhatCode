@@ -31,6 +31,8 @@ Each tool has a switch. Turning one off removes it: its buttons, menu items, com
 
 At least one tool stays on.
 
+A plugin can add [a screen of its own](../06-plugins/05-plugin-manifest.md#your-own-screen), which is listed with the tools and can be moved or removed.
+
 ## What else stops
 
 WhatCode says so before removing a tool that other things depend on.

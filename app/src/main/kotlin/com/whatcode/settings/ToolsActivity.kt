@@ -32,13 +32,22 @@ class ToolsActivity : SettingsPage("Tools") {
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)),
             )
         }
-        for (tool in choices.order) {
-            val name = getString(Tools.label(tool))
-            row(
-                name, choices.on(tool), if (choices.on(tool) && !choices.removable(tool)) getString(R.string.tools_last) else null,
-                { on -> if (on) keep(Tools.choices.set(tool, true)) else remove(tool) },
-                { by -> keep(Tools.choices.move(tool, by)) },
-            )
+        val screens = Tools.pluginScreens(this)
+        val plugins = screens.keys.toList()
+        for (key in choices.screens(plugins)) {
+            val move: (Int) -> Unit = { by -> keep(Tools.choices.moveScreen(key, by, plugins)) }
+            val tool = Tool.values().firstOrNull { it.key == key }
+            if (tool != null) {
+                row(
+                    getString(Tools.label(tool)), choices.on(tool),
+                    if (choices.on(tool) && !choices.removable(tool)) getString(R.string.tools_last) else null,
+                    { on -> if (on) keep(Tools.choices.set(tool, true)) else remove(tool) }, move,
+                )
+            } else {
+                val id = key.removePrefix(ToolChoices.PLUGIN)
+                val screen = screens[id] ?: continue
+                row(screen.title, id !in choices.screenOff, null, { on -> keep(Tools.choices.setScreen(id, on)) }, move)
+            }
         }
         content.addView(
             wide(getString(R.string.setup_again)) { com.whatcode.setup.SetupActivity.again(this) },

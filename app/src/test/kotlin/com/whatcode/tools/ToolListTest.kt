@@ -101,4 +101,27 @@ class ToolListTest {
         history.remove(Tool.SQL)
         assertEquals(listOf(Tool.EXPLORER), history.all())
     }
+
+    @Test
+    fun aPluginScreenComesLastUntilItIsMovedAndToolsKeepTheirOrder() {
+        val choices = ToolChoices()
+        val keys = choices.screens(listOf("a.b"))
+        assertEquals("plugin:a.b", keys.last())
+        val moved = choices.moveScreen("plugin:a.b", -keys.size, listOf("a.b"))
+        assertEquals("plugin:a.b", moved.screens(listOf("a.b")).first())
+        assertEquals(choices.order, moved.order)
+        val reordered = moved.move(Tool.EDITOR, 1)
+        assertEquals(reordered.order.map { it.key }, reordered.screens(listOf("a.b")).drop(1))
+    }
+
+    @Test
+    fun aRemovedPluginScreenLeavesTheListAndCountsForNothing() {
+        val only = Tool.values().toSet() - Tool.EDITOR
+        val choices = ToolChoices(off = only - Tool.PLUGINS)
+        assertFalse(choices.single(listOf("a.b")))
+        val removed = choices.setScreen("a.b", false)
+        assertFalse("plugin:a.b" in removed.shownScreens(listOf("a.b")))
+        assertFalse(removed.onKey("plugin:a.b"))
+        assertTrue(ToolChoices(off = only).single(listOf("a.b")))
+    }
 }

@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.tools.ToolChoices
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
 import com.whatcode.tools.RailButton
@@ -236,6 +237,9 @@ class Sidebar(
     private val railButtons = HashMap<RailButton, View>()
     private val railList = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val switchTools = LinkedHashMap<Tool, View>()
+    private val pluginCells = ArrayList<View>()
+    /** Adds a cell for a plugin's screen to the list of tools; set when the strip is built. */
+    private var pluginCell: ((String, String) -> View)? = null
 
     // The panels of plugins: their icons under Git, and one view that shows whichever of them is chosen.
     private val pluginRail = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -633,6 +637,14 @@ class Sidebar(
             switchItems[screen] = item
             switchTools[tool] = item.first
         }
+        pluginCell = { id, name ->
+            val item = option(Icon.PLUGINS, name, name) {
+                close()
+                Tools.openPlugin(activity, id)
+            }
+            (item.first.tag as View).visibility = View.INVISIBLE
+            item.first
+        }
         screenOption(Tool.EXPLORER, Screen.EXPLORER, Icon.FOLDER, activity.getString(R.string.exp_file_explorer), activity.getString(R.string.exp_explorer_caption))
         screenOption(Tool.EDITOR, Screen.EDITOR, Icon.CODE, activity.getString(R.string.exp_code_editor), activity.getString(R.string.exp_code_editor_caption))
         screenOption(Tool.TERMINAL, Screen.TERMINAL, Icon.TERMINAL, activity.getString(R.string.exp_terminal), activity.getString(R.string.exp_terminal))
@@ -688,16 +700,27 @@ class Sidebar(
     /** Makes the two strips match the tools that are on and the order chosen for them. */
     fun applyTools() {
         val choices = Tools.choices
-        switchArrow.visibility = if (choices.single()) View.GONE else View.VISIBLE
+        val screens = Tools.pluginScreens(activity)
+        switchArrow.visibility = if (choices.single(screens.keys.toList())) View.GONE else View.VISIBLE
         railList.removeAllViews()
         for (button in choices.rail()) {
             railButtons[button]?.let { railList.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))) }
         }
         pluginRail.visibility = if (choices.on(Tool.PLUGINS)) View.VISIBLE else View.GONE
         for (cell in switchTools.values) railSwitch.removeView(cell)
-        for (tool in choices.order) {
-            val cell = switchTools[tool] ?: continue
-            if (choices.on(tool)) railSwitch.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(68)))
+        for (cell in pluginCells) railSwitch.removeView(cell)
+        pluginCells.clear()
+        for (key in choices.shownScreens(screens.keys.toList())) {
+            val tool = Tool.values().firstOrNull { it.key == key }
+            if (tool != null) {
+                val cell = switchTools[tool] ?: continue
+                railSwitch.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(68)))
+            } else {
+                val id = key.removePrefix(ToolChoices.PLUGIN)
+                val screen = screens[id] ?: continue
+                // The cell adds itself at the end, which is its place in the order.
+                pluginCell?.invoke(id, screen.title)?.let(pluginCells::add)
+            }
         }
         // A panel whose tool was removed gives way to the files.
         val gone = editorPanel == Panel.GIT && !choices.on(Tool.GIT) ||

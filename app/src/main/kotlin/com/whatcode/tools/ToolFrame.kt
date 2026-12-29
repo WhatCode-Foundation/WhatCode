@@ -30,6 +30,10 @@ class ToolFrame(
     private val pages: List<Int>,
     private val selected: () -> Int,
     private val show: (Int) -> Unit,
+    /** For the screen of a plugin: its id, its title and the names of its pages. */
+    private val plugin: String? = null,
+    private val title: String? = null,
+    private val names: List<String>? = null,
 ) {
     private val palette = AppTheme.palette(activity)
     private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -94,22 +98,22 @@ class ToolFrame(
     private fun showPages() {
         rows.removeAllViews()
         val header = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
-        if (!Tools.choices.single()) {
+        if (!Tools.single(activity)) {
             header.addView(
                 Icons.button(activity, Icon.PREVIOUS, activity.getString(R.string.tools_switch), palette.muted) { showTools() },
                 LinearLayout.LayoutParams(dp(48), dp(50)),
             )
         }
-        header.addView(row(activity.getString(tool?.let(Tools::label) ?: R.string.main_settings), false) {}.apply { typeface = Typeface.DEFAULT_BOLD })
+        header.addView(row(title ?: activity.getString(tool?.let(Tools::label) ?: R.string.main_settings), false) {}.apply { typeface = Typeface.DEFAULT_BOLD })
         add(header)
-        pages.forEachIndexed { i, name ->
-            add(row(activity.getString(name), i == selected()) {
+        (names ?: pages.map { activity.getString(it) }).forEachIndexed { i, name ->
+            add(row(name, i == selected()) {
                 close()
                 show(i)
             })
         }
         rows.addView(View(activity), LinearLayout.LayoutParams(1, 0, 1f))
-        if (tool != null) add(row(activity.getString(R.string.main_settings), false) {
+        if (tool != null || plugin != null) add(row(activity.getString(R.string.main_settings), false) {
             close()
             activity.startActivity(Intent(activity, SettingsActivity::class.java))
         })
@@ -119,10 +123,19 @@ class ToolFrame(
         rows.removeAllViews()
         add(row(activity.getString(R.string.common_back), false) { showPages() })
         val choices = Tools.choices
-        for (other in choices.order.filter { it.listed && choices.on(it) }) {
-            add(row(activity.getString(Tools.label(other)), other == tool) {
+        val screens = Tools.pluginScreens(activity)
+        for (key in choices.shownScreens(screens.keys.toList())) {
+            val other = Tool.values().firstOrNull { it.key == key }
+            val id = key.removePrefix(ToolChoices.PLUGIN)
+            val name = other?.let { activity.getString(Tools.label(it)) } ?: screens[id]?.title ?: continue
+            val here = if (other != null) other == tool else id == plugin
+            add(row(name, here) {
                 close()
-                if (other != tool) Tools.go(activity, other)
+                when {
+                    here -> Unit
+                    other != null -> Tools.go(activity, other)
+                    else -> Tools.openPlugin(activity, id)
+                }
             })
         }
     }

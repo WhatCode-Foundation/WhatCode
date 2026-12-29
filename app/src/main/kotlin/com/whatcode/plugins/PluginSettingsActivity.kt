@@ -12,6 +12,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.whatcode.R
+import com.whatcode.tools.Tool
+import com.whatcode.tools.Tools
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.SettingsPage
 
@@ -36,8 +38,9 @@ class PluginSettingsActivity : SettingsPage("Plugin settings") {
         val data = store.data(plugin.manifest.id)
         val config = PluginConfig(plugin.manifest, data)
 
+        val setup = plugin.manifest.setup?.takeIf { intent.getBooleanExtra(EXTRA_SETUP, false) }
         content.addView(TextView(this).apply {
-            text = plugin.manifest.name
+            text = setup?.let { "${it.title}  ·  ${plugin.manifest.name}" } ?: plugin.manifest.name
             setTextColor(colorText)
             textSize = 22f
             typeface = Typeface.DEFAULT_BOLD
@@ -57,7 +60,9 @@ class PluginSettingsActivity : SettingsPage("Plugin settings") {
             if (why == null) changed() else Toast.makeText(this, this.ui(why), Toast.LENGTH_LONG).show()
         }
 
-        for (setting in config.declared) {
+        if (setup != null) content.addView(muted(getString(R.string.plg_setup_note)))
+        val shown = setup?.settings?.mapNotNull { key -> config.declared.firstOrNull { it.key == key } } ?: config.declared
+        for (setting in shown) {
             val value = config.value(setting.key) ?: setting.default
             val note = setting.description.ifEmpty { null }
             when (setting.type) {
@@ -79,6 +84,13 @@ class PluginSettingsActivity : SettingsPage("Plugin settings") {
             }
         }
 
+        if (setup != null) {
+            content.addView(
+                wide(getString(R.string.plg_setup_done)) { finish() },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { topMargin = dp(16) },
+            )
+            return
+        }
         defaultsSection(getString(R.string.plg_settings_reset_confirm), getString(R.string.plg_settings_reset_done)) {
             config.reset()
             changed()
@@ -125,6 +137,17 @@ class PluginSettingsActivity : SettingsPage("Plugin settings") {
 
     companion object {
         private const val EXTRA_ID = "id"
+        private const val EXTRA_SETUP = "setup"
+
+        /** The setup page of [id]. */
+        fun setupIntent(context: Context, id: String): Intent = intentFor(context, id).putExtra(EXTRA_SETUP, true)
+
+        /** The setup pages of the plugins that are on and have one. */
+        fun setupIntents(context: Context): List<Intent> {
+            if (!Tools.on(Tool.PLUGINS)) return emptyList()
+            return PluginHub.store(context).list().filter { it.state.enabled && it.manifest.setup != null }
+                .map { setupIntent(context, it.manifest.id) }
+        }
 
         fun intentFor(context: Context, id: String): Intent =
             Intent(context, PluginSettingsActivity::class.java).putExtra(EXTRA_ID, id)

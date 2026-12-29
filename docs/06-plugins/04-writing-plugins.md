@@ -88,6 +88,10 @@ Plugins run without a DOM or Node, so set `"lib": ["ES2020"]` in `jsconfig.json`
 
 The package has its own version, which grows when the definitions get new calls. Version 0.2.0 added the terminal, clipboard, Git, secrets and notifications calls, 0.3.0 added `UiTree`, `UiTreeNode` and more icon names, 0.4.0 added `SettingsSection`, and 0.5.0 added `Theme`, `ThemeFile` and the color names of themes, so a plugin that uses them needs that version or a newer one to be type checked. The [changelog](https://github.com/WhatCode-Foundation/WhatCode/tree/main/plugin-sdk) in the package's folder on GitHub lists what each release added.
 
+## Screen and setup page
+
+The template also has a screen of its own in the list of tools and a setup page. See [Your own screen](./05-plugin-manifest.md#your-own-screen) and [Setup page](./05-plugin-manifest.md#setup-page).
+
 ## Sharing a plugin
 
 - **A zip file** with `plugin.json` at its top can be installed from **Add plugin > From a zip file**, or from an address that ends in `.zip`.

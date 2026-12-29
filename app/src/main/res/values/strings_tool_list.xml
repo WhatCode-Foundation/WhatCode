@@ -59,4 +59,7 @@
     <string name="set_page_runtime">Runtime</string>
     <string name="set_page_backup">Backup</string>
     <string name="set_page_about">About</string>
+    <string name="plg_tool_waiting">Nothing to show yet. The plugin has not drawn this page.</string>
+    <string name="plg_setup_note">Optional. You can change these later in the plugin’s settings.</string>
+    <string name="plg_setup_done">Done</string>
 </resources>

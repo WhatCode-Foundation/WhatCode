@@ -223,6 +223,16 @@ class PluginHost(
         if (status == Status.RUNNING) turn(PluginProtocol.config(PluginConfig(plugin.manifest, data).all()))
     }
 
+    /** What `whatcode.tools.list` answers. */
+    @Volatile
+    private var tooled: List<Map<String, Any?>> = emptyList()
+
+    fun toolStates(list: List<Map<String, Any?>>) = post {
+        if (list == tooled) return@post
+        tooled = list
+        if (status == Status.RUNNING) turn(PluginProtocol.tools(list))
+    }
+
     fun runCommand(command: String) = post {
         if (status != Status.RUNNING) return@post
         need("ui.commands", { turn(PluginProtocol.command(command)) }, {})
@@ -470,6 +480,7 @@ class PluginHost(
         if (status == Status.STOPPED) return
         val refuse = { permission: String -> { message: String? -> answer(call.id, ApiResult.denied(permission, message.orEmpty())) } }
         when (call.method) {
+            "tools.list" -> answer(call.id, ApiResult.Ok(tooled))
             "commands.register" -> need("ui.commands", {
                 val command = (call.args as? Map<*, *>)?.get("id") as? String
                 if (command == null || plugin.manifest.commands.none { it.id == command }) {

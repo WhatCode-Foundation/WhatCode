@@ -24,6 +24,10 @@ data class ToolChoices(
     val railHidden: Set<RailButton> = emptySet(),
     /** The screen the app opens on; null for the one used last. */
     val start: Tool? = Tool.EXPLORER,
+    /** The order of the list of screens once plugins' screens are placed among the tools. */
+    val mix: List<String> = emptyList(),
+    /** The plugins whose screens are removed from the list. */
+    val screenOff: Set<String> = emptySet(),
 ) {
     fun on(tool: Tool): Boolean = tool !in off
 
@@ -34,8 +38,39 @@ data class ToolChoices(
     fun startScreen(last: Tool?): Tool =
         (start ?: last)?.takeIf { on(it) } ?: order.firstOrNull { on(it) } ?: Tool.EXPLORER
 
-    /** Whether there is nothing to switch between. */
-    fun single(): Boolean = order.count { it.listed && on(it) } <= 1
+    /** Whether there is nothing to switch between; [plugins] are those that have a screen. */
+    fun single(plugins: List<String> = emptyList()): Boolean = shownScreens(plugins).size <= 1
+
+    /**
+     * Every tool and plugin screen in the person's order, as keys. The tools keep the order of [order], and a plugin
+     * screen that was never moved comes last.
+     */
+    fun screens(plugins: List<String>): List<String> {
+        val known = order.map { it.key } + plugins.map { PLUGIN + it }
+        val saved = mix.filter { it in known }
+        val tools = order.iterator()
+        return (saved + (known - saved.toSet())).map { if (it.startsWith(PLUGIN)) it else tools.next().key }
+    }
+
+    /** Whether the tool or plugin screen of [key] is on. */
+    fun onKey(key: String): Boolean =
+        if (key.startsWith(PLUGIN)) on(Tool.PLUGINS) && key.removePrefix(PLUGIN) !in screenOff
+        else Tool.values().any { it.key == key && on(it) }
+
+    /** What the list of screens in the side bar shows. */
+    fun shownScreens(plugins: List<String>): List<String> =
+        screens(plugins).filter { key -> onKey(key) && Tool.values().none { it.key == key && !it.listed } }
+
+    fun setScreen(plugin: String, on: Boolean): ToolChoices = copy(screenOff = if (on) screenOff - plugin else screenOff + plugin)
+
+    fun moveScreen(key: String, by: Int, plugins: List<String>): ToolChoices {
+        val list = moved(screens(plugins), key, by)
+        return copy(
+            order = list.mapNotNull { name -> Tool.values().firstOrNull { it.key == name } },
+            // The places of plugins that are not there just now are kept.
+            mix = list + mix.filter { it !in list },
+        )
+    }
 
     fun set(tool: Tool, on: Boolean): ToolChoices = when {
         on -> copy(off = off - tool)
@@ -67,9 +102,14 @@ data class ToolChoices(
 
     companion object {
         const val LAST = "last"
+        const val PLUGIN = "plugin:"
 
         /** From the saved comma lists. Unknown names are skipped and missing ones join at the end. */
-        fun read(order: String?, off: String?, railOrder: String?, railHidden: String?, start: String? = null): ToolChoices {
+        fun read(
+            order: String?, off: String?, railOrder: String?, railHidden: String?, start: String? = null,
+            mix: String? = null, screenOff: String? = null,
+        ): ToolChoices {
+            fun words(text: String?) = text.orEmpty().split(',').filter { it.isNotEmpty() }.distinct()
             fun <T> named(text: String?, all: List<T>, key: (T) -> String) =
                 text.orEmpty().split(',').mapNotNull { name -> all.firstOrNull { key(it) == name } }.distinct()
             val tools = Tool.values().toList()
@@ -84,6 +124,8 @@ data class ToolChoices(
                 savedButtons + (buttons - savedButtons.toSet()),
                 named(railHidden, buttons) { it.key }.toSet(),
                 if (start == LAST) null else tools.firstOrNull { it.key == start } ?: Tool.EXPLORER,
+                words(mix),
+                words(screenOff).toSet(),
             )
         }
     }

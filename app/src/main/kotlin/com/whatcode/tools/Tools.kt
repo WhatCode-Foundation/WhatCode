@@ -20,6 +20,8 @@ import com.whatcode.actions.ActionEngine
 import com.whatcode.assistant.Reminders
 import com.whatcode.assistant.Wake
 import com.whatcode.plugins.PluginHub
+import com.whatcode.plugins.PluginScreenActivity
+import com.whatcode.plugins.PluginToolScreen
 import com.whatcode.terminal.TerminalHub
 
 /** The saved [ToolChoices], read once when the app starts. */
@@ -66,6 +68,25 @@ object Tools {
         )
     }
 
+    /** The screens that installed plugins add to the list, by plugin. Empty while the Plugins tool is off. */
+    fun pluginScreens(context: Context): Map<String, PluginToolScreen> {
+        if (!on(Tool.PLUGINS)) return emptyMap()
+        return runCatching {
+            PluginHub.store(context).list().filter { it.state.enabled }
+                .mapNotNull { p -> p.manifest.screen?.let { p.manifest.id to it } }.toMap()
+        }.getOrDefault(emptyMap())
+    }
+
+    /** Whether the side bar has nothing to switch between. */
+    fun single(context: Context): Boolean = choices.single(pluginScreens(context).keys.toList())
+
+    fun openPlugin(from: Activity, plugin: String) {
+        from.startActivity(
+            PluginScreenActivity.toolIntent(from, plugin)
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+    }
+
     @Volatile
     var choices = ToolChoices()
         private set
@@ -77,6 +98,7 @@ object Tools {
         choices = ToolChoices.read(
             saved.getString("order", null), saved.getString("off", null),
             saved.getString("rail_order", null), saved.getString("rail_hidden", null), saved.getString("start", null),
+            saved.getString("mix", null), saved.getString("screen_off", null),
         )
     }
 
@@ -100,6 +122,8 @@ object Tools {
             .putString("rail_order", next.railOrder.joinToString(",") { it.key })
             .putString("rail_hidden", next.railHidden.joinToString(",") { it.key })
             .putString("start", next.start?.key ?: ToolChoices.LAST)
+            .putString("mix", next.mix.joinToString(","))
+            .putString("screen_off", next.screenOff.joinToString(","))
             .apply()
         if (before.on(Tool.ASSISTANT) != next.on(Tool.ASSISTANT)) {
             if (!next.on(Tool.ASSISTANT)) {
@@ -110,7 +134,7 @@ object Tools {
             Reminders.sync(app)
             Wake.sync(app)
         }
-        if (before.on(Tool.PLUGINS) != next.on(Tool.PLUGINS)) PluginHub.runner(app).sync()
+        if (before.on(Tool.PLUGINS) != next.on(Tool.PLUGINS)) PluginHub.runner(app).sync() else PluginHub.runner(app).toolsChanged()
         // Running shells end with the Terminal tool. Git and the Termux files start the server again when they need it.
         if (before.on(Tool.TERMINAL) && !next.on(Tool.TERMINAL)) {
             TerminalHub.init(app)

@@ -2,9 +2,14 @@
 
 All notable changes to `whatcode-plugin-sdk`, the TypeScript definitions and starter template for [WhatCode](https://github.com/WhatCode-Foundation/WhatCode) plugins. Every release describes API version 1.
 
-## Unreleased
+## 0.8.0 (2026-12-29)
 
+- **Own screen**: `screen` in `plugin.json` adds a screen with side bar pages to the list of tools
+- **Tools**: `whatcode.tools.list` and `onChange` say which tools are on
+- **Setup step**: `setup` in `plugin.json` offers a page of the plugin's settings after install and when setup is run again
 - **Icons**: `spark` added to `IconName`
+
+These are additions only. Older versions of the app ignore `screen` and `setup`.
 
 ## 0.7.0 (2026-12-27)
 

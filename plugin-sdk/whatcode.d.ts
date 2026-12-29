@@ -969,6 +969,19 @@ declare namespace WhatCode {
   }
 
   /** Everything a plugin can reach. */
+  /** A tool of the app, such as "editor" or "git", or a plugin's screen as "plugin:<plugin id>". */
+  interface ToolState {
+    id: string;
+    on: boolean;
+  }
+
+  interface ToolsApi {
+    /** Every tool and plugin screen, in the person's order. */
+    list(): Promise<Result<ToolState[]>>;
+    /** fn(tools) when one is switched on or off, or moved. Setting it again replaces the function. */
+    onChange(fn: (tools: ToolState[]) => void): void;
+  }
+
   interface Api {
     /** The version of the API that this app speaks. */
     readonly api: 1;
@@ -990,6 +1003,7 @@ declare namespace WhatCode {
     readonly assistant: AssistantApi;
     readonly storage: StorageApi;
     readonly config: ConfigApi;
+    readonly tools: ToolsApi;
     readonly settings: SettingsApi;
     readonly log: LogApi;
   }

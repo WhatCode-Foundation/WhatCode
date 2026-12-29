@@ -18,6 +18,8 @@ import com.whatcode.R
 import com.whatcode.plugins.ui.PluginScreen
 import com.whatcode.plugins.ui.PluginUiView
 import com.whatcode.plugins.ui.UiValues
+import com.whatcode.tools.ToolFrame
+import com.whatcode.tools.Tools
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.Icon
 import com.whatcode.ui.Icons
@@ -30,7 +32,13 @@ import com.whatcode.ui.Icons
 class PluginScreenActivity : Activity() {
 
     private val plugin get() = intent.getStringExtra(EXTRA_PLUGIN).orEmpty()
-    private val screenId get() = intent.getStringExtra(EXTRA_SCREEN).orEmpty()
+    private val screenId get() = if (frame == null) intent.getStringExtra(EXTRA_SCREEN).orEmpty() else pages.getOrNull(pageIndex)?.id.orEmpty()
+
+    /** The side bar, when this is the plugin's screen in the list of tools. */
+    private var frame: ToolFrame? = null
+    private var pages: List<PluginToolPage> = emptyList()
+    private var pageIndex = 0
+    private var waiting = false
 
     private val runner by lazy { PluginHub.runner(this) }
     private val bridge by lazy { PluginScreenBridge(this, { null }, { null }, { null }) }
@@ -58,12 +66,27 @@ class PluginScreenActivity : Activity() {
             textSize = 16f
             maxLines = 2
         }
+        if (intent.getBooleanExtra(EXTRA_TOOL, false)) {
+            val screen = Tools.pluginScreens(this)[plugin]
+            if (screen == null) {
+                finish()
+                return
+            }
+            pages = screen.pages
+            pageIndex = (savedInstanceState?.getInt(STATE_PAGE) ?: 0).coerceIn(0, pages.lastIndex)
+            frame = ToolFrame(
+                this, null, emptyList(), { pageIndex }, ::showToolPage,
+                plugin = plugin, title = screen.title, names = pages.map { it.title },
+            )
+        }
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(12), dp(4))
-            addView(Icons.button(this@PluginScreenActivity, Icon.PREVIOUS, getString(R.string.common_back), palette.text) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+            val first = frame?.menuButton()
+                ?: Icons.button(this@PluginScreenActivity, Icon.PREVIOUS, getString(R.string.common_back), palette.text) { finish() }
+            addView(first, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         body = FrameLayout(this)
@@ -83,13 +106,54 @@ class PluginScreenActivity : Activity() {
             }
             insets
         }
-        setContentView(root)
+        setContentView(frame?.wrap(root) ?: root)
         runner.surfaces.listen(changed)
         refresh()
     }
 
+    private fun showToolPage(index: Int) {
+        if (index == pageIndex) return
+        PluginScreens.closed(plugin, screenId)
+        pageIndex = index
+        clear()
+        refresh()
+    }
+
+    private fun clear() {
+        page?.destroy()
+        page = null
+        scrolled = null
+        drawn = null
+        waiting = false
+        body.removeAllViews()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // The list of tools can bring this window forward for another plugin.
+        if (intent.getBooleanExtra(EXTRA_TOOL, false) && (frame == null || intent.getStringExtra(EXTRA_PLUGIN) != plugin)) {
+            setIntent(intent)
+            recreate()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_PAGE, pageIndex)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        frame?.back() ?: finish()
+    }
+
     override fun onResume() {
         super.onResume()
+        if (frame != null) {
+            // It may have been removed, switched off or uninstalled while another screen was in front.
+            if (plugin !in Tools.pluginScreens(this) || plugin in Tools.choices.screenOff) return finish()
+            runner.wake(plugin)
+        }
         PluginScreens.front(this)
         PluginHub.overlay = bridge
     }
@@ -116,9 +180,20 @@ class PluginScreenActivity : Activity() {
         if (isFinishing || isDestroyed) return
         val screen = runner.surfaces.screen(plugin, screenId)
         if (screen == null) {
-            finish()
+            if (frame == null) return finish()
+            // The plugin has not drawn this page yet, or has stopped.
+            if (waiting) return
+            clear()
+            waiting = true
+            title.text = "${pages.getOrNull(pageIndex)?.title.orEmpty()}  ·  ${runner.surfaces.pluginName(plugin) ?: plugin}"
+            body.addView(TextView(this).apply {
+                text = getString(R.string.plg_tool_waiting)
+                setTextColor(AppTheme.palette(this@PluginScreenActivity).muted)
+                setPadding(dp(16), dp(16), dp(16), dp(16))
+            })
             return
         }
+        if (waiting) clear()
         if (screen === drawn) return
         val before = drawn
         drawn = screen
@@ -158,6 +233,11 @@ class PluginScreenActivity : Activity() {
     companion object {
         private const val EXTRA_PLUGIN = "plugin"
         private const val EXTRA_SCREEN = "screen"
+        private const val EXTRA_TOOL = "tool"
+        private const val STATE_PAGE = "page"
+
+        fun toolIntent(context: Context, plugin: String): Intent =
+            Intent(context, PluginScreenActivity::class.java).putExtra(EXTRA_PLUGIN, plugin).putExtra(EXTRA_TOOL, true)
 
         fun intentFor(context: Context, plugin: String, screen: String): Intent =
             Intent(context, PluginScreenActivity::class.java).putExtra(EXTRA_PLUGIN, plugin).putExtra(EXTRA_SCREEN, screen)

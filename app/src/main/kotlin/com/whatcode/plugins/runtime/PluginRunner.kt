@@ -163,6 +163,7 @@ class PluginRunner(
                 host.update(now)
             }
         }
+        toolsChanged()
         if (!started) return
         for (plugin in installed) {
             if (!plugin.state.enabled || plugin.manifest.id in hosts) continue
@@ -171,6 +172,26 @@ class PluginRunner(
                 start(plugin)
             }
         }
+    }
+
+    /** Starts [plugin] if it is on and not loaded, for its screen in the list of tools. */
+    fun wake(plugin: String) {
+        if (plugin in hosts) return
+        sync()
+        if (plugin !in hosts) installed.firstOrNull { it.manifest.id == plugin && it.state.enabled }?.let { start(it) }
+    }
+
+    /** The tools and plugin screens as `whatcode.tools.list` gives them. */
+    private fun toolList(): List<Map<String, Any?>> {
+        val choices = Tools.choices
+        val plugins = installed.filter { it.state.enabled && it.manifest.screen != null }.map { it.manifest.id }
+        return choices.screens(plugins).map { mapOf("id" to it, "on" to choices.onKey(it)) }
+    }
+
+    /** A tool was switched or moved; running plugins are told. */
+    fun toolsChanged() {
+        val list = toolList()
+        hosts.values.forEach { it.toolStates(list) }
     }
 
     /** What the palette lists: what a running plugin registered, and what would start a plugin that is not loaded. */
@@ -261,6 +282,7 @@ class PluginRunner(
             data = store.data(id),
         )
         hosts[id] = host
+        host.toolStates(toolList())
         host.start()
         return host
     }

@@ -13,6 +13,8 @@ import android.widget.TextView
 import android.widget.Toast
 import com.whatcode.ErrorLog
 import com.whatcode.R
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import com.whatcode.plugins.web.JobBuild
 import com.whatcode.plugins.web.SemVer
 import com.whatcode.plugins.web.UpdateRules
@@ -304,6 +306,10 @@ class PluginReviewActivity : SettingsPage("Review plugin") {
             Toast.makeText(this, getString(R.string.plg_review_install_failed), Toast.LENGTH_LONG).show()
         } else {
             Toast.makeText(this, getString(R.string.plg_review_installed_toast, s.manifest.name, s.manifest.version), Toast.LENGTH_SHORT).show()
+        }
+        // Only a new install offers the plugin's setup page, not an update.
+        if (installed != null && s.replaces == null && installed.state.enabled && installed.manifest.setup != null && Tools.on(Tool.PLUGINS)) {
+            startActivity(PluginSettingsActivity.setupIntent(this, installed.manifest.id))
         }
         if (installed != null && !installed.state.enabled) PluginConflict.show(this, store, installed.manifest, true, ::finish) else finish()
     }

@@ -30,6 +30,7 @@ import com.whatcode.files.StorageAccess
 import com.whatcode.git.GitCommands
 import com.whatcode.git.GitRepo
 import com.whatcode.git.GitUi
+import com.whatcode.plugins.PluginSettingsActivity
 import com.whatcode.settings.AgentSettingsActivity
 import com.whatcode.settings.AssistantActivity
 import com.whatcode.settings.TerminalSettings
@@ -83,7 +84,7 @@ class SetupActivity : Activity() {
         }
         val now = Tools.choices
         choices = ToolChoices.read(prefs.getString(ORDER, null), prefs.getString(OFF, null), null, null, prefs.getString(START, null))
-            .copy(railOrder = now.railOrder, railHidden = now.railHidden)
+            .copy(railOrder = now.railOrder, railHidden = now.railHidden, mix = now.mix, screenOff = now.screenOff)
         step = Step.values().firstOrNull { it.name == prefs.getString(STEP, null) } ?: Step.WELCOME
         render()
     }
@@ -422,6 +423,8 @@ class SetupActivity : Activity() {
         prefs.edit().putBoolean(DONE, true).putBoolean(OPEN, false).remove(NOT_NOW).apply()
         // The first time, the app starts again on the chosen screen. A later run returns to where it was asked for.
         if (first) startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        // A later run also offers the setup pages of plugins, each over the one before, so the first is shown first.
+        else PluginSettingsActivity.setupIntents(this).asReversed().forEach { startActivity(it) }
         finish()
     }
 

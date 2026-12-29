@@ -77,6 +77,7 @@ A plugin that goes over a limit is stopped. The app keeps running, and the plugi
 What a plugin adds appears in the places the app already has:
 
 - **Commands** are in the [command palette](../02-editing/09-command-palette.md) as **`<plugin name>: <command>`**. A plugin with settings also adds **`<plugin name>: Settings`**.
+- **A plugin's own screen** is in the list of tools, behind the sidebar's arrow. Move or remove it under **Settings > Tools**.
 - **Panels** are icons on the sidebar's strip, under Git. **Screens** open on top of the editor when the plugin opens them.
 - **Buttons** are added at the end of the second row of [keys](../02-editing/01-key-rows.md#plugin-buttons), after your own.
 - **Status items** are shown in the status bar after its own text, and can be tapped.
