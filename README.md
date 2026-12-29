@@ -49,6 +49,41 @@ To try the newest changes early, get the [nightly build](https://github.com/What
 - [Plugins](https://whatcode-foundation.github.io/WhatCode/plugins) and [writing one](docs/06-plugins/04-writing-plugins.md)
 - [Contributing](CONTRIBUTING.md) and [project structure](STRUCTURE.md)
 
+## Build Your First Plugin
+
+1. Make a folder holding these two files.
+
+   `plugin.json`:
+
+   ```json
+   {
+     "id": "com.example.hello",
+     "name": "Hello",
+     "version": "0.1.0",
+     "api": 1,
+     "main": "main.js",
+     "activation": ["onCommand:hello.say"],
+     "commands": [{ "id": "hello.say", "title": "Say hello" }],
+     "permissions": [
+       { "name": "ui.commands", "mode": "strict", "reason": "Adds the command Say hello" },
+       { "name": "ui.panels", "mode": "strict", "reason": "Shows the greeting" }
+     ]
+   }
+   ```
+
+   `main.js`:
+
+   ```js
+   whatcode.commands.register("hello.say", async () => {
+     await whatcode.ui.toast("Hello from my first plugin!");
+   });
+   ```
+
+2. In WhatCode's file explorer, open the folder's menu, choose **Load as plugin**, then press **Install**.
+3. Run **Say hello** from the command palette. Edit `main.js` and save, and the plugin reloads.
+
+Next, read [Writing plugins](docs/06-plugins/04-writing-plugins.md) and the [plugin API](docs/06-plugins/06-plugin-api.md).
+
 ## Build
 Needs JDK 17 or newer and the Android SDK (platform 35).
 
