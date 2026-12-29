@@ -51,6 +51,15 @@ object SmartLinks {
         }
     }
 
+    /** YouTube's search, showing channels only. */
+    fun channelSearch(query: String): String = search(Site.YOUTUBE, query, "") + "&sp=EgIQAg%3D%3D"
+
+    private val CHANNEL_PATH = Regex("\"canonicalBaseUrl\":\"(/@[^\"]+)\"")
+
+    /** The first channel on a page of channel results. The mobile page writes its quotes and slashes escaped. */
+    fun firstChannel(page: String): String? =
+        CHANNEL_PATH.find(page.replace("\\x22", "\"").replace("\\/", "/"))?.let { "https://www.youtube.com" + it.groupValues[1] }
+
     /** The page that lists a channel's videos. */
     fun videos(site: Site, channel: String): String = when (site) {
         Site.INSTAGRAM -> "$channel/reels/"

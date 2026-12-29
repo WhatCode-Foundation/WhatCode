@@ -21,7 +21,9 @@ object SmartOpen {
         val country = context.resources.configuration.locales[0].country
         if (want == Want.SEARCH) return SmartLinks.search(site, query, country)
         val name = site.name.lowercase()
-        val channel = SmartLinks.channel(site, results("$query $name channel").map { it.url })
+        // YouTube's own search for channels is asked first: a web search mostly finds single videos.
+        val channel = (if (site == Site.YOUTUBE) youtubeChannel(query) else null)
+            ?: SmartLinks.channel(site, results("$query $name channel").map { it.url })
             ?: return SmartLinks.search(site, query, country)
         if (want == Want.CHANNEL) return channel
         val list = SmartLinks.videos(site, channel)
@@ -34,6 +36,10 @@ object SmartOpen {
         }
         return video ?: list
     }
+
+    private fun youtubeChannel(query: String): String? = runCatching {
+        SmartLinks.firstChannel(Web.raw(SmartLinks.channelSearch(query)) { false })
+    }.getOrNull()
 
     private fun results(query: String): List<Web.Result> =
         runCatching { Web.lookUp(query) { false } }.getOrDefault(emptyList())
