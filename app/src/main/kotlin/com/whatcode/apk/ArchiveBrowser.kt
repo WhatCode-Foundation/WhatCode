@@ -463,7 +463,7 @@ object ArchiveBrowser {
     /** 0 means no cap on the total size or on the number of files. */
     const val DEFAULT_MAX_BYTES = 0L
     const val DEFAULT_MAX_ENTRIES = 0
-    const val DEFAULT_MAX_RATIO = 200L
+    const val DEFAULT_MAX_RATIO = 1000L
     const val DEFAULT_RATIO_FLOOR_BYTES = 100L * 1024L * 1024L
     private const val SPACE_MARGIN = 16L * 1024L * 1024L
     const val DEFAULT_MAX_ENTRY_READ_BYTES = 16L * 1024L * 1024L
