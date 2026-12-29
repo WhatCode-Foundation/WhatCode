@@ -194,7 +194,6 @@ class MainActivity : Activity(), AssistantApp {
         const val REQ_OPEN = 1
         const val REQ_SAVE_AS = 2
         const val REQ_FOLDER = 3
-        const val REQ_REMOTE = 4
 
         /** The first number of the ⋮ menu entries that come from a language server. */
         private const val LSP_MENU = 100
@@ -665,6 +664,7 @@ class MainActivity : Activity(), AssistantApp {
                 checkCrashRecovery()
                 com.whatcode.background.BackgroundRecovery.offer(this)
                 restoreQuickPanel()
+                if (intent?.getBooleanExtra(Tools.EXTRA_REMOTE, false) == true) takeRemote()
                 if (exitAsked) confirmExit()
                 // Asked once the explorer is up, and never over a file the app was opened with.
                 if (incoming == null && Tools.on(Tool.TERMINAL) && TerminalHub.settings.shouldAsk) terminalSetup.askWanted { openTerminalScreen() }
@@ -815,6 +815,7 @@ class MainActivity : Activity(), AssistantApp {
     override fun onPause() {
         super.onPause()
         com.whatcode.background.BackgroundKeeper.unwatch()
+        if (::workspace.isInitialized) Tools.keepFolder(this, workspace.localPath)
         // A plugin's screen opens over the editor's screen or another of its own, never over some other page.
         PluginScreens.gone(this)
         PluginHub.settingsChanged = null
@@ -996,10 +997,6 @@ class MainActivity : Activity(), AssistantApp {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQ_REMOTE) {
-            takeRemote()
-            return
-        }
         val u = data?.data
         if (resultCode != RESULT_OK || u == null) return
         when (requestCode) {
@@ -1461,6 +1458,12 @@ class MainActivity : Activity(), AssistantApp {
         super.onNewIntent(intent)
         // Back from the start screen of a tool with a screen of its own.
         if (intent.getBooleanExtra(Tools.EXTRA_EXIT, false)) return confirmExit()
+        if (intent.getBooleanExtra(Tools.EXTRA_REMOTE, false)) takeRemote()
+        // A file picked on a tool's own screen, inside the opened folder.
+        intent.getStringExtra(Tools.EXTRA_OPEN)?.let {
+            openGitPath(it, intent.getIntExtra(Tools.EXTRA_LINE, 0))
+            return
+        }
         intent.getStringExtra(Tools.EXTRA_SCREEN)?.let { key -> Tool.values().firstOrNull { it.key == key }?.let(::showScreen) }
         if (intent.getBooleanExtra(EXTRA_ASSISTANT, false) && ::assistantSection.isInitialized) openAssistantSection()
     }
@@ -1497,9 +1500,11 @@ class MainActivity : Activity(), AssistantApp {
 
         override fun showTermuxFiles() = Tools.ask(this@MainActivity, Tool.TERMUX) { openTermuxFilesScreen() }
 
+        override fun showTool(tool: Tool) = Tools.ask(this@MainActivity, tool) { showScreen(tool) }
+
         override fun showRemoteFiles() {
             Tools.ask(this@MainActivity, Tool.REMOTE) {
-                startActivityForResult(Intent(this@MainActivity, RemoteFilesActivity::class.java), REQ_REMOTE)
+                showScreen(Tool.REMOTE)
             }
         }
 
@@ -1998,8 +2003,10 @@ class MainActivity : Activity(), AssistantApp {
             Tool.TERMUX -> openTermuxFilesScreen()
             Tool.AGENT -> openAgentScreen()
             Tool.ASSISTANT -> openAssistantSection()
-            Tool.API, Tool.SQL, Tool.PLUGINS -> Tools.go(this, tool)
-            else -> {}
+            Tool.API, Tool.SQL, Tool.PLUGINS, Tool.GIT, Tool.CI, Tool.REMOTE, Tool.DATABASE -> {
+                if (::workspace.isInitialized) Tools.keepFolder(this, workspace.localPath)
+                Tools.go(this, tool)
+            }
         }
     }
 

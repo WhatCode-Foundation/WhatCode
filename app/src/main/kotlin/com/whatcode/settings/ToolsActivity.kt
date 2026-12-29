@@ -60,7 +60,7 @@ class ToolsActivity : SettingsPage("Tools") {
 
     private fun pickStart() {
         val choices = Tools.choices
-        val screens = listOf<Tool?>(null) + choices.order.filter { it.screen && choices.on(it) }
+        val screens = listOf<Tool?>(null) + choices.order.filter { choices.on(it) }
         val names = screens.map { tool -> tool?.let { getString(Tools.label(it)) } ?: getString(R.string.tools_start_last) }
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle(R.string.tools_start_section)

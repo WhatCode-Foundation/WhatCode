@@ -18,6 +18,7 @@ import com.whatcode.ui.ThemeMode
 import com.whatcode.update.ReleaseActivity
 import com.whatcode.update.UpdateAppActivity
 import com.whatcode.update.UpdateController
+import com.whatcode.tools.ToolFrame
 
 /** The app's settings hub: appearance, the pages of the tools (code editor, file explorer, terminal), backup, updates and project information. */
 class SettingsActivity : SettingsHubPage("Settings") {
@@ -31,6 +32,23 @@ class SettingsActivity : SettingsHubPage("Settings") {
 
     /** The groups of pages, or what the search found. */
     private val list by lazy { LinearLayout(this).apply { orientation = LinearLayout.VERTICAL } }
+
+    /** The group of pages that shows; the side bar lists them. */
+    private var shownPage = 0
+
+    override fun makeFrame() = ToolFrame(this, null, GROUPS, { shownPage }, ::showPage)
+
+    private fun showPage(index: Int) {
+        shownPage = index
+        search.text.clear()
+        renderList()
+    }
+
+    override fun innerBack(): Boolean {
+        if (shownPage == 0) return false
+        showPage(0)
+        return true
+    }
 
     override fun onPrepare() {
         themeAtCreate = AppTheme.mode(this)
@@ -116,118 +134,126 @@ class SettingsActivity : SettingsHubPage("Settings") {
     }
 
     private fun showGroups() {
-        list.addView(groupTitle(getString(R.string.set_b_hub_group_look)))
-        list.addView(group(
-            settingRow(SettingsGlyph.LAYOUT, getString(R.string.tools_title), getString(R.string.tools_desc)) {
-                startActivity(Intent(this, ToolsActivity::class.java))
-            },
-            settingRow(SettingsGlyph.APPEARANCE, getString(R.string.set_b_hub_appearance_title), getString(R.string.set_b_hub_appearance_desc)) {
-                startActivity(Intent(this, AppearanceActivity::class.java))
-            },
-        ))
-
-        list.addView(groupTitle(getString(R.string.set_b_hub_group_tools)))
-        list.addView(group(*listOfNotNull(
-            row(CodeEditorSettingsActivity::class.java) {
-                settingRow(SettingsGlyph.CODE_EDITOR, getString(R.string.set_b_hub_editor_title), getString(R.string.set_b_hub_editor_desc)) {
-                    startActivity(Intent(this, CodeEditorSettingsActivity::class.java))
+        when (shownPage) {
+            0 -> {
+                list.addView(groupTitle(getString(R.string.set_b_hub_group_look)))
+                list.addView(group(
+                    settingRow(SettingsGlyph.LAYOUT, getString(R.string.tools_title), getString(R.string.tools_desc)) {
+                        startActivity(Intent(this, ToolsActivity::class.java))
+                    },
+                    settingRow(SettingsGlyph.APPEARANCE, getString(R.string.set_b_hub_appearance_title), getString(R.string.set_b_hub_appearance_desc)) {
+                        startActivity(Intent(this, AppearanceActivity::class.java))
+                    },
+                ))
+            }
+            1 -> {
+                list.addView(groupTitle(getString(R.string.set_b_hub_group_tools)))
+                list.addView(group(*listOfNotNull(
+                    row(CodeEditorSettingsActivity::class.java) {
+                        settingRow(SettingsGlyph.CODE_EDITOR, getString(R.string.set_b_hub_editor_title), getString(R.string.set_b_hub_editor_desc)) {
+                            startActivity(Intent(this, CodeEditorSettingsActivity::class.java))
+                        }
+                    },
+                    row(com.whatcode.settings.explorer.ExplorerSettingsActivity::class.java) {
+                        settingRow(SettingsGlyph.EXPLORER, getString(R.string.set_b_hub_explorer_title), getString(R.string.set_b_hub_explorer_desc)) {
+                            startActivity(Intent(this, com.whatcode.settings.explorer.ExplorerSettingsActivity::class.java))
+                        }
+                    },
+                    row(LspActivity::class.java) {
+                        settingRow(SettingsGlyph.LSP, getString(R.string.set_b_hub_lsp_title), getString(R.string.set_b_hub_lsp_desc)) {
+                            startActivity(Intent(this, LspActivity::class.java))
+                        }
+                    },
+                    row(GitSettingsActivity::class.java) {
+                        settingRow(SettingsGlyph.GIT, getString(R.string.set_b_hub_git_title), getString(R.string.set_b_hub_git_desc)) {
+                            startActivity(Intent(this, GitSettingsActivity::class.java))
+                        }
+                    },
+                    row(GitHostingActivity::class.java) {
+                        settingRow(SettingsGlyph.HOSTING, getString(R.string.set_b_hub_hosting_title), getString(R.string.set_b_hub_hosting_desc)) {
+                            startActivity(Intent(this, GitHostingActivity::class.java))
+                        }
+                    },
+                    row(AgentSettingsActivity::class.java) {
+                        settingRow(SettingsGlyph.ASSISTANT, getString(R.string.set_b_hub_agent_title), getString(R.string.set_b_hub_agent_desc)) {
+                            startActivity(Intent(this, AgentSettingsActivity::class.java))
+                        }
+                    },
+                    row(AssistantActivity::class.java) {
+                        settingRow(SettingsGlyph.ASSISTANT, getString(R.string.set_b_hub_assistant_title), getString(R.string.set_b_hub_assistant_desc)) {
+                            startActivity(Intent(this, AssistantActivity::class.java))
+                        }
+                    },
+                    row(ScreenControlActivity::class.java) {
+                        settingRow(SettingsGlyph.ASSISTANT, getString(R.string.screen_title), getString(R.string.screen_hub_desc)) {
+                            startActivity(Intent(this, ScreenControlActivity::class.java))
+                        }
+                    },
+                    row(RemoteActivity::class.java) {
+                        settingRow(SettingsGlyph.REMOTE, getString(R.string.set_b_hub_remote_title), getString(R.string.set_b_hub_remote_desc)) {
+                            startActivity(Intent(this, RemoteActivity::class.java))
+                        }
+                    },
+                    row(TerminalActivity::class.java) {
+                        settingRow(SettingsGlyph.TERMINAL, getString(R.string.set_b_hub_terminal_title), getString(R.string.set_b_hub_terminal_desc)) {
+                            startActivity(Intent(this, TerminalActivity::class.java))
+                        }
+                    },
+                    row(PluginsActivity::class.java) {
+                        settingRow(SettingsGlyph.PLUGINS, getString(R.string.set_b_hub_plugins_title), getString(R.string.set_b_hub_plugins_desc)) {
+                            startActivity(Intent(this, PluginsActivity::class.java))
+                        }
+                    },
+                ).toTypedArray()))
+            }
+            2 -> {
+                list.addView(groupTitle(getString(R.string.set_b_hub_group_runtime)))
+                list.addView(group(*listOfNotNull(
+                    row(DebuggersActivity::class.java) {
+                        settingRow(SettingsGlyph.DEBUGGER, getString(R.string.set_b_hub_debuggers_title), getString(R.string.set_b_hub_debuggers_desc)) {
+                            startActivity(Intent(this, DebuggersActivity::class.java))
+                        }
+                    },
+                    row(EnvCheckActivity::class.java) {
+                        settingRow(SettingsGlyph.ENV_CHECK, getString(R.string.set_b_hub_env_check_title), getString(R.string.set_b_hub_env_check_desc)) {
+                            startActivity(Intent(this, EnvCheckActivity::class.java))
+                        }
+                    },
+                    row(ProcessesActivity::class.java) {
+                        settingRow(SettingsGlyph.PROCESSES, getString(R.string.set_b_hub_processes_title), getString(R.string.set_b_hub_processes_desc)) {
+                            startActivity(Intent(this, ProcessesActivity::class.java))
+                        }
+                    },
+                ).toTypedArray()))
+            }
+            3 -> {
+                list.addView(groupTitle(getString(R.string.set_b_hub_group_backup)))
+                list.addView(group(
+                    settingRow(SettingsGlyph.BACKUP, getString(R.string.set_b_hub_backup_title), getString(R.string.set_b_hub_backup_desc)) {
+                        startActivity(Intent(this, BackupActivity::class.java))
+                    },
+                    settingRow(SettingsGlyph.SYNC, getString(R.string.set_b_hub_sync_title), getString(R.string.set_b_hub_sync_desc)) {
+                        startActivity(Intent(this, SettingsSyncActivity::class.java))
+                    },
+                ))
+            }
+            else -> {
+                list.addView(groupTitle(getString(R.string.set_b_hub_group_about)))
+                val updateRow = settingRow(SettingsGlyph.UPDATE, getString(R.string.set_b_hub_update_title), getString(R.string.set_b_hub_update_desc), keepTitle = true) {
+                    startActivity(Intent(this, UpdateAppActivity::class.java))
                 }
-            },
-            row(com.whatcode.settings.explorer.ExplorerSettingsActivity::class.java) {
-                settingRow(SettingsGlyph.EXPLORER, getString(R.string.set_b_hub_explorer_title), getString(R.string.set_b_hub_explorer_desc)) {
-                    startActivity(Intent(this, com.whatcode.settings.explorer.ExplorerSettingsActivity::class.java))
-                }
-            },
-            row(LspActivity::class.java) {
-                settingRow(SettingsGlyph.LSP, getString(R.string.set_b_hub_lsp_title), getString(R.string.set_b_hub_lsp_desc)) {
-                    startActivity(Intent(this, LspActivity::class.java))
-                }
-            },
-            row(GitSettingsActivity::class.java) {
-                settingRow(SettingsGlyph.GIT, getString(R.string.set_b_hub_git_title), getString(R.string.set_b_hub_git_desc)) {
-                    startActivity(Intent(this, GitSettingsActivity::class.java))
-                }
-            },
-            row(GitHostingActivity::class.java) {
-                settingRow(SettingsGlyph.HOSTING, getString(R.string.set_b_hub_hosting_title), getString(R.string.set_b_hub_hosting_desc)) {
-                    startActivity(Intent(this, GitHostingActivity::class.java))
-                }
-            },
-            row(AgentSettingsActivity::class.java) {
-                settingRow(SettingsGlyph.ASSISTANT, getString(R.string.set_b_hub_agent_title), getString(R.string.set_b_hub_agent_desc)) {
-                    startActivity(Intent(this, AgentSettingsActivity::class.java))
-                }
-            },
-            row(AssistantActivity::class.java) {
-                settingRow(SettingsGlyph.ASSISTANT, getString(R.string.set_b_hub_assistant_title), getString(R.string.set_b_hub_assistant_desc)) {
-                    startActivity(Intent(this, AssistantActivity::class.java))
-                }
-            },
-            row(ScreenControlActivity::class.java) {
-                settingRow(SettingsGlyph.ASSISTANT, getString(R.string.screen_title), getString(R.string.screen_hub_desc)) {
-                    startActivity(Intent(this, ScreenControlActivity::class.java))
-                }
-            },
-            row(RemoteActivity::class.java) {
-                settingRow(SettingsGlyph.REMOTE, getString(R.string.set_b_hub_remote_title), getString(R.string.set_b_hub_remote_desc)) {
-                    startActivity(Intent(this, RemoteActivity::class.java))
-                }
-            },
-            row(TerminalActivity::class.java) {
-                settingRow(SettingsGlyph.TERMINAL, getString(R.string.set_b_hub_terminal_title), getString(R.string.set_b_hub_terminal_desc)) {
-                    startActivity(Intent(this, TerminalActivity::class.java))
-                }
-            },
-            row(PluginsActivity::class.java) {
-                settingRow(SettingsGlyph.PLUGINS, getString(R.string.set_b_hub_plugins_title), getString(R.string.set_b_hub_plugins_desc)) {
-                    startActivity(Intent(this, PluginsActivity::class.java))
-                }
-            },
-        ).toTypedArray()))
-
-        list.addView(groupTitle(getString(R.string.set_b_hub_group_runtime)))
-        list.addView(group(*listOfNotNull(
-            row(DebuggersActivity::class.java) {
-                settingRow(SettingsGlyph.DEBUGGER, getString(R.string.set_b_hub_debuggers_title), getString(R.string.set_b_hub_debuggers_desc)) {
-                    startActivity(Intent(this, DebuggersActivity::class.java))
-                }
-            },
-            row(EnvCheckActivity::class.java) {
-                settingRow(SettingsGlyph.ENV_CHECK, getString(R.string.set_b_hub_env_check_title), getString(R.string.set_b_hub_env_check_desc)) {
-                    startActivity(Intent(this, EnvCheckActivity::class.java))
-                }
-            },
-            row(ProcessesActivity::class.java) {
-                settingRow(SettingsGlyph.PROCESSES, getString(R.string.set_b_hub_processes_title), getString(R.string.set_b_hub_processes_desc)) {
-                    startActivity(Intent(this, ProcessesActivity::class.java))
-                }
-            },
-        ).toTypedArray()))
-
-        list.addView(groupTitle(getString(R.string.set_b_hub_group_backup)))
-        list.addView(group(
-            settingRow(SettingsGlyph.BACKUP, getString(R.string.set_b_hub_backup_title), getString(R.string.set_b_hub_backup_desc)) {
-                startActivity(Intent(this, BackupActivity::class.java))
-            },
-            settingRow(SettingsGlyph.SYNC, getString(R.string.set_b_hub_sync_title), getString(R.string.set_b_hub_sync_desc)) {
-                startActivity(Intent(this, SettingsSyncActivity::class.java))
-            },
-        ))
-
-        list.addView(groupTitle(getString(R.string.set_b_hub_group_about)))
-        val updateRow = settingRow(SettingsGlyph.UPDATE, getString(R.string.set_b_hub_update_title), getString(R.string.set_b_hub_update_desc), keepTitle = true) {
-            startActivity(Intent(this, UpdateAppActivity::class.java))
+                updateTitle = updateRow.tag as TextView
+                list.addView(group(
+                    updateRow,
+                    settingRow(SettingsGlyph.DIAGNOSTICS, getString(R.string.set_b_hub_diagnostics_title), getString(R.string.set_b_hub_diagnostics_desc)) {
+                        startActivity(Intent(this, DiagnosticsActivity::class.java))
+                    },
+                    settingRow(SettingsGlyph.ABOUT, getString(R.string.set_b_hub_about_title), getString(R.string.set_b_hub_about_desc)) {
+                        startActivity(Intent(this, ReleaseActivity::class.java).putExtra(ReleaseActivity.EXTRA_MODE, ReleaseActivity.MODE_ABOUT))
+                    },
+                ))
+            }
         }
-        updateTitle = updateRow.tag as TextView
-        list.addView(group(
-            updateRow,
-            settingRow(SettingsGlyph.DIAGNOSTICS, getString(R.string.set_b_hub_diagnostics_title), getString(R.string.set_b_hub_diagnostics_desc)) {
-                startActivity(Intent(this, DiagnosticsActivity::class.java))
-            },
-            settingRow(SettingsGlyph.ABOUT, getString(R.string.set_b_hub_about_title), getString(R.string.set_b_hub_about_desc)) {
-                startActivity(Intent(this, ReleaseActivity::class.java).putExtra(ReleaseActivity.EXTRA_MODE, ReleaseActivity.MODE_ABOUT))
-            },
-        ))
         renderUpdateButton(updates.needsAttention())
     }
 
@@ -235,6 +261,12 @@ class SettingsActivity : SettingsHubPage("Settings") {
     private fun <T> row(page: Class<*>, build: () -> T): T? = if (Tools.pageShown(page.name)) build() else null
 
     private companion object {
+        /** The side bar's pages, in the order [showGroups] counts them. */
+        val GROUPS = listOf(
+            R.string.set_page_look, R.string.set_page_tools, R.string.set_page_runtime,
+            R.string.set_page_backup, R.string.set_page_about,
+        )
+
         /** The most settings listed at once, so that one typed letter does not build hundreds of rows. */
         const val MOST_SETTINGS = 30
     }

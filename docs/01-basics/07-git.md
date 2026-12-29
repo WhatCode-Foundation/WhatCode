@@ -24,7 +24,7 @@ When a push is refused because the remote has newer commits, **Pull and push** p
 
 ## The Git screen
 
-The screen has three tabs: **History**, **Branches** and **More**, which holds stashes, tags, remotes, the reflog, pull requests and settings.
+The screen has five pages in its side bar: **Changes**, **History**, **Branches**, **Remotes** and **More**, which holds stashes, tags, the reflog, pull requests and settings.
 
 - **History** draws the commit graph. The button above it shows this branch or all, searches the messages and filters by author. **Edit commits** asks for the oldest commit to change and opens [the editor](#editing-commits). Tap a commit to see its details and changes. Tap its **⋮**, or hold it, for **Branch from here…**, **Reset to here…**, **Edit the commits after this…** ([Editing commits](#editing-commits)) and **More…**, with check out, cherry-pick, revert, tag, compare and copy. Branches and HEAD show as chips: hold one and drag it to another commit to move it. The checked-out branch asks how to reset, another branch is only pointed there, and a detached HEAD checks the commit out.
 - **Branches** lists local and remote branches. Create, rename, delete, check out, and delete a branch on the remote too.

@@ -114,6 +114,31 @@ abstract class SettingsPage(private val title: String) : Activity() {
     protected var frame: ToolFrame? = null
         private set
 
+    /** Back inside the page, to an inner page. False when there is none left. */
+    protected open fun innerBack(): Boolean = false
+
+    override fun onResume() {
+        super.onResume()
+        frame?.resume()
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        frame?.newIntent(intent)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        val side = frame
+        @Suppress("DEPRECATION")
+        when {
+            side?.isOpen == true -> side.close()
+            innerBack() -> Unit
+            side != null -> side.back()
+            else -> super.onBackPressed()
+        }
+    }
+
     /** Fills [content] from the saved settings. Starts by removing everything that is there. */
     protected abstract fun render()
 

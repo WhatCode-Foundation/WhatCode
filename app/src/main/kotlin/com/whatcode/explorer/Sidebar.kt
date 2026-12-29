@@ -42,7 +42,41 @@ import com.whatcode.ui.VectorIcon
 import java.io.File
 
 /** What the sidebar needs from the editor screen it sits on. */
-interface SidebarHost {
+/** What the Git panel needs from the screen it is on. */
+interface GitHost {
+    fun terminalEnabled(): Boolean
+
+    fun explorerAction(action: ExplorerAction)
+
+    /** The opened folder as a path, or null when no folder is open or its place has no path (a cloud drive, say). */
+    fun gitFolder(): String?
+
+    /** True when a folder is open in the editor, whether or not it has a path. */
+    fun folderOpen(): Boolean
+
+    /**
+     * Turns the terminal on and runs what is left of connecting to Termux (install, permission, server), then [done].
+     * [restart] starts the server again, to replace one that an older version of the app started.
+     */
+    fun gitConnect(restart: Boolean, done: () -> Unit)
+
+    /**
+     * Opens the file at [path] (as Termux sees it) at [line] (from 1, 0 for where it was left) when it is inside the
+     * opened folder; false when it is not.
+     */
+    fun openPath(path: String, line: Int): Boolean
+
+    /** Git changed, or may have changed, files of the opened folder. */
+    fun gitChanged()
+
+    /** Adds a line to the .gitignore in the opened folder, creating it when needed. [done] gets whether it worked. */
+    fun appendToGitignore(pattern: String, done: (Boolean) -> Unit)
+}
+
+interface SidebarHost : GitHost {
+    /** Opens a tool that has a screen of its own. */
+    fun showTool(tool: Tool)
+
     /** Opens a file from the folder, asking first about unsaved changes. */
     fun openFile(uri: Uri)
 
@@ -70,8 +104,6 @@ interface SidebarHost {
     /** True while the terminal's screen is showing. */
     fun terminalShowing(): Boolean
 
-    /** Whether Terminal is offered (it is on in Settings). */
-    fun terminalEnabled(): Boolean
 
     /** Shows the terminal, setting it up first when that is still to do. */
     fun showTerminal()
@@ -106,8 +138,6 @@ interface SidebarHost {
     /** Opens the Plugins screen. Plugins are for the whole app, so it has its own button on the strip. */
     fun showPlugins()
 
-    /** Does what a row of the explorer's options asks for. */
-    fun explorerAction(action: ExplorerAction)
 
     /** How the explorer shows its list: the layout, hidden files and order the options let the person choose. */
     fun explorerOptions(): ExplorerOptions
@@ -145,29 +175,6 @@ interface SidebarHost {
     /** Opens a new terminal tab in the open file's folder. */
     fun newTerminalTab()
 
-    /** The opened folder as a path, or null when no folder is open or its place has no path (a cloud drive, say). */
-    fun gitFolder(): String?
-
-    /** True when a folder is open in the editor, whether or not it has a path. */
-    fun folderOpen(): Boolean
-
-    /**
-     * Turns the terminal on and runs what is left of connecting to Termux (install, permission, server), then [done].
-     * [restart] starts the server again, to replace one that an older version of the app started.
-     */
-    fun gitConnect(restart: Boolean, done: () -> Unit)
-
-    /**
-     * Opens the file at [path] (as Termux sees it) at [line] (from 1, 0 for where it was left) when it is inside the
-     * opened folder; false when it is not.
-     */
-    fun openPath(path: String, line: Int): Boolean
-
-    /** Git changed, or may have changed, files of the opened folder. */
-    fun gitChanged()
-
-    /** Adds a line to the .gitignore in the opened folder, creating it when needed. [done] gets whether it worked. */
-    fun appendToGitignore(pattern: String, done: (Boolean) -> Unit)
 }
 
 /** The rows of the options the sidebar shows in the file explorer. New file and New folder are on its + button. */
@@ -649,6 +656,15 @@ class Sidebar(
         }
         (tables.first.tag as View).visibility = View.INVISIBLE
         switchTools[Tool.SQL] = tables.first
+        for ((tool, icon) in listOf(Tool.GIT to Icon.GIT, Tool.CI to Icon.RUN, Tool.REMOTE to Icon.FOLDER, Tool.DATABASE to Icon.SCHEMA)) {
+            val words = activity.getString(Tools.label(tool))
+            val item = option(icon, words, words) {
+                close()
+                host.showTool(tool)
+            }
+            (item.first.tag as View).visibility = View.INVISIBLE
+            switchTools[tool] = item.first
+        }
         screenOption(Tool.ASSISTANT, Screen.ASSISTANT, Icon.SPARK, activity.getString(R.string.personal_title), activity.getString(R.string.personal_title))
 
         // Plugins can add more icons than a short screen holds, so the editor's strip scrolls.

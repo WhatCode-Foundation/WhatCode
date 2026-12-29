@@ -68,13 +68,7 @@ class PluginsActivity : SettingsHubPage("Plugins") {
 
     override fun onResume() {
         super.onResume()
-        frame?.resume()
         if (built) render()
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        frame?.newIntent(intent)
     }
 
     /** Which page is showing: the installed plugins, the public list, or making your own. */
@@ -94,15 +88,11 @@ class PluginsActivity : SettingsHubPage("Plugins") {
         }
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        val side = frame ?: return finish()
-        when {
-            side.isOpen -> side.close()
-            shownPage == 1 && registry.goBack() -> Unit
-            shownPage != 0 -> showPage(0)
-            else -> side.back()
-        }
+    override fun innerBack(): Boolean {
+        if (shownPage == 1 && registry.goBack()) return true
+        if (shownPage == 0) return false
+        showPage(0)
+        return true
     }
 
     private fun developer() {

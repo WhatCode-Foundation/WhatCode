@@ -6,7 +6,7 @@ Keep only the tools you use and put them in the order you like, on one page: **S
 
 Each tool has a switch. Turning one off removes it: its buttons, menu items, command palette entries and settings pages are hidden, and it stops working in the background. Its data, downloads and keys are kept. An **Undo** row appears at the top of the page straight after.
 
-At least one screen stays on: the code editor, file explorer, terminal, Termux files, Agent or Assistant.
+At least one tool stays on.
 
 ## What else stops
 
@@ -34,7 +34,7 @@ With only one tool left, the arrow that opens the tool list is hidden.
 
 ## Tools with their own pages
 
-The API tester, SQL editor, Plugins and Assistant list their pages in the side bar, which opens from the menu button. The arrow at its top lists your tools, and **Settings** is at the bottom. Switching away keeps the screen as you left it.
+The API tester, SQL editor, Plugins, Assistant, Git, Remote files, Pull requests and CI, Database viewer and Settings list their pages in the side bar, which opens from the menu button. The arrow at its top lists your tools, and **Settings** is at the bottom. **Git** and **Pull requests and CI** work in the folder that was open last, and **Database viewer** shows the database that was open last. Switching away keeps the screen as you left it.
 
 | Tool | Pages |
 | --- | --- |
@@ -42,6 +42,11 @@ The API tester, SQL editor, Plugins and Assistant list their pages in the side b
 | SQL editor | Tables, Diagram, SQL, Connections |
 | Plugins | Installed, Find, Developer |
 | Assistant | Today, Chats, To-dos, Notes, Apps and websites, Actions, About you |
+| Git | Changes, History, Branches, Remotes, More |
+| Remote files | Connections, Files |
+| Pull requests and CI | Pull requests, Checks |
+| Database viewer | Tables, Data |
+| Settings | Look, Tools, Runtime, Backup and About, one page for each group |
 
 ## Order and the side bar
 

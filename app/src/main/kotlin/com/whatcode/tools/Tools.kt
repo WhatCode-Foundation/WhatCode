@@ -8,6 +8,10 @@ import android.os.Bundle
 import com.whatcode.MainActivity
 import com.whatcode.R
 import com.whatcode.api.ApiTesterActivity
+import com.whatcode.db.SqliteViewerActivity
+import com.whatcode.git.GitScreenActivity
+import com.whatcode.hosting.PullRequestsActivity
+import com.whatcode.remote.RemoteFilesActivity
 import com.whatcode.schema.SchemaActivity
 import com.whatcode.settings.PluginsActivity
 import com.whatcode.actions.ActionAdb
@@ -24,6 +28,14 @@ object Tools {
     const val EXTRA_SWITCHED = "switched_tool"
     const val EXTRA_SCREEN = "tool_screen"
     const val EXTRA_EXIT = "tool_exit"
+    const val EXTRA_REMOTE = "tool_remote"
+    const val EXTRA_FOLDER = "cwd"
+    const val EXTRA_OPEN = "tool_open"
+    const val EXTRA_LINE = "tool_open_line"
+
+    fun folder(context: Context): String? = prefs(context).getString("folder", null)
+
+    fun keepFolder(context: Context, path: String?) = prefs(context).edit().putString("folder", path).apply()
 
     /** The screens visited, for Back, across the main window and the tools with screens of their own. */
     val history = ScreenHistory()
@@ -37,10 +49,17 @@ object Tools {
             Tool.API -> ApiTesterActivity::class.java
             Tool.SQL -> SchemaActivity::class.java
             Tool.PLUGINS -> PluginsActivity::class.java
+            Tool.GIT -> GitScreenActivity::class.java
+            Tool.CI -> PullRequestsActivity::class.java
+            Tool.REMOTE -> RemoteFilesActivity::class.java
+            Tool.DATABASE -> SqliteViewerActivity::class.java
             else -> MainActivity::class.java
         }
+        val intent = Intent(from, screen)
+        // Git and CI work in the folder that was open last.
+        if (tool == Tool.GIT || tool == Tool.CI) folder(from)?.let { intent.putExtra(EXTRA_FOLDER, it) }
         from.startActivity(
-            Intent(from, screen)
+            intent
                 .putExtra(EXTRA_SWITCHED, true)
                 .putExtra(EXTRA_SCREEN, tool.key)
                 .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP),

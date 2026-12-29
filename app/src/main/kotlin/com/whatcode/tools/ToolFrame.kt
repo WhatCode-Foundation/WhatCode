@@ -25,7 +25,8 @@ import com.whatcode.ui.Icons
  */
 class ToolFrame(
     private val activity: Activity,
-    private val tool: Tool,
+    /** Null for Settings, which cannot be removed. */
+    private val tool: Tool?,
     private val pages: List<Int>,
     private val selected: () -> Int,
     private val show: (Int) -> Unit,
@@ -99,7 +100,7 @@ class ToolFrame(
                 LinearLayout.LayoutParams(dp(48), dp(50)),
             )
         }
-        header.addView(row(activity.getString(Tools.label(tool)), false) {}.apply { typeface = Typeface.DEFAULT_BOLD })
+        header.addView(row(activity.getString(tool?.let(Tools::label) ?: R.string.main_settings), false) {}.apply { typeface = Typeface.DEFAULT_BOLD })
         add(header)
         pages.forEachIndexed { i, name ->
             add(row(activity.getString(name), i == selected()) {
@@ -108,7 +109,7 @@ class ToolFrame(
             })
         }
         rows.addView(View(activity), LinearLayout.LayoutParams(1, 0, 1f))
-        add(row(activity.getString(R.string.main_settings), false) {
+        if (tool != null) add(row(activity.getString(R.string.main_settings), false) {
             close()
             activity.startActivity(Intent(activity, SettingsActivity::class.java))
         })
@@ -128,6 +129,7 @@ class ToolFrame(
 
     /** Call from onResume: notes the screen for Back, and leaves if the tool was removed meanwhile. */
     fun resume() {
+        val tool = tool ?: return
         if (!Tools.on(tool)) return activity.finish()
         Tools.history.show(tool)
         Tools.used(activity, tool)
@@ -143,6 +145,7 @@ class ToolFrame(
      */
     fun back(leaving: (() -> Unit) -> Unit = { it() }) {
         if (isOpen) return close()
+        val tool = tool ?: return leaving { activity.finish() }
         val previous = if (switched) Tools.history.back(Tools.launch, Tools::on) else null
         when {
             previous != null -> Tools.go(activity, previous)

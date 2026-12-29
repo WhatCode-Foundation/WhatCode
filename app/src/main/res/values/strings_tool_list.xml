@@ -47,4 +47,16 @@
     <string name="plg_page_find">Find</string>
     <string name="plg_page_developer">Developer</string>
     <string name="tools_switch">Switch tool</string>
+    <string name="ci_page_requests">Pull requests</string>
+    <string name="ci_page_checks">Checks</string>
+    <string name="remote_page_files">Files</string>
+    <string name="remote_pick_connection">Open a connection on the Connections page to see its files.</string>
+    <string name="git_tab_changes">Changes</string>
+    <string name="db_page_data">Data</string>
+    <string name="db_open_from_explorer">Open a database from the file explorer</string>
+    <string name="set_page_look">Look</string>
+    <string name="set_page_tools">Tools</string>
+    <string name="set_page_runtime">Runtime</string>
+    <string name="set_page_backup">Backup</string>
+    <string name="set_page_about">About</string>
 </resources>

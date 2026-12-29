@@ -1,6 +1,7 @@
 package com.whatcode.remote
 
 import com.whatcode.tools.Tool
+import com.whatcode.tools.ToolFrame
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Intent
@@ -37,6 +38,14 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
 
     override val tool get() = Tool.REMOTE
 
+    /** 0 is the connections, 1 the files of the one that is open. */
+    private var shownPage = 0
+
+    override fun makeFrame() = ToolFrame(this, Tool.REMOTE, listOf(R.string.schema_page_connections, R.string.remote_page_files), { shownPage }) {
+        shownPage = it
+        render()
+    }
+
     override val emptyExperimental: Boolean get() = false
 
     private val ui = Handler(Looper.getMainLooper())
@@ -55,7 +64,11 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
     override fun render() {
         content.removeAllViews()
         val c = conn
-        if (c == null) renderConnections() else renderFolder(c)
+        when {
+            shownPage == 0 -> renderConnections()
+            c == null -> content.addView(muted(getString(R.string.remote_pick_connection)))
+            else -> renderFolder(c)
+        }
     }
 
     // ---------------------------------------------------------------- the list of connections
@@ -76,6 +89,7 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
 
     private fun open(c: RemoteConnection) {
         conn = c
+        shownPage = 1
         path = c.startFolder
         entries = emptyList()
         note = null
@@ -201,8 +215,7 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
     /** Hands the folder [folderPath] of the server to the editor as its folder, and closes this screen. */
     private fun openFolder(c: RemoteConnection, folderPath: String) {
         RemoteHandoff.folder = com.whatcode.files.FolderSource.Remote(c.id, c.name, folderPath)
-        setResult(Activity.RESULT_OK)
-        finish()
+        handBack()
     }
 
     private fun openFile(c: RemoteConnection, e: RemoteEntry) {
@@ -216,8 +229,7 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
                 is com.whatcode.termuxfiles.TermuxDocument.Opened.Editable -> {
                     val ref = RemoteDocument.Ref(e.path, now?.modified ?: e.modified, c.id, bytes.size.toLong())
                     RemoteHandoff.file = RemoteHandoff.OpenFile(ref, o.text, o.spec)
-                    setResult(Activity.RESULT_OK)
-                    finish()
+                    handBack()
                 }
                 is com.whatcode.termuxfiles.TermuxDocument.Opened.ReadOnly -> toast(getString(R.string.remote_cannot_edit_file, e.name))
                 else -> toast(getString(R.string.remote_not_text_file, e.name))
@@ -303,13 +315,13 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
 
     private fun startShell(c: RemoteConnection) {
         RemoteHandoff.shellFor = c.id
-        setResult(Activity.RESULT_OK)
-        finish()
+        handBack()
     }
 
     private fun disconnect(c: RemoteConnection) {
         link.forget(c.id)
         conn = null
+        shownPage = 0
         render()
     }
 
@@ -361,12 +373,27 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
     private fun frame(v: android.view.View) = FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(v) }
     private fun toast(s: String) = Toast.makeText(this, this.ui(s), Toast.LENGTH_LONG).show()
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        val c = conn
-        if (c == null) return super.onBackPressed()
-        val up = RemotePaths.parent(path)
-        if (up != null) { path = up; load() } else { conn = null; render() }
+    override fun innerBack(): Boolean {
+        if (shownPage == 0) return false
+        val up = if (conn == null) null else RemotePaths.parent(path)
+        if (up != null) {
+            path = up
+            load()
+        } else {
+            conn = null
+            shownPage = 0
+            render()
+        }
+        return true
+    }
+
+    /** Back to the main window, which takes what was put in [RemoteHandoff]. */
+    private fun handBack() {
+        startActivity(
+            android.content.Intent(this, com.whatcode.MainActivity::class.java)
+                .putExtra(com.whatcode.tools.Tools.EXTRA_REMOTE, true)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
     }
 
     private companion object {

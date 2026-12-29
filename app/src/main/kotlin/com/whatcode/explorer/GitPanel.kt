@@ -49,7 +49,7 @@ import com.whatcode.ui.AppTheme
 internal class GitPanel(
     private val activity: Activity,
     private val palette: AppTheme.Palette,
-    private val host: SidebarHost,
+    private val host: GitHost,
     private val close: () -> Unit,
 ) {
     val view = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }

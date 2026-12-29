@@ -1,5 +1,13 @@
 package com.whatcode.git
 
+import com.whatcode.MainActivity
+import com.whatcode.explorer.ExplorerAction
+import com.whatcode.explorer.GitHost
+import com.whatcode.explorer.GitPanel
+import com.whatcode.terminal.TerminalHub
+import com.whatcode.terminal.TerminalSetup
+import com.whatcode.tools.ToolFrame
+import java.io.File
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
 import com.whatcode.ui.ui
@@ -26,7 +34,6 @@ import android.view.ViewGroup
 import android.widget.AbsListView
 import android.widget.BaseAdapter
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ScrollView
@@ -41,10 +48,10 @@ import com.whatcode.ui.Icons
  * The full screens of git: history (with the graph), branches, stashes, tags, remotes, the reflog, blame and the
  * settings. A strip of tabs switches between them; a commit opens over the tab and Back returns to it.
  */
-class GitScreenActivity : Activity() {
+class GitScreenActivity : Activity(), GitHost {
 
     enum class Tab(val labelRes: Int) {
-        HISTORY(R.string.git_tab_history), BRANCHES(R.string.git_tab_branches), STASHES(R.string.git_tab_stashes),
+        CHANGES(R.string.git_tab_changes), HISTORY(R.string.git_tab_history), BRANCHES(R.string.git_tab_branches), STASHES(R.string.git_tab_stashes),
         TAGS(R.string.git_tab_tags), REMOTES(R.string.git_tab_remotes), REFLOG(R.string.git_tab_reflog),
         SETTINGS(R.string.git_tab_settings), BLAME(R.string.git_tab_blame), MORE(R.string.git_tab_more),
     }
@@ -58,11 +65,13 @@ class GitScreenActivity : Activity() {
 
     private lateinit var titleView: TextView
     private lateinit var subtitleView: TextView
-    private lateinit var tabStrip: LinearLayout
-    private lateinit var tabScroll: HorizontalScrollView
     private lateinit var body: FrameLayout
     private lateinit var headerBar: LinearLayout
-    private val tabViews = HashMap<Tab, TextView>()
+
+    private var frame: ToolFrame? = null
+    private var openedOn = Tab.CHANGES
+    private var changes: GitPanel? = null
+    private lateinit var setup: TerminalSetup
 
     /** A commit's page is open over the tab: Back closes it. */
     private var detailOpen = false
@@ -81,14 +90,12 @@ class GitScreenActivity : Activity() {
         if (Tools.blocks(this, Tool.GIT)) return
         AppTheme.applyWindow(this)
         palette = AppTheme.palette(this)
-        val cwd = intent.getStringExtra(EXTRA_CWD)
-        if (cwd == null) {
-            finish()
-            return
-        }
+        val cwd = intent.getStringExtra(EXTRA_CWD) ?: Tools.folder(this).orEmpty()
+        setup = TerminalSetup(this)
         repo = GitRepo(cwd)
         actions = GitActions(this, repo) { refresh() }
-        tab = runCatching { Tab.valueOf(intent.getStringExtra(EXTRA_TAB) ?: "HISTORY") }.getOrDefault(Tab.HISTORY)
+        tab = runCatching { Tab.valueOf(intent.getStringExtra(EXTRA_TAB) ?: "CHANGES") }.getOrDefault(Tab.CHANGES)
+        openedOn = tab
         path = intent.getStringExtra(EXTRA_PATH)
         rev = intent.getStringExtra(EXTRA_REV)
         if (path != null || rev != null) allBranches = false
@@ -98,24 +105,6 @@ class GitScreenActivity : Activity() {
             setBackgroundColor(palette.background)
         }
         root.addView(topBar(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        tabScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            isFillViewport = true
-            setBackgroundColor(palette.rail)
-        }
-        tabStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        tabScroll.addView(tabStrip)
-        for (t in listOf(Tab.HISTORY, Tab.BRANCHES, Tab.MORE)) {
-            val v = TextView(this).apply {
-                text = getString(t.labelRes)
-                textSize = 14f
-                gravity = Gravity.CENTER
-                setOnClickListener { select(t) }
-            }
-            tabViews[t] = v
-            tabStrip.addView(v, LinearLayout.LayoutParams(0, dp(48), 1f))
-        }
-        root.addView(tabScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         headerBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -126,8 +115,8 @@ class GitScreenActivity : Activity() {
         body = FrameLayout(this)
         root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         AppTheme.fitSystemBars(root)
-        setContentView(root)
-        repo.remotes { show() }
+        setContentView(frame?.wrap(root) ?: root)
+        if (repo.cwd.isEmpty()) show() else repo.remotes { show() }
     }
 
     private fun dp(v: Int) = GitUi.dp(this, v)
@@ -141,7 +130,13 @@ class GitScreenActivity : Activity() {
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
-        bar.addView(Icons.button(this, Icon.CLOSE, getString(R.string.common_close), palette.text) { onBackPressed() }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        val pages = listOf(Tab.CHANGES, Tab.HISTORY, Tab.BRANCHES, Tab.REMOTES, Tab.MORE)
+        val side = ToolFrame(this, Tool.GIT, pages.map { it.labelRes }, { pages.indexOf(if (tab in UNDER_MORE) Tab.MORE else tab) }) {
+            fromMore = false
+            select(pages[it])
+        }
+        frame = side
+        bar.addView(side.menuButton(), LinearLayout.LayoutParams(dp(42), dp(42)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titleView = TextView(this).apply {
             setTextColor(palette.text)
@@ -174,15 +169,85 @@ class GitScreenActivity : Activity() {
         return bar
     }
 
+    @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (detailOpen) {
-            detailOpen = false
-            show()
-        } else if (fromMore && tab in UNDER_MORE) {
-            select(Tab.MORE)
-        } else {
-            super.onBackPressed()
+        val side = frame ?: return finish()
+        when {
+            side.isOpen -> side.close()
+            detailOpen -> {
+                detailOpen = false
+                show()
+            }
+            fromMore && tab in UNDER_MORE -> select(Tab.MORE)
+            tab != openedOn -> select(openedOn)
+            else -> side.back()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        frame?.newIntent(intent)
+        val folder = intent.getStringExtra(EXTRA_CWD) ?: return
+        if (::repo.isInitialized && folder != repo.cwd) {
+            // Another folder was opened since: the screen starts again for it.
+            setIntent(intent)
+            recreate()
+        }
+    }
+
+    // ------------------------------------------------------------------ the changes page
+
+    override fun terminalEnabled(): Boolean = TerminalHub.settings.enabled && Tools.on(Tool.TERMINAL)
+
+    override fun explorerAction(action: ExplorerAction) {
+        // The panel only asks for a folder to be opened, which the file explorer does.
+        if (action == ExplorerAction.OPEN_FOLDER) Tools.go(this, Tool.EXPLORER)
+    }
+
+    override fun gitFolder(): String? = repo.cwd.ifEmpty { null }
+
+    override fun folderOpen(): Boolean = repo.cwd.isNotEmpty()
+
+    override fun gitConnect(restart: Boolean, done: () -> Unit) {
+        TerminalHub.settings.enabled = true
+        if (restart && TerminalHub.bridge.installed() && TerminalHub.bridge.permissionGranted()) {
+            TerminalHub.ensureServer(restart = true) { failed ->
+                if (alive()) {
+                    if (failed == null) done() else setup.showHelp(failed)
+                }
+            }
+        } else {
+            setup.run(done)
+        }
+    }
+
+    override fun openPath(path: String, line: Int): Boolean {
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .putExtra(Tools.EXTRA_OPEN, path)
+                .putExtra(Tools.EXTRA_LINE, line)
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+        return true
+    }
+
+    override fun gitChanged() {}
+
+    override fun appendToGitignore(pattern: String, done: (Boolean) -> Unit) {
+        val file = File(repo.cwd, ".gitignore")
+        Thread {
+            val ok = runCatching {
+                val old = if (file.exists()) file.readText() else ""
+                val gap = if (old.isEmpty() || old.endsWith("\n")) "" else "\n"
+                file.writeText(old + gap + pattern + "\n")
+            }.isSuccess
+            runOnUiThread { done(ok) }
+        }.start()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (::setup.isInitialized) setup.onPermissionResult(requestCode)
     }
 
     private fun select(t: Tab) {
@@ -209,16 +274,11 @@ class GitScreenActivity : Activity() {
         body.removeAllViews()
         headerBar.removeAllViews()
         headerBar.visibility = View.GONE
-        for ((t, v) in tabViews) {
-            val on = t == tab || (t == Tab.MORE && tab in UNDER_MORE)
-            v.setTextColor(if (on) palette.text else palette.muted)
-            v.setTypeface(Typeface.DEFAULT, if (on) Typeface.BOLD else Typeface.NORMAL)
-            v.setBackgroundColor(if (on) palette.accentSoft else Color.TRANSPARENT)
-        }
-        tabScroll.visibility = if (tab == Tab.BLAME) View.GONE else View.VISIBLE
         titleView.text = if (tab == Tab.BLAME) getString(R.string.git_tab_blame) else getString(R.string.git_title_prefix, getString(tab.labelRes))
         subtitleView.text = path ?: repo.cwd
+        if (tab != Tab.CHANGES && repo.cwd.isEmpty()) return message(getString(R.string.exp_git_no_folder))
         when (tab) {
+            Tab.CHANGES -> showChanges()
             Tab.HISTORY -> showHistory(mine)
             Tab.BRANCHES -> showBranches(mine)
             Tab.STASHES -> showStashes(mine)
@@ -229,6 +289,13 @@ class GitScreenActivity : Activity() {
             Tab.BLAME -> showBlame(mine)
             Tab.MORE -> showMore()
         }
+    }
+
+    private fun showChanges() {
+        // One panel for the life of the screen, so what was typed in the commit box stays.
+        val panel = changes ?: GitPanel(this, palette, this) {}.also { changes = it }
+        body.addView(panel.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        panel.render()
     }
 
     // ------------------------------------------------------------------ pieces
@@ -568,7 +635,6 @@ class GitScreenActivity : Activity() {
         val list = listOf(
             page(Tab.STASHES, getString(R.string.git_more_stashes_desc)),
             page(Tab.TAGS, getString(R.string.git_more_tags_desc)),
-            page(Tab.REMOTES, getString(R.string.git_more_remotes_desc)),
             page(Tab.REFLOG, getString(R.string.git_more_reflog_desc)),
             Row(getString(R.string.git_more_prs_title), getString(R.string.git_more_prs_desc), tap = { PullRequestsActivity.open(this, repo.cwd) }),
             page(Tab.SETTINGS, getString(R.string.git_more_settings_desc)),
@@ -598,6 +664,10 @@ class GitScreenActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        frame?.resume()
+        if (::setup.isInitialized) setup.onResume()
+        // Changes are read again after a visit to a diff or the editor.
+        if (::repo.isInitialized && tab == Tab.CHANGES) changes?.render()
         if (GitRebaseActivity.changed && ::actions.isInitialized) {
             GitRebaseActivity.changed = false
             refresh()
@@ -1085,7 +1155,7 @@ class GitScreenActivity : Activity() {
         private const val EXTRA_PATH = "path"
         private const val EXTRA_REV = "rev"
 
-        private val UNDER_MORE = setOf(Tab.STASHES, Tab.TAGS, Tab.REMOTES, Tab.REFLOG, Tab.SETTINGS)
+        private val UNDER_MORE = setOf(Tab.STASHES, Tab.TAGS, Tab.REFLOG, Tab.SETTINGS)
 
         /** The most lanes the graph draws; more are squeezed into the last one. */
         private const val MAX_LANES = 10

@@ -1,6 +1,8 @@
 package com.whatcode.hosting
 
 import com.whatcode.tools.Tool
+import com.whatcode.tools.ToolFrame
+import com.whatcode.tools.Tools
 import com.whatcode.ui.ui
 import android.content.Context
 import android.content.Intent
@@ -24,6 +26,21 @@ import com.whatcode.ui.SettingsPage
 class PullRequestsActivity : SettingsPage("Pull requests and CI") {
 
     override val tool get() = Tool.CI
+
+    /** 0 is the pull requests, 1 the current commit's checks. */
+    private var shownPage = 0
+
+    override fun makeFrame() = ToolFrame(this, Tool.CI, listOf(R.string.ci_page_requests, R.string.ci_page_checks), { shownPage }) {
+        shownPage = it
+        render()
+    }
+
+    override fun innerBack(): Boolean {
+        if (shownPage == 0) return false
+        shownPage = 0
+        render()
+        return true
+    }
 
     override val emptyExperimental: Boolean get() = false
 
@@ -49,8 +66,17 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
     private var generation = 0
 
     override fun onPrepare() {
-        repo = GitRepo(intent.getStringExtra(EXTRA_CWD).orEmpty())
+        repo = GitRepo(intent.getStringExtra(EXTRA_CWD) ?: Tools.folder(this).orEmpty())
         status = getString(R.string.host_loading)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val folder = intent.getStringExtra(EXTRA_CWD) ?: return
+        if (folder == repo.cwd) return
+        // Another folder was opened since: the page starts again for it.
+        setIntent(intent)
+        recreate()
     }
 
     override fun onStart() {
@@ -126,16 +152,20 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
         val provider = now.project.provider
         content.addView(muted("${now.project.host}/${now.project.path}"))
 
-        content.addView(sectionTitle(getString(R.string.host_ci_header)))
-        val checks = now.checks
-        when {
-            now.checksProblem != null -> content.addView(muted(now.checksProblem))
-            checks == null -> content.addView(muted(getString(R.string.host_no_commit_yet)))
-            checks.isEmpty() -> content.addView(muted(getString(R.string.host_no_checks)))
-            else -> {
-                content.addView(muted(getString(R.string.host_overall, CiCheck.overall(checks)?.words)))
-                for (c in checks) action("${mark(c.state)}  ${c.name}") { browse(c.url) }
+        if (shownPage == 1) {
+            content.addView(sectionTitle(getString(R.string.host_ci_header)))
+            val checks = now.checks
+            when {
+                now.checksProblem != null -> content.addView(muted(now.checksProblem))
+                checks == null -> content.addView(muted(getString(R.string.host_no_commit_yet)))
+                checks.isEmpty() -> content.addView(muted(getString(R.string.host_no_checks)))
+                else -> {
+                    content.addView(muted(getString(R.string.host_overall, CiCheck.overall(checks)?.words)))
+                    for (c in checks) action("${mark(c.state)}  ${c.name}") { browse(c.url) }
+                }
             }
+            action(getString(R.string.host_refresh)) { load() }
+            return
         }
 
         content.addView(sectionTitle(provider.requests.uppercase()))

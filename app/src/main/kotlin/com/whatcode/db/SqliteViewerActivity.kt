@@ -2,6 +2,7 @@ package com.whatcode.db
 
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
+import com.whatcode.tools.ToolFrame
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.ClipData
@@ -63,6 +64,11 @@ class SqliteViewerActivity : Activity() {
     private lateinit var pager: LinearLayout
     private lateinit var previous: TextView
     private lateinit var next: TextView
+    private lateinit var tableList: LinearLayout
+    private lateinit var tableScroll: ScrollView
+    private lateinit var data: LinearLayout
+    private var frame: ToolFrame? = null
+    private var shownPage = 1
     private lateinit var status: TextView
     private lateinit var cancel: TextView
 
@@ -73,15 +79,86 @@ class SqliteViewerActivity : Activity() {
         if (Tools.blocks(this, Tool.DATABASE)) return
         AppTheme.applyWindow(this)
         palette = AppTheme.palette(this)
-        val path = intent.getStringExtra(EXTRA_PATH)
+        // Reached from the tool list, the database that was open last is shown again.
+        val prefs = getSharedPreferences("database", Context.MODE_PRIVATE)
+        val path = intent.getStringExtra(EXTRA_PATH) ?: prefs.getString("last", null)?.takeIf { File(it).isFile }
         if (path == null) {
-            finish()
+            buildEmpty()
             return
         }
+        prefs.edit().putString("last", path).apply()
         file = File(path)
         store = SqliteStore(file, File(cacheDir, "sqlite/" + UUID.randomUUID()))
         build()
         open(write = false)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        frame?.resume()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        frame?.newIntent(intent)
+        val path = intent.getStringExtra(EXTRA_PATH) ?: return
+        if (!::file.isInitialized || path != file.absolutePath) {
+            setIntent(intent)
+            recreate()
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        val side = frame ?: return finish()
+        when {
+            side.isOpen -> side.close()
+            ::file.isInitialized && shownPage != 1 -> showPage(1)
+            else -> side.back()
+        }
+    }
+
+    private fun sideBar(): ToolFrame = ToolFrame(this, Tool.DATABASE, listOf(R.string.schema_page_tables, R.string.db_page_data), { shownPage }, ::showPage).also { frame = it }
+
+    /** The Tables page lists the database's tables; the Data page is one of them. */
+    private fun showPage(index: Int) {
+        shownPage = index
+        if (!::file.isInitialized) return
+        tableScroll.visibility = if (index == 0) View.VISIBLE else View.GONE
+        data.visibility = if (index == 0) View.GONE else View.VISIBLE
+        if (index == 0) listTables()
+    }
+
+    private fun listTables() {
+        tableList.removeAllViews()
+        val names = tables()
+        if (names.isEmpty()) tableList.addView(word(getString(R.string.db_no_tables)) {})
+        for (name in names) {
+            tableList.addView(word(name) {
+                if (busy) return@word
+                table = name
+                offset = 0
+                showPage(1)
+                show(Mode.ROWS)
+            }.apply {
+                text = name
+                gravity = Gravity.CENTER_VERTICAL
+            }, wide())
+        }
+    }
+
+    private fun buildEmpty() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(palette.background)
+        }
+        val side = sideBar()
+        val top = row().apply { setBackgroundColor(palette.surface) }
+        top.addView(side.menuButton(), LinearLayout.LayoutParams(dp(48), dp(48)))
+        root.addView(top, wide())
+        root.addView(word(getString(R.string.db_open_from_explorer)) { Tools.go(this, Tool.EXPLORER) }, wide())
+        AppTheme.fitSystemBars(root)
+        setContentView(side.wrap(root))
     }
 
     override fun onDestroy() {
@@ -115,7 +192,8 @@ class SqliteViewerActivity : Activity() {
             setBackgroundColor(palette.background)
         }
         val top = row().apply { setBackgroundColor(palette.surface) }
-        top.addView(Icons.button(this, Icon.PREVIOUS, getString(R.string.common_back), palette.text) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val side = sideBar()
+        top.addView(side.menuButton(), LinearLayout.LayoutParams(dp(48), dp(48)))
         top.addView(
             TextView(this).apply {
                 text = file.name
@@ -131,6 +209,15 @@ class SqliteViewerActivity : Activity() {
         top.addView(writeButton)
         root.addView(top, wide())
 
+        tableList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        tableScroll = ScrollView(this).apply {
+            addView(tableList)
+            visibility = View.GONE
+        }
+        root.addView(tableScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        data = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(data, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
         val bar = row()
         tableButton = word(getString(R.string.db_table)) { chooseTable(it) }.apply {
             maxLines = 1
@@ -140,7 +227,7 @@ class SqliteViewerActivity : Activity() {
         bar.addView(word(getString(R.string.db_rows)) { show(Mode.ROWS) })
         bar.addView(word(getString(R.string.db_schema)) { show(Mode.SCHEMA) })
         bar.addView(word(getString(R.string.db_query)) { show(Mode.QUERY) })
-        root.addView(bar, wide())
+        data.addView(bar, wide())
 
         val scheme = AppearanceSettings(this).let { SyntaxScheme.of(palette.isLight, palette.editor, it.syntaxOverrides(palette.isLight)) }
         val sql = Highlighter.languageFor("query.sql")
@@ -169,11 +256,11 @@ class SqliteViewerActivity : Activity() {
             addView(queryBox, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(word(getString(R.string.db_run)) { runQuery() })
         }
-        root.addView(queryBar, wide())
+        data.addView(queryBar, wide())
 
         grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val across = HorizontalScrollView(this).apply { addView(grid) }
-        root.addView(ScrollView(this).apply { addView(across) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        data.addView(ScrollView(this).apply { addView(across) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         pager = row().apply { setBackgroundColor(palette.surface) }
         previous = word(getString(R.string.db_previous)) { turn(-SqliteRules.PAGE) }
@@ -190,9 +277,9 @@ class SqliteViewerActivity : Activity() {
         pager.addView(status, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         pager.addView(cancel)
         pager.addView(next)
-        root.addView(pager, wide())
+        data.addView(pager, wide())
         AppTheme.fitSystemBars(root)
-        setContentView(root)
+        setContentView(side.wrap(root))
         show(Mode.ROWS, load = false)
     }
 
