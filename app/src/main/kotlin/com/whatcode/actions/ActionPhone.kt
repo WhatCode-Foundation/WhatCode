@@ -21,6 +21,8 @@ import com.whatcode.assistant.AssistService
 import com.whatcode.assistant.PersonalTools
 import com.whatcode.assistant.PhoneActions
 import com.whatcode.assistant.Speaker
+import com.whatcode.assistant.Web
+import com.whatcode.terminal.TermuxBridge
 import java.util.Date
 import java.util.Locale
 
@@ -54,6 +56,8 @@ class ActionPhone(
             "tap" -> "".also { screen().tap(arg("text")) }
             "type" -> "".also { screen().type(arg("text")) }
             "press" -> "".also { screen().press(arg("button")) }
+            "web" -> Web.fetch(Web.address(arg("url")).toString()) { halted() }.take(MAX_RESULT)
+            "termux" -> termux(arg("command"))
             else -> error("There is no step called $tool.")
         }
     }
@@ -61,6 +65,14 @@ class ActionPhone(
     private fun screen(): ActionAccess {
         check(!context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) { "The phone is locked." }
         return ActionAccess.running ?: error("Turn on accessibility for actions first.")
+    }
+
+    private fun termux(command: String): String {
+        val bridge = TermuxBridge(context)
+        check(bridge.installed() && bridge.permissionGranted()) { "Termux is missing or WhatCode may not run commands in it." }
+        val result = bridge.runAndWait(command, TERMUX_SECONDS) ?: error("Termux did not answer in $TERMUX_SECONDS seconds.")
+        check(result.exitCode == 0) { (result.errorMessage.ifBlank { result.stderr }).take(300).ifBlank { "The command failed." } }
+        return result.stdout.trim().take(MAX_RESULT)
     }
 
     private fun ask(request: String): String {
@@ -108,6 +120,8 @@ class ActionPhone(
 
     companion object {
         private const val CHANNEL = "actions"
+        private const val MAX_RESULT = 8_000
+        private const val TERMUX_SECONDS = 60L
 
         fun channel(context: Context): String {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(

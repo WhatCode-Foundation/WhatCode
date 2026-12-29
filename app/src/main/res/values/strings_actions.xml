@@ -90,4 +90,9 @@
     <string name="action_do_tap">Tap in another app</string>
     <string name="action_do_type">Type in another app</string>
     <string name="action_do_press">Press back, home or recents</string>
+    <string name="action_command_hint">Command</string>
+    <string name="action_prompt_hint">What to ask, may hold {variables}</string>
+    <string name="action_do_web">Read a web page</string>
+    <string name="action_do_termux">Run a Termux command</string>
+    <string name="action_do_prompt">Get text from the Assistant</string>
 </resources>
