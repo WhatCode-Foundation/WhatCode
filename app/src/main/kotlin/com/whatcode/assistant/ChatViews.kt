@@ -38,6 +38,7 @@ object ChatViews {
                     if (turn.mine) marginStart = dp(48) else marginEnd = dp(48)
                     bottomMargin = dp(8)
                 })
+                if (!turn.mine) addView(Speaker.button(context, words.text.toString()), LinearLayout.LayoutParams(-2, -2))
             }
         }
     }

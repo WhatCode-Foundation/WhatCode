@@ -66,7 +66,7 @@ class AssistPanel(private val context: Context, private val host: Host) {
         fun open(intent: Intent)
 
         /** True when the host answers [request] itself: inside WhatCode, where the editor's tools are. */
-        fun handle(request: String): Boolean = false
+        fun handle(request: String, spoken: Boolean): Boolean = false
     }
 
     private fun hide() = host.dismiss()
@@ -289,6 +289,7 @@ class AssistPanel(private val context: Context, private val host: Host) {
     }
 
     private fun hush() {
+        Speaker.stop()
         utterance++
         toSay = null
         afterSpeech = null
@@ -663,7 +664,7 @@ class AssistPanel(private val context: Context, private val host: Host) {
     }
 
     private fun openOrAsk(request: String) {
-        if (host.handle(request)) return
+        if (host.handle(request, spoken)) return
         val name = PhoneActions.openRequest(request)
         val saved = name?.let { PersonalTools.saved(context, it) }
         // A saved trigger goes first: it names its own app, or none when it is a website.
@@ -836,6 +837,7 @@ class AssistPanel(private val context: Context, private val host: Host) {
                 })
             }
             addView(text)
+            if (buttons.isEmpty() && words.isNotEmpty()) addView(Speaker.button(context, words), LinearLayout.LayoutParams(-2, -2))
             if (extra != null) addView(extra)
             for ((name, click) in picks) addView(button(name, false, click), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         }

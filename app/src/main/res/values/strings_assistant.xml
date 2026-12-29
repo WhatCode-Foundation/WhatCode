@@ -272,4 +272,6 @@
     <string name="asst_page_chats">Chats</string>
     <string name="asst_page_privacy">Privacy</string>
     <string name="asst_accounts">Use a saved account</string>
+    <string name="asst_read_aloud">Read aloud</string>
+    <string name="asst_no_voice">The phone has no reading voice ready. Check Text-to-speech output in the phone\'s settings.</string>
 </resources>

@@ -172,6 +172,9 @@ class Overlay(val activity: Activity) {
 
     /** The same panel that is used over other apps, while it is open in this activity. */
     private var sheet: AssistPanel? = null
+
+    /** Whether the last request here was spoken: its answers are then read aloud. */
+    private var readReplies = false
     private var sheetView: View? = null
 
     private fun openPanel() {
@@ -185,8 +188,9 @@ class Overlay(val activity: Activity) {
             override val woken = true
             override fun dismiss() = closePanel()
             override fun open(intent: android.content.Intent) = activity.startActivity(intent)
-            override fun handle(request: String): Boolean {
+            override fun handle(request: String, spoken: Boolean): Boolean {
                 closePanel()
+                readReplies = spoken
                 if (!Assistant.active) Assistant.toggle()
                 Assistant.ask(request)
                 return true
@@ -382,6 +386,8 @@ class Overlay(val activity: Activity) {
                 bubble.words.animate().cancel()
                 bubble.words.alpha = 0f
                 bubble.words.animate().alpha(1f).setDuration(180).start()
+                if (readReplies) Speaker.say(activity, words.toString())
+                bubble.words.setOnClickListener { Speaker.say(activity, words.toString()) }
                 speakingUntil = SystemClock.uptimeMillis() + minOf(Speech.readingMillis(words), 2_500L)
                 root.postDelayed(quiet, minOf(Speech.readingMillis(words), 2_500L) + 50)
             }
@@ -550,6 +556,7 @@ class Overlay(val activity: Activity) {
         closeKeyboard()
         askAt = null
         box.field.setText("")
+        readReplies = false
         Assistant.ask(words)
     }
 
