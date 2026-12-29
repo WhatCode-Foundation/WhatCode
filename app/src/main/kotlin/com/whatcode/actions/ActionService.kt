@@ -63,6 +63,7 @@ object ActionAlarms {
             set.add(action.name)
         }
         prefs.edit().putStringSet("alarms", set).apply()
+        ActionListenerService.sync(app)
     }
 }
 

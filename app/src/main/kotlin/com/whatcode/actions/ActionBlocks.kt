@@ -21,6 +21,20 @@ object ActionBlocks {
         return lines.ifEmpty { null }
     }
 
+    /** Whether any block of [action], however deep, does one of [tools]. */
+    fun usesTools(action: Action, tools: Set<String>): Boolean {
+        fun within(steps: List<Step>): Boolean = steps.any { step ->
+            when (step) {
+                is Step.Do -> step.tool in tools
+                is Step.If -> step.branches.any { within(it.second) } || within(step.otherwise)
+                is Step.Repeat -> within(step.steps)
+                is Step.While -> within(step.steps)
+                else -> false
+            }
+        }
+        return within(action.steps)
+    }
+
     /** [name], or the first of "name 2", "name 3" and so on that [taken] does not hold. */
     fun freeName(name: String, taken: (String) -> Boolean): String {
         if (!taken(name)) return name

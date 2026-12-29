@@ -9,6 +9,12 @@ object ActionCatalog {
         "phrase" to listOf("say" to R.string.action_say_hint),
         "button" to emptyList(),
         "time" to listOf("at" to R.string.action_at_hint, "days" to R.string.action_days_hint),
+        "battery" to listOf("below" to R.string.action_below_hint, "above" to R.string.action_above_hint),
+        "charging" to listOf("state" to R.string.action_on_off_hint),
+        "wifi" to listOf("state" to R.string.action_connected_hint),
+        "bluetooth" to listOf("state" to R.string.action_connected_hint, "name" to R.string.action_device_hint),
+        "notification" to listOf("app" to R.string.action_app_hint, "contains" to R.string.action_contains_hint),
+        "app" to listOf("name" to R.string.action_app_hint),
     )
 
     val TOOLS: List<Pair<String, List<Pair<String, Int>>>> = listOf(
@@ -24,6 +30,12 @@ object ActionCatalog {
         "phrase" to R.string.action_on_phrase,
         "button" to R.string.action_on_button,
         "time" to R.string.action_on_time,
+        "battery" to R.string.action_on_battery,
+        "charging" to R.string.action_on_charging,
+        "wifi" to R.string.action_on_wifi,
+        "bluetooth" to R.string.action_on_bluetooth,
+        "notification" to R.string.action_on_notification,
+        "app" to R.string.action_on_app,
         "open_app" to R.string.action_do_open_app,
         "open_url" to R.string.action_do_open_url,
         "notify" to R.string.action_do_notify,

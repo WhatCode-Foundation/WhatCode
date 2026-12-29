@@ -65,7 +65,7 @@ class ActionPhone(
     /** Android only lets some apps open a screen from the background; without that, a notification offers it. */
     private fun open(intent: Intent, what: String) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (Settings.canDrawOverlays(context) || AssistService.running != null) context.startActivity(intent)
+        if (Settings.canDrawOverlays(context) || AssistService.running != null || ActionAccess.running != null) context.startActivity(intent)
         else notify(context, what, PendingIntent.getActivity(context, what.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE))
     }
 

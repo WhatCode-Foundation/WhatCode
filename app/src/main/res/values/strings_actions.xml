@@ -68,4 +68,21 @@
     <string name="action_no_runs">Nothing has run yet.</string>
     <string name="action_no_shortcut">This home screen cannot add buttons.</string>
     <string name="action_test_done">Test ended. %1$s</string>
+    <string name="action_below_hint">Falls below (percent)</string>
+    <string name="action_above_hint">Rises above (percent)</string>
+    <string name="action_on_off_hint">on or off</string>
+    <string name="action_connected_hint">connected or disconnected</string>
+    <string name="action_device_hint">Device name (optional)</string>
+    <string name="action_contains_hint">Words it holds; gives {title} and {text}</string>
+    <string name="action_on_battery">Battery level</string>
+    <string name="action_on_charging">Charger</string>
+    <string name="action_on_wifi">Wi-Fi</string>
+    <string name="action_on_bluetooth">Bluetooth</string>
+    <string name="action_on_notification">Notification</string>
+    <string name="action_on_app">App opened</string>
+    <string name="action_listening">Waiting for phone events for your actions</string>
+    <string name="action_access_label">WhatCode actions</string>
+    <string name="action_access_about">Lets your own actions start when a notification arrives or an app is opened, and tap or type for you. Nothing runs that you have not approved.</string>
+    <string name="action_allow_notifications">Allow notification access</string>
+    <string name="action_allow_access">Turn on accessibility for actions</string>
 </resources>

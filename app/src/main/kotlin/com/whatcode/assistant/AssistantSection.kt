@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.whatcode.R
+import com.whatcode.actions.ActionAccess
 import com.whatcode.actions.ActionBlocks
 import com.whatcode.actions.ActionEditorActivity
 import com.whatcode.actions.ActionAlarms
@@ -184,6 +185,18 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
         val actions = Actions.of(activity)
         body.put(button(activity.getString(R.string.action_add), true) { ActionEditorActivity.open(activity, null) })
         ActionAlarms.sync(activity)
+        val triggers = actions.all().flatMap { it.triggers }.map { it.type }.toSet()
+        if ("notification" in triggers && activity.packageName !in Settings.Secure.getString(activity.contentResolver, "enabled_notification_listeners").orEmpty()
+        ) {
+            body.put(card(activity.getString(R.string.action_allow_notifications), "", {
+                runCatching { activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            }, null))
+        }
+        if (ActionAccess.running == null && ("app" in triggers || actions.all().any { ActionBlocks.usesTools(it, setOf("tap", "type")) })) {
+            body.put(card(activity.getString(R.string.action_allow_access), activity.getString(R.string.action_access_about), {
+                runCatching { activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            }, null))
+        }
         body.put(button(activity.getString(R.string.action_history)) { history() })
         for (action in actions.all()) {
             val detail = if (actions.approved(action.name) == null) activity.getString(R.string.action_needs_approval) else ActionBlocks.outline(action)

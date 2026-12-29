@@ -325,6 +325,11 @@ class ActionEditorActivity : SettingsPage("Action") {
         }
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        ActionAlarms.sync(this)
+        finish()
+    }
+
     private fun save() {
         if (!takeJson()) return
         val action = try {
@@ -343,7 +348,9 @@ class ActionEditorActivity : SettingsPage("Action") {
             if (renamed) store.delete(original!!)
             ActionAlarms.sync(this)
             leaving = true
-            finish()
+            if (action.triggers.any { it.type == "bluetooth" } && !ActionListenerService.bluetoothAllowed(this)) {
+                requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 1)
+            } else finish()
         }
     }
 
