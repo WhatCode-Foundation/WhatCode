@@ -112,6 +112,7 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
             addView(Icons.button(activity, Icon.SETTINGS, activity.getString(R.string.personal_settings), palette.muted) {
                 activity.startActivity(Intent(activity, AssistantActivity::class.java))
             }, LinearLayout.LayoutParams(dp(52), dp(52)))
+            addView(com.whatcode.tools.SingleToolMenu(activity, palette.text), LinearLayout.LayoutParams(dp(44), dp(52)))
         }
         view.addView(bar, LinearLayout.LayoutParams(-1, -2))
         val body = LinearLayout(activity).apply {

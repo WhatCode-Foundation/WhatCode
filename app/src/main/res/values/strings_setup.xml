@@ -20,7 +20,6 @@
     <string name="setup_terminal_builtin">Built-in Linux</string>
     <string name="setup_terminal_termux">Termux</string>
     <string name="setup_ai_service">Choose the AI service and key</string>
-    <string name="setup_ai_later">Set up its AI service in Settings after setup.</string>
     <string name="setup_permissions_title">Permissions</string>
     <string name="setup_allow">Allow</string>
     <string name="setup_not_now">Not now</string>

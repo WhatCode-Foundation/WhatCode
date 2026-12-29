@@ -232,7 +232,6 @@
     <string name="git_tab_reflog">Reflog</string>
     <string name="git_tab_settings">Settings</string>
     <string name="git_tab_blame">Blame</string>
-    <string name="git_tab_more">More</string>
     <string name="git_refresh">Refresh</string>
     <string name="git_title_prefix">Git  ·  %1$s</string>
     <string name="git_filter_filtered">Filtered ▾</string>
@@ -255,13 +254,7 @@
     <string name="git_filter_author_hint">Name or e-mail</string>
     <string name="git_filter">Filter</string>
     <string name="git_clear_filters">Clear the filters</string>
-    <string name="git_more_stashes_desc">Changes put aside</string>
-    <string name="git_more_tags_desc">Names for releases</string>
-    <string name="git_more_remotes_desc">Where you fetch from and push to</string>
-    <string name="git_more_reflog_desc">Where HEAD has been, to find lost commits</string>
     <string name="git_more_prs_title">Pull requests and CI</string>
-    <string name="git_more_prs_desc">GitHub and GitLab</string>
-    <string name="git_more_settings_desc">Name, e-mail, pulling and line endings</string>
     <string name="git_loading">Loading…</string>
     <string name="git_actions_ellipsis">Actions…</string>
     <string name="git_all_changes">All changes</string>

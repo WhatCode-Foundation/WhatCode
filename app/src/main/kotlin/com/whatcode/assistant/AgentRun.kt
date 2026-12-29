@@ -335,6 +335,13 @@ object AgentRun {
         refresh()
     }
 
+    /** The Agent was removed: the task, and whatever it left running, ends. */
+    fun shutDown() {
+        stop()
+        jobs.stopAll()
+        closeServers()
+    }
+
     /** Retries the last request after a stop or error. */
     fun retry(context: Context): String? {
         val req = lastRequest ?: return context.getString(R.string.asst_run_nothing_retry)

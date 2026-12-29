@@ -43,24 +43,24 @@ class ToolListTest {
     @Test
     fun backGoesToTheScreenBeforeAndLeavesFromTheStart() {
         val history = ScreenHistory()
-        listOf(Tool.EXPLORER, Tool.EDITOR, Tool.TERMINAL).forEach(history::show)
-        assertEquals(Tool.EDITOR, history.back(Tool.EXPLORER) { true })
-        assertEquals(Tool.EXPLORER, history.back(Tool.EXPLORER) { true })
-        assertEquals(null, history.back(Tool.EXPLORER) { true })
+        listOf(Tool.EXPLORER.key, Tool.EDITOR.key, Tool.TERMINAL.key).forEach(history::show)
+        assertEquals(Tool.EDITOR.key, history.back(Tool.EXPLORER.key) { true })
+        assertEquals(Tool.EXPLORER.key, history.back(Tool.EXPLORER.key) { true })
+        assertEquals(null, history.back(Tool.EXPLORER.key) { true })
     }
 
     @Test
     fun backSkipsRemovedScreens() {
         val history = ScreenHistory()
-        listOf(Tool.AGENT, Tool.TERMINAL, Tool.EDITOR).forEach(history::show)
-        assertEquals(Tool.AGENT, history.back(Tool.EXPLORER) { it != Tool.TERMINAL })
+        listOf(Tool.AGENT.key, Tool.TERMINAL.key, Tool.EDITOR.key).forEach(history::show)
+        assertEquals(Tool.AGENT.key, history.back(Tool.EXPLORER.key) { it != Tool.TERMINAL.key })
     }
 
     @Test
     fun aFileFromOutsideGoesBackToTheStartScreen() {
         val history = ScreenHistory()
-        history.show(Tool.EDITOR)
-        assertEquals(Tool.EXPLORER, history.back(Tool.EXPLORER) { true })
+        history.show(Tool.EDITOR.key)
+        assertEquals(Tool.EXPLORER.key, history.back(Tool.EXPLORER.key) { true })
     }
 
     @Test
@@ -96,10 +96,10 @@ class ToolListTest {
     @Test
     fun aClosedScreenLeavesTheHistory() {
         val history = ScreenHistory()
-        history.show(Tool.EXPLORER)
-        history.show(Tool.SQL)
-        history.remove(Tool.SQL)
-        assertEquals(listOf(Tool.EXPLORER), history.all())
+        history.show(Tool.EXPLORER.key)
+        history.show(Tool.SQL.key)
+        history.remove(Tool.SQL.key)
+        assertEquals(listOf(Tool.EXPLORER.key), history.all())
     }
 
     @Test
@@ -123,5 +123,13 @@ class ToolListTest {
         assertFalse("plugin:a.b" in removed.shownScreens(listOf("a.b")))
         assertFalse(removed.onKey("plugin:a.b"))
         assertTrue(ToolChoices(off = only).single(listOf("a.b")))
+    }
+
+    @Test
+    fun aPluginScreenCanBeTheStartScreenWhileItIsThere() {
+        val choices = ToolChoices().withStart("plugin:a.b")
+        assertEquals("plugin:a.b", choices.opening(null, listOf("a.b")))
+        assertEquals(Tool.EDITOR.key, choices.opening(null, emptyList()))
+        assertEquals(choices, ToolChoices.read(null, null, null, null, choices.startKey))
     }
 }

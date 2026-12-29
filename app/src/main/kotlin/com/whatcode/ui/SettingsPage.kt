@@ -654,7 +654,8 @@ abstract class SettingsPage(private val title: String) : Activity() {
             setTextColor(colorText)
             textSize = 19f
             typeface = Typeface.DEFAULT_BOLD
-        })
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (frame != null && tool != null) bar.addView(com.whatcode.tools.SingleToolMenu(this, colorText), LinearLayout.LayoutParams(dp(44), dp(44)))
         root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         content = LinearLayout(this).apply {

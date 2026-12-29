@@ -53,7 +53,7 @@ class GitScreenActivity : Activity(), GitHost {
     enum class Tab(val labelRes: Int) {
         CHANGES(R.string.git_tab_changes), HISTORY(R.string.git_tab_history), BRANCHES(R.string.git_tab_branches), STASHES(R.string.git_tab_stashes),
         TAGS(R.string.git_tab_tags), REMOTES(R.string.git_tab_remotes), REFLOG(R.string.git_tab_reflog),
-        SETTINGS(R.string.git_tab_settings), BLAME(R.string.git_tab_blame), MORE(R.string.git_tab_more),
+        SETTINGS(R.string.git_tab_settings), BLAME(R.string.git_tab_blame),
     }
 
     private lateinit var palette: AppTheme.Palette
@@ -82,8 +82,6 @@ class GitScreenActivity : Activity(), GitHost {
     private var grep: String? = null
     private var author: String? = null
 
-    /** A page opened from More, so that Back returns there. */
-    private var fromMore = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -130,9 +128,8 @@ class GitScreenActivity : Activity(), GitHost {
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
-        val pages = listOf(Tab.CHANGES, Tab.HISTORY, Tab.BRANCHES, Tab.REMOTES, Tab.MORE)
-        val side = ToolFrame(this, Tool.GIT, pages.map { it.labelRes }, { pages.indexOf(if (tab in UNDER_MORE) Tab.MORE else tab) }) {
-            fromMore = false
+        val pages = listOf(Tab.CHANGES, Tab.HISTORY, Tab.BRANCHES, Tab.REMOTES)
+        val side = ToolFrame(this, Tool.GIT, pages.map { it.labelRes }, { pages.indexOf(PARENT[tab] ?: tab) }) {
             select(pages[it])
         }
         frame = side
@@ -166,6 +163,7 @@ class GitScreenActivity : Activity(), GitHost {
             },
             LinearLayout.LayoutParams(dp(42), dp(42)),
         )
+        bar.addView(com.whatcode.tools.SingleToolMenu(this, palette.text), LinearLayout.LayoutParams(dp(40), dp(42)))
         return bar
     }
 
@@ -178,7 +176,7 @@ class GitScreenActivity : Activity(), GitHost {
                 detailOpen = false
                 show()
             }
-            fromMore && tab in UNDER_MORE -> select(Tab.MORE)
+            tab != openedOn && tab in PARENT -> select(PARENT.getValue(tab))
             tab != openedOn -> select(openedOn)
             else -> side.back()
         }
@@ -287,11 +285,11 @@ class GitScreenActivity : Activity(), GitHost {
             Tab.REFLOG -> showReflog(mine)
             Tab.SETTINGS -> showSettings(mine)
             Tab.BLAME -> showBlame(mine)
-            Tab.MORE -> showMore()
         }
     }
 
     private fun showChanges() {
+        if (repo.cwd.isNotEmpty()) headerAction(getString(R.string.git_tab_stashes)) { select(Tab.STASHES) }
         // One panel for the life of the screen, so what was typed in the commit box stays.
         val panel = changes ?: GitPanel(this, palette, this) {}.also { changes = it }
         body.addView(panel.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -425,6 +423,7 @@ class GitScreenActivity : Activity(), GitHost {
         val filtered = grep != null || author != null
         headerAction(if (filtered) getString(R.string.git_filter_filtered) else if (allBranches && path == null && rev == null) getString(R.string.git_filter_all_branches) else getString(R.string.git_filter_this_branch)) { filterMenu() }
         headerAction(getString(R.string.git_rebase_edit_commits)) { actions.editCommits() }
+        headerAction(getString(R.string.git_tab_reflog)) { select(Tab.REFLOG) }
         val list = ListView(this).apply {
             divider = null
             setBackgroundColor(palette.background)
@@ -626,22 +625,6 @@ class GitScreenActivity : Activity(), GitHost {
         GitUi.choose(this, null, items.map { it.first }) { i -> items[i].second() }
     }
 
-    /** The pages that are used less. */
-    private fun showMore() {
-        fun page(t: Tab, about: String) = Row(getString(t.labelRes), about, tap = {
-            fromMore = true
-            select(t)
-        })
-        val list = listOf(
-            page(Tab.STASHES, getString(R.string.git_more_stashes_desc)),
-            page(Tab.TAGS, getString(R.string.git_more_tags_desc)),
-            page(Tab.REFLOG, getString(R.string.git_more_reflog_desc)),
-            Row(getString(R.string.git_more_prs_title), getString(R.string.git_more_prs_desc), tap = { PullRequestsActivity.open(this, repo.cwd) }),
-            page(Tab.SETTINGS, getString(R.string.git_more_settings_desc)),
-        )
-        body.addView(rowsList(list), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-    }
-
     private fun dragOver(view: View, event: DragEvent, target: GitCommit): Boolean {
         when (event.action) {
             DragEvent.ACTION_DRAG_ENTERED -> view.alpha = 0.5f
@@ -840,6 +823,7 @@ class GitScreenActivity : Activity(), GitHost {
 
     private fun showBranches(mine: Int) {
         headerAction(getString(R.string.git_new_branch)) { actions.newBranch() }
+        headerAction(getString(R.string.git_tab_tags)) { select(Tab.TAGS) }
         headerAction(getString(R.string.git_fetch)) { actions.network(getString(R.string.git_fetching), GitCommands.fetch()) }
         repo.status { st ->
             val title = (st as? GitResult.Ok)?.value?.title() ?: "HEAD"
@@ -946,6 +930,8 @@ class GitScreenActivity : Activity(), GitHost {
     }
 
     private fun showRemotes(mine: Int) {
+        headerAction(getString(R.string.git_tab_settings)) { select(Tab.SETTINGS) }
+        if (Tools.on(Tool.CI)) headerAction(getString(R.string.git_more_prs_title)) { PullRequestsActivity.open(this, repo.cwd) }
         headerAction(getString(R.string.git_add_remote)) {
             GitUi.ask(this, getString(R.string.git_add_remote_title), listOf(Triple(getString(R.string.git_identity_name), "origin", false), Triple(getString(R.string.git_address), "", false)), getString(R.string.git_add)) { v ->
                 val name = v[0].trim()
@@ -1155,7 +1141,8 @@ class GitScreenActivity : Activity(), GitHost {
         private const val EXTRA_PATH = "path"
         private const val EXTRA_REV = "rev"
 
-        private val UNDER_MORE = setOf(Tab.STASHES, Tab.TAGS, Tab.REFLOG, Tab.SETTINGS)
+        /** The pages reached from a page of the side bar, and the page each is under. */
+        private val PARENT = mapOf(Tab.STASHES to Tab.CHANGES, Tab.TAGS to Tab.BRANCHES, Tab.REFLOG to Tab.HISTORY, Tab.SETTINGS to Tab.REMOTES)
 
         /** The most lanes the graph draws; more are squeezed into the last one. */
         private const val MAX_LANES = 10

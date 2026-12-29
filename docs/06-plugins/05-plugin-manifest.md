@@ -173,7 +173,7 @@ Every setting has a `key` (a short name that starts with a letter) and a `title`
 "screen": { "title": "Todo", "pages": [ { "id": "list", "title": "List" }, { "id": "about", "title": "About" } ] }
 ```
 
-It takes a `title` of up to 30 characters and 1 to 8 pages. Draw each page with `whatcode.ui.setScreen`, using the page's `id`; these count toward the limit of 8 screens. Opening the screen starts the plugin if it is not running. People can move or remove the screen under **Settings > Tools**; removing it hides the screen and leaves the rest of the plugin running. It cannot be chosen as the start screen.
+It takes a `title` of up to 30 characters and 1 to 8 pages. Draw each page with `whatcode.ui.setScreen`, using the page's `id`; these count toward the limit of 8 screens. Opening the screen starts the plugin if it is not running. People can move or remove the screen under **Settings > Tools**; removing it hides the screen and leaves the rest of the plugin running. It can be chosen as the start screen.
 
 ## Setup page
 

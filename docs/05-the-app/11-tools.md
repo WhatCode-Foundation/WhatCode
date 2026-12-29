@@ -55,7 +55,7 @@ Under **Start screen**, pick the screen WhatCode opens on, or **Last used**. If 
 
 **Back** closes what is open on the screen, then returns to the screen before, and leaves the app from the start screen.
 
-With only one tool left, the arrow that opens the tool list is hidden.
+With only one tool left, the arrow that opens the tool list is hidden, and **Settings** moves from the side bar to the screen’s **⋮** menu.
 
 ## Tools with their own pages
 
@@ -66,8 +66,8 @@ The API tester, SQL editor, Plugins, Assistant, Git, Remote files, Pull requests
 | API tester | Request, Collections, History, Environments |
 | SQL editor | Tables, Diagram, SQL, Connections |
 | Plugins | Installed, Find, Developer |
-| Assistant | Today, Chats, To-dos, Notes, Apps and websites, Actions, About you |
-| Git | Changes, History, Branches, Remotes, More |
+| Assistant | Today, Chats, To-dos, Notes, Websites, Actions, About you |
+| Git | Changes, History, Branches, Remotes |
 | Remote files | Connections, Files |
 | Pull requests and CI | Pull requests, Checks |
 | Database viewer | Tables, Data |

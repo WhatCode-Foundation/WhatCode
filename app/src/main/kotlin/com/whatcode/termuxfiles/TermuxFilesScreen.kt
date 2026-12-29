@@ -1028,6 +1028,7 @@ internal class TermuxFilesScreen(
         }
         popup.menu.add(0, 3, 6, activity.getString(R.string.termux_copy_path))
         popup.menu.add(0, 7, 7, activity.getString(R.string.termux_trash))
+        if (com.whatcode.tools.Tools.single(activity)) popup.menu.add(0, 99, 10, activity.getString(R.string.main_settings))
         if (path.isNotEmpty() && host.terminalOn()) popup.menu.add(0, 4, 8, activity.getString(R.string.termux_open_terminal_here))
         if (path.isNotEmpty() && list.visibility == View.VISIBLE) {
             popup.menu.add(0, 5, 8, activity.getString(R.string.termux_new_file))
@@ -1051,6 +1052,7 @@ internal class TermuxFilesScreen(
                 }
                 3 -> copy(path)
                 4 -> host.openTerminalHere(path)
+                99 -> activity.startActivity(android.content.Intent(activity, com.whatcode.settings.SettingsActivity::class.java))
                 7 -> TermuxTrashDialog(activity, palette, font, client, { ui.post(it) }, { reload() }).show()
             }
             true

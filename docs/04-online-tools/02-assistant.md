@@ -72,7 +72,7 @@ Turn on **Listen for a wake phrase** under **Wake phrase** on the **Assistant** 
 
 - **Today** shows what is due, and the permissions that reminders need.
 - **To-do**: tick items off, or give one a time to get a reminder.
-- **Notes**, **Apps and websites** (some well known ones are already there) and [**Actions**](#actions).
+- **Notes**, **Websites** (some well known ones are already there) and [**Actions**](#actions).
 - **About you**: the facts the bubble saved. It asks before saving each one, unless **Remember facts about you** is on. Press and hold to delete.
 
 Ask the bubble to "add milk to my to-do list", "show my to-do list", "daily summary", "remind me at 18:00 to call home" or "open Wikipedia". An installed app opens first, else the saved website. Only the bubble has these tools, not the Agent.

@@ -374,6 +374,8 @@ class ApiTesterActivity : Activity() {
             getString(R.string.api_menu_import_postman) to { pickFile(PICK_POSTMAN) },
             getString(R.string.api_menu_open_http) to { pickFile(PICK_HTTP) },
             getString(R.string.api_menu_save_http) to { saveToHttpFile() },
+        ) + if (!com.whatcode.tools.Tools.single(this)) emptyList() else listOf<Pair<String, () -> Unit>>(
+            getString(R.string.main_settings) to { startActivity(Intent(this, com.whatcode.settings.SettingsActivity::class.java)) },
         )
         GitUi.choose(this, null, items.map { it.first }) { items[it].second() }
     }

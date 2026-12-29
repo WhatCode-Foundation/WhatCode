@@ -48,6 +48,9 @@ class ToolFrame(
     /** Whether the person came here from another tool's list, so that Back follows the screens visited. */
     private var switched = activity.intent?.getBooleanExtra(Tools.EXTRA_SWITCHED, false) == true
 
+    /** The screen's name in the history; null for Settings. */
+    private val key: String? get() = plugin?.let { ToolChoices.PLUGIN + it } ?: tool?.key
+
     val isOpen: Boolean get() = layer.visibility == View.VISIBLE
 
     private fun dp(v: Int) = (v * activity.resources.displayMetrics.density).toInt()
@@ -113,7 +116,8 @@ class ToolFrame(
             })
         }
         rows.addView(View(activity), LinearLayout.LayoutParams(1, 0, 1f))
-        if (tool != null || plugin != null) add(row(activity.getString(R.string.main_settings), false) {
+        // With one tool left, Settings is in the screen's menu instead.
+        if ((tool != null || plugin != null) && !Tools.single(activity)) add(row(activity.getString(R.string.main_settings), false) {
             close()
             activity.startActivity(Intent(activity, SettingsActivity::class.java))
         })
@@ -142,10 +146,10 @@ class ToolFrame(
 
     /** Call from onResume: notes the screen for Back, and leaves if the tool was removed meanwhile. */
     fun resume() {
-        val tool = tool ?: return
-        if (!Tools.on(tool)) return activity.finish()
-        Tools.history.show(tool)
-        Tools.used(activity, tool)
+        val key = key ?: return
+        if (!Tools.available(activity, key)) return activity.finish()
+        Tools.history.show(key)
+        Tools.used(activity, key)
     }
 
     fun newIntent(intent: Intent) {
@@ -158,11 +162,11 @@ class ToolFrame(
      */
     fun back(leaving: (() -> Unit) -> Unit = { it() }) {
         if (isOpen) return close()
-        val tool = tool ?: return leaving { activity.finish() }
-        val previous = if (switched) Tools.history.back(Tools.launch, Tools::on) else null
+        val key = key ?: return leaving { activity.finish() }
+        val previous = if (switched) Tools.history.back(Tools.launch) { Tools.available(activity, it) } else null
         when {
             previous != null -> Tools.go(activity, previous)
-            switched && tool == Tools.launch -> leaving {
+            switched && key == Tools.launch -> leaving {
                 activity.startActivity(
                     Intent(activity, MainActivity::class.java)
                         .putExtra(Tools.EXTRA_EXIT, true)
@@ -170,7 +174,7 @@ class ToolFrame(
                 )
             }
             else -> leaving {
-                Tools.history.remove(tool)
+                Tools.history.remove(key)
                 activity.finish()
             }
         }

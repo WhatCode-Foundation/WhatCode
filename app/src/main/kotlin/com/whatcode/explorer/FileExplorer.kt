@@ -59,6 +59,9 @@ import com.whatcode.files.SharedFiles
 import com.whatcode.files.TextFile
 import com.whatcode.files.StorageAccess
 import com.whatcode.plugins.dev.PluginDevHost
+import com.whatcode.tools.SingleToolMenu
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import com.whatcode.settings.ApkSettings
 import com.whatcode.ui.RightClick
 import com.whatcode.ui.AppTheme
@@ -241,6 +244,7 @@ class FileExplorer(
             Icons.button(activity, Icon.COMMANDS, activity.getString(R.string.exp_command_palette), palette.text) { host.openCommands() },
             LinearLayout.LayoutParams(dp(44), dp(40))
         )
+        bar.addView(SingleToolMenu(activity, palette.text), LinearLayout.LayoutParams(dp(40), dp(40)))
         page.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         // A thin line under the bar, as under the editor's.
         page.addView(View(activity).apply { setBackgroundColor(palette.outline) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
@@ -973,12 +977,15 @@ class FileExplorer(
         showNote()
     }
 
+    /** A removed tool's actions are left out of the menus. */
+    private fun offered(action: RowMenu.Action) = action != RowMenu.Action.PLUGIN_DEV || Tools.on(Tool.PLUGINS)
+
     /** The menu of the selection: Select all, then the actions of the row menu that work on many things. */
     private fun selectionMenu(anchor: View) {
         val chosen = selected.values.toList()
         val popup = AppTheme.popup(activity, anchor, Gravity.END)
         popup.menu.add(0, SELECT_ALL, 0, activity.getString(R.string.exp_select_all))
-        RowMenu.actionsFor(settings.rowMenu, chosen.size, chosen.count { it.isDir }).forEachIndexed { i, action ->
+        RowMenu.actionsFor(settings.rowMenu, chosen.size, chosen.count { it.isDir }).filter(::offered).forEachIndexed { i, action ->
             popup.menu.add(0, action.ordinal + 1, i + 1, action.label)
         }
         popup.setOnMenuItemClickListener { item ->
@@ -1011,7 +1018,7 @@ class FileExplorer(
         }
         val isApk = !entry.isDir && ApkNames.isApkFile(entry.name)
         val isArchive = !entry.isDir && ArchiveBrowser.isArchive(entry.name)
-        val actions = RowMenu.actionsFor(settings.rowMenu, 1, if (entry.isDir) 1 else 0, isApk, isArchive)
+        val actions = RowMenu.actionsFor(settings.rowMenu, 1, if (entry.isDir) 1 else 0, isApk, isArchive).filter(::offered)
         if (actions.isEmpty()) {
             toast(activity.getString(R.string.exp_row_menu_empty))
             return

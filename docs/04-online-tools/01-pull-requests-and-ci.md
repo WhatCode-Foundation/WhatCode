@@ -22,7 +22,7 @@ Tokens are left out of [Import and export](../05-the-app/04-import-and-export.md
 
 ## Opening Pull requests and CI
 
-Open the Git screen (see [Git](../01-basics/07-git.md#the-git-screen)) and tap **Pull requests & CI**, or run **Pull requests and CI** from the [Command palette](../02-editing/09-command-palette.md) while a folder is open.
+Open the Git screen (see [Git](../01-basics/07-git.md#the-git-screen)) and open **Remotes** and tap **Pull requests and CI**, or run **Pull requests and CI** from the [Command palette](../02-editing/09-command-palette.md) while a folder is open.
 
 WhatCode checks the repository's remotes—`origin` first, then any other remote—and matches HTTPS or SSH addresses on `github.com` or your configured GitLab host automatically.
 

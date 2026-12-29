@@ -155,6 +155,7 @@ class SqliteViewerActivity : Activity() {
         val side = sideBar()
         val top = row().apply { setBackgroundColor(palette.surface) }
         top.addView(side.menuButton(), LinearLayout.LayoutParams(dp(48), dp(48)))
+        top.addView(com.whatcode.tools.SingleToolMenu(this, palette.text), LinearLayout.LayoutParams(dp(44), dp(48)))
         root.addView(top, wide())
         root.addView(word(getString(R.string.db_open_from_explorer)) { Tools.go(this, Tool.EXPLORER) }, wide())
         AppTheme.fitSystemBars(root)
@@ -207,6 +208,7 @@ class SqliteViewerActivity : Activity() {
         )
         writeButton = word(getString(R.string.db_read_only)) { toggleWriting() }
         top.addView(writeButton)
+        top.addView(com.whatcode.tools.SingleToolMenu(this, palette.text), LinearLayout.LayoutParams(dp(44), dp(48)))
         root.addView(top, wide())
 
         tableList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }

@@ -76,7 +76,7 @@ class SetupActivity : Activity() {
                 .putString(STEP, Step.WELCOME.name)
                 .putString(OFF, now.off.joinToString(",") { it.key })
                 .putString(ORDER, now.order.joinToString(",") { it.key })
-                .putString(START, now.start?.key ?: ToolChoices.LAST)
+                .putString(START, now.startKey ?: ToolChoices.LAST)
                 .putString(THEME, AppTheme.mode(this).key)
                 .putString(TERMINAL, TerminalHub.settings.backend.key)
                 .remove(GIT_NAME).remove(GIT_EMAIL)
@@ -128,7 +128,7 @@ class SetupActivity : Activity() {
         prefs.edit()
             .putString(OFF, next.off.joinToString(",") { it.key })
             .putString(ORDER, next.order.joinToString(",") { it.key })
-            .putString(START, next.start?.key ?: ToolChoices.LAST)
+            .putString(START, next.startKey ?: ToolChoices.LAST)
             .apply()
     }
 
@@ -303,9 +303,7 @@ class SetupActivity : Activity() {
         for ((tool, page) in listOf(Tool.AGENT to AgentSettingsActivity::class.java, Tool.ASSISTANT to AssistantActivity::class.java)) {
             if (!choices.on(tool)) continue
             line(words(getString(Tools.label(tool)), 17f))
-            // The settings page of a tool that is still removed cannot be opened before setup is finished.
-            if (Tools.on(tool)) line(button(R.string.setup_ai_service) { startActivity(Intent(this, page)) })
-            else note(R.string.setup_ai_later)
+            line(button(R.string.setup_ai_service) { startActivity(Intent(this, page)) })
         }
         if (choices.on(Tool.GIT)) {
             line(words(getString(R.string.tool_git), 17f))
@@ -389,15 +387,22 @@ class SetupActivity : Activity() {
     private fun start() {
         title(R.string.tools_start_section)
         for (tool in choices.order.filter(choices::on)) {
-            choice(getString(Tools.label(tool)), choices.start == tool) { keep(choices.copy(start = tool)) }
+            choice(getString(Tools.label(tool)), choices.startKey == tool.key) { keep(choices.withStart(tool.key)) }
         }
-        choice(getString(R.string.tools_start_last), choices.start == null) { keep(choices.copy(start = null)) }
+        for ((id, screen) in Tools.pluginScreens(this, choices.on(Tool.PLUGINS))) {
+            if (id in choices.screenOff) continue
+            val key = ToolChoices.PLUGIN + id
+            choice(screen.title, choices.startKey == key) { keep(choices.withStart(key)) }
+        }
+        choice(getString(R.string.tools_start_last), choices.startKey == null) { keep(choices.withStart(null)) }
     }
 
     private fun summary() {
         title(R.string.setup_done_title)
         line(words(choices.order.filter(choices::on).joinToString("\n") { getString(Tools.label(it)) }))
-        val start = choices.start?.takeIf(choices::on)?.let { getString(Tools.label(it)) } ?: getString(R.string.tools_start_last)
+        val start = choices.startPlugin?.let { Tools.pluginScreens(this, choices.on(Tool.PLUGINS))[it]?.title }
+            ?: choices.start?.takeIf(choices::on)?.let { getString(Tools.label(it)) }
+            ?: getString(R.string.tools_start_last)
         line(words(getString(R.string.setup_done_start, start)))
         note(R.string.setup_done_note)
     }

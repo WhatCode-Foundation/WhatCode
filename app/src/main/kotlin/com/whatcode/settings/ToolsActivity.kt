@@ -55,7 +55,7 @@ class ToolsActivity : SettingsPage("Tools") {
         )
         content.addView(sectionTitle(getString(R.string.tools_start_section)))
         content.addView(
-            wide(choices.start?.let { getString(Tools.label(it)) } ?: getString(R.string.tools_start_last)) { pickStart() },
+            wide(choices.startKey?.let(::screenName) ?: getString(R.string.tools_start_last)) { pickStart() },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)),
         )
         content.addView(sectionTitle(getString(R.string.tools_rail_section)))
@@ -71,15 +71,20 @@ class ToolsActivity : SettingsPage("Tools") {
         }
     }
 
+    private fun screenName(key: String): String? =
+        Tool.values().firstOrNull { it.key == key }?.let { getString(Tools.label(it)) }
+            ?: Tools.pluginScreens(this)[key.removePrefix(ToolChoices.PLUGIN)]?.title
+
     private fun pickStart() {
         val choices = Tools.choices
-        val screens = listOf<Tool?>(null) + choices.order.filter { choices.on(it) }
-        val names = screens.map { tool -> tool?.let { getString(Tools.label(it)) } ?: getString(R.string.tools_start_last) }
+        val plugins = Tools.pluginScreens(this).keys.toList()
+        val screens = listOf<String?>(null) + choices.screens(plugins).filter(choices::onKey)
+        val names = screens.map { key -> key?.let(::screenName) ?: getString(R.string.tools_start_last) }
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle(R.string.tools_start_section)
-            .setSingleChoiceItems(names.toTypedArray(), screens.indexOf(choices.start)) { dialog, i ->
+            .setSingleChoiceItems(names.toTypedArray(), screens.indexOf(choices.startKey)) { dialog, i ->
                 dialog.dismiss()
-                keep(Tools.choices.copy(start = screens[i]))
+                keep(Tools.choices.withStart(screens[i]))
             }
             .show()
     }

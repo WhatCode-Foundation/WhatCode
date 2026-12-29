@@ -17,6 +17,7 @@ import com.whatcode.settings.PluginsActivity
 import com.whatcode.actions.ActionAdb
 import com.whatcode.actions.ActionAlarms
 import com.whatcode.actions.ActionEngine
+import com.whatcode.assistant.AgentRun
 import com.whatcode.assistant.Reminders
 import com.whatcode.assistant.Wake
 import com.whatcode.plugins.PluginHub
@@ -43,7 +44,17 @@ object Tools {
     val history = ScreenHistory()
 
     /** The screen the app opened on; Back leaves the app from it. */
-    var launch = Tool.EXPLORER
+    var launch = Tool.EXPLORER.key
+
+    /** Switches to the screen of [key], a tool's or a plugin's. */
+    fun go(from: Activity, key: String) {
+        if (key.startsWith(ToolChoices.PLUGIN)) openPlugin(from, key.removePrefix(ToolChoices.PLUGIN))
+        else Tool.values().firstOrNull { it.key == key }?.let { go(from, it) }
+    }
+
+    /** Whether the screen of [key] can be gone to. */
+    fun available(context: Context, key: String): Boolean =
+        choices.onKey(key) && (!key.startsWith(ToolChoices.PLUGIN) || key.removePrefix(ToolChoices.PLUGIN) in pluginScreens(context))
 
     /** Switches to [tool], bringing back its screen as it was left when it is still open. */
     fun go(from: Activity, tool: Tool) {
@@ -69,8 +80,8 @@ object Tools {
     }
 
     /** The screens that installed plugins add to the list, by plugin. Empty while the Plugins tool is off. */
-    fun pluginScreens(context: Context): Map<String, PluginToolScreen> {
-        if (!on(Tool.PLUGINS)) return emptyMap()
+    fun pluginScreens(context: Context, enabled: Boolean = on(Tool.PLUGINS)): Map<String, PluginToolScreen> {
+        if (!enabled) return emptyMap()
         return runCatching {
             PluginHub.store(context).list().filter { it.state.enabled }
                 .mapNotNull { p -> p.manifest.screen?.let { p.manifest.id to it } }.toMap()
@@ -83,6 +94,7 @@ object Tools {
     fun openPlugin(from: Activity, plugin: String) {
         from.startActivity(
             PluginScreenActivity.toolIntent(from, plugin)
+                .putExtra(EXTRA_SWITCHED, true)
                 .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         )
     }
@@ -104,12 +116,9 @@ object Tools {
 
     fun on(tool: Tool): Boolean = choices.on(tool)
 
-    fun lastUsed(context: Context): Tool? {
-        val key = prefs(context).getString("last", null)
-        return Tool.values().firstOrNull { it.key == key }
-    }
+    fun lastUsed(context: Context): String? = prefs(context).getString("last", null)
 
-    fun used(context: Context, tool: Tool) = prefs(context).edit().putString("last", tool.key).apply()
+    fun used(context: Context, key: String) = prefs(context).edit().putString("last", key).apply()
 
     /** Saves [next], and stops or restarts the background work of the tools that changed. */
     fun save(context: Context, next: ToolChoices) {
@@ -121,7 +130,7 @@ object Tools {
             .putString("off", next.off.joinToString(",") { it.key })
             .putString("rail_order", next.railOrder.joinToString(",") { it.key })
             .putString("rail_hidden", next.railHidden.joinToString(",") { it.key })
-            .putString("start", next.start?.key ?: ToolChoices.LAST)
+            .putString("start", next.startKey ?: ToolChoices.LAST)
             .putString("mix", next.mix.joinToString(","))
             .putString("screen_off", next.screenOff.joinToString(","))
             .apply()
@@ -135,6 +144,7 @@ object Tools {
             Wake.sync(app)
         }
         if (before.on(Tool.PLUGINS) != next.on(Tool.PLUGINS)) PluginHub.runner(app).sync() else PluginHub.runner(app).toolsChanged()
+        if (before.on(Tool.AGENT) && !next.on(Tool.AGENT)) AgentRun.shutDown()
         // Running shells end with the Terminal tool. Git and the Termux files start the server again when they need it.
         if (before.on(Tool.TERMINAL) && !next.on(Tool.TERMINAL)) {
             TerminalHub.init(app)

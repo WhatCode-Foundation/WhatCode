@@ -309,6 +309,9 @@ class SchemaActivity : Activity() {
                 refresh()
             }
         }
+        if (com.whatcode.tools.Tools.single(this)) items += getString(R.string.main_settings) to {
+            startActivity(Intent(this, com.whatcode.settings.SettingsActivity::class.java))
+        }
         GitUi.choose(this, null, items.map { it.first }) { items[it].second() }
     }
 

@@ -24,16 +24,17 @@ When a push is refused because the remote has newer commits, **Pull and push** p
 
 ## The Git screen
 
-The screen has five pages in its side bar: **Changes**, **History**, **Branches**, **Remotes** and **More**, which holds stashes, tags, the reflog, pull requests and settings.
+The screen has four pages in its side bar: **Changes**, **History**, **Branches** and **Remotes**. The buttons above a page open what belongs to it, and **Back** returns to the page.
 
-- **History** draws the commit graph. The button above it shows this branch or all, searches the messages and filters by author. **Edit commits** asks for the oldest commit to change and opens [the editor](#editing-commits). Tap a commit to see its details and changes. Tap its **⋮**, or hold it, for **Branch from here…**, **Reset to here…**, **Edit the commits after this…** ([Editing commits](#editing-commits)) and **More…**, with check out, cherry-pick, revert, tag, compare and copy. Branches and HEAD show as chips: hold one and drag it to another commit to move it. The checked-out branch asks how to reset, another branch is only pointed there, and a detached HEAD checks the commit out.
-- **Branches** lists local and remote branches. Create, rename, delete, check out, and delete a branch on the remote too.
+- **Changes** is the Git panel, with **Stashes** above it.
+- **History** draws the commit graph. The button above it shows this branch or all, searches the messages and filters by author. **Edit commits** asks for the oldest commit to change and opens [the editor](#editing-commits). Tap a commit to see its details and changes. Tap its **⋮**, or hold it, for **Branch from here…**, **Reset to here…**, **Edit the commits after this…** ([Editing commits](#editing-commits)) and **More…**, with check out, cherry-pick, revert, tag, compare and copy. Branches and HEAD show as chips: hold one and drag it to another commit to move it. The checked-out branch asks how to reset, another branch is only pointed there, and a detached HEAD checks the commit out. **Reflog** above the list opens the reflog.
+- **Branches** lists local and remote branches. Create, rename, delete, check out, and delete a branch on the remote too. **Tags** above the list opens the tags.
+- **Remotes** adds, renames, removes and changes the address of remotes, and **Test the connection** asks the server whether the address answers. **Settings** and **Pull requests and CI** are above the list.
 - **Stashes** lists them with **Apply**, **Pop**, **Branch from stash** and delete. **Apply (keep the stash)** leaves the stash where it is.
 - **Tags** creates, pushes and deletes tags. A message makes an annotated tag. Deleting only touches this repository unless you also choose to remove the tag from the remote.
-- **Remotes** adds, renames, removes and changes the address of remotes, and **Test the connection** asks the server whether the address answers.
 - **Reflog** lists where HEAD has been, so a lost commit can be found and checked out again.
 - **Settings** holds the name and e-mail used on commits, the new-repository branch name, whether pull rebases, whether logins are remembered, and line endings. Global Git settings are saved in WhatCode's `.gitconfig`, and an empty field removes the setting.
-- **Pull requests & CI** opens [Pull requests and CI](../04-online-tools/01-pull-requests-and-ci.md) for GitHub pull requests, GitLab merge requests and CI status.
+- **Pull requests and CI** opens [Pull requests and CI](../04-online-tools/01-pull-requests-and-ci.md) for GitHub pull requests, GitLab merge requests and CI status.
 
 ## Editing commits
 

@@ -1,5 +1,6 @@
 package com.whatcode
 
+import com.whatcode.tools.SingleToolMenu
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
 import com.whatcode.ui.ui
@@ -199,7 +200,7 @@ class MainActivity : Activity(), AssistantApp {
         private const val LSP_MENU = 100
         private var pendingThemeSnapshot: Pair<List<Tab>, Int>? = null
 
-        private var pendingHistory: List<Tool>? = null
+        private var pendingHistory: List<String>? = null
 
         /** Which screen was showing when the screen is built again after a change of theme; see [explorerShowing]. */
         private var pendingExplorerShowing: Boolean? = null
@@ -645,9 +646,9 @@ class MainActivity : Activity(), AssistantApp {
             val wanted = intent?.getStringExtra(Tools.EXTRA_SCREEN)?.let { key -> Tool.values().firstOrNull { it.key == key } }
             val exitAsked = intent?.getBooleanExtra(Tools.EXTRA_EXIT, false) == true
             val visited = Tools.history.all()
-            if (wanted == null || visited.isEmpty()) Tools.launch = Tools.choices.startScreen(lastUsed)
+            if (wanted == null || visited.isEmpty()) Tools.launch = Tools.choices.opening(lastUsed, Tools.pluginScreens(this).keys.toList())
             val assistantAsked = intent?.getBooleanExtra(EXTRA_ASSISTANT, false) == true
-            setScreen(explorerOn = incoming == null && (wanted ?: Tools.launch) == Tool.EXPLORER)
+            setScreen(explorerOn = incoming == null && (wanted?.key ?: Tools.launch) == Tool.EXPLORER.key)
             // A new start forgets the screens visited before; a switch from a tool keeps them.
             Tools.history.restore(if (wanted == null && !exitAsked) emptyList() else visited)
             // Bring the files back once the screen is up, not in the middle of onCreate, when the editor, the tab
@@ -659,7 +660,7 @@ class MainActivity : Activity(), AssistantApp {
                     openUri(incoming) { showEditorScreen() }
                 } else {
                     if (!restored) refreshAll()
-                    if (assistantAsked) openAssistantSection() else showScreen(wanted ?: Tools.launch)
+                    if (assistantAsked) openAssistantSection() else showKey(wanted?.key ?: Tools.launch)
                 }
                 checkCrashRecovery()
                 com.whatcode.background.BackgroundRecovery.offer(this)
@@ -681,8 +682,8 @@ class MainActivity : Activity(), AssistantApp {
             } else {
                 setScreen(explorerOn = screenSnapshot ?: false)
                 when (pendingHistory?.lastOrNull()) {
-                    Tool.AGENT -> openAgentScreen()
-                    Tool.ASSISTANT -> openAssistantSection()
+                    Tool.AGENT.key -> openAgentScreen()
+                    Tool.ASSISTANT.key -> openAssistantSection()
                     else -> {}
                 }
                 editor.post { restoreQuickPanel() }
@@ -727,7 +728,7 @@ class MainActivity : Activity(), AssistantApp {
         discardingOnExit = false
         applyTools()
         // Back from a tool with a screen of its own: this screen is the current one again.
-        if (!restorePending) Tools.history.show(currentTool())
+        if (!restorePending) Tools.history.show(currentTool().key)
         // A plugin may have been installed, removed or switched on the settings screens.
         PluginHub.screen = pluginBridge
         PluginScreens.front(this)
@@ -755,7 +756,7 @@ class MainActivity : Activity(), AssistantApp {
         sidebar.applyTools()
         runButton.visibility = if (Tools.on(Tool.TERMINAL)) View.VISIBLE else View.GONE
         if (!Tools.on(Tool.TERMINAL)) debug.stop()
-        if (!Tools.on(Tools.launch)) Tools.launch = Tools.choices.startScreen(null)
+        if (!Tools.available(this, Tools.launch)) Tools.launch = Tools.choices.opening(null, emptyList())
         // Not while the app is still starting, which opens its screen itself.
         if (!restorePending && !isFinishing && !Tools.on(currentTool())) goHome()
         gitMarks.refresh()
@@ -992,7 +993,7 @@ class MainActivity : Activity(), AssistantApp {
             explorerShowing && explorer.back() -> Unit
             assistantShowing && assistantSection.back() -> Unit
             currentTool() == Tool.EDITOR && findBar.isShown -> findBar.hide()
-            else -> Tools.history.back(Tools.launch, Tools::on)?.let(::showScreen) ?: confirmExit()
+            else -> Tools.history.back(Tools.launch) { Tools.available(this, it) }?.let(::showKey) ?: confirmExit()
         }
     }
 
@@ -1982,8 +1983,8 @@ class MainActivity : Activity(), AssistantApp {
             LayoutMotion.reveal(assistantSection.view, assistantOn)
             if (assistantOn) assistantSection.show()
         }
-        Tools.history.show(currentTool())
-        Tools.used(this, currentTool())
+        Tools.history.show(currentTool().key)
+        Tools.used(this, currentTool().key)
         if (::sidebar.isInitialized) sidebar.syncScreen()
         com.whatcode.plugins.PluginScreenLayer.refresh()
     }
@@ -1995,6 +1996,11 @@ class MainActivity : Activity(), AssistantApp {
         termuxShowing -> Tool.TERMUX
         explorerShowing -> Tool.EXPLORER
         else -> Tool.EDITOR
+    }
+
+    private fun showKey(key: String) {
+        val tool = Tool.values().firstOrNull { it.key == key }
+        if (tool != null) showScreen(tool) else Tools.go(this, key)
     }
 
     private fun showScreen(tool: Tool) {
@@ -2090,6 +2096,7 @@ class MainActivity : Activity(), AssistantApp {
             setPadding(dp(6), 0, 0, 0)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(commandButton(), LinearLayout.LayoutParams(dp(48), dp(48)))
+        bar.addView(SingleToolMenu(this, colorText), LinearLayout.LayoutParams(dp(40), dp(48)))
         terminalScreen.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         terminalHolder = FrameLayout(this)
         terminalScreen.addView(terminalHolder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))

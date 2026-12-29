@@ -28,7 +28,21 @@ data class ToolChoices(
     val mix: List<String> = emptyList(),
     /** The plugins whose screens are removed from the list. */
     val screenOff: Set<String> = emptySet(),
+    /** The plugin whose screen the app opens on, in place of [start]. */
+    val startPlugin: String? = null,
 ) {
+    /** The chosen start screen; null for the one used last. */
+    val startKey: String? get() = startPlugin?.let { PLUGIN + it } ?: start?.key
+
+    fun withStart(key: String?): ToolChoices =
+        if (key != null && key.startsWith(PLUGIN)) copy(start = null, startPlugin = key.removePrefix(PLUGIN))
+        else copy(start = Tool.values().firstOrNull { it.key == key }, startPlugin = null)
+
+    /** The key of the screen the app opens on; [plugins] are those that have a screen. */
+    fun opening(last: String?, plugins: List<String>): String =
+        (startKey ?: last)?.takeIf { onKey(it) && (!it.startsWith(PLUGIN) || it.removePrefix(PLUGIN) in plugins) }
+            ?: startScreen(null).key
+
     fun on(tool: Tool): Boolean = tool !in off
 
     /** False for the last tool that is on. */
@@ -123,9 +137,10 @@ data class ToolChoices(
                 removed,
                 savedButtons + (buttons - savedButtons.toSet()),
                 named(railHidden, buttons) { it.key }.toSet(),
-                if (start == LAST) null else tools.firstOrNull { it.key == start } ?: Tool.EXPLORER,
+                if (start == LAST || start?.startsWith(PLUGIN) == true) null else tools.firstOrNull { it.key == start } ?: Tool.EXPLORER,
                 words(mix),
                 words(screenOff).toSet(),
+                start?.takeIf { it.startsWith(PLUGIN) }?.removePrefix(PLUGIN),
             )
         }
     }
