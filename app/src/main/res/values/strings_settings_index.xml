@@ -732,7 +732,7 @@
     <string name="sx_pull_diffs_and_change_bars">Pull, diffs and change bars</string>
     <string name="sx_github_and_gitlab">GitHub and GitLab</string>
     <string name="sx_pull_requests_merge_requests_and_ci_with_your_to">Pull requests, merge requests and CI, with your token</string>
-    <string name="sx_assistant">Assistant</string>
+    <string name="sx_assistant">Assistant (Beta)</string>
     <string name="sx_assistant_bubble_beta_explains_and_does_things_i">The Assistant explains and does things in the app, with your own key or a model on this phone</string>
     <string name="sx_ftp_ftps_sftp_and_ssh_servers_and_your_ssh_keys">FTP, FTPS, SFTP and SSH servers, and your SSH keys</string>
     <string name="sx_termux_the_server_sessions_look_and_keys">Termux, the server, sessions, look and keys</string>
@@ -765,7 +765,7 @@
     <string name="sx_add_plugin">Add plugin</string>
     <string name="sx_hub_code_editor_summary">Keys, typing, tabs, bars, layout, navigation, snippets, autosave and large files</string>
     <string name="sx_hub_file_explorer_summary">View, sorting, start folder and what taps do</string>
-    <string name="sx_agent_page">Agent</string>
+    <string name="sx_agent_page">Agent (Beta)</string>
     <string name="sx_agent_page_summary">The coding agent, code suggestions and commit messages, with their own service and key</string>
     <string name="sx_use_the_agent">Use the agent</string>
     <string name="sx_use_the_agent_about">Coding tasks, code suggestions and commit messages</string>

@@ -86,7 +86,7 @@
     <!-- Overlay -->
     <string name="asst_screenshot">Send a picture when there is no text</string>
     <string name="asst_screenshot_note">When an app shares no text, a screenshot goes to your AI service with your request. It can include anything visible. The model must accept images.</string>
-    <string name="asst_phone_title">Assistant over other apps</string>
+    <string name="asst_phone_title">Assistant (Beta) over other apps</string>
     <string name="asst_phone_note">Call it over any app to ask about the screen.</string>
     <string name="asst_phone_disclosure">WhatCode can be your phone\'s assistant. When you call it and ask, it sends the text on screen, or what you circled, with your request to the assistant service you set up. Password fields are left out. If you speak a request, your phone\'s speech service turns it into text. It asks before opening an app unless you turn that off. Pick WhatCode as the digital assistant app on the next screen.</string>
     <string name="asst_phone_agree">Agree</string>
@@ -108,7 +108,7 @@
     <string name="asst_orb_show_note">Drag the bubble onto the X to take it away.</string>
     <string name="asst_orb_hide">Hide the bubble</string>
     <string name="asst_orb_hidden">Bubble hidden. Bring it back from the command palette or the assistant settings.</string>
-    <string name="asst_orb_category">Assistant</string>
+    <string name="asst_orb_category">Assistant (Beta)</string>
     <string name="asst_overlay_type_action">Type a request</string>
     <string name="asst_overlay_orb_working">Assistant, working</string>
     <string name="asst_overlay_orb_close">Close the assistant</string>

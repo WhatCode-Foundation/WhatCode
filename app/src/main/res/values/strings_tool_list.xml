@@ -21,8 +21,8 @@
     <string name="tool_explorer">File explorer</string>
     <string name="tool_terminal">Terminal</string>
     <string name="tool_termux">Termux files</string>
-    <string name="tool_agent">Agent</string>
-    <string name="tool_assistant">Assistant</string>
+    <string name="tool_agent">Agent (Beta)</string>
+    <string name="tool_assistant">Assistant (Beta)</string>
     <string name="tool_plugins">Plugins</string>
     <string name="tool_api">API tester</string>
     <string name="tool_sql">SQL editor</string>

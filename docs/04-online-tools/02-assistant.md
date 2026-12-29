@@ -1,5 +1,7 @@
 # Assistant
 
+The Assistant and the Agent are both in **Beta**: check what they did before you rely on it.
+
 Use an optional assistant, with your own API key and any HTTPS OpenAI-compatible chat service, to explain what is on screen and to do things in the app for you. It is off by default, and it asks before it sends or does anything, unless you have told it to always accept that type of action or turned on [inline suggestions](#small-model-and-inline-suggestions).
 
 ## Agent and Assistant

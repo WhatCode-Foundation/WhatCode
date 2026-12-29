@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="personal_title">Assistant</string>
+    <string name="personal_title">Assistant (Beta)</string>
     <string name="personal_menu">Menu</string>
-    <string name="personal_settings">Assistant settings</string>
+    <string name="personal_settings">Assistant (Beta) settings</string>
     <string name="personal_today">Today</string>
     <string name="personal_todos">To-do</string>
     <string name="personal_notes">Notes</string>

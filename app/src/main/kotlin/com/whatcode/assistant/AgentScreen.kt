@@ -1603,7 +1603,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
     private fun menu() {
         GitUi.choose(
             activity,
-            str(R.string.agent_title),
+            str(R.string.exp_agent),
             listOfNotNull(
                 str(R.string.agent_menu_projects),
                 str(R.string.agent_menu_open_project),

@@ -44,6 +44,7 @@
 
 ## ⚙️ Changed
 
+- The **Agent** and the **Assistant** are marked as Beta wherever they are named as features
 - The Assistant, API tester, SQL editor and Plugins screens list their pages in a side bar, with your tools one tap away ([`60f94f6`](https://github.com/WhatCode-Foundation/WhatCode/commit/60f94f6e98ca61ce79831f717a5585e427872c55))
 - Git, Remote files, Pull requests and CI, Database viewer and Settings use the same side bar ([`8263d67`](https://github.com/WhatCode-Foundation/WhatCode/commit/8263d672a76f2aa2ef05260c625e0931481e96f0))
 - Routines are now actions, and are converted the first time you open the Actions tab
