@@ -221,7 +221,10 @@
     <string name="screen_is_off_title">Screen control is off</string>
     <string name="screen_turn_on">Turn on</string>
     <string name="screen_warn_title">Part of this action will not work yet</string>
-    <string name="screen_warn_message">\u201c%1$s\u201d uses:\n%2$s\n\n%3$s.</string>
+    <string name="screen_warn_message">%1$s\n\n%2$s.</string>
+    <string name="screen_warn_title_maybe">Part of this action may not work</string>
+    <string name="screen_warn_uses">\u201c%1$s\u201d uses:\n%2$s</string>
+    <string name="screen_warn_ask">\u201c%1$s\u201d may also need screen control, depending on what it is asked.</string>
     <string name="screen_warn_none">Screen control is not set up</string>
     <string name="screen_warn_wireless">Wireless debugging is turned off</string>
     <string name="screen_not_now">Not now</string>

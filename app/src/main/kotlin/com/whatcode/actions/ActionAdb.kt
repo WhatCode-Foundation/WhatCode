@@ -135,6 +135,9 @@ object ActionAdb {
         return ActionShellServer.call(prefs(context).getInt("port", 0), token, command)
     }
 
+    /** Whether the helper of this build answers, without starting or stopping anything. Blocks. */
+    fun running(context: Context): Boolean = runCatching { call(context, listOf("true")).version == version(context) }.getOrDefault(false)
+
     /** Whether the helper of this build answers. An older one is asked to stop. */
     private fun alive(context: Context): Boolean {
         val reply = runCatching { call(context, listOf("true")) }.getOrNull() ?: return false

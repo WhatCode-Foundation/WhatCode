@@ -92,7 +92,9 @@ class ActionSetupActivity : Activity() {
             }
         }
         val why = ActionShell.warning(this)
-        if (why != null && shellNeeds(this, wanted).isNotEmpty() && asked.add("shell")) return warn(wanted, why)
+        if (why != null && needs(wanted).isNotEmpty() && asked.add("shell")) {
+            return if (why == R.string.screen_warn_wireless) checkHelper(wanted, why) else warn(wanted, why)
+        }
         done(wanted)
     }
 
@@ -105,18 +107,41 @@ class ActionSetupActivity : Activity() {
         }
     }
 
-    /** Says which parts of the action will not work, and offers to put that right. */
+    /** A helper that is still running needs no Wireless debugging, so it is asked first, off the main thread. */
+    private fun checkHelper(wanted: Action, why: Int) {
+        choosing = true
+        val app = applicationContext
+        Thread {
+            val running = ActionAdb.running(app)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                choosing = false
+                if (running) done(wanted) else warn(wanted, why)
+            }
+        }.start()
+    }
+
+    private fun needs(wanted: Action) = shellNeeds(this, wanted, saving = !intent.hasExtra(EXTRA_RUN))
+
+    /** Says which parts of the action will not or may not work, and offers to put that right. */
     private fun warn(wanted: Action, why: Int) {
         choosing = true
-        val parts = shellNeeds(this, wanted).joinToString("\n") { "\u2022 " + getString(ActionCatalog.label(it)) }
+        val all = needs(wanted)
+        val sure = all - "ask"
+        val parts = buildList {
+            if (sure.isNotEmpty()) {
+                add(getString(R.string.screen_warn_uses, wanted.name, sure.joinToString("\n") { "\u2022 " + getString(ActionCatalog.label(it)) }))
+            }
+            if ("ask" in all) add(getString(R.string.screen_warn_ask, getString(ActionCatalog.label("ask"))))
+        }.joinToString("\n\n")
         val fix = when (why) {
             R.string.screen_is_off_title -> R.string.screen_turn_on
             R.string.screen_warn_wireless -> R.string.screen_developer
             else -> R.string.screen_set_up
         }
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(R.string.screen_warn_title)
-            .setMessage(getString(R.string.screen_warn_message, wanted.name, parts, getString(why)))
+            .setTitle(if (sure.isEmpty()) R.string.screen_warn_title_maybe else R.string.screen_warn_title)
+            .setMessage(getString(R.string.screen_warn_message, parts, getString(why)))
             .setPositiveButton(fix) { _, _ ->
                 choosing = false
                 when (why) {
@@ -236,11 +261,13 @@ class ActionSetupActivity : Activity() {
             }
         }
 
-        fun needsShell(action: Action): Boolean = ActionBlocks.screenNeeds(action) { null }.isNotEmpty()
+        fun needsShell(action: Action): Boolean = ActionBlocks.screenNeeds(action) { null }.any { it != "ask" }
 
-        private fun shellNeeds(context: Context, action: Action): List<String> {
+        /** "May need it" is only worth saying when saving, not before every run. */
+        private fun shellNeeds(context: Context, action: Action, saving: Boolean): List<String> {
             val store = Actions.of(context)
-            return ActionBlocks.screenNeeds(action) { store.get(it) }
+            val needs = ActionBlocks.screenNeeds(action) { store.get(it) }
+            return if (saving) needs else needs - "ask"
         }
 
         /** Says that Shizuku is needed and opens it, or its page when it is not installed. */
@@ -251,8 +278,8 @@ class ActionSetupActivity : Activity() {
             return runCatching { context.startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
         }
 
-        private fun needed(context: Context, action: Action): Boolean =
-            shellNeeds(context, action).isNotEmpty() && ActionShell.warning(context) != null || permissions(action).any { !granted(context, it) } || pages(context, action).isNotEmpty() ||
+        private fun needed(context: Context, action: Action, saving: Boolean): Boolean =
+            shellNeeds(context, action, saving).isNotEmpty() && ActionShell.warning(context) != null || permissions(action).any { !granted(context, it) } || pages(context, action).isNotEmpty() ||
                 Build.VERSION.SDK_INT >= 29 && needsBackground(action) && !granted(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
 
         private fun open(context: Context, extra: String, value: String) = context.startActivity(
@@ -266,12 +293,12 @@ class ActionSetupActivity : Activity() {
 
         /** For an action that was just saved. */
         fun saved(context: Context, action: Action) {
-            if (needed(context, action) || action.triggers.any { ActionPlace.wantsHere(it) }) open(context, EXTRA_NAME, action.name)
+            if (needed(context, action, saving = true) || action.triggers.any { ActionPlace.wantsHere(it) }) open(context, EXTRA_NAME, action.name)
         }
 
         /** Runs an action that is not saved, after asking for what it needs. */
         fun run(context: Context, action: Action) {
-            if (needed(context, action)) open(context, EXTRA_RUN, ActionFormat.write(action))
+            if (needed(context, action, saving = false)) open(context, EXTRA_RUN, ActionFormat.write(action))
             else ActionEngine.start(context, action)
         }
     }

@@ -161,6 +161,12 @@ class ActionsTest {
     }
 
     @Test
+    fun anAskBlockMayNeedTheScreen() {
+        val asks = action("""[{"do":"ask","args":{"request":"open the mail"}}]""")
+        assertEquals(listOf("ask"), ActionBlocks.screenNeeds(asks) { null })
+    }
+
+    @Test
     fun screenNeedsLookInsideBlocksAndCalledActions() {
         val called = ActionFormat.parse("""{"name":"b","steps":[{"do":"swipe","args":{"direction":"up"}}]}""")
         val caller = ActionFormat.parse(

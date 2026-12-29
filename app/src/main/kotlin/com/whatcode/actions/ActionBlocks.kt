@@ -25,7 +25,7 @@ object ActionBlocks {
 
     /**
      * The blocks and triggers of [action] that need screen control, blocks of the actions it runs included ([find] looks
-     * those up). What an "ask the Assistant" block will do is not known before it runs.
+     * those up). What an "ask the Assistant" block will do is not known before it runs: "ask" stands for "may need it".
      */
     fun screenNeeds(action: Action, find: (String) -> Action?): List<String> {
         val needs = LinkedHashSet<String>()
@@ -34,7 +34,7 @@ object ActionBlocks {
         fun walk(steps: List<Step>) {
             for (step in steps) {
                 when (step) {
-                    is Step.Do -> if (step.tool in SCREEN_TOOLS) needs.add(step.tool)
+                    is Step.Do -> if (step.tool in SCREEN_TOOLS || step.tool == "ask") needs.add(step.tool)
                     is Step.If -> {
                         step.branches.forEach { walk(it.second) }
                         walk(step.otherwise)
