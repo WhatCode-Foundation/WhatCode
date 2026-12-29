@@ -14,6 +14,10 @@
 
 ## ✨ Newly added
 
+- **First-time setup**: pick what you use WhatCode for, then your tools, theme, permissions and start screen. You can skip it ([`cbf24ac`](https://github.com/WhatCode-Foundation/WhatCode/commit/cbf24ac5258e5a18c2959a3e11965f2dc1f4391b))
+- **Settings > Tools** switches tools off and on, orders them and arranges the code editor’s side bar. A removed tool stops its background work and keeps its data ([`65f048f`](https://github.com/WhatCode-Foundation/WhatCode/commit/65f048f2e1acf9e6e943b91e50225e7d201b16e2))
+- Choose the screen WhatCode opens on, and **Back** returns through the screens you visited ([`626c1ee`](https://github.com/WhatCode-Foundation/WhatCode/commit/626c1eec3304b8fe3adcaf4df4125698dd70e54f))
+- **Plugin SDK 0.8.0**: plugins can add their own screen to the tool list, see which tools are on and offer a setup page ([`363519c`](https://github.com/WhatCode-Foundation/WhatCode/commit/363519c24cadfbb64e225c899daefcb19ebd997b))
 - **Actions** in the Assistant section: build things that run by themselves as blocks, JSON or a description in words, start from templates, test them step by step and share them ([`40a5337`](https://github.com/WhatCode-Foundation/WhatCode/commit/40a5337a2980e3018213804a38d41fbb355a2a2b))
 - Actions can start from a phrase, button, time, date, sunrise or sunset, place, call, message or phone event, and use files, web requests, sums, loops and questions to you ([`1357d0a`](https://github.com/WhatCode-Foundation/WhatCode/commit/1357d0a8b44099790a7c64ad6f1a6bccb6fe862c))
 - The Assistant can draft an action, then save it or run it once, and you can set limits on runs ([`f45e6cc`](https://github.com/WhatCode-Foundation/WhatCode/commit/f45e6cc7d0ed14d004f15ad804450ad0c322e1be))
@@ -40,6 +44,8 @@
 
 ## ⚙️ Changed
 
+- The Assistant, API tester, SQL editor and Plugins screens list their pages in a side bar, with your tools one tap away ([`60f94f6`](https://github.com/WhatCode-Foundation/WhatCode/commit/60f94f6e98ca61ce79831f717a5585e427872c55))
+- Git, Remote files, Pull requests and CI, Database viewer and Settings use the same side bar ([`8263d67`](https://github.com/WhatCode-Foundation/WhatCode/commit/8263d672a76f2aa2ef05260c625e0931481e96f0))
 - Routines are now actions, and are converted the first time you open the Actions tab
 - Tapping the bubble inside WhatCode opens the same panel as over other apps
 - One key per AI service now serves both the Agent and the Assistant, and either can use a saved account ([`515e4ac`](https://github.com/WhatCode-Foundation/WhatCode/commit/515e4ac72d6435abf6b60e0266b260e0c65ad0e1))

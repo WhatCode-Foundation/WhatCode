@@ -6,11 +6,11 @@ Plugins are found in the public plugin list, installed from a GitHub repository 
 
 The public list is kept in the [whatcode-plugins](https://github.com/WhatCode-Foundation/whatcode-plugins) repository on GitHub. You can search it in three places:
 
-- The **Explore** tab of the Plugins screen (**Settings > Tools > Plugins**).
+- The **Find** page of the Plugins screen (**Settings > Tools > Plugins**).
 - The sidebar's **Find plugins** panel (the plugins icon on the strip).
 - The [Plugins page](/plugins) of the website.
 
-In the sidebar panel nothing is read until you press **Search** or **Browse the list**; the **Explore** tab lists the plugins as soon as you open it. Type at least two letters or digits. A word matches the start of a word in a plugin's name, description, author, tags or repository, several words must all match, and a search shows up to 30 plugins, best matches first. On the **Explore** tab, leave the field empty to see the list.
+In the sidebar panel nothing is read until you press **Search** or **Browse the list**; the **Find** page lists the plugins as soon as you open it. Type at least two letters or digits. A word matches the start of a word in a plugin's name, description, author, tags or repository, several words must all match, and a search shows up to 30 plugins, best matches first. On the **Explore** tab, leave the field empty to see the list.
 
 Each result shows the plugin's name, author and a short description. Tap one to see its versions and a summary of what it asks for, such as the permissions, the number of strong warnings and whether it is built on your phone from its source. A result marked **Not checked lately** could not be read at the last check, so what is shown may be out of date. The summary is only a summary: **Review and install** opens the full review, which lists every permission and warning. On the **Explore** tab, Back returns from a plugin's details to the list.
 
@@ -34,7 +34,7 @@ The website's install button, and a link written `whatcode://plugin/install?repo
 The app looks for newer versions of plugins that came from a GitHub repository:
 
 - By itself, at most once a day, when the editor is opened. If nothing could be reached, it looks again in an hour.
-- When you tap **Check for updates** on the **Installed** tab, or **Check for updates now** on a plugin's page.
+- When you tap **Check for updates** on the **Installed** page, or **Check for updates now** on a plugin's page.
 
 What happens to a newer version depends on what it asks for:
 

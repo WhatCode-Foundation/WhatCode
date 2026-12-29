@@ -28,6 +28,7 @@ A development environment for Android: write, run and manage code on your phone.
 - API tester, SQLite viewer and SQL schema editor
 - Remote files over FTP and SFTP
 - AI Agent (**Beta**, not production ready), with your own API key
+- Keep only the [tools](docs/05-the-app/11-tools.md) you use, with a short first-time setup
 
 ## Install
 
