@@ -1,7 +1,6 @@
 package com.whatcode.run
 
 import com.whatcode.tools.Tool
-import com.whatcode.tools.Tools
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
@@ -167,7 +166,8 @@ class RunController(private val activity: Activity, private val host: Host) {
 
     /** Does [then] once the terminal is known to be on and the open file is saved. */
     fun whenReady(then: () -> Unit) {
-        if (!Tools.on(Tool.TERMINAL)) return Tools.ask(activity, Tool.TERMINAL) { whenReady(then) }
+        // Named in full: [Tools] here is this class's own list of what can be run.
+        if (!com.whatcode.tools.Tools.on(Tool.TERMINAL)) return com.whatcode.tools.Tools.ask(activity, Tool.TERMINAL) { whenReady(then) }
         if (!host.terminalOn()) {
             AppTheme.dialogBuilder(activity)
                 .setTitle(activity.getString(R.string.run_terminal_off_title))

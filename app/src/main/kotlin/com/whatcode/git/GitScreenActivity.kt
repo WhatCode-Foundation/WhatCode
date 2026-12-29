@@ -129,9 +129,7 @@ class GitScreenActivity : Activity(), GitHost {
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         val pages = listOf(Tab.CHANGES, Tab.HISTORY, Tab.BRANCHES, Tab.REMOTES)
-        val side = ToolFrame(this, Tool.GIT, pages.map { it.labelRes }, { pages.indexOf(PARENT[tab] ?: tab) }) {
-            select(pages[it])
-        }
+        val side = ToolFrame(this, Tool.GIT, pages.map { it.labelRes }, { pages.indexOf(PARENT[tab] ?: tab) }, { select(pages[it]) })
         frame = side
         bar.addView(side.menuButton(), LinearLayout.LayoutParams(dp(42), dp(42)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }

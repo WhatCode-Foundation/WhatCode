@@ -41,10 +41,10 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
     /** 0 is the connections, 1 the files of the one that is open. */
     private var shownPage = 0
 
-    override fun makeFrame() = ToolFrame(this, Tool.REMOTE, listOf(R.string.schema_page_connections, R.string.remote_page_files), { shownPage }) {
+    override fun makeFrame() = ToolFrame(this, Tool.REMOTE, listOf(R.string.schema_page_connections, R.string.remote_page_files), { shownPage }, {
         shownPage = it
         render()
-    }
+    })
 
     override val emptyExperimental: Boolean get() = false
 

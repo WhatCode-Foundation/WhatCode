@@ -30,10 +30,10 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
     /** 0 is the pull requests, 1 the current commit's checks. */
     private var shownPage = 0
 
-    override fun makeFrame() = ToolFrame(this, Tool.CI, listOf(R.string.ci_page_requests, R.string.ci_page_checks), { shownPage }) {
+    override fun makeFrame() = ToolFrame(this, Tool.CI, listOf(R.string.ci_page_requests, R.string.ci_page_checks), { shownPage }, {
         shownPage = it
         render()
-    }
+    })
 
     override fun innerBack(): Boolean {
         if (shownPage == 0) return false
