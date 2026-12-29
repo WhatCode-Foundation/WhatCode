@@ -346,6 +346,7 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
     private fun service() {
         content.addView(sectionTitle(getString(R.string.set_a_asst_section_service)))
         content.addView(muted(getString(R.string.set_a_asst_service_note)))
+        if (settings.accounts.isNotEmpty()) action(getString(R.string.asst_accounts)) { pickAccount() }
         action(getString(R.string.set_a_asst_quick_setup)) { quickSetup() }
         localButton = wide(getString(R.string.set_a_asst_use_local)) {}.apply {
             isAllCaps = false
@@ -417,6 +418,19 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
             render()
         }
         content.addView(muted(getString(R.string.set_a_asst_key_keystore_note)))
+    }
+
+    /** Uses a service that already has a key, then asks for its model. */
+    private fun pickAccount() {
+        val saved = settings.accounts
+        GitUi.choose(this, getString(R.string.asst_accounts), saved) { picked ->
+            val before = settings.endpoint?.host
+            settings.address = saved[picked]
+            if (settings.endpoint?.host != before) settings.model = ""
+            render()
+            fillModel()
+            ModelPicker.show(this, agent = forAgent) { render() }
+        }
     }
 
     /** Pick a known service, paste its key, pick a model. A key already saved for that service is kept. */

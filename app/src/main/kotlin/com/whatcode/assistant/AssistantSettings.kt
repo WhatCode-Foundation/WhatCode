@@ -221,22 +221,37 @@ class AssistantSettings(
         maxChars = minOf(maxChars, LocalServers.LOCAL_CHARS)
     }
 
+    /** The addresses of the services that have a saved key. One list, which the Agent and the Assistant both pick from. */
+    val accounts: List<String>
+        get() = (values.get(ACCOUNTS) as? String).orEmpty().split('\n').filter { Endpoint.parse(it) != null }
+
+    private fun remember(saved: Boolean) {
+        val host = endpoint?.host ?: return
+        val others = accounts.filter { Endpoint.parse(it)?.host != host }
+        values.put(ACCOUNTS, (if (saved) others + address else others).joinToString("\n").ifEmpty { null })
+    }
+
     /** Locks [key] for the present address and saves it; null (or empty) removes it. False when there is no address to lock it to. */
     fun setKey(key: String?): Boolean {
         val clean = key?.trim().orEmpty()
         if (clean.isEmpty()) {
             secrets.put(keyName, null)
+            endpoint?.host?.let { secrets.put(ACCOUNT + it, null) }
+            remember(false)
             return true
         }
         val host = endpoint?.takeIf { !it.local }?.host ?: return false
-        secrets.put(keyName, lock.lock("$host\n$clean".toByteArray(Charsets.UTF_8)))
+        secrets.put(ACCOUNT + host, lock.lock("$host\n$clean".toByteArray(Charsets.UTF_8)))
+        secrets.put(keyName, null)
+        remember(true)
         return true
     }
 
     /** The key for the present address, or null. Always null for a server on this phone. */
     fun key(): String? {
         val host = endpoint?.takeIf { !it.local }?.host ?: return null
-        val locked = secrets.get(keyName) as? String ?: return null
+        // A key saved before there was one list is still found where it was.
+        val locked = (secrets.get(ACCOUNT + host) ?: secrets.get(keyName)) as? String ?: return null
         val plain = lock.open(locked)?.toString(Charsets.UTF_8) ?: return null
         return if (plain.substringBefore('\n') == host) plain.substringAfter('\n').takeIf { it.isNotEmpty() } else null
     }
@@ -331,6 +346,8 @@ class AssistantSettings(
         const val SMALL_LOCAL = "assistant.small_local"
         const val INLINE = "assistant.inline"
         const val KEY = "assistant.key"
+        const val ACCOUNTS = "accounts"
+        const val ACCOUNT = "assistant.account."
         const val LOCAL = "assistant.local"
         const val BUBBLE_ENABLED = "bubble_enabled"
         const val BUBBLE_ENDPOINT = "bubble_endpoint"
