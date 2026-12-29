@@ -39,6 +39,7 @@
 
 ## 🚀 Improved
 
+- Downloads and installs show a clear progress bar, with how much has arrived where the size is known
 - The Assistant asks you to pick its model, and lists quick models that do not think first as recommended ([`7a1f299`](https://github.com/WhatCode-Foundation/WhatCode/commit/7a1f2999c507dcb5ca70070f035297bd2427e76b))
 
 

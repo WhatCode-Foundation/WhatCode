@@ -90,6 +90,11 @@ object BuiltinEnv {
         return "Downloading Alpine Linux… $pct% ($mb MB)"
     }
 
+    /** Bytes received and the total of the Alpine download while it runs, else null. */
+    @Volatile
+    var downloading: LongArray? = null
+        private set
+
     /** Only one install runs at a time: the setup screen and the terminal service can both ask for it at once. */
     private val installLock = Any()
 
@@ -127,8 +132,13 @@ object BuiltinEnv {
         val archive = File.createTempFile("alpine-", ".tar.gz", context.cacheDir)
         val staging = File(rootfs.parentFile, rootfs.name + ".part")
         try {
-            downloadFile(url, archive) { read, total ->
-                onProgress(downloadProgressText(read, total))
+            try {
+                downloadFile(url, archive) { read, total ->
+                    downloading = longArrayOf(read, total)
+                    onProgress(downloadProgressText(read, total))
+                }
+            } finally {
+                downloading = null
             }
             onProgress("Extracting Alpine Linux…")
             // Unpacked beside the old tree and swapped in only when complete, so a failed or stopped setup never

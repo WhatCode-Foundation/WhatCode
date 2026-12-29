@@ -1,5 +1,8 @@
 package com.whatcode.debug
 
+import java.util.concurrent.atomic.AtomicReference
+import com.whatcode.ui.keep
+import com.whatcode.ui.DownloadView
 import com.whatcode.ui.ui
 import com.whatcode.settings.Tweaks
 import com.whatcode.settings.TweakSettings
@@ -147,13 +150,16 @@ class DebugController(
 
     private fun install(kind: DebugAdapter) {
         starting = true
+        val line = AtomicReference("")
+        val card = DownloadView.of(activity, activity.getString(R.string.dbg_installing_job), { null }, note = { line.get() })
         val box = AppTheme.dialogBuilder(activity)
             .setTitle(activity.getString(R.string.dbg_installing_title, kind.label))
+            .setView(card)
             .setMessage(activity.getString(R.string.dbg_installing_message))
             .setPositiveButton(activity.getString(R.string.dbg_hide), null)
             .show().also { AppTheme.styleDialog(it, activity) }
         background(activity.getString(R.string.dbg_installing_job)) {
-            val (code, log) = debugHost.install(kind) { }
+            val (code, log) = debugHost.install(kind) { line.keep(it) }
             main.post {
                 starting = false
                 if (box.isShowing) box.dismiss()

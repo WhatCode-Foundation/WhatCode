@@ -1,5 +1,7 @@
 package com.whatcode.plugins
 
+import java.util.concurrent.atomic.AtomicReference
+import com.whatcode.ui.DownloadView
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
@@ -32,6 +34,7 @@ class PluginAddActivity : SettingsPage("Add plugin") {
     private var versions: List<RepoVersion>? = null
     private var problem: String? = null
     private var busy: String? = null
+    private val fetched = AtomicReference<LongArray?>(null)
 
     override fun onPrepare() {
         link = PluginLinks.typed(intent.getStringExtra(EXTRA_LINK).orEmpty())
@@ -63,7 +66,7 @@ class PluginAddActivity : SettingsPage("Add plugin") {
             typeface = Typeface.DEFAULT_BOLD
         })
         content.addView(muted(getString(R.string.plg_add_nothing_installed)))
-        busy?.let { content.addView(muted(it)) }
+        busy?.let { content.addView(DownloadView.of(this, it, { fetched.get() })) }
         problem?.let { content.addView(muted(it).apply { setPadding(0, dp(12), 0, 0); setTextIsSelectable(true) }) }
 
         when (link) {
@@ -141,9 +144,11 @@ class PluginAddActivity : SettingsPage("Add plugin") {
     private fun work(saying: String, then: () -> Unit = {}, block: () -> Unit) {
         busy = saying
         problem = null
+        fetched.set(null)
         Thread({
             var error: String? = null
             try {
+                HttpsWeb.listener.set { done, total -> fetched.set(longArrayOf(done, total)) }
                 block()
             } catch (e: IOException) {
                 error = e.message ?: e.javaClass.simpleName

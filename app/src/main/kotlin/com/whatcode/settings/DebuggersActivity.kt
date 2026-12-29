@@ -1,5 +1,8 @@
 package com.whatcode.settings
 
+import java.util.concurrent.atomic.AtomicReference
+import com.whatcode.ui.keep
+import com.whatcode.ui.DownloadView
 import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
@@ -49,10 +52,11 @@ class DebuggersActivity : SettingsPage("Debuggers") {
             content.addView(muted(getString(R.string.set_a_dbg_downloads, adapter.download)))
             val working = busy
             val there = installed[adapter]
-            content.addView(
+            if (working?.first == adapter) {
+                content.addView(DownloadView.of(this, working.second, { null }, note = { lastLine.get() }))
+            } else content.addView(
                 muted(
                     when {
-                        working?.first == adapter -> working.second
                         there == null -> getString(R.string.set_a_dbg_looking)
                         there -> getString(R.string.set_a_installed)
                         else -> getString(R.string.set_a_not_installed)
@@ -78,6 +82,8 @@ class DebuggersActivity : SettingsPage("Debuggers") {
         ) { TweakSettings(this).reset(Tweaks.Group.DEBUG, Tweaks.Group.TASKS) }
     }
 
+    private val lastLine = AtomicReference("")
+
     private fun action(label: String, run: () -> Unit) = content.addView(
         wide(label, run),
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, dp(4)) },
@@ -94,11 +100,12 @@ class DebuggersActivity : SettingsPage("Debuggers") {
     private fun change(adapter: DebugAdapter, doing: String, removal: String?) {
         if (busy != null) return
         busy = adapter to doing
+        lastLine.set("")
         problem = null
         render()
         background(getString(com.whatcode.R.string.sc_dbg_change)) {
             val (code, log) =
-                if (removal == null) host.install(adapter) { } else host.run("Uninstall " + adapter.label, removal)
+                if (removal == null) host.install(adapter) { out -> lastLine.keep(out) } else host.run("Uninstall " + adapter.label, removal)
             val there = host.installed(adapter)
             show {
                 busy = null

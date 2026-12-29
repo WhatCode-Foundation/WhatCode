@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.DownloadView
 import com.whatcode.ui.ui
 import android.app.AlertDialog
 import android.os.Bundle
@@ -316,7 +317,7 @@ class TerminalActivity : SettingsPage("Terminal") {
         if (error != null) content.addView(muted(getString(R.string.set_b_term_last_error, error)))
         val doing = busyWith
         if (doing != null) {
-            content.addView(muted(doing))
+            content.addView(DownloadView.of(this, doing, { BuiltinEnv.downloading }))
             return
         }
         add(if (alpine == null) getString(R.string.set_b_term_install_alpine) else getString(R.string.set_b_term_reinstall_alpine)) {

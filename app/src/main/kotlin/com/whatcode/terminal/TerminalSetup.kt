@@ -101,7 +101,15 @@ class TerminalSetup(private val activity: Activity) {
             var failure: String? = null
             try {
                 BuiltinEnv.install(activity) { msg ->
-                    if (!cancelled.get()) progress.current = msg
+                    if (cancelled.get()) return@install
+                    val at = BuiltinEnv.downloading
+                    if (at != null) {
+                        if (progress.total != at[1]) progress.begin(JobProgress.Unit.BYTES, at[1])
+                        progress.add(at[0] - progress.done)
+                    } else if (progress.total > 0) {
+                        progress.begin(JobProgress.Unit.BYTES)
+                    }
+                    progress.current = msg
                 }
             } catch (e: Exception) {
                 failure = e.message ?: activity.getString(R.string.term_setup_alpine_failed)

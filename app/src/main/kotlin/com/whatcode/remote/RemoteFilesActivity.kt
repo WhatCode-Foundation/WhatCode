@@ -1,5 +1,8 @@
 package com.whatcode.remote
 
+import java.io.OutputStream
+import java.io.FilterOutputStream
+import com.whatcode.files.JobProgress
 import com.whatcode.tools.Tool
 import com.whatcode.tools.ToolFrame
 import com.whatcode.ui.ui
@@ -170,9 +173,12 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
     // ---------------------------------------------------------------- jobs
 
     /** Runs [job] on the connection off the main thread; [done] runs on the main thread. A failure is explained by [failed]. */
-    private fun <T> work(c: RemoteConnection, title: String?, again: () -> Unit, job: (RemoteClient, Transfer) -> T, done: (T) -> Unit) {
+    private fun <T> work(c: RemoteConnection, title: String?, again: () -> Unit, job: (RemoteClient, Transfer) -> T, progress: JobProgress? = null, done: (T) -> Unit) {
         val cancel = AtomicBoolean(false)
-        val box = title?.let { BusyDialog(this, ui, it, onCancel = { cancel.set(true) }).also { b -> b.start() } }
+        val box = title?.let { BusyDialog(this, ui, it, onCancel = { cancel.set(true) }).also { b ->
+            progress?.let(b::watch)
+            b.start()
+        } }
         val transfer = object : Transfer { override val cancelled: Boolean get() = cancel.get() }
         Thread {
             try {
@@ -182,6 +188,18 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
                 ui.post { box?.end(); if (!isFinishing && !cancel.get()) failed(c, e, again) }
             }
         }.start()
+    }
+
+    private fun counting(to: OutputStream, progress: JobProgress): OutputStream = object : FilterOutputStream(to) {
+        override fun write(b: Int) {
+            out.write(b)
+            progress.add(1)
+        }
+
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            out.write(b, off, len)
+            progress.add(len.toLong())
+        }
     }
 
     private fun failed(c: RemoteConnection, e: Throwable, again: () -> Unit) {
@@ -220,11 +238,14 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
 
     private fun openFile(c: RemoteConnection, e: RemoteEntry) {
         RemoteDocument.tooBig(e.size)?.let { return toast(it) }
+        val progress = JobProgress()
+        progress.current = e.name
         work(c, getString(R.string.remote_opening_file, e.name), { openFile(c, e) }, { client, t ->
             val out = ByteArrayOutputStream()
-            client.download(e.path, out, t)
+            progress.begin(JobProgress.Unit.BYTES, e.size)
+            client.download(e.path, counting(out, progress), t)
             out.toByteArray() to client.stat(e.path)
-        }) { (bytes, now) ->
+        }, progress) { (bytes, now) ->
             when (val o = RemoteDocument.open(bytes, bytes.size.toLong())) {
                 is com.whatcode.termuxfiles.TermuxDocument.Opened.Editable -> {
                     val ref = RemoteDocument.Ref(e.path, now?.modified ?: e.modified, c.id, bytes.size.toLong())
@@ -290,10 +311,13 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
     private fun pickDownload(e: RemoteEntry) {
         val c = conn ?: return
         pendingDownload = { uri ->
+            val progress = JobProgress()
+            progress.current = e.name
             work(c, getString(R.string.remote_downloading, e.name), { pickDownload(e) }, { client, t ->
                 val out = contentResolver.openOutputStream(uri, "wt") ?: throw RemoteException(FailureKind.FAILED, getString(R.string.remote_write_failed))
-                out.use { client.download(e.path, it, t) }
-            }) { toast(getString(R.string.remote_downloaded, e.name)) }
+                progress.begin(JobProgress.Unit.BYTES, e.size)
+                counting(out, progress).use { client.download(e.path, it, t) }
+            }, progress) { toast(getString(R.string.remote_downloaded, e.name)) }
         }
         startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_TITLE, e.name), REQ_DOWNLOAD)
     }

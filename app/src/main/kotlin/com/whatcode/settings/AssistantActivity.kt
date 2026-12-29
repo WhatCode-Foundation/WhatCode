@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.DownloadView
 import android.app.AlertDialog
 import android.os.Bundle
 import android.view.View
@@ -261,8 +262,6 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
         }
     }
 
-    private var downloading = false
-
     private fun wakeUp() {
         val wake = com.whatcode.assistant.Wake
         content.addView(sectionTitle(getString(R.string.asst_wake_group)))
@@ -274,7 +273,9 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
         if (!settings.wake) return
         val model = com.whatcode.assistant.WakeModel
         if (!model.ready(this)) {
-            if (downloading) content.addView(muted(getString(R.string.asst_wake_downloading)))
+            if (model.running) {
+                content.addView(DownloadView.of(this, getString(R.string.asst_wake_downloading), { model.progress }, finished = { !model.running }) { render() })
+            }
             else action(getString(R.string.asst_wake_download)) { downloadModel() }
         }
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -313,13 +314,15 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
     }
 
     private fun downloadModel() {
-        downloading = true
+        val model = com.whatcode.assistant.WakeModel
+        if (model.running) return
+        model.running = true
         render()
         val app = applicationContext
         Thread {
-            val result = runCatching { com.whatcode.assistant.WakeModel.download(app) {} }
+            val result = runCatching { model.download(app) }
+            model.running = false
             runOnUiThread {
-                downloading = false
                 result.onFailure {
                     ErrorLog.log(app, "Downloading the wake phrase model", it)
                     GitUi.toast(this, getString(R.string.asst_wake_download_failed))

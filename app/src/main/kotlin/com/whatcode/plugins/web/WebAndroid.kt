@@ -31,6 +31,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Requests over https for plugins. Redirects are left to [RepoClient], and nothing secret is ever sent. */
 object HttpsWeb : WebHttp {
+    /** Told how much has arrived and the total (-1 when not known) of what this thread is fetching. */
+    val listener = ThreadLocal<((Long, Long) -> Unit)?>()
+
     override fun get(url: String, accept: String?, maxBytes: Int): WebResponse {
         if (!url.startsWith("https://", ignoreCase = true)) throw IOException("Only https addresses are used.")
         val c = URL(url).openConnection() as HttpURLConnection
@@ -62,6 +65,7 @@ object HttpsWeb : WebHttp {
                     if (n < 0) break
                     if (out.size() + n > maxBytes) throw IOException("The file is too large.")
                     out.write(chunk, 0, n)
+                    listener.get()?.invoke(out.size().toLong(), c.contentLengthLong)
                 }
             }
             return WebResponse(status, out.toByteArray())
