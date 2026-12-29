@@ -77,4 +77,22 @@ class ActionsTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun aRoutineBecomesAnActionOfPlainRequests() {
+        val made = ActionBlocks.fromRoutine("Morning", "open Gmail\n\n show my to-dos ")!!
+        assertEquals(listOf("open Gmail", "show my to-dos"), ActionBlocks.requests(made))
+        assertEquals(made, ActionFormat.parse(ActionFormat.write(made)))
+        assertNull(ActionBlocks.fromRoutine("Empty", " \n "))
+    }
+
+    @Test
+    fun otherBlocksAreNotPlainRequests() {
+        assertNull(ActionBlocks.requests(action("""[{"wait":"1"}]""")))
+    }
+
+    @Test
+    fun aTakenNameGetsANumber() {
+        assertEquals("a 3", ActionBlocks.freeName("a") { it == "a" || it == "a 2" })
+    }
 }

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_title">Action</string>
+    <string name="action_add">Add an action</string>
+    <string name="action_needs_approval">Needs your approval. Open it and save.</string>
+    <string name="action_show_json">Edit as JSON</string>
+    <string name="action_show_blocks">Edit as blocks</string>
+    <string name="action_name">Name: %1$s</string>
+    <string name="action_name_hint">Name</string>
+    <string name="action_add_step">+ Add step</string>
+    <string name="action_step_ask">Ask the Assistant</string>
+    <string name="action_step_if">If</string>
+    <string name="action_step_repeat">Repeat</string>
+    <string name="action_step_while">While</string>
+    <string name="action_step_wait">Wait</string>
+    <string name="action_step_set">Set a variable</string>
+    <string name="action_step_run">Run another action</string>
+    <string name="action_step_stop">Stop</string>
+    <string name="action_else_if">Else if %1$s</string>
+    <string name="action_add_else_if">+ Add else if</string>
+    <string name="action_else">Else</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_up">Move up</string>
+    <string name="action_down">Move down</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_condition">Condition</string>
+    <string name="action_compare">Compare two values</string>
+    <string name="action_ask_ai">Ask the Assistant yes or no</string>
+    <string name="action_request_hint">Request, such as: open Gmail</string>
+    <string name="action_question_hint">Question</string>
+    <string name="action_left_hint">Value or {variable}</string>
+    <string name="action_value_hint">Value</string>
+    <string name="action_variable_hint">Variable name</string>
+    <string name="action_times">Times</string>
+    <string name="action_seconds">Seconds</string>
+    <string name="action_custom">Custom…</string>
+    <string name="action_no_others">There is no other action yet.</string>
+    <string name="action_edit_as_json">Edit this block as JSON.</string>
+    <string name="action_name_taken">Another action has that name.</string>
+    <string name="action_approve">Approve and save?</string>
+    <string name="action_approve_yes">Approve</string>
+    <string name="action_discard">Discard your changes?</string>
+    <string name="action_discard_yes">Discard</string>
+</resources>

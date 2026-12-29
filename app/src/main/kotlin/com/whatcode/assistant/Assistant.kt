@@ -283,7 +283,7 @@ object Assistant {
                 val opened = runCatching { PersonalTools.openNamed(front.applicationContext, name) }.getOrNull()
                 if (opened != null) return reply(front, opened)
             }
-            PersonalTools.routine(front, request)?.let { wording = PersonalTools.routineRequest(it) }
+            PersonalTools.routineRequest(front, request)?.let { wording = it }
         }
         // A question about code from the editor is the Agent's.
         start(small = !act, code = tree != null) { settings, stage, permissions, id ->

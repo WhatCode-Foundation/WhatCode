@@ -15,6 +15,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.whatcode.R
+import com.whatcode.actions.ActionBlocks
+import com.whatcode.actions.ActionEditorActivity
+import com.whatcode.actions.Actions
 import com.whatcode.git.GitUi
 import com.whatcode.settings.AssistantActivity
 import com.whatcode.ui.AppTheme
@@ -36,6 +39,11 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
     private fun dp(v: Int) = (v * activity.resources.displayMetrics.density).toInt()
 
     val view = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+
+    init {
+        // The action editor is a screen of its own, so the list is drawn again on the way back.
+        view.viewTreeObserver.addOnWindowFocusChangeListener { focused -> if (focused && tab == Tab.ROUTINES) render() }
+    }
 
     fun show() {
         Reminders.sync(activity)
@@ -159,7 +167,7 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
             }
             Tab.NOTES -> entries(body, PersonalStore.Kind.NOTES, R.string.personal_add_note, listOf(R.string.personal_note_hint))
             Tab.SITES -> entries(body, PersonalStore.Kind.SITES, R.string.personal_add_site, listOf(R.string.personal_triggers_hint, R.string.personal_target_hint))
-            Tab.ROUTINES -> entries(body, PersonalStore.Kind.ROUTINES, R.string.personal_add_routine, listOf(R.string.personal_name_hint, R.string.personal_steps_hint))
+            Tab.ROUTINES -> actions(body)
             Tab.ABOUT -> {
                 body.put(button(activity.getString(R.string.personal_export)) { PersonalTransferActivity.open(activity, false) })
                 body.put(button(activity.getString(R.string.personal_import)) { PersonalTransferActivity.open(activity, true) })
@@ -167,6 +175,18 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
                 entries(body, PersonalStore.Kind.FACTS, R.string.personal_add_fact, listOf(R.string.personal_fact_hint))
             }
         }
+    }
+
+    private fun actions(body: LinearLayout) {
+        val actions = Actions.of(activity)
+        body.put(button(activity.getString(R.string.action_add), true) { ActionEditorActivity.open(activity, null) })
+        for (action in actions.all()) {
+            val detail = if (actions.approved(action.name) == null) activity.getString(R.string.action_needs_approval) else ActionBlocks.outline(action)
+            body.put(card(action.name, detail, { ActionEditorActivity.open(activity, action.name) }, {
+                confirm(action.name) { actions.delete(action.name) }
+            }))
+        }
+        body.put(words(activity.getString(R.string.personal_hold), 13f, palette.muted))
     }
 
     private fun open(action: String) {

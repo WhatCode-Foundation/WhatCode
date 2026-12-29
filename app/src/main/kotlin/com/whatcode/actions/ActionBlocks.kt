@@ -1,0 +1,89 @@
+package com.whatcode.actions
+
+/** The words for blocks, and how the old routines map to actions. No Android here (unit tested). */
+object ActionBlocks {
+
+    /** A routine was one plain request per line. Null when there is no line to keep. */
+    fun fromRoutine(name: String, lines: String): Action? {
+        val steps = lines.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            .map { Step.Do("ask", mapOf("request" to it), null) }
+        if (steps.isEmpty()) return null
+        val title = name.trim().take(ActionFormat.MAX_NAME).trim().ifEmpty { "Routine" }
+        return Action(title, listOf(Trigger("phrase", mapOf("say" to title))), steps)
+    }
+
+    /** The request lines of an action made only of plain requests; null when it has any other block. */
+    fun requests(action: Action): List<String>? {
+        val lines = action.steps.map { step ->
+            if (step !is Step.Do || step.tool != "ask" || step.into != null) return null
+            step.args["request"].orEmpty()
+        }
+        return lines.ifEmpty { null }
+    }
+
+    /** [name], or the first of "name 2", "name 3" and so on that [taken] does not hold. */
+    fun freeName(name: String, taken: (String) -> Boolean): String {
+        if (!taken(name)) return name
+        var number = 2
+        while (true) {
+            val suffix = " ${number++}"
+            val next = name.take(ActionFormat.MAX_NAME - suffix.length) + suffix
+            if (!taken(next)) return next
+        }
+    }
+
+    /** One line that says what a block does, from its JSON form. */
+    fun describe(step: Map<*, *>): String = when {
+        "do" in step -> {
+            val args = step["args"] as? Map<*, *>
+            val what = if (step["do"] == "ask") "Ask: ${args?.get("request").orEmpty()}"
+            else "${step["do"]} ${args?.values?.joinToString().orEmpty()}".trim()
+            step["into"]?.let { "$what → $it" } ?: what
+        }
+        "if" in step -> "If ${condition(step["if"])}"
+        "repeat" in step -> "Repeat ${step["repeat"]} times"
+        "while" in step -> "While ${condition(step["while"])}"
+        "wait" in step -> "Wait ${step["wait"]} seconds"
+        "set" in step -> "Set ${step["set"]} to ${step["to"].orEmpty()}"
+        "run" in step -> "Run \"${step["run"]}\""
+        else -> "Stop"
+    }
+
+    fun condition(value: Any?): String {
+        val map = value as? Map<*, *> ?: return "?"
+        fun joined(key: String, word: String) = (map[key] as? List<*>).orEmpty().joinToString(" $word ") { "(${condition(it)})" }
+        return when {
+            "ai" in map -> "the Assistant says yes to \"${map["ai"]}\""
+            "all" in map -> joined("all", "and")
+            "any" in map -> joined("any", "or")
+            "not" in map -> "not (${condition(map["not"])})"
+            else -> "${map["left"].orEmpty()} ${map["op"]} ${if (map["op"] == "empty") "" else map["right"].orEmpty()}".trim()
+        }
+    }
+
+    /** The whole action as indented lines, shown before the person approves it. */
+    fun outline(action: Action): String {
+        val out = StringBuilder()
+        fun walk(steps: List<*>, depth: Int) {
+            for (step in steps.filterIsInstance<Map<*, *>>()) {
+                val pad = "   ".repeat(depth)
+                out.append(pad).append(describe(step)).append('\n')
+                walk((step["then"] as? List<*>).orEmpty(), depth + 1)
+                for (other in (step["elif"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()) {
+                    out.append(pad).append("Else if ").append(condition(other["if"])).append('\n')
+                    walk((other["then"] as? List<*>).orEmpty(), depth + 1)
+                }
+                val otherwise = (step["else"] as? List<*>).orEmpty()
+                if (otherwise.isNotEmpty()) {
+                    out.append(pad).append("Else\n")
+                    walk(otherwise, depth + 1)
+                }
+                walk((step["steps"] as? List<*>).orEmpty(), depth + 1)
+            }
+        }
+        walk(ActionFormat.toMap(action)["steps"] as List<*>, 0)
+        return out.toString().trimEnd()
+    }
+
+    private fun Any?.orEmpty(): String = this?.toString() ?: ""
+}

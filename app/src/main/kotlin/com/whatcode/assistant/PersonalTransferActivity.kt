@@ -10,6 +10,8 @@ import android.text.InputType
 import android.widget.EditText
 import android.widget.Toast
 import com.whatcode.R
+import com.whatcode.actions.ActionFormat
+import com.whatcode.actions.Actions
 import com.whatcode.ui.AppTheme
 import org.json.JSONArray
 import org.json.JSONObject
@@ -84,12 +86,15 @@ class PersonalTransferActivity : Activity() {
         for (kind in PersonalStore.Kind.values()) {
             out.put(kind.table, JSONArray(store.list(kind).map { JSONObject().put("name", it.name).put("value", it.value) }))
         }
+        out.put("actions", JSONArray(Actions.of(this).all().map { ActionFormat.write(it) }))
         return out
     }
 
     /** Adds what the file holds and is not saved yet; gives back how many items were added. */
     private fun merge(data: JSONObject): Int {
         val store = PersonalStore.of(this)
+        // Before anything is added, so that routines from this file are never taken as ones already approved.
+        val actions = Actions.of(this)
         var added = 0
         fun each(name: String, use: (JSONObject) -> Unit) {
             val array = data.optJSONArray(name) ?: return
@@ -115,6 +120,16 @@ class PersonalTransferActivity : Activity() {
                 }
             }
         }
+        data.optJSONArray("actions")?.let { array ->
+            for (i in 0 until array.length()) {
+                val action = runCatching { ActionFormat.parse(array.getString(i)) }.getOrNull() ?: continue
+                if (actions.get(action.name) == null) {
+                    actions.save(action, approve = false)
+                    added++
+                }
+            }
+        }
+        Actions.of(this)
         Reminders.sync(this)
         return added
     }

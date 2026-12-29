@@ -2,6 +2,8 @@ package com.whatcode.assistant
 
 import android.content.Context
 import android.content.Intent
+import com.whatcode.actions.ActionBlocks
+import com.whatcode.actions.Actions
 import android.net.Uri
 
 /** The tools of the Assistant section. Only the bubble has them; the agent does not. */
@@ -81,12 +83,16 @@ object PersonalTools {
         return Personal.triggers(entry.name).firstNotNullOfOrNull { trigger -> labels.firstOrNull { same(it, trigger) } }
     }
 
-    fun routine(context: Context, request: String): PersonalStore.Entry? {
+    /**
+     * The request to send when [request] names an approved action made only of plain requests, such as a converted
+     * routine; null otherwise.
+     */
+    fun routineRequest(context: Context, request: String): String? {
         val words = request.trim().trimEnd('.', '!').removePrefix("run ").removePrefix("Run ")
-        return PersonalStore.of(context).list(PersonalStore.Kind.ROUTINES).firstOrNull { it.name.equals(words, ignoreCase = true) }
+        val action = Actions.of(context).approved(words) ?: return null
+        val lines = ActionBlocks.requests(action) ?: return null
+        return "Do these steps, which I saved as \"${action.name}\":\n${lines.joinToString("\n")}"
     }
-
-    fun routineRequest(routine: PersonalStore.Entry): String = "Do these steps, which I saved as \"${routine.name}\":\n${routine.value}"
 
     /** Opens a saved entry: its app when one is installed, else its website. */
     fun open(context: Context, entry: PersonalStore.Entry): String {
@@ -174,9 +180,15 @@ object PersonalTools {
             "routine_add" -> {
                 val name = arg("name")
                 val steps = arg("steps")
-                asked(context.getString(com.whatcode.R.string.personal_ask_routine_add), "$name\n$steps") { Confirmations.post(Saved(PersonalStore.Kind.ROUTINES, store.add(PersonalStore.Kind.ROUTINES, name, steps), steps)); "Saved." }
+                val action = ActionBlocks.fromRoutine(name, steps) ?: throw ToolError("routine_add needs \"steps\".")
+                asked(context.getString(com.whatcode.R.string.personal_ask_routine_add), "${action.name}\n$steps") {
+                    Actions.of(context).save(action, approve = true)
+                    "Saved."
+                }
             }
-            "routine_list" -> free(context.getString(com.whatcode.R.string.personal_ask_routine_list), "") { entries(PersonalStore.Kind.ROUTINES) }
+            "routine_list" -> free(context.getString(com.whatcode.R.string.personal_ask_routine_list), "") {
+                Actions.of(context).all().joinToString("\n\n") { "${it.name}:\n${ActionBlocks.outline(it)}" }.ifEmpty { "Nothing saved." }
+            }
             "daily_summary" -> free(context.getString(com.whatcode.R.string.personal_ask_summary), "") { summary(context) }
             "remember_fact" -> arg("fact").let { f ->
                 asked(context.getString(com.whatcode.R.string.personal_ask_fact_add), f) {
