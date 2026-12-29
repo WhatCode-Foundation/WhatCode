@@ -14,6 +14,8 @@
 
 ## ✨ Newly added
 
+- Actions can tap and read the screen, and start from notifications, messages and opened apps, after pairing with Android’s **Wireless debugging** (Android 11 and later, nothing to install) or with Shizuku ([`3ecce70`](https://github.com/WhatCode-Foundation/WhatCode/commit/3ecce70dfb207c4a5349f5dedb1e1388da84d751))
+- A **Screen control** page (Settings > Tools) shows how it stands and turns it all off with one switch ([`b486468`](https://github.com/WhatCode-Foundation/WhatCode/commit/b486468e6e2f229117470f262b808aa69e1bd846))
 - The Assistant can send a screenshot when an app shares no text, if you switch that on ([`febd59b`](https://github.com/WhatCode-Foundation/WhatCode/commit/febd59b7d1ec2f6d8c7e7deac26ec4286f5c2654))
 - **Quick setup** for OpenRouter, OpenAI, Gemini and Groq: pick one, paste your key and choose a model ([`7e2369f`](https://github.com/WhatCode-Foundation/WhatCode/commit/7e2369ffa2179e8c49a0f94661b52d280ff03e9b))
 - Say “hey assistant”, or your own phrase, to open the **Assistant**, also with the screen off; it is heard on the phone after a one-time model download ([`f2726d6`](https://github.com/WhatCode-Foundation/WhatCode/commit/f2726d6d63538c402044c703bb46ae57107523d2))

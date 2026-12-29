@@ -280,6 +280,16 @@ An update must be signed with the same key as the installed app. If you installe
 
 Android only installs an update with a higher build number. A nightly build always has a higher number than the stable release before it, but a stable build you downloaded last week will not replace a nightly built yesterday. See [Release channels](../05-the-app/01-release-channels.md).
 
+## Problems with screen control
+
+### An action cannot tap or read the screen, or does not start
+
+Open **Settings > Tools > Screen control** and tap **Check that it works**. The message says what is missing. With Wireless debugging the phone has to be on Wi-Fi to start the helper, for instance after a restart, and Android may ask you to allow the network. If it was not used for a long time, Android can drop the pairing: tap **Remove pairing**, then **Set up**.
+
+### The pairing code is not accepted
+
+Each time the pairing dialog opens it shows a new code. Leave it open and type that code into the WhatCode notification. Allow notifications for WhatCode if none appears.
+
 ## Still stuck?
 
 Open **Settings > Share diagnostics** ([Diagnostics](../05-the-app/09-diagnostics.md)) to review and share a redacted report with your phone and app details, last Environment check and error log. Then ask on the [Discord server](https://discord.gg/bJxwDj492x), or report a bug or ask for a feature in the Forums on the website.
