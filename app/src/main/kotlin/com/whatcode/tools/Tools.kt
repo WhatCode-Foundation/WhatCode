@@ -7,13 +7,6 @@ import android.content.Intent
 import android.os.Bundle
 import com.whatcode.MainActivity
 import com.whatcode.R
-import com.whatcode.api.ApiTesterActivity
-import com.whatcode.db.SqliteViewerActivity
-import com.whatcode.git.GitScreenActivity
-import com.whatcode.hosting.PullRequestsActivity
-import com.whatcode.remote.RemoteFilesActivity
-import com.whatcode.schema.SchemaActivity
-import com.whatcode.settings.PluginsActivity
 import com.whatcode.actions.ActionAdb
 import com.whatcode.actions.ActionAlarms
 import com.whatcode.actions.ActionEngine
@@ -58,17 +51,7 @@ object Tools {
 
     /** Switches to [tool], bringing back its screen as it was left when it is still open. */
     fun go(from: Activity, tool: Tool) {
-        val screen = when (tool) {
-            Tool.API -> ApiTesterActivity::class.java
-            Tool.SQL -> SchemaActivity::class.java
-            Tool.PLUGINS -> PluginsActivity::class.java
-            Tool.GIT -> GitScreenActivity::class.java
-            Tool.CI -> PullRequestsActivity::class.java
-            Tool.REMOTE -> RemoteFilesActivity::class.java
-            Tool.DATABASE -> SqliteViewerActivity::class.java
-            else -> MainActivity::class.java
-        }
-        val intent = Intent(from, screen)
+        val intent = Intent(from, tool.info.screen)
         // Git and CI work in the folder that was open last.
         if (tool == Tool.GIT || tool == Tool.CI) folder(from)?.let { intent.putExtra(EXTRA_FOLDER, it) }
         from.startActivity(
@@ -152,21 +135,7 @@ object Tools {
         }
     }
 
-    fun label(tool: Tool): Int = when (tool) {
-        Tool.EDITOR -> R.string.tool_editor
-        Tool.EXPLORER -> R.string.tool_explorer
-        Tool.TERMINAL -> R.string.tool_terminal
-        Tool.TERMUX -> R.string.tool_termux
-        Tool.AGENT -> R.string.tool_agent
-        Tool.ASSISTANT -> R.string.tool_assistant
-        Tool.PLUGINS -> R.string.tool_plugins
-        Tool.API -> R.string.tool_api
-        Tool.SQL -> R.string.tool_sql
-        Tool.DATABASE -> R.string.tool_database
-        Tool.REMOTE -> R.string.tool_remote
-        Tool.GIT -> R.string.tool_git
-        Tool.CI -> R.string.tool_ci
-    }
+    fun label(tool: Tool): Int = tool.info.name
 
     /** What else stops working without [tool], or null. */
     fun alsoStops(tool: Tool): Int? = when (tool) {
