@@ -30,6 +30,13 @@ A development environment for Android: write, run and manage code on your phone.
 - AI Agent and Assistant (both **Beta**, not production ready), with your own API key
 - Keep only the [tools](docs/05-the-app/11-tools.md) you use, with a short first-time setup
 
+## Languages
+
+- **English** (`en`)
+- **Français** (`fr`)
+
+By default WhatCode follows your device language. You can switch languages on the first screen of Setup or anytime in **Settings > Look > Language**.
+
 ## Install
 
 [Download the APK](https://github.com/WhatCode-Foundation/WhatCode/releases/latest) (Android 8.0 or newer).

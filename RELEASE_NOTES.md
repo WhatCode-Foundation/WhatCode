@@ -14,24 +14,30 @@
 
 ## ✨ Newly added
 
-
+- Added French translations for the app's strings ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
+- Added **Language** page in **Settings > Look** ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
+- Added language picker to the first screen of Setup ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
+- Added a **Plugin SDK** documentation section ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
 
 ## 🚀 Improved
 
-
+- Moved 297 more user-facing strings into XML resources ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
+- Fixed eight documentation inaccuracies against the code ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
 
 ## ⚙️ Changed
 
-
+Nothing to show here.
 
 ## 🧩 Bug fixes
 
-
+Nothing to show here.
 
 ## 🧹 Removed
 
-
+Nothing to show here.
 
 ## 🔧 Under the hood
+
+- Used the `nightly-build` tag in the website smoke test ([`8060f9e`](https://github.com/WhatCode-Foundation/WhatCode/commit/8060f9e27f5227e21f0441c1628aff18273410c7))
 
 
