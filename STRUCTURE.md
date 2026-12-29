@@ -197,6 +197,7 @@ app/src/main/kotlin/com/whatcode/
     ThemedPopup.kt       pop-up menus drawn in the current theme's colors
     RightClick.kt        a mouse or touchpad right click on a view
     Accents.kt, Contrast.kt   accent colors and the readability checks
+    BuiltInThemes.kt     the full themes that come with the app
     ThemeColors.kt       the screen colors a theme changes, kept readable (plain logic, unit tested)
     ThemeFile.kt         the JSON of themes a person adds (plain logic, unit tested)
     Badges.kt            small accent marks after a label

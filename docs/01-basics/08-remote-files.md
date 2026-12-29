@@ -2,6 +2,8 @@
 
 Remote files is a screen for the files on your servers: browse a folder, open a file in the editor and save it back, and make, rename, delete, upload and download things, over FTP, FTP with TLS (FTPS) or SFTP. For a server that speaks SSH it can also open a shell in the terminal screen.
 
+Pull down on the list to read the folder again.
+
 ## Setting up a connection
 
 **Settings > Tools > Remote connections** holds the saved connections. Tap **Add connection** and fill in the name, the protocol, the address, the port, the user and the start folder. For FTPS you choose explicit (the secure connection starts after hello, usually port 21) or implicit (it starts at once, usually port 990). **Test** says exactly what failed: the address was not found, the server refused or did not answer, the login was wrong, the server's key or certificate changed, or its certificate is not trusted.

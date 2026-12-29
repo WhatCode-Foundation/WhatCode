@@ -2,6 +2,8 @@
 
 Termux files is a screen for the files and folders inside your active terminal environment — by default, the **built-in Alpine Linux** environment, or **Termux** if you switched to it in **Settings > Tools > Terminal** — which the [file explorer](./03-file-explorer.md) cannot reach directly. It works like the explorer: you browse, open a file in the editor and save it back, and make, rename, copy, move, delete and restore things, with the same row menu.
 
+Pull down on the list to read the folder again.
+
 It needs the same setup as the [terminal](./05-terminal.md), because `wcterm` (the small server running in that environment) does the listing and the changes. **Termux files** is not in the explorer's menu while the terminal is turned off in **Settings > Tools > Terminal**.
 
 ## Opening it
