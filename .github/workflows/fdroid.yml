@@ -1,0 +1,77 @@
+name: F-Droid build
+
+# Builds fdroid/com.whatcode.yml the way F-Droid does, in the image of its build server, against one commit of this
+# repository. "Stable release" runs it first, so a recipe that does not build stops the release. It also runs when
+# the recipe or this file changes on nightly. Nothing is published: F-Droid builds and signs its own APK.
+on:
+  workflow_call:
+    outputs:
+      sha:
+        description: 'The commit that was built'
+        value: ${{ jobs.build.outputs.sha }}
+  push:
+    branches: [nightly]
+    paths: ['fdroid/**', '.github/workflows/fdroid.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/heads/nightly
+
+      # The recipe names a release tag, which does not exist yet: build this commit, with the versions it says it has.
+      - name: Point the recipe at this commit
+        id: commit
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          name="$(tr -d '[:space:]' < VERSION)"
+          code="$(tr -d '[:space:]' < VERSION_CODE)"
+          mkdir -p "$RUNNER_TEMP/metadata"
+          sed -E \
+            -e "s/^(  - versionName: ).*/\1$name/" \
+            -e "s/^(    versionCode: ).*/\1$code/" \
+            -e "s/^(    commit: ).*/\1$sha/" \
+            -e "s/^(CurrentVersion: ).*/\1$name/" \
+            -e "s/^(CurrentVersionCode: ).*/\1$code/" \
+            fdroid/com.whatcode.yml > "$RUNNER_TEMP/metadata/com.whatcode.yml"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "BUILD=com.whatcode:$code" >> "$GITHUB_ENV"
+
+      # The steps of the "fdroid build" job in fdroiddata's .gitlab-ci.yml.
+      - name: Build with fdroidserver
+        run: |
+          docker run --rm -i -e BUILD -v "$RUNNER_TEMP/metadata:/recipe:ro" \
+            registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie bash -s <<'BUILD_SCRIPT'
+          set -eo pipefail
+          export ANDROID_HOME=/opt/android-sdk
+          source /etc/profile.d/bsenv.sh
+          apt-get update
+          apt-get install -y sudo openjdk-21-jdk-headless
+          update-alternatives --set java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+          sdkmanager "platform-tools" "build-tools;31.0.0" > /dev/null
+
+          rm -rf "$fdroidserver"
+          git clone --depth 1 https://gitlab.com/fdroid/fdroidserver.git "$fdroidserver"
+          git -C "$home_vagrant/gradlew-fdroid" pull
+
+          mkdir -p "$home_vagrant"/{build,logs,tmp,unsigned,srclibs,metadata,.android,.gradle}
+          cp /recipe/com.whatcode.yml "$home_vagrant/metadata/"
+          chown -R vagrant "$home_vagrant"
+          cd "$home_vagrant"
+          sudo --preserve-env --user vagrant env -u CI \
+            HOME="$home_vagrant" \
+            PATH="$fdroidserver:$(sudo --user vagrant -i printenv PATH)" \
+            PYTHONPATH="$fdroidserver:$fdroidserver/examples" \
+            PYTHONUNBUFFERED=true \
+            GRADLE_USER_HOME="$home_vagrant/.gradle" \
+            fdroid build --verbose --test --refresh-scanner --on-server --no-tarball "$BUILD"
+          BUILD_SCRIPT
