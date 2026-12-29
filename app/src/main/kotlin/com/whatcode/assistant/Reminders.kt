@@ -1,5 +1,7 @@
 package com.whatcode.assistant
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Notification
@@ -54,7 +56,7 @@ object Reminders {
     fun sync(context: Context) {
         val app = context.applicationContext
         for (todo in PersonalStore.of(app).todos()) {
-            if (todo.done) {
+            if (todo.done || !Tools.on(Tool.ASSISTANT)) {
                 cancel(app, todo.id)
                 continue
             }
@@ -66,6 +68,7 @@ object Reminders {
     }
 
     fun receive(context: Context, intent: Intent) {
+        if (!Tools.on(Tool.ASSISTANT)) return
         val id = intent.getLongExtra(EXTRA_ID, -1L)
         val store = PersonalStore.of(context)
         when (intent.action) {

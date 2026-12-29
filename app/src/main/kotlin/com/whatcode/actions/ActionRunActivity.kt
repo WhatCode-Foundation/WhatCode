@@ -1,5 +1,7 @@
 package com.whatcode.actions
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -16,6 +18,7 @@ class ActionRunActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Tools.blocks(this, Tool.ASSISTANT)) return
         val name = intent.data?.schemeSpecificPart.orEmpty()
         val action = Actions.of(this).approved(name)
         if (action != null) ActionEngine.start(this, action)

@@ -1,5 +1,7 @@
 package com.whatcode.assistant
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -11,6 +13,7 @@ import com.whatcode.ui.AppTheme
 class ShareActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Tools.blocks(this, Tool.ASSISTANT)) return
         val text = intent?.takeIf { it.action == Intent.ACTION_SEND }?.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()
         if (text.isNullOrEmpty()) return finish()
         val link = Regex("https?://\\S+").find(text)?.value

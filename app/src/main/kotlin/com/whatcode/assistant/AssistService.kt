@@ -1,5 +1,8 @@
 package com.whatcode.assistant
 
+import com.whatcode.tools.ToolOfferActivity
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import android.Manifest
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
@@ -143,6 +146,14 @@ class AssistSession(context: Context) : VoiceInteractionSession(context), Assist
 
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
+        if (!Tools.on(Tool.ASSISTANT)) {
+            context.startActivity(
+                Intent(context, ToolOfferActivity::class.java).putExtra(ToolOfferActivity.TOOL, Tool.ASSISTANT.key)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            hide()
+            return
+        }
         // Some phones open the assistant without asking for the screen, although the person allows it.
         val missed = showFlags and SHOW_WITH_ASSIST == 0 && args?.getBoolean(AssistService.WOKEN) != true
         if (missed && !askedAgain) {

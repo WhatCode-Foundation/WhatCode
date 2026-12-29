@@ -1,5 +1,7 @@
 package com.whatcode.actions
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
@@ -46,6 +48,11 @@ object ActionAlarms {
         val alarms = app.getSystemService(AlarmManager::class.java)
         val prefs = app.getSharedPreferences("actions", Context.MODE_PRIVATE)
         prefs.getStringSet("alarms", emptySet()).orEmpty().forEach { alarms.cancel(intent(app, it)) }
+        if (!Tools.on(Tool.ASSISTANT)) {
+            prefs.edit().remove("alarms").apply()
+            ActionListenerService.sync(app)
+            return
+        }
         val store = Actions.of(app)
         val set = HashSet<String>()
         val now = System.currentTimeMillis()

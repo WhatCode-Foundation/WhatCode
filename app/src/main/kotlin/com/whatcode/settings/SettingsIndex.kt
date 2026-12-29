@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.tools.Tools
 import android.app.Activity
 import com.whatcode.keys.KeyEditorActivity
 import com.whatcode.settings.explorer.ExplorerArchivesActivity
@@ -36,6 +37,7 @@ object SettingsIndex {
     private const val ABOUT = "About app"
 
     val entries: List<Entry> = listOf(
+        Entry(ToolsActivity::class.java, SettingsGlyph.LAYOUT, "Tools", "Keep only what you use, and arrange it", LOOK, "remove hide side bar order buttons"),
         Entry(AppearanceActivity::class.java, SettingsGlyph.APPEARANCE, "Appearance", "Theme, accent, font, line numbers and syntax colors", LOOK, "dark light color mode text size spacing pinch zoom"),
         Entry(ThemesActivity::class.java, SettingsGlyph.APPEARANCE, "Your themes", "Add, edit and share themes", "Appearance", "custom theme json colors"),
         Entry(SyntaxColorsActivity::class.java, SettingsGlyph.APPEARANCE, "Syntax colors", "The colors of code", "Appearance", "highlighting theme"),
@@ -97,7 +99,7 @@ object SettingsIndex {
         val wanted = words(query)
         if (wanted.isEmpty()) return emptyList()
         return SettingsRows.all
-            .mapNotNull { row -> pages[row.page]?.let { Found(row, it) } }
+            .mapNotNull { row -> pages[row.page]?.takeIf { Tools.pageShown(row.page.name) }?.let { Found(row, it) } }
             .filter { found ->
                 val own = "${both(found.row.title)} ${both(found.row.description)}".lowercase()
                 val all = "$own ${both(found.page.title).lowercase()}"
@@ -114,6 +116,7 @@ object SettingsIndex {
         val wanted = words(query)
         if (wanted.isEmpty()) return emptyList()
         return entries
+            .filter { Tools.pageShown(it.page.name) }
             .filter { entry ->
                 val text = "${both(entry.title)} ${both(entry.summary)} ${both(entry.where)} ${entry.words}".lowercase()
                 wanted.all { it in text }

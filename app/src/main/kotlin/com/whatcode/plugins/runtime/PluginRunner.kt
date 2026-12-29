@@ -1,5 +1,7 @@
 package com.whatcode.plugins.runtime
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import com.whatcode.plugins.Activation
 import com.whatcode.plugins.InstalledPlugin
 import com.whatcode.plugins.PermissionCatalog
@@ -145,7 +147,7 @@ class PluginRunner(
 
     /** Reads the installed plugins again: after an install, a removal, a switch or a new limit. */
     fun sync() {
-        installed = HookOrder.sort(store.list())
+        installed = if (Tools.on(Tool.PLUGINS)) HookOrder.sort(store.list()) else emptyList()
         synced(installed)
         listens = installed.any { p ->
             val permission = p.manifest.permission("editor.events")

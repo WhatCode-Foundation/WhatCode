@@ -1,5 +1,7 @@
 package com.whatcode.db
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.ClipData
@@ -68,6 +70,7 @@ class SqliteViewerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Tools.blocks(this, Tool.DATABASE)) return
         AppTheme.applyWindow(this)
         palette = AppTheme.palette(this)
         val path = intent.getStringExtra(EXTRA_PATH)

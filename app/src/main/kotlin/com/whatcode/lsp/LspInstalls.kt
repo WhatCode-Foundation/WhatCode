@@ -90,6 +90,8 @@ object LspInstalls {
     }
 
     fun enqueue(context: Context, def: ServerDef, op: InstallOp) {
+        // Removing the Terminal tool also stops installs.
+        if (op != InstallOp.UNINSTALL && !com.whatcode.tools.Tools.on(com.whatcode.tools.Tool.TERMINAL)) return
         val installer = get(context)
         val backend = TerminalHub.settings.backend
         work.execute { installer.enqueue(def, op, backend) }

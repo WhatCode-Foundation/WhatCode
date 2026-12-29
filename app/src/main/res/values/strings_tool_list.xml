@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_title">Tools</string>
+    <string name="tools_desc">Keep only what you use, and arrange it</string>
+    <string name="tools_section">TOOLS</string>
+    <string name="tools_rail_section">CODE EDITOR SIDE BAR</string>
+    <string name="tools_about">A removed tool is hidden and stops working in the background. Its data is kept.</string>
+    <string name="tools_rail_about">Hiding a button does not remove the tool. At least one stays.</string>
+    <string name="tools_locked">Cannot be removed yet</string>
+    <string name="tools_move_up">Move %1$s up</string>
+    <string name="tools_move_down">Move %1$s down</string>
+    <string name="tools_removed">Removed %1$s. Tap to undo.</string>
+    <string name="tools_remove_title">Remove %1$s?</string>
+    <string name="tools_remove">Remove</string>
+    <string name="tool_off_title">%1$s is turned off</string>
+    <string name="tool_off_message">Turn it on again? Its data was kept.</string>
+    <string name="tool_turn_on">Turn on</string>
+    <string name="tool_editor">Code editor</string>
+    <string name="tool_explorer">File explorer</string>
+    <string name="tool_terminal">Terminal</string>
+    <string name="tool_termux">Termux files</string>
+    <string name="tool_agent">Agent</string>
+    <string name="tool_assistant">Assistant</string>
+    <string name="tool_plugins">Plugins</string>
+    <string name="tool_api">API tester</string>
+    <string name="tool_sql">SQL editor</string>
+    <string name="tool_database">Database viewer</string>
+    <string name="tool_remote">Remote files</string>
+    <string name="tool_git">Git</string>
+    <string name="tool_ci">Pull requests and CI</string>
+    <string name="tool_button_files">Files</string>
+    <string name="tool_button_search">Search</string>
+    <string name="tool_button_run">Run and terminal</string>
+    <string name="tool_button_find_plugins">Find plugins</string>
+    <string name="tool_stops_terminal">This also stops Run, project tasks, debugging, the Agent\u2019s commands, language server installs.</string>
+    <string name="tool_stops_git">This also removes the editor\u2019s Git page, change marks and Compare with HEAD.</string>
+    <string name="tool_stops_assistant">This also stops actions, reminders, the wake phrase, the floating button and the to-do widget\u2019s link.</string>
+    <string name="tool_stops_agent">This also stops inline suggestions and Ask the assistant in the editor.</string>
+    <string name="tool_stops_plugins">All installed plugins stop running.</string>
+    <string name="tools_needs_terminal">Installing language servers is off because the Terminal tool was removed.</string>
+</resources>

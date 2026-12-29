@@ -1,5 +1,7 @@
 package com.whatcode.actions
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import android.Manifest
 import android.app.Notification
 import android.app.Service
@@ -148,7 +150,7 @@ class ActionListenerService : Service() {
             val store = Actions.of(app)
             // With Screen control off there is nothing to wait for in these.
             val off = if (ActionShell.enabled(app)) emptySet() else setOf("app", "notification", "sms")
-            val needed = store.all().any { action -> store.approved(action.name) != null && action.triggers.any { it.type in LISTENED - off } }
+            val needed = Tools.on(Tool.ASSISTANT) && store.all().any { action -> store.approved(action.name) != null && action.triggers.any { it.type in LISTENED - off } }
             val intent = Intent(app, ActionListenerService::class.java)
             if (!needed) {
                 app.stopService(intent)

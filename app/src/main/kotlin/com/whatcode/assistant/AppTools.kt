@@ -624,6 +624,9 @@ class AppTools(
 
     private fun shell(command: String, background: Boolean = false): Step {
         if (command.isBlank()) throw ToolError("The command is empty.")
+        if (!com.whatcode.tools.Tools.on(com.whatcode.tools.Tool.TERMINAL)) {
+            throw ToolError("Commands are off because the Terminal tool was removed in Settings > Tools.")
+        }
         val context = (Assistant.window() ?: throw ToolError("The app is not on screen.")).applicationContext
         if (!BuiltinEnv.isInstalled(context)) throw ToolError("Commands need the built-in terminal. Set it up in the terminal first.")
         val folder = files().resolve("").path

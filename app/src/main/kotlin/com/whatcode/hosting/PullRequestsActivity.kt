@@ -1,5 +1,6 @@
 package com.whatcode.hosting
 
+import com.whatcode.tools.Tool
 import com.whatcode.ui.ui
 import android.content.Context
 import android.content.Intent
@@ -21,6 +22,8 @@ import com.whatcode.ui.SettingsPage
  * commit, and making a new request from the current branch.
  */
 class PullRequestsActivity : SettingsPage("Pull requests and CI") {
+
+    override val tool get() = Tool.CI
 
     override val emptyExperimental: Boolean get() = false
 

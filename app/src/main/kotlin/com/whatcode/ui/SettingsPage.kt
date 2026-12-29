@@ -1,5 +1,7 @@
 package com.whatcode.ui
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import android.app.Activity
 import android.content.Context
 import android.graphics.Color
@@ -102,6 +104,9 @@ abstract class SettingsPage(private val title: String) : Activity() {
      */
     protected open val emptyExperimental: Boolean get() = true
 
+    /** The tool this screen belongs to, when it can be removed. It offers to turn the tool on before it opens. */
+    protected open val tool: Tool? get() = null
+
     /** Fills [content] from the saved settings. Starts by removing everything that is there. */
     protected abstract fun render()
 
@@ -117,6 +122,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         AppTheme.applyActivityTheme(this)
         super.onCreate(savedInstanceState)
+        tool?.let { if (Tools.blocks(this, it)) return }
         AppTheme.applyWindow(this)
         onPrepare()
         buildUi()

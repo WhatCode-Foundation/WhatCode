@@ -148,11 +148,13 @@ app/src/main/kotlin/com/whatcode/
   terminal/            the terminal: the emulator (plain logic, unit tested), its view, tabs and quick panel, the built-in Alpine Linux setup (BuiltinEnv, TarExtractor, Proot), the environment check (EnvCheck), the optional Termux bridge (TermuxBridge), the server connection and the messages of its file view (plain logic, unit tested)
   git/                 Git: the built-in Eclipse JGit backend (NativeGitBackend), the client, the parsers, diffs, hunk patches, conflicts, the commit graph and history editing (NativeRebase, RebasePlan; unit tested), the diff, conflict, rebase and Git screens, and the editor's change bars
   remote/              remote files: the saved connections and keys (plain logic, unit tested), the FTP, FTPS and SFTP clients, the SSH shell, remote language servers over SSH (`RemoteLsp`, `RemoteDevSettings`, `SshExec`, `RemoteServerSet`), the Keystore lock, the Remote files screen and what it hands to the editor
+  tools/               which tools are on, their order and the side bar's buttons (ToolList, plain logic, unit tested), and what a change stops or restarts (Tools)
   termuxfiles/         the Termux files screen and the rules behind it (paths, what a file's bytes are, the row menu, changing things, the Trash; plain logic, unit tested)
   apk/                 APK metadata/signature inspector, archive readers and writer (zip, 7z, tar, RAR 4 and more), the Create archive and password boxes, binary XML decoder, build output locator, hex viewer
   bigfile/             streaming large-file viewer, sparse line index, search, piece-table overlay editing, atomic save
   settings/            the Settings screens and the saved choices
     SettingsActivity.kt  the settings hub (every settings screen is built on ui/SettingsPage.kt)
+    ToolsActivity.kt     Settings > Tools: switch tools on or off, order them and arrange the editor's side bar
     SettingsHubPage.kt   a settings page that lists other pages (the hub, File explorer, Code editor)
     SettingsIndex.kt     what the Search settings box finds, by page name and words about what is on it (plain logic, unit tested)
     SettingsRows.kt      every single setting with its page, for the same search box

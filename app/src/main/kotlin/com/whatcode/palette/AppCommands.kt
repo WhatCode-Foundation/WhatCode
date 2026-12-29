@@ -1,5 +1,7 @@
 package com.whatcode.palette
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import android.app.Activity
 import android.content.Intent
 import com.whatcode.R
@@ -24,14 +26,14 @@ class AppCommands(
     private fun screens(): List<Command> = buildList {
         val catView = activity.getString(R.string.pal_category_view)
         add(Command("app.sidebar", activity.getString(R.string.pal_sidebar), needsEditor = true, category = catView, run = toggleSidebar))
-        for (panel in Sidebar.Panel.values()) panelCommand(panel)?.let { add(it) }
+        for (panel in Sidebar.Panel.values()) if (panelTool(panel)?.let(Tools::on) != false) panelCommand(panel)?.let { add(it) }
         if (host.terminalEnabled()) {
             add(Command("app.terminalpanel", activity.getString(R.string.pal_terminal_panel), "Ctrl+`", true, catView, toggleTerminalPanel))
             add(Command("app.newterminal", activity.getString(R.string.pal_new_terminal), needsEditor = !host.terminalShowing()) { host.newTerminalTab() })
         }
-        add(Command("app.remote", activity.getString(R.string.pal_remote)) { host.showRemoteFiles() })
+        if (Tools.on(Tool.REMOTE)) add(Command("app.remote", activity.getString(R.string.pal_remote)) { host.showRemoteFiles() })
         add(Command("app.sharelan", activity.getString(R.string.pal_share_lan)) { LanShareActivity.open(activity) })
-        folder()?.let { cwd -> add(Command("app.pulls", activity.getString(R.string.pal_pulls)) { PullRequestsActivity.open(activity, cwd) }) }
+        folder()?.takeIf { Tools.on(Tool.CI) }?.let { cwd -> add(Command("app.pulls", activity.getString(R.string.pal_pulls)) { PullRequestsActivity.open(activity, cwd) }) }
         add(Command("app.trash", activity.getString(R.string.pal_trash)) {
             host.showExplorer()
             host.explorerAction(ExplorerAction.TRASH)
@@ -39,6 +41,16 @@ class AppCommands(
         if (host.explorerShowing()) {
             add(Command("app.bookmarkfolder", activity.getString(R.string.pal_bookmark_folder)) { host.explorerAction(ExplorerAction.BOOKMARK_CURRENT) })
         }
+    }
+
+    private fun panelTool(panel: Sidebar.Panel): Tool? = when (panel) {
+        Sidebar.Panel.GIT -> Tool.GIT
+        Sidebar.Panel.REGISTRY -> Tool.PLUGINS
+        Sidebar.Panel.TERMINAL -> Tool.TERMINAL
+        Sidebar.Panel.TERMUX -> Tool.TERMUX
+        Sidebar.Panel.AGENT -> Tool.AGENT
+        Sidebar.Panel.ASSISTANT -> Tool.ASSISTANT
+        else -> null
     }
 
     /** Exhaustive, so that a new panel does not compile until it has a command (or is left out on purpose). */
@@ -62,7 +74,7 @@ class AppCommands(
         }
     }
 
-    private fun settings(): List<Command> = SettingsPages.ALL.map { (page, title) ->
+    private fun settings(): List<Command> = SettingsPages.ALL.filter { Tools.pageShown(it.first) }.map { (page, title) ->
         Command("settings$page", activity.getString(R.string.pal_settings_prefix, title)) {
             activity.startActivity(Intent().setClassName(activity, "com.whatcode$page"))
         }

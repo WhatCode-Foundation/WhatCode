@@ -55,7 +55,7 @@ class GitEditorMarks(private val activity: Activity, private val host: Host) {
 
     private fun alive() = !activity.isFinishing && !activity.isDestroyed
 
-    private fun connected() = TerminalHub.settings.enabled && TerminalHub.currentEndpoint() != null
+    private fun connected() = com.whatcode.tools.Tools.on(com.whatcode.tools.Tool.GIT) && TerminalHub.settings.enabled && TerminalHub.currentEndpoint() != null
 
     /** Reads the committed text again: another file shows, or a commit, a pull or the like may have happened. */
     fun refresh() {

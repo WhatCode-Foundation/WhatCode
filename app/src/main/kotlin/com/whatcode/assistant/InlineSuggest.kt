@@ -1,5 +1,7 @@
 package com.whatcode.assistant
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Typeface
@@ -69,7 +71,7 @@ class InlineSuggest(private val activity: Activity, private val editor: CodeEdit
     /** The text was typed in: ask again once it pauses. */
     fun textChanged() {
         dismiss()
-        if (settings.enabled && settings.inline) ui.postDelayed(send, PAUSE_MS)
+        if (settings.enabled && settings.inline && Tools.on(Tool.AGENT)) ui.postDelayed(send, PAUSE_MS)
     }
 
     fun cursorMoved() {

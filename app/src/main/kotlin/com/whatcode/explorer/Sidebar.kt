@@ -1,5 +1,8 @@
 package com.whatcode.explorer
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
+import com.whatcode.tools.RailButton
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
@@ -218,6 +221,9 @@ class Sidebar(
     private var closing = false
     private var current = Panel.FILES
     private val railItems = HashMap<Panel, Pair<FrameLayout, ImageView>>()
+    private val railButtons = HashMap<RailButton, View>()
+    private val railList = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+    private val switchTools = LinkedHashMap<Tool, View>()
 
     // The panels of plugins: their icons under Git, and one view that shows whichever of them is chosen.
     private val pluginRail = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -531,7 +537,7 @@ class Sidebar(
             cell.addView(bar, FrameLayout.LayoutParams(dp(3), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START))
             cell.tag = bar
             railItems[panel] = cell to img
-            railEditor.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)))
+            railButtons[RailButton.valueOf(panel.name.replace("REGISTRY", "PLUGINS"))] = cell
         }
         item(Panel.FILES, Icon.FILES, activity.getString(R.string.exp_files))
         item(Panel.SEARCH, Icon.FIND, activity.getString(R.string.exp_search_in_files))
@@ -539,20 +545,16 @@ class Sidebar(
         item(Panel.GIT, Icon.GIT, activity.getString(R.string.exp_git))
         item(Panel.REGISTRY, Icon.PLUGINS, activity.getString(R.string.exp_find_plugins))
         // Not a panel: it opens the agent's screen on the open project.
-        railEditor.addView(
-            Icons.button(activity, Icon.COMMANDS, activity.getString(R.string.exp_agent), colorMuted) {
-                close()
-                host.showAgent()
-            },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)),
-        )
-        railEditor.addView(
-            Icons.button(activity, Icon.SPARK, activity.getString(R.string.personal_title), colorMuted) {
-                close()
-                host.showAssistant()
-            },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)),
-        )
+        railButtons[RailButton.AGENT] = Icons.button(activity, Icon.COMMANDS, activity.getString(R.string.exp_agent), colorMuted) {
+            close()
+            host.showAgent()
+        }
+        // Not a panel either.
+        railButtons[RailButton.ASSISTANT] = Icons.button(activity, Icon.SPARK, activity.getString(R.string.personal_title), colorMuted) {
+            close()
+            host.showAssistant()
+        }
+        railEditor.addView(railList, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         railEditor.addView(pluginRail, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         switchBack = Icons.button(activity, Icon.CLOSE, activity.getString(R.string.exp_back_to_panels), colorMuted) { setSwitching(false) }
@@ -586,30 +588,35 @@ class Sidebar(
             railSwitch.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(68)))
             return Triple(cell, img, label)
         }
-        fun screenOption(screen: Screen, icon: Icon, description: String, caption: String) {
-            switchItems[screen] = option(icon, description, caption) { switchScreen(screen) }
+        fun screenOption(tool: Tool, screen: Screen, icon: Icon, description: String, caption: String) {
+            val item = option(icon, description, caption) { switchScreen(screen) }
+            switchItems[screen] = item
+            switchTools[tool] = item.first
         }
-        screenOption(Screen.EXPLORER, Icon.FOLDER, activity.getString(R.string.exp_file_explorer), activity.getString(R.string.exp_explorer_caption))
-        screenOption(Screen.EDITOR, Icon.CODE, activity.getString(R.string.exp_code_editor), activity.getString(R.string.exp_code_editor_caption))
-        screenOption(Screen.TERMINAL, Icon.TERMINAL, activity.getString(R.string.exp_terminal), activity.getString(R.string.exp_terminal))
-        screenOption(Screen.AGENT, Icon.COMMANDS, activity.getString(R.string.exp_agent), activity.getString(R.string.exp_agent))
+        screenOption(Tool.EXPLORER, Screen.EXPLORER, Icon.FOLDER, activity.getString(R.string.exp_file_explorer), activity.getString(R.string.exp_explorer_caption))
+        screenOption(Tool.EDITOR, Screen.EDITOR, Icon.CODE, activity.getString(R.string.exp_code_editor), activity.getString(R.string.exp_code_editor_caption))
+        screenOption(Tool.TERMINAL, Screen.TERMINAL, Icon.TERMINAL, activity.getString(R.string.exp_terminal), activity.getString(R.string.exp_terminal))
+        screenOption(Tool.AGENT, Screen.AGENT, Icon.COMMANDS, activity.getString(R.string.exp_agent), activity.getString(R.string.exp_agent))
         // Not one of the screens the strip switches between: it opens over whichever of them is showing.
         val plugins = option(Icon.PLUGINS, activity.getString(R.string.exp_plugins), activity.getString(R.string.exp_plugins)) {
             close()
             host.showPlugins()
         }
         (plugins.first.tag as View).visibility = View.INVISIBLE
+        switchTools[Tool.PLUGINS] = plugins.first
         val api = option(Icon.API, activity.getString(R.string.exp_api_tester), activity.getString(R.string.exp_api_caption)) {
             close()
             host.showApiTester()
         }
         (api.first.tag as View).visibility = View.INVISIBLE
+        switchTools[Tool.API] = api.first
         val tables = option(Icon.SCHEMA, activity.getString(R.string.exp_sql_schema_editor), activity.getString(R.string.exp_sql_caption)) {
             close()
             host.showSchemaEditor()
         }
         (tables.first.tag as View).visibility = View.INVISIBLE
-        screenOption(Screen.ASSISTANT, Icon.SPARK, activity.getString(R.string.personal_title), activity.getString(R.string.personal_title))
+        switchTools[Tool.SQL] = tables.first
+        screenOption(Tool.ASSISTANT, Screen.ASSISTANT, Icon.SPARK, activity.getString(R.string.personal_title), activity.getString(R.string.personal_title))
 
         // Plugins can add more icons than a short screen holds, so the editor's strip scrolls.
         val editorScroll = ScrollView(activity).apply {
@@ -623,7 +630,33 @@ class Sidebar(
             visibility = View.GONE
         }
         rail.addView(switchScroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        for (button in Tools.choices.rail()) {
+            railButtons[button]?.let { railList.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))) }
+        }
         return rail
+    }
+
+    /** Makes the two strips match the tools that are on and the order chosen for them. */
+    fun applyTools() {
+        val choices = Tools.choices
+        railList.removeAllViews()
+        for (button in choices.rail()) {
+            railButtons[button]?.let { railList.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))) }
+        }
+        pluginRail.visibility = if (choices.on(Tool.PLUGINS)) View.VISIBLE else View.GONE
+        for (cell in switchTools.values) railSwitch.removeView(cell)
+        for (tool in choices.order) {
+            val cell = switchTools[tool] ?: continue
+            if (choices.on(tool)) railSwitch.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(68)))
+        }
+        // A panel whose tool was removed gives way to the files.
+        val gone = editorPanel == Panel.GIT && !choices.on(Tool.GIT) ||
+            (editorPanel == Panel.REGISTRY || editorPanel == Panel.PLUGIN) && !choices.on(Tool.PLUGINS)
+        if (gone) {
+            editorPanel = Panel.FILES
+            if (current == Panel.GIT || current == Panel.REGISTRY || current == Panel.PLUGIN) showPanel(Panel.FILES)
+        }
+        setSwitching((railSwitch.parent as View).visibility == View.VISIBLE)
     }
 
     private fun showing(): Screen = when {

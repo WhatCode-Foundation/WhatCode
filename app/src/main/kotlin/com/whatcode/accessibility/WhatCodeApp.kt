@@ -21,6 +21,7 @@ class WhatCodeApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.whatcode.tools.Tools.load(this)
         GitSshSetup.install(this)
         // The process that shows a report has a colon in its name; only the app's own process looks for one.
         if (Build.VERSION.SDK_INT < 28 || getProcessName() == packageName) CrashReport.showLastExit(this)

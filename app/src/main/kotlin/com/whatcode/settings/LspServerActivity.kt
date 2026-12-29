@@ -125,6 +125,11 @@ class LspServerActivity : SettingsPage("Language server") {
         val where = getString(if (backend == TerminalSettings.Backend.TERMUX) R.string.set_a_lsps_where_termux else R.string.set_a_lsps_where_linux)
         content.addView(muted(getString(R.string.set_a_lsps_source_fmt, where, source.kind.name.lowercase().replace('_', ' '), source.packages.joinToString())))
         if (!source.verified) content.addView(muted(getString(R.string.set_a_lsps_unverified, source.note)))
+        if (!com.whatcode.tools.Tools.on(com.whatcode.tools.Tool.TERMINAL)) {
+            content.addView(muted(getString(R.string.tools_needs_terminal)))
+            add(wide(getString(R.string.tool_turn_on)) { com.whatcode.tools.Tools.ask(this, com.whatcode.tools.Tool.TERMINAL) { render() } })
+            return
+        }
         if (!TerminalHub.settings.enabled) {
             content.addView(muted(getString(R.string.set_a_lsps_env_off)))
             add(wide(getString(R.string.set_a_terminal_settings)) { startActivity(android.content.Intent(this, TerminalActivity::class.java)) })

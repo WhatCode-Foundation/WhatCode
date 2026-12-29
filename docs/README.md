@@ -36,7 +36,7 @@ The sections are:
 | **Editing** | The key rows, find and replace, files and folders, languages, autosave, tabs, language servers, Emmet and the command palette. |
 | **Running code** | Run, the web view, project tools, project tasks (`whatcode.tasks.json`), debugging, installing languages and what to do when a run fails. |
 | **Online tools** | Pull requests and CI checks for GitHub and GitLab, the optional Assistant, the API tester and the SQL schema editor. |
-| **The app** | Release channels, updating, appearance, import and export, settings sync, file explorer settings, large files, the processes the app runs, sharing diagnostics and experimental features. |
+| **The app** | Release channels, updating, appearance, import and export, settings sync, file explorer settings, large files, the processes the app runs, sharing diagnostics, experimental features and choosing tools. |
 | **Plugins** | Using plugins and their review screen, plugin permissions, finding and updating plugins, writing plugins, the `plugin.json` file and the plugin API. |
 | **Reference** | Keyboard shortcuts, accessibility, permissions and privacy, and troubleshooting, for looking things up. |
 

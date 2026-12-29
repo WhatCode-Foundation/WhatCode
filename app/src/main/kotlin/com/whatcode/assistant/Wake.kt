@@ -1,5 +1,7 @@
 package com.whatcode.assistant
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import android.Manifest
 import android.content.ComponentName
 import android.content.Context
@@ -42,7 +44,7 @@ object Wake {
 
     private fun wanted(context: Context): Boolean {
         val settings = assistantSettings(context)
-        return settings.enabled && settings.wake && WakeModel.ready(context) &&
+        return Tools.on(Tool.ASSISTANT) && settings.enabled && settings.wake && WakeModel.ready(context) &&
             context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED &&
             (assistant(context) || Settings.canDrawOverlays(context))
     }

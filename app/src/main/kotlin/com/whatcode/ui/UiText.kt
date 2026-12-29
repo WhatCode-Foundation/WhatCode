@@ -1130,6 +1130,7 @@ object UiText {
             put("Language servers", R.string.sx_language_servers)
             put("Errors, suggestions, hover, go to definition, format and rename from a server", R.string.sx_errors_suggestions_hover_go_to_definition_format)
             put("Tools", R.string.sx_tools)
+            put("Keep only what you use, and arrange it", R.string.tools_desc)
             put("Language servers on a server", R.string.sx_language_servers_on_a_server)
             put("Run language servers over a remote connection", R.string.sx_run_language_servers_over_a_remote_connection)
             put("Remote connections", R.string.sx_remote_connections)

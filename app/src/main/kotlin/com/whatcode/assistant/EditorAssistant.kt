@@ -1,5 +1,7 @@
 package com.whatcode.assistant
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import android.content.Intent
 import com.whatcode.settings.AgentSettingsActivity
 import com.whatcode.settings.AssistantActivity
@@ -37,14 +39,14 @@ class EditorAssistant(
 
     /** What the problem card and the Problems list use. */
     val problems = object : ProblemAssist {
-        override val ready: Boolean get() = agentSettings(activity).enabled
+        override val ready: Boolean get() = agentSettings(activity).enabled && Tools.on(Tool.AGENT)
         override fun fix(problem: Problems.Listed, inThisFile: Boolean) = fixProblem(problem, inThisFile)
         override fun askHierarchy(tree: com.whatcode.lsp.HierarchyTree) = Assistant.askAbout(tree)
     }
 
     /** The palette's commands: none while the assistant is off. */
     fun commands(): List<Command> {
-        if (!agentSettings(activity).enabled) return emptyList()
+        if (!agentSettings(activity).enabled || !Tools.on(Tool.AGENT)) return emptyList()
         return listOf(
             Command("assistant.explain", activity.getString(R.string.asst_cmd_explain), needsEditor = true, run = ::explain),
             Command("assistant.fix", activity.getString(R.string.asst_cmd_fix), needsEditor = true) { host.pickProblem() },

@@ -1,5 +1,7 @@
 package com.whatcode.plugins
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import android.app.Activity
 import android.os.Bundle
 import android.widget.Toast
@@ -15,6 +17,7 @@ class PluginLinkActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Tools.blocks(this, Tool.PLUGINS)) return
         val repo = intent?.dataString?.let { PluginLinks.fromLink(it) }
         if (repo == null) Toast.makeText(this, getString(R.string.plg_link_invalid), Toast.LENGTH_LONG).show()
         else startActivity(PluginAddActivity.intentFor(this, repo.url, review = true))

@@ -10,6 +10,7 @@ object SettingsPages {
     val NOT_LISTED = setOf(".settings.SettingsActivity", ".settings.LspServerActivity", ".settings.ThemeEditActivity")
 
     val ALL = listOf(
+        ".settings.ToolsActivity" to "Tools",
         ".settings.AppearanceActivity" to "Appearance",
         ".settings.ThemesActivity" to "Your themes",
         ".settings.SyntaxColorsActivity" to "Syntax colors",

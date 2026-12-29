@@ -1,5 +1,7 @@
 package com.whatcode.actions
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -37,6 +39,7 @@ object ActionEngine {
 
     /** A run that a trigger set off; a one-time action is deleted as it starts. */
     fun startTriggered(context: Context, action: Action, given: Map<String, String> = emptyMap()) {
+        if (!Tools.on(Tool.ASSISTANT)) return
         if (action.once) Actions.of(context).delete(action.name)
         start(context, action, given)
     }

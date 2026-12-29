@@ -1,5 +1,7 @@
 package com.whatcode
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import com.whatcode.ui.ui
 import com.whatcode.R
 import com.whatcode.api.ApiTesterActivity
@@ -701,6 +703,7 @@ class MainActivity : Activity(), AssistantApp {
         }
         if (themeAtCreate == ThemeMode.SYSTEM) AppTheme.applyWindow(this)
         discardingOnExit = false
+        applyTools()
         // A plugin may have been installed, removed or switched on the settings screens.
         PluginHub.screen = pluginBridge
         PluginScreens.front(this)
@@ -720,6 +723,20 @@ class MainActivity : Activity(), AssistantApp {
         if (::editor.isInitialized) gitMarks.refresh()
         // Files may have changed while the app was away, and the access to all files may have been given.
         if (explorerShowing) explorer.onResume() else if (!terminalShowing && !termuxShowing && !agentShowing && !assistantShowing) checkDiskChanged()
+    }
+
+    /** After tools were removed or brought back in Settings. */
+    private fun applyTools() {
+        if (!::sidebar.isInitialized) return
+        sidebar.applyTools()
+        runButton.visibility = if (Tools.on(Tool.TERMINAL)) View.VISIBLE else View.GONE
+        if (!Tools.on(Tool.TERMINAL)) debug.stop()
+        if (agentShowing && !Tools.on(Tool.AGENT) || assistantShowing && !Tools.on(Tool.ASSISTANT) ||
+            terminalShowing && !Tools.on(Tool.TERMINAL) || termuxShowing && !Tools.on(Tool.TERMUX)
+        ) {
+            showEditorScreen()
+        }
+        gitMarks.refresh()
     }
 
     /** The part of [onResume] that reads the settings again, for a change made while this screen is in front. */
@@ -1451,16 +1468,18 @@ class MainActivity : Activity(), AssistantApp {
 
         override fun terminalShowing(): Boolean = this@MainActivity.terminalShowing
 
-        override fun terminalEnabled(): Boolean = TerminalHub.settings.enabled
+        override fun terminalEnabled(): Boolean = terminalTool()
 
         override fun showTerminal() = openTerminalScreen()
 
         override fun termuxFilesShowing(): Boolean = this@MainActivity.termuxShowing
 
-        override fun showTermuxFiles() = openTermuxFilesScreen()
+        override fun showTermuxFiles() = Tools.ask(this@MainActivity, Tool.TERMUX) { openTermuxFilesScreen() }
 
         override fun showRemoteFiles() {
-            startActivityForResult(Intent(this@MainActivity, RemoteFilesActivity::class.java), REQ_REMOTE)
+            Tools.ask(this@MainActivity, Tool.REMOTE) {
+                startActivityForResult(Intent(this@MainActivity, RemoteFilesActivity::class.java), REQ_REMOTE)
+            }
         }
 
         override fun showAgent() = openAgentScreen()
@@ -1954,12 +1973,14 @@ class MainActivity : Activity(), AssistantApp {
 
     private fun openAssistantSection() {
         if (assistantShowing) return
+        if (!Tools.on(Tool.ASSISTANT)) return Tools.ask(this, Tool.ASSISTANT, ::openAssistantSection)
         assistantFromExplorer = explorerShowing
         setScreen(explorerOn = false, assistantOn = true)
     }
 
     private fun openAgentScreen() {
         if (agentShowing) return
+        if (!Tools.on(Tool.AGENT)) return Tools.ask(this, Tool.AGENT, ::openAgentScreen)
         agentFromExplorer = explorerShowing
         setScreen(explorerOn = false, agentOn = true)
     }
@@ -2003,7 +2024,7 @@ class MainActivity : Activity(), AssistantApp {
         quickPanel.onResized = { TerminalHub.settings.panelLastHeight = it }
         editorRoot.addView(quickPanel.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0))
         terminalPane.terminal.setOnFocusChangeListener { _, _ -> applyKeyBarVisibility() }
-        panelButton.visibility = if (TerminalHub.settings.enabled) View.VISIBLE else View.GONE
+        panelButton.visibility = if (terminalTool()) View.VISIBLE else View.GONE
     }
 
     /** Moves the one terminal to the screen that shows it, so the screen and the panel are always in step. */
@@ -2044,9 +2065,12 @@ class MainActivity : Activity(), AssistantApp {
         }
     }
 
+    /** The terminal is switched on and its tool is kept. */
+    private fun terminalTool() = TerminalHub.settings.enabled && Tools.on(Tool.TERMINAL)
+
     /** A new tab in the current folder, shown under the editor (or on the terminal's screen when that shows). */
     private fun newTerminalTabShown() {
-        if (!TerminalHub.settings.enabled) return
+        if (!terminalTool()) return
         val folder = terminalFolder()
         // With no tab yet, opening the terminal makes the first one in this folder.
         val hadTabs = TerminalHub.sessions.isNotEmpty()
@@ -2074,6 +2098,7 @@ class MainActivity : Activity(), AssistantApp {
 
     private fun openTerminalScreen() {
         if (terminalShowing) return
+        if (!Tools.on(Tool.TERMINAL)) return Tools.ask(this, Tool.TERMINAL, ::openTerminalScreen)
         openTerminal {
             if (!terminalShowing) terminalFromExplorer = explorerShowing || (termuxShowing && termuxFromExplorer)
             setScreen(explorerOn = false, terminalOn = true)
@@ -2106,7 +2131,7 @@ class MainActivity : Activity(), AssistantApp {
 
         override fun openFolderInEditor(path: String) = this@MainActivity.openFolderInEditor(FolderSource.Termux(path))
 
-        override fun terminalOn(): Boolean = TerminalHub.settings.enabled
+        override fun terminalOn(): Boolean = terminalTool()
 
         override fun openTerminalHere(path: String) {
             terminalSetup.run {
@@ -2126,7 +2151,7 @@ class MainActivity : Activity(), AssistantApp {
     }
 
     private fun toggleQuickPanel() {
-        if (!TerminalHub.settings.enabled || explorerShowing || terminalShowing || termuxShowing || agentShowing || assistantShowing) return
+        if (!terminalTool() || explorerShowing || terminalShowing || termuxShowing || agentShowing || assistantShowing) return
         if (quickPanel.isOpen) {
             hideQuickPanel()
             TerminalHub.settings.panelLastOpen = false
@@ -2154,7 +2179,7 @@ class MainActivity : Activity(), AssistantApp {
     /** Opens the panel as it was left, when that is wanted and there is something to show. Never starts the setup. */
     private fun restoreQuickPanel() {
         val s = TerminalHub.settings
-        if (!s.enabled || !s.panelReopen || !s.panelLastOpen || TerminalHub.sessions.isEmpty()) return
+        if (!terminalTool() || !s.panelReopen || !s.panelLastOpen || TerminalHub.sessions.isEmpty()) return
         showQuickPanel(animate = false)
         TerminalHub.resume()
     }
@@ -2163,13 +2188,15 @@ class MainActivity : Activity(), AssistantApp {
     private fun resumeTerminal() {
         TerminalHub.ui = terminalPane
         com.whatcode.background.BackgroundKeeper.watch(this)
-        val on = TerminalHub.settings.enabled
+        val on = terminalTool()
         panelButton.visibility = if (on) View.VISIBLE else View.GONE
         if (!on) {
             hideQuickPanel()
             if (terminalShowing) setScreen(explorerOn = terminalFromExplorer)
-            if (termuxShowing) setScreen(explorerOn = termuxFromExplorer)
-        } else if (quickPanel.isOpen) {
+        }
+        // Termux's files use the terminal's server, not the Terminal tool.
+        if (!TerminalHub.settings.enabled && termuxShowing) setScreen(explorerOn = termuxFromExplorer)
+        if (on && quickPanel.isOpen) {
             quickPanel.setPercent(TerminalHub.settings.openingPanelHeight)
         }
         terminalPane.apply()
@@ -2227,7 +2254,7 @@ class MainActivity : Activity(), AssistantApp {
             add(Command("menu.$id", title, shortcut, onFile, run = run))
         item("new", getString(R.string.main_menu_new)) { newFile() }
         item("quickjump", getString(R.string.main_menu_quick_jump)) { quickJump() }
-        if (http.applies()) item("httpsend", getString(R.string.main_menu_http_send)) { http.sendAtCursor() }
+        if (Tools.on(Tool.API) && http.applies()) item("httpsend", getString(R.string.main_menu_http_send)) { http.sendAtCursor() }
         item("open", getString(R.string.common_open)) { openPicker() }
         item("recent", getString(R.string.main_menu_recent)) { showRecentFiles() }
         item("folder", getString(R.string.main_menu_open_folder), onFile = false) { workspace.pickFolder() }
@@ -2236,11 +2263,13 @@ class MainActivity : Activity(), AssistantApp {
         item("save", getString(R.string.common_save), "Ctrl+S") { save() }
         item("saveas", getString(R.string.main_menu_save_as)) { saveAs() }
         item("close", getString(R.string.main_menu_close_file), "Ctrl+W") { closeTabs(listOf(tabs[activeTab])) }
-        item("run", getString(R.string.main_run)) { runner.run() }
-        item("runchange", getString(R.string.main_menu_run_change)) { runner.run(change = true) }
+        if (Tools.on(Tool.TERMINAL)) {
+            item("run", getString(R.string.main_run)) { runner.run() }
+            item("runchange", getString(R.string.main_menu_run_change)) { runner.run(change = true) }
+        }
         if (PreviewLogic.isPreviewable(fileName)) item("preview", getString(R.string.main_menu_preview), "Ctrl+Shift+Y") { previewFile() }
         if (fileUri != null) item("diffsaved", getString(R.string.main_menu_compare_saved)) { compareWithSaved() }
-        if (TerminalHub.settings.enabled && pathOf(fileUri) != null) item("diffhead", getString(R.string.main_menu_compare_head)) { gitMarks.compareWithHead() }
+        if (Tools.on(Tool.GIT) && TerminalHub.settings.enabled && pathOf(fileUri) != null) item("diffhead", getString(R.string.main_menu_compare_head)) { gitMarks.compareWithHead() }
         if (editor.changeMarks.isNotEmpty()) {
             item("change", getString(R.string.main_menu_show_change)) {
                 val at = editor.selectionStart.coerceIn(0, editor.text.length)
@@ -2249,7 +2278,7 @@ class MainActivity : Activity(), AssistantApp {
         }
         // What the language server of this file offers: go to definition, information, format, rename, problems.
         for (entry in lsp?.menuEntries().orEmpty()) item("lsp.${entry.title}", entry.title) { entry.run() }
-        for (entry in debug.entries()) item(entry.id, entry.title) { entry.run() }
+        if (Tools.on(Tool.TERMINAL)) for (entry in debug.entries()) item(entry.id, entry.title) { entry.run() }
         item("readonly", getString(if (readOnly) R.string.main_menu_read_only_off else R.string.main_menu_read_only)) { toggleReadOnly() }
         if (editorSettings.splitView && tabs.size > 1 && WindowSize.canSplit(resources.configuration.screenWidthDp)) {
             item("split", getString(if (splitTabIndex >= 0) R.string.main_close_split_view else R.string.main_split_view)) {

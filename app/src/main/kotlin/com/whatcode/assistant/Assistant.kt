@@ -1,5 +1,7 @@
 package com.whatcode.assistant
 
+import com.whatcode.tools.Tools
+import com.whatcode.tools.Tool
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.Application
@@ -121,7 +123,7 @@ object Assistant {
 
     fun app(): AssistantApp? = main.get() as? AssistantApp
     fun layer() = overlay
-    fun enabled(context: Context) = assistantSettings(context).enabled
+    fun enabled(context: Context) = assistantSettings(context).enabled && Tools.on(Tool.ASSISTANT)
     fun busy() = working != null
 
     fun install(application: Application) {
@@ -155,7 +157,7 @@ object Assistant {
         val activity = current.get() ?: return
         if (activity.isFinishing || activity.isDestroyed) return
         // With the Assistant off, the bubble only comes up to show an answer the Agent was asked for.
-        val forAgent = agentSettings(activity).enabled && (active || busy() || talk.current != null || pending != null)
+        val forAgent = agentSettings(activity).enabled && Tools.on(Tool.AGENT) && (active || busy() || talk.current != null || pending != null)
         if (!enabled(activity) && !forAgent) {
             if (busy()) stop()
             active = false

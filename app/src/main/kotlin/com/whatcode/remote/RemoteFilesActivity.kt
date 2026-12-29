@@ -1,5 +1,6 @@
 package com.whatcode.remote
 
+import com.whatcode.tools.Tool
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Intent
@@ -33,6 +34,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * thread, with a Cancel for the long ones. Passwords typed here are only kept in memory.
  */
 class RemoteFilesActivity : SettingsPage("Remote files") {
+
+    override val tool get() = Tool.REMOTE
 
     override val emptyExperimental: Boolean get() = false
 
