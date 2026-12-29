@@ -1,5 +1,6 @@
 package com.whatcode.actions
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -50,8 +51,16 @@ class ActionPhone(
                 val words = arg("text")
                 main.post { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("WhatCode", words)) }
             }
+            "tap" -> "".also { screen().tap(arg("text")) }
+            "type" -> "".also { screen().type(arg("text")) }
+            "press" -> "".also { screen().press(arg("button")) }
             else -> error("There is no step called $tool.")
         }
+    }
+
+    private fun screen(): ActionAccess {
+        check(!context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) { "The phone is locked." }
+        return ActionAccess.running ?: error("Turn on accessibility for actions first.")
     }
 
     private fun ask(request: String): String {

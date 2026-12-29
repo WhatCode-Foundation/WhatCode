@@ -192,7 +192,7 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
                 runCatching { activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
             }, null))
         }
-        if (ActionAccess.running == null && ("app" in triggers || actions.all().any { ActionBlocks.usesTools(it, setOf("tap", "type")) })) {
+        if (ActionAccess.running == null && ("app" in triggers || actions.all().any { ActionBlocks.usesTools(it, setOf("tap", "type", "press")) })) {
             body.put(card(activity.getString(R.string.action_allow_access), activity.getString(R.string.action_access_about), {
                 runCatching { activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
             }, null))

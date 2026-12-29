@@ -85,4 +85,9 @@
     <string name="action_access_about">Lets your own actions start when a notification arrives or an app is opened, and tap or type for you. Nothing runs that you have not approved.</string>
     <string name="action_allow_notifications">Allow notification access</string>
     <string name="action_allow_access">Turn on accessibility for actions</string>
+    <string name="action_tap_hint">Words on the screen to press</string>
+    <string name="action_button_hint">back, home or recents</string>
+    <string name="action_do_tap">Tap in another app</string>
+    <string name="action_do_type">Type in another app</string>
+    <string name="action_do_press">Press back, home or recents</string>
 </resources>

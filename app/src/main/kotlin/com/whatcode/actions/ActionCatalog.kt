@@ -23,6 +23,9 @@ object ActionCatalog {
         "notify" to listOf("text" to R.string.action_text_hint),
         "speak" to listOf("text" to R.string.action_text_hint),
         "copy" to listOf("text" to R.string.action_text_hint),
+        "tap" to listOf("text" to R.string.action_tap_hint),
+        "type" to listOf("text" to R.string.action_text_hint),
+        "press" to listOf("button" to R.string.action_button_hint),
     )
 
     private val LABELS = mapOf(
@@ -41,6 +44,9 @@ object ActionCatalog {
         "notify" to R.string.action_do_notify,
         "speak" to R.string.action_do_speak,
         "copy" to R.string.action_do_copy,
+        "tap" to R.string.action_do_tap,
+        "type" to R.string.action_do_type,
+        "press" to R.string.action_do_press,
     )
 
     fun label(key: String): Int = LABELS.getValue(key)

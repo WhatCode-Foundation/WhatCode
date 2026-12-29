@@ -162,8 +162,8 @@ class ActionRunner(private val host: ActionHost) {
         private const val MAX_SHOWN = 200
         private val NAME = Regex("\\{([A-Za-z_][A-Za-z0-9_]*)\\}")
 
-        /** Tools whose arguments are run as commands. */
-        val COMMAND_TOOLS = setOf("termux")
+        /** Tools whose arguments decide what is run or pressed. */
+        val COMMAND_TOOLS = setOf("termux", "tap")
 
         /** Tools whose results are written by someone else. */
         val OUTSIDE_TOOLS = setOf("web", "ai", "ask", "termux", "read_screen")

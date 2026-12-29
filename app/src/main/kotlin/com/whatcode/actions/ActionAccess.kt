@@ -1,7 +1,9 @@
 package com.whatcode.actions
 
 import android.accessibilityservice.AccessibilityService
+import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 
 /** Tells which app was opened. Off until the person turns it on in the accessibility settings. */
 class ActionAccess : AccessibilityService() {
@@ -29,7 +31,52 @@ class ActionAccess : AccessibilityService() {
         ActionSignals.send(this, "app", mapOf("name" to name))
     }
 
+    /** Presses the first thing on screen that says [words]. Called on a run's thread. */
+    fun tap(words: String) {
+        val found = find { node -> says(node).equals(words, ignoreCase = true) }
+            ?: find { node -> says(node).contains(words, ignoreCase = true) }
+            ?: error("Nothing on screen says \"$words\".")
+        var node: AccessibilityNodeInfo? = found
+        while (node != null && !node.isClickable) node = node.parent
+        if (node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true) error("\"$words\" cannot be pressed.")
+    }
+
+    /** Puts [words] into the focused text field, or the first one. Password fields are left alone. */
+    fun type(words: String) {
+        val field = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
+            ?: find { it.isEditable && !it.isPassword } ?: error("There is no text field on screen.")
+        if (field.isPassword) error("Passwords are never typed.")
+        val value = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, words) }
+        if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, value)) error("The text could not be typed.")
+    }
+
+    fun press(button: String) {
+        val action = when (button.trim().lowercase()) {
+            "back" -> GLOBAL_ACTION_BACK
+            "home" -> GLOBAL_ACTION_HOME
+            "recents" -> GLOBAL_ACTION_RECENTS
+            else -> error("The button is back, home or recents.")
+        }
+        performGlobalAction(action)
+    }
+
+    private fun says(node: AccessibilityNodeInfo) = (node.text ?: node.contentDescription)?.toString().orEmpty().trim()
+
+    private fun find(wanted: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        rootInActiveWindow?.let(queue::add)
+        var seen = 0
+        while (queue.isNotEmpty() && seen++ < MAX_NODES) {
+            val node = queue.removeFirst()
+            if (node.isVisibleToUser && wanted(node)) return node
+            for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
+        }
+        return null
+    }
+
     companion object {
+        private const val MAX_NODES = 2_000
+
         var running: ActionAccess? = null
             private set
     }
