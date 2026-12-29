@@ -18,6 +18,21 @@
 
 A development environment for Android: write, run and manage code on your phone. Written in Kotlin.
 
+## Screenshots
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" alt="WhatCode screenshot 1" width="24%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" alt="WhatCode screenshot 2" width="24%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg" alt="WhatCode screenshot 3" width="24%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" alt="WhatCode screenshot 4" width="24%">
+</p>
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" alt="WhatCode screenshot 5" width="24%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.jpg" alt="WhatCode screenshot 6" width="24%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.jpg" alt="WhatCode screenshot 7" width="24%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.jpg" alt="WhatCode screenshot 8" width="24%">
+</p>
+
 ## Features
 
 - Code editor with highlighting for more than 70 languages, language servers and debugging

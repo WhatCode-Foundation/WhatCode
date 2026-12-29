@@ -3,6 +3,24 @@ import { sections } from '../docs.js'
 import Downloads from './Downloads.jsx'
 import PhoneMock from './PhoneMock.jsx'
 
+// The store listing's screenshots, so the site and the listing always show the same pictures.
+const shots = Object.entries(
+  import.meta.glob('../../../fastlane/metadata/android/en-US/images/phoneScreenshots/*.jpg', { eager: true, query: '?url', import: 'default' }),
+).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
+
+function Screenshots() {
+  return (
+    <section className="shots" aria-labelledby="shots-title">
+      <h2 id="shots-title">Screenshots</h2>
+      <div className="shots-row" tabIndex={0} role="group" aria-label="Screenshots, scrolls sideways">
+        {shots.map(([path, url], i) => (
+          <img key={path} src={url} alt={`WhatCode screenshot ${i + 1}`} loading="lazy" decoding="async" />
+        ))}
+      </div>
+    </section>
+  )
+}
+
 // A few pages from each documentation section, so the docs are one tap from the front page.
 function DocsTeaser() {
   return (
@@ -45,6 +63,8 @@ export default function Home() {
         </div>
         <PhoneMock />
       </section>
+
+      <Screenshots />
 
       <section className="install" aria-labelledby="install-title">
         <h2 id="install-title">Install on Android</h2>

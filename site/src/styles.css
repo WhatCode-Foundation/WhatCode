@@ -769,6 +769,29 @@ main {
   }
 }
 
+/* ---------- screenshots ---------- */
+
+.shots {
+  margin-top: 3rem;
+}
+
+.shots-row {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 0.75rem;
+}
+
+.shots-row img {
+  flex: none;
+  width: min(70%, 15rem);
+  height: auto;
+  align-self: flex-start;
+  border-radius: 14px;
+  scroll-snap-align: start;
+}
+
 /* ---------- download channels ---------- */
 
 .channels {
