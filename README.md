@@ -54,7 +54,10 @@ By default WhatCode follows your device language. You can switch languages on th
 
 ## Install
 
-[Download the APK](https://github.com/WhatCode-Foundation/WhatCode/releases/latest) (Android 8.0 or newer).
+<!-- Badge by @flocke, from https://github.com/Kunzisoft/Github-badge (CC BY-SA 3.0) -->
+<a href="https://github.com/WhatCode-Foundation/WhatCode/releases/latest"><img src="assets/get-it-on-github.png" alt="Get it on GitHub" height="80"></a>
+
+Needs Android 8.0 or newer.
 
 To try the newest changes early, get the [nightly build](https://github.com/WhatCode-Foundation/WhatCode/releases/tag/nightly-build). It is not tested by hand and may break.
 
