@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gh_page_issues">Issues</string>
+    <string name="gh_page_actions">Actions</string>
+    <string name="gh_page_releases">Releases</string>
+    <string name="gh_page_notices">Notifications</string>
+    <string name="gh_choose_repo">Choose a repository</string>
+    <string name="gh_search">Search repositories</string>
+    <string name="gh_editor_remote">Use the editor folder\'s remote</string>
+    <string name="gh_only_github">This page is for GitHub repositories.</string>
+    <string name="gh_nothing">Nothing here.</string>
+    <string name="gh_new_issue">New issue…</string>
+    <string name="gh_comment">Comment</string>
+    <string name="gh_close_issue">Close issue</string>
+    <string name="gh_close_confirm">Close #%1$d?</string>
+    <string name="gh_failed_log">Failed log</string>
+    <string name="gh_no_failed_job">No job of this run failed.</string>
+    <string name="gh_rerun">Run again</string>
+    <string name="gh_rerun_failed">Re-run failed</string>
+    <string name="gh_cancel_run">Cancel run</string>
+    <string name="gh_new_release">New draft release…</string>
+    <string name="gh_tag">Tag</string>
+    <string name="gh_name">Name</string>
+    <string name="gh_notes">Notes</string>
+    <string name="gh_files">Files</string>
+    <string name="gh_draft">draft</string>
+    <string name="gh_prerelease">pre-release</string>
+    <string name="gh_mark_read">Mark read</string>
+    <string name="gh_from_branch_field">From branch</string>
+    <string name="gh_done">Done.</string>
+</resources>

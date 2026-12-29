@@ -7,6 +7,11 @@ import com.whatcode.ui.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.text.Editable
+import android.text.TextWatcher
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.ListView
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.whatcode.ErrorLog
@@ -27,10 +32,13 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
 
     override val tool get() = Tool.CI
 
-    /** 0 is the pull requests, 1 the current commit's checks. */
+    /** 0 is the pull requests, 1 the checks, then issues, Actions, releases and notifications. */
     private var shownPage = 0
 
-    override fun makeFrame() = ToolFrame(this, Tool.CI, listOf(R.string.ci_page_requests, R.string.ci_page_checks), { shownPage }, {
+    override fun makeFrame() = ToolFrame(this, Tool.CI, listOf(
+        R.string.ci_page_requests, R.string.ci_page_checks, R.string.gh_page_issues, R.string.gh_page_actions,
+        R.string.gh_page_releases, R.string.gh_page_notices,
+    ), { shownPage }, {
         shownPage = it
         render()
     })
@@ -62,6 +70,15 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
     private var status = ""
     private var needsSettings = false
 
+    /** What the GitHub pages have read since the last [load], by page, and the pages being read. */
+    private val read = HashMap<Int, Result<List<Any>>>()
+    private val reading = HashSet<Int>()
+
+    /** The repository picked on this screen, as owner/name; null to follow the editor folder's remote. */
+    private var chosen: String?
+        get() = getSharedPreferences("hosting_repo", Context.MODE_PRIVATE).getString("repo", null)
+        set(value) = getSharedPreferences("hosting_repo", Context.MODE_PRIVATE).edit().putString("repo", value).apply()
+
     /** Answers that belong to an earlier look are dropped. */
     private var generation = 0
 
@@ -87,10 +104,13 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
     private fun load() {
         val mine = ++generation
         loaded = null
+        read.clear()
+        reading.clear()
         needsSettings = !settings.enabled
         status = if (needsSettings) getString(R.string.host_switched_off) else getString(R.string.host_loading)
         render()
         if (needsSettings) return
+        chosen?.let { return loadChosen(mine, it) }
         repo.remotes { remotes ->
             if (mine != generation || isDestroyed) return@remotes
             if (remotes !is GitResult.Ok) return@remotes fail((remotes as GitResult.Failed).failure.words())
@@ -111,6 +131,32 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
                 val upstream = s.upstream?.takeIf { it.startsWith("$remote/") }
                 val branch = upstream?.removePrefix("$remote/") ?: s.branch
                 fetch(mine, project, HostApi.of(project, token, HttpsHostHttp()), s.oid, branch, upstream != null, s.ahead)
+            }
+        }
+    }
+
+    /** A picked repository needs no clone: its checks are those of the default branch. */
+    private fun loadChosen(mine: Int, path: String) {
+        val project = HostProject(Provider.GITHUB, "github.com", path)
+        val token = settings.token(Provider.GITHUB)
+        if (token == null) {
+            needsSettings = true
+            return fail(getString(R.string.host_add_token, project.provider.label, project.host))
+        }
+        val api = HostApi.of(project, token, HttpsHostHttp())
+        background(getString(R.string.host_reading_from, project.provider.label), mine) {
+            val requests = api.requests()
+            var checks: List<CiCheck>? = null
+            var problem: String? = null
+            try {
+                checks = api.checks(api.defaultBranch())
+            } catch (e: HostError) {
+                problem = e.message
+            }
+            val result = Loaded(project, api, requests, checks, problem, null, true, 0)
+            show(mine) {
+                loaded = result
+                status = ""
             }
         }
     }
@@ -144,13 +190,31 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
         content.removeAllViews()
         if (status.isNotEmpty()) content.addView(muted(status))
         val now = loaded
-        if (needsSettings) action(getString(R.string.host_settings)) { startActivity(Intent(this, GitHostingActivity::class.java)) }
+        if (needsSettings) {
+            action(getString(R.string.host_settings)) { startActivity(Intent(this, GitHostingActivity::class.java)) }
+        } else {
+            val name = chosen ?: now?.project?.path ?: getString(R.string.gh_choose_repo)
+            action("$name  \u25BE") { pickRepo() }
+            // Notifications belong to the account, so they need no repository.
+            if (shownPage == 5) return noticesPage()
+        }
         if (now == null) {
             if (!needsSettings && status != getString(R.string.host_loading)) action(getString(R.string.host_try_again)) { load() }
             return
         }
         val provider = now.project.provider
-        content.addView(muted("${now.project.host}/${now.project.path}"))
+        if (shownPage >= 2) {
+            val api = now.api as? GitHubApi ?: run {
+                content.addView(muted(getString(R.string.gh_only_github)))
+                return
+            }
+            when (shownPage) {
+                2 -> issuesPage(api)
+                3 -> runsPage(api)
+                4 -> releasesPage(api)
+            }
+            return
+        }
 
         if (shownPage == 1) {
             content.addView(sectionTitle(getString(R.string.host_ci_header)))
@@ -221,6 +285,7 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
 
     private fun newRequest(now: Loaded) {
         val provider = now.project.provider
+        if (chosen != null) return newRemoteRequest(now)
         val branch = now.branch ?: return GitUi.toast(this, getString(R.string.host_checkout_branch_first))
         if (!now.pushed) return GitUi.toast(this, getString(R.string.host_push_branch_first))
         val mine = generation
@@ -240,6 +305,224 @@ class PullRequestsActivity : SettingsPage("Pull requests and CI") {
                         getString(R.string.common_create), message = getString(R.string.host_from_branch, branch, behind),
                     ) { v -> create(now, v[0].trim(), branch, v[1].trim(), v[2].trim()) }
                 }
+            }
+        }
+    }
+
+    private fun newRemoteRequest(now: Loaded) {
+        GitUi.ask(
+            this, getString(R.string.host_new_request_title, now.project.provider.request),
+            listOf(
+                Triple(getString(R.string.gh_from_branch_field), "", false),
+                Triple(getString(R.string.host_field_title), "", false),
+                Triple(getString(R.string.host_field_merge_into), "main", false),
+                Triple(getString(R.string.host_field_description), "", false),
+            ),
+            getString(R.string.common_create),
+        ) { v -> create(now, v[1].trim(), v[0].trim(), v[2].trim(), v[3].trim()) }
+    }
+
+    // ------------------------------------------------------------------ GitHub pages
+
+    private fun pickRepo() {
+        val token = settings.token(Provider.GITHUB)
+            ?: return GitUi.toast(this, getString(R.string.host_add_token, Provider.GITHUB.label, "github.com"))
+        val api = GitHubApi(HostProject(Provider.GITHUB, "github.com", ""), token, HttpsHostHttp())
+        val mine = generation
+        GitUi.toast(this, getString(R.string.host_loading))
+        background(getString(R.string.host_reading_from, Provider.GITHUB.label), mine) {
+            val all = api.repositories()
+            runOnUiThread { if (!isDestroyed && mine == generation) searchRepos(all) }
+        }
+    }
+
+    private fun searchRepos(all: List<String>) {
+        val builder = AppTheme.dialogBuilder(this)
+        val search = EditText(builder.context).apply {
+            hint = getString(R.string.gh_search)
+            setSingleLine()
+        }
+        val matches = ArrayAdapter(builder.context, android.R.layout.simple_list_item_1, ArrayList(all))
+        val list = ListView(builder.context).apply { adapter = matches }
+        val column = LinearLayout(builder.context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), 0, dp(16), 0)
+            addView(search)
+            addView(list)
+        }
+        val dialog = builder.setView(column)
+            .setNeutralButton(getString(R.string.gh_editor_remote)) { _, _ ->
+                chosen = null
+                load()
+            }
+            .setNegativeButton(getString(R.string.common_cancel), null)
+            .show()
+        AppTheme.styleDialog(dialog, this)
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                matches.clear()
+                matches.addAll(all.filter { it.contains(s.toString().trim(), ignoreCase = true) })
+            }
+        })
+        list.setOnItemClickListener { _, _, position, _ ->
+            chosen = matches.getItem(position)
+            dialog.dismiss()
+            load()
+        }
+    }
+
+    /** Reads the list of [page] once, then draws it with [draw]. */
+    private fun <T : Any> listed(page: Int, fetchList: () -> List<T>, draw: (List<T>) -> Unit) {
+        val result = read[page]
+        if (result == null) {
+            content.addView(muted(getString(R.string.host_loading)))
+            if (!reading.add(page)) return
+            val mine = generation
+            background(getString(R.string.host_reading_from, Provider.GITHUB.label), mine) {
+                val got: Result<List<Any>> = runCatching { fetchList() }
+                show(mine) {
+                    read[page] = got
+                    reading.remove(page)
+                }
+            }
+            return
+        }
+        @Suppress("UNCHECKED_CAST")
+        val items = result.getOrNull() as List<T>?
+        when {
+            items == null -> content.addView(muted(result.exceptionOrNull()?.message.orEmpty()))
+            items.isEmpty() -> content.addView(muted(getString(R.string.gh_nothing)))
+            else -> draw(items)
+        }
+        action(getString(R.string.host_refresh)) { load() }
+    }
+
+    /** A change on the service, after which everything is read again. */
+    private fun change(work: () -> Unit) {
+        val mine = generation
+        background(getString(R.string.host_reading_from, Provider.GITHUB.label), mine) {
+            work()
+            show(mine) {
+                GitUi.toast(this, getString(R.string.gh_done))
+                load()
+            }
+        }
+    }
+
+    /** A dialog about one item, with at most two things to do besides closing it. */
+    private fun detail(title: String, words: String, first: Pair<String, () -> Unit>, second: Pair<String, () -> Unit>? = null) {
+        val builder = AppTheme.dialogBuilder(this)
+            .setTitle(title)
+            .setMessage(ui(words))
+            .setPositiveButton(first.first) { _, _ -> first.second() }
+            .setNegativeButton(getString(R.string.common_close), null)
+        if (second != null) builder.setNeutralButton(second.first) { _, _ -> second.second() }
+        AppTheme.styleDialog(builder.show(), this)
+    }
+
+    private fun issuesPage(api: GitHubApi) {
+        action(getString(R.string.gh_new_issue)) {
+            GitUi.ask(
+                this, getString(R.string.gh_new_issue),
+                listOf(Triple(getString(R.string.host_field_title), "", false), Triple(getString(R.string.host_field_description), "", false)),
+                getString(R.string.common_create),
+            ) { v -> if (v[0].isNotBlank()) change { api.createIssue(v[0].trim(), v[1].trim()) } }
+        }
+        listed(2, api::issues) { issues ->
+            for (i in issues) action("#${i.number}  ${i.title}") { openIssue(api, i) }
+        }
+    }
+
+    private fun openIssue(api: GitHubApi, i: Issue) {
+        val words = "by ${i.author} \u00B7 ${i.comments} comments\n\n${i.body.take(4000)}".trim()
+        detail("#${i.number}  ${i.title}", words, getString(R.string.gh_comment) to {
+            GitUi.ask(
+                this, getString(R.string.gh_comment), listOf(Triple(getString(R.string.gh_comment), "", false)),
+                getString(R.string.gh_comment), multiline = true,
+            ) { v -> if (v[0].isNotBlank()) change { api.comment(i.number, v[0].trim()) } }
+        }, getString(R.string.gh_close_issue) to {
+            GitUi.confirm(
+                this, getString(R.string.gh_close_issue), getString(R.string.gh_close_confirm, i.number), getString(R.string.gh_close_issue),
+            ) { change { api.closeIssue(i.number) } }
+        })
+    }
+
+    private fun runsPage(api: GitHubApi) = listed(3, api::runs) { runs ->
+        for (r in runs) action("${mark(r.state)}  ${r.title}\n${r.workflow} #${r.number} \u00B7 ${r.branch}") { openRun(api, r) }
+    }
+
+    private fun openRun(api: GitHubApi, r: Run) {
+        val words = "${r.workflow} #${r.number}\n${r.branch}\n${r.state.words}"
+        val again = when (r.state) {
+            CiState.RUNNING -> getString(R.string.gh_cancel_run) to { change { api.runAction(r.id, "cancel") } }
+            CiState.FAILED -> getString(R.string.gh_rerun_failed) to { change { api.runAction(r.id, "rerun-failed-jobs") } }
+            else -> getString(R.string.gh_rerun) to { change { api.runAction(r.id, "rerun") } }
+        }
+        val look = if (r.state == CiState.FAILED) {
+            getString(R.string.gh_failed_log) to { showLog(api, r) }
+        } else {
+            getString(R.string.host_open_in_browser) to { browse(r.url) }
+        }
+        detail(r.title, words, look, again)
+    }
+
+    private fun showLog(api: GitHubApi, r: Run) {
+        val mine = generation
+        GitUi.toast(this, getString(R.string.host_loading))
+        background(getString(R.string.gh_failed_log), mine) {
+            val log = api.failedLog(r.id).ifEmpty { getString(R.string.gh_no_failed_job) }
+            runOnUiThread {
+                if (isDestroyed || mine != generation) return@runOnUiThread
+                detail(
+                    getString(R.string.gh_failed_log), log,
+                    getString(R.string.host_copy_link) to { GitUi.copy(this, "Link", r.url) },
+                    getString(R.string.host_open_in_browser) to { browse(r.url) },
+                )
+            }
+        }
+    }
+
+    private fun releasesPage(api: GitHubApi) {
+        action(getString(R.string.gh_new_release)) {
+            GitUi.ask(
+                this, getString(R.string.gh_new_release),
+                listOf(R.string.gh_tag, R.string.gh_name, R.string.gh_notes).map { Triple(getString(it), "", false) },
+                getString(R.string.common_create),
+            ) { v -> if (v[0].isNotBlank()) change { api.draftRelease(v[0].trim(), v[1].trim(), v[2].trim()) } }
+        }
+        listed(4, api::releases) { releases ->
+            for (r in releases) {
+                val kind = when {
+                    r.draft -> " \u00B7 ${getString(R.string.gh_draft)}"
+                    r.prerelease -> " \u00B7 ${getString(R.string.gh_prerelease)}"
+                    else -> ""
+                }
+                action("${r.tag}$kind") {
+                    val files = if (r.assets.isEmpty()) null else getString(R.string.gh_files) to {
+                        GitUi.choose(this, r.tag, r.assets.map { it.first }) { browse(r.assets[it].second) }
+                    }
+                    detail(r.name.ifEmpty { r.tag }, r.notes.take(4000), getString(R.string.host_open_in_browser) to { browse(r.url) }, files)
+                }
+            }
+        }
+    }
+
+    private fun noticesPage() {
+        val token = settings.token(Provider.GITHUB)
+        if (token == null) {
+            content.addView(muted(getString(R.string.host_add_token, Provider.GITHUB.label, "github.com")))
+            return
+        }
+        val api = GitHubApi(HostProject(Provider.GITHUB, "github.com", ""), token, HttpsHostHttp())
+        listed(5, api::notifications) { notices ->
+            for (n in notices) action("${n.title}\n${n.repo} \u00B7 ${n.reason}") {
+                detail(
+                    n.title, "${n.repo}\n${n.reason}",
+                    getString(R.string.host_open_in_browser) to { browse(n.url) },
+                    getString(R.string.gh_mark_read) to { change { api.markRead(n.id) } },
+                )
             }
         }
     }

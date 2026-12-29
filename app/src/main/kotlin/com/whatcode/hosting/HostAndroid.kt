@@ -128,7 +128,7 @@ class HttpsHostHttp(
                     if (out.size() > MAX_BYTES) throw IOException("The answer is too large.")
                 }
             }
-            return HostResponse(status, out.toString("UTF-8"))
+            return HostResponse(status, out.toString("UTF-8"), c.getHeaderField("Location"))
         } finally {
             live = null
             c.disconnect()

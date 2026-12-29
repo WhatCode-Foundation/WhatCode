@@ -6,7 +6,8 @@ import java.net.URLEncoder
 
 class HostRequest(val method: String, val url: String, val headers: Map<String, String>, val body: String? = null)
 
-class HostResponse(val status: Int, val body: String)
+/** [location] is where a redirect points. */
+class HostResponse(val status: Int, val body: String, val location: String? = null)
 
 /** Sends one request. The app's own does it over https; the tests answer by hand. */
 fun interface HostHttp {
@@ -54,18 +55,19 @@ abstract class HostApi(protected val project: HostProject, private val http: Hos
     /** What CI says about the commit [sha]. */
     abstract fun checks(sha: String): List<CiCheck>
 
-    protected fun get(path: String): Any? = call("GET", path, null)
+    protected fun get(path: String): Any? = call("GET", base + path, null)
 
-    protected fun post(path: String, body: Map<String, Any?>): Any? = call("POST", path, Json.write(body))
+    protected fun post(path: String, body: Map<String, Any?>): Any? = call("POST", base + path, Json.write(body))
 
-    private fun call(method: String, path: String, body: String?): Any? {
+    protected fun call(method: String, url: String, body: String?, mayBeEmpty: Boolean = false): Any? {
         val all = if (body == null) headers else headers + ("Content-Type" to "application/json")
-        val answer = http.send(HostRequest(method, base + path, all, body))
+        val answer = http.send(HostRequest(method, url, all, body))
         val parsed = try {
             Json.parse(answer.body)
         } catch (_: Json.ParseException) {
             null
         }
+        if (answer.status in 200..299 && mayBeEmpty) return parsed
         if (answer.status in 200..299) return parsed ?: throw IOException("${project.provider.label} sent an unreadable answer.")
         throw HostError(answer.status, explain(answer.status, parsed))
     }
