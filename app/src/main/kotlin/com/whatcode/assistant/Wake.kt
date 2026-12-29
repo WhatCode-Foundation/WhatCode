@@ -100,8 +100,9 @@ object Wake {
 
     private fun listen(app: Context, loaded: Model) {
         runCatching {
-            val grammar = JSONArray(phrases + "[unk]").toString()
+            val grammar = JSONArray(WakeWords.grammar(phrases)).toString()
             val made = Recognizer(loaded, RATE, grammar)
+            made.setWords(true)
             recognizer = made
             service = SpeechService(made, RATE).also { it.startListening(listener(app)) }
         }.onFailure {
@@ -121,8 +122,9 @@ object Wake {
     }
 
     private fun listener(app: Context) = object : RecognitionListener {
-        override fun onPartialResult(hypothesis: String?) = check(app, hypothesis, "partial")
-        override fun onResult(hypothesis: String?) = check(app, hypothesis, "text")
+        // A partial result is only a first guess with no confidence, so the phrase is taken from finished ones.
+        override fun onPartialResult(hypothesis: String?) = Unit
+        override fun onResult(hypothesis: String?) = check(app, hypothesis)
         override fun onFinalResult(hypothesis: String?) = Unit
         override fun onTimeout() = Unit
         override fun onError(exception: Exception?) {
@@ -131,10 +133,13 @@ object Wake {
         }
     }
 
-    private fun check(app: Context, hypothesis: String?, field: String) {
+    private fun check(app: Context, hypothesis: String?) {
         if (busy) return
-        val text = runCatching { JSONObject(hypothesis.orEmpty()).optString(field) }.getOrDefault("")
-        if (!WakeWords.heard(text, phrases)) return
+        val words = runCatching {
+            val list = JSONObject(hypothesis.orEmpty()).getJSONArray("result")
+            List(list.length()) { list.getJSONObject(it).let { w -> w.getString("word") to w.getDouble("conf") } }
+        }.getOrDefault(emptyList())
+        if (!WakeWords.said(words, phrases)) return
         busy(app, true)
         light(app)
         val failed = Runnable { busy(app, false) }
