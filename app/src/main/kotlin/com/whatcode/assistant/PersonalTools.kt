@@ -33,6 +33,7 @@ object PersonalTools {
         }
         return "\nTools for the person's own lists. It is now ${Personal.format(System.currentTimeMillis())}.\n" +
             "todo_add {text, at, repeat}: at is optional, \"yyyy-MM-dd HH:mm\", and sets a reminder; repeat is daily or weekly, with at\n" +
+            "Add each task as its own to-do: \"cook and then go to work\" is two todo_add calls. One already on the list is not added again.\n" +
             "todo_list {}\ntodo_done {id}\ntodo_delete {id}\n" +
             "note_add {text}\nnote_list {}\nnote_delete {id}\n" +
             "site_add {name, url}: name may list several trigger names with commas; url is a web address or an installed app's name\nopen_named {name}: open an installed app, else a saved website\n" +
@@ -173,7 +174,8 @@ object PersonalTools {
                 val at = call.arg("at").trim()
                 val due = if (at.isEmpty()) null else Personal.due(at, System.currentTimeMillis()) ?: throw ToolError("at must be yyyy-MM-dd HH:mm.")
                 val repeat = Personal.repeat(call.arg("repeat"))
-                free(context.getString(com.whatcode.R.string.personal_ask_todo_add), text) {
+                free(context.getString(com.whatcode.R.string.personal_ask_todo_add), text) add@{
+                    if (store.openTodo(text, due, repeat) != null) return@add "Already on the list, so not added again."
                     val added = store.addTodo(text, due, repeat)
                     Reminders.sync(context)
                     Confirmations.post(Saved(null, added, text))

@@ -24,6 +24,12 @@ object Personal {
         else -> ADD.find(request)?.let { Ask.Add(it.groupValues[1].trim()) }
     }
 
+    /** Whether two to-dos are worded alike, leaving aside case, spacing and punctuation. */
+    fun sameTask(a: String, b: String): Boolean {
+        fun words(text: String) = text.lowercase().split(Regex("[\\s\\p{P}]+")).filter { it.isNotEmpty() }
+        return words(a) == words(b)
+    }
+
     /** "daily", "weekly" or "" for anything else. */
     fun repeat(text: String): String = text.trim().lowercase().takeIf { it == "daily" || it == "weekly" }.orEmpty()
 

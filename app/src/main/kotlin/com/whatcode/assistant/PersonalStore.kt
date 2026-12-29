@@ -40,6 +40,12 @@ class PersonalStore private constructor(context: Context) : SQLiteOpenHelper(con
 
     fun todo(id: Long): Todo? = todos().firstOrNull { it.id == id }
 
+    /** The open to-do that already says [text], for the same time and as often, or null. */
+    fun openTodo(text: String, due: Long?, repeat: String = ""): Todo? = todos().firstOrNull {
+        !it.done && Personal.sameTask(it.text, text.take(MAX_TEXT)) &&
+            it.due?.let(Personal::format) == due?.let(Personal::format) && it.repeat == if (due == null) "" else repeat
+    }
+
     fun addTodo(text: String, due: Long?, repeat: String = ""): Long = writableDatabase.insert(
         "todos", null,
         ContentValues().apply {

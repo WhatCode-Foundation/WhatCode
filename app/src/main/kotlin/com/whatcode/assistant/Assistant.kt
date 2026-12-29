@@ -275,8 +275,11 @@ object Assistant {
                 }
                 Personal.Ask.Summary -> return reply(front, PersonalTools.summary(front))
                 is Personal.Ask.Add -> {
-                    val added = PersonalStore.of(front).addTodo(own.text, null)
+                    val store = PersonalStore.of(front)
+                    val there = store.openTodo(own.text, null) != null
+                    val added = if (there) null else store.addTodo(own.text, null)
                     record(front, false, front.getString(R.string.personal_todos))
+                    if (added == null) return TodoViews.dialog(front)
                     Confirmations.post(Saved(null, added, own.text))
                     return
                 }

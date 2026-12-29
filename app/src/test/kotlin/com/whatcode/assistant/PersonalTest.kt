@@ -1,7 +1,9 @@
 package com.whatcode.assistant
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PersonalTest {
@@ -40,5 +42,11 @@ class PersonalTest {
         assertNull(Personal.due("soon", 0L))
         assertEquals("https://example.com", Personal.site("example.com"))
         assertNull(Personal.site("not a site"))
+    }
+
+    @Test
+    fun theSameTaskIsSeenPastCaseAndPunctuation() {
+        assertTrue(Personal.sameTask("Prepare breakfast", " prepare  breakfast. "))
+        assertFalse(Personal.sameTask("Prepare breakfast", "Prepare breakfast and go to office"))
     }
 }
