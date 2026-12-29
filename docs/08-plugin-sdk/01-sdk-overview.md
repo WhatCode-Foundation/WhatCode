@@ -104,7 +104,7 @@ Aside from standard JavaScript built-ins, `prelude.js` defines these non-writabl
 
 The `whatcode` object exposes all 20 API namespaces: `permissions`, `commands`, `editor`, `hooks`, `ui`, `fs`, `net`, `terminal`, `clipboard`, `git`, `secrets`, `notifications`, `audio`, `screens`, `assistant`, `storage`, `config`, `tools`, `settings`, and `log`. All namespaces except `audio`, `screens`, and `assistant` are explicitly frozen by `prelude.js` (and `whatcode` itself is frozen on `init`).
 
-## The `Result<T>` contract
+## The Result contract
 
 Every asynchronous call on `whatcode` returns a `Promise` that **resolves and never rejects** to a discriminated union:
 
