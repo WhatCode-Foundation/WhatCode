@@ -33,10 +33,12 @@
 
 ## ⚙️ Changed
 
+- One key per AI service now serves both the Agent and the Assistant, and either can use a saved account ([`515e4ac`](https://github.com/WhatCode-Foundation/WhatCode/commit/515e4ac72d6435abf6b60e0266b260e0c65ad0e1))
+- The **Assistant** asks for actions through your model’s tool calling where it has it ([`5eaccf9`](https://github.com/WhatCode-Foundation/WhatCode/commit/5eaccf9d2b2aad0306099328b988d76bd4017942))
 - The nightly download moved to the `nightly-build` tag. Install the next nightly by hand once; updates work again after that ([`a72a58a`](https://github.com/WhatCode-Foundation/WhatCode/commit/a72a58ac0af75a6d1c608d44ae66edebbfd88828))
 - Assistant settings are split into Voice, Model, Chats and Privacy pages, with drop-down lists ([`b20bbc6`](https://github.com/WhatCode-Foundation/WhatCode/commit/b20bbc6f9d748e528e923adde695f30dbd622433))
 - The whole Assistant is now marked as Beta, not only its bubble ([`6450a5a`](https://github.com/WhatCode-Foundation/WhatCode/commit/6450a5a2b147b0da8b38c0db937503767fd99230))
-- The Agent and the Assistant now have separate settings. An address or key saved in one fills the other only where it is empty ([`48e2ffc`](https://github.com/WhatCode-Foundation/WhatCode/commit/48e2ffc8bac974f1b45050d335119deb4cafaf6f))
+- The Agent and the Assistant now have separate settings. Each has its own address and model ([`48e2ffc`](https://github.com/WhatCode-Foundation/WhatCode/commit/48e2ffc8bac974f1b45050d335119deb4cafaf6f))
 - Every settings page now ends with an Experimental section, and **Assistant** outside WhatCode moved from the Experimental page, which is gone, to Settings > Tools > Assistant ([`6b29ff4`](https://github.com/WhatCode-Foundation/WhatCode/commit/6b29ff4a0d82bc5f84838d9741916e1b68fa74fc))
 
 

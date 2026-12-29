@@ -4,7 +4,7 @@ Use an optional assistant, with your own API key and any HTTPS OpenAI-compatible
 
 ## Agent and Assistant
 
-The two are set up separately. **Settings > Tools > Agent** is for coding tasks, inline suggestions, commit messages and help with code. **Settings > Tools > Assistant** is for the Assistant. Each has its own switch, address, model, key, **Most text sent** and **Always accept** choices. An address or key saved in one is copied to the other only where that field is still empty, so nothing you have set is replaced. The model is not copied.
+The two are set up separately. **Settings > Tools > Agent** is for coding tasks, inline suggestions, commit messages and help with code. **Settings > Tools > Assistant** is for the Assistant. Each has its own switch, address, model, key, **Most text sent** and **Always accept** choices. A key is saved once per service and used by both, so changing or removing it affects both. An address saved in one fills the other only where it is empty. Choose **Use a saved account** to switch to a service that already has a key.
 
 ## Turning it on
 
