@@ -52,7 +52,7 @@ object ActionBlocks {
     fun describe(step: Map<*, *>): String = when {
         "do" in step -> {
             val args = step["args"] as? Map<*, *>
-            val what = if (step["do"] == "ask") "Ask: ${args?.get("request").orEmpty()}"
+            val what = if (step["do"] == "ask") "Ask: ${args?.get("request").shown()}"
             else "${step["do"]} ${args?.values?.joinToString().orEmpty()}".trim()
             step["into"]?.let { "$what → $it" } ?: what
         }
@@ -60,12 +60,12 @@ object ActionBlocks {
         "repeat" in step -> "Repeat ${step["repeat"]} times"
         "while" in step -> "While ${condition(step["while"])}"
         "wait" in step -> "Wait ${step["wait"]} seconds"
-        "set" in step -> "Set ${step["set"]} to ${step["to"].orEmpty()}"
+        "set" in step -> "Set ${step["set"]} to ${step["to"].shown()}"
         "run" in step -> "Run \"${step["run"]}\"" +
             (step["with"] as? Map<*, *>)?.entries?.joinToString(prefix = " with ") { "${it.key}=${it.value}" }.orEmpty() +
             step["into"]?.let { " → $it" }.orEmpty()
-        "calc" in step -> "Calculate ${step["calc"]} = ${step["is"].orEmpty()}"
-        "each" in step -> "For each ${step["as"].orEmpty()} in ${step["each"]}"
+        "calc" in step -> "Calculate ${step["calc"]} = ${step["is"].shown()}"
+        "each" in step -> "For each ${step["as"].shown()} in ${step["each"]}"
         "try" in step -> "Try" + step["retries"]?.let { ", retrying $it times" }.orEmpty()
         "return" in step -> "Return ${step["return"]}"
         "break" in step -> "Leave the loop"
@@ -81,7 +81,7 @@ object ActionBlocks {
             "all" in map -> joined("all", "and")
             "any" in map -> joined("any", "or")
             "not" in map -> "not (${condition(map["not"])})"
-            else -> "${map["left"].orEmpty()} ${map["op"]} ${if (map["op"] == "empty") "" else map["right"].orEmpty()}".trim()
+            else -> "${map["left"].shown()} ${map["op"]} ${if (map["op"] == "empty") "" else map["right"].shown()}".trim()
         }
     }
 
@@ -129,5 +129,5 @@ object ActionBlocks {
         return out.toString().trimEnd()
     }
 
-    private fun Any?.orEmpty(): String = this?.toString() ?: ""
+    private fun Any?.shown(): String = this?.toString() ?: ""
 }
