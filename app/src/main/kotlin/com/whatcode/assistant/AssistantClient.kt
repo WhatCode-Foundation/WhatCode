@@ -21,11 +21,12 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
         maxTokens: Int? = null,
         onRetry: (attempt: Int, max: Int, reason: String) -> Unit = { _, _, _ -> },
     ): Answer = withRetry(onRetry) {
-        val request = buildRequest(prepared, small, maxTokens, stream = false)
+        val request = buildRequest(prepared, small, maxTokens, stream = false, extraTools = tools(small))
         val endpoint = (if (small) settings.smallEndpoint else settings.endpoint)!!
         var response = sendSafe(request, endpoint)
         // A model that cannot stop thinking refuses the request, so it is asked again the plain way.
-        if (response.status == 400 && quickOptions(small).isNotEmpty()) {
+        // The same goes for a model that takes no tools: it then writes its actions as text, which is still read.
+        if (response.status == 400 && (quickOptions(small).isNotEmpty() || tools(small).isNotEmpty())) {
             response = sendSafe(buildRequest(prepared, small, maxTokens, stream = false, quick = false), endpoint)
         }
         if (Chat.isRetryableStatus(response.status)) {
@@ -87,7 +88,9 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
         }
     }
 
-    private fun buildRequest(prepared: Prepared, small: Boolean, maxTokens: Int?, stream: Boolean, quick: Boolean = true): HostRequest {
+    private fun buildRequest(prepared: Prepared, small: Boolean, maxTokens: Int?, stream: Boolean, quick: Boolean = true,
+        extraTools: Map<String, Any> = emptyMap(),
+    ): HostRequest {
         settings.missing()?.let { throw IOException(it) }
         val endpoint = (if (small) settings.smallEndpoint else settings.endpoint) ?: throw IOException("The address is not set.")
         val headers = linkedMapOf(
@@ -96,9 +99,13 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
             "User-Agent" to "WhatCode",
         )
         if (!endpoint.local) headers["Authorization"] = "Bearer " + (settings.key() ?: throw IOException("The key is not set."))
-        val extra = if (quick) quickOptions(small) else emptyMap()
+        val extra = (if (quick) quickOptions(small) else emptyMap()) + (if (quick) extraTools else emptyMap())
         return HostRequest("POST", endpoint.chatUrl, headers, Chat.body(modelFor(small), prepared.messages, maxTokens, stream, extra))
     }
+
+    /** The Assistant is offered a real function for its actions. Streamed answers and the Agent keep to text. */
+    private fun tools(small: Boolean): Map<String, Any> =
+        if (settings.agent || small) emptyMap() else mapOf("tools" to listOf(Chat.ACT_TOOL))
 
     private fun modelFor(small: Boolean) = if (small) settings.smallModel.ifEmpty { settings.model } else settings.model
 

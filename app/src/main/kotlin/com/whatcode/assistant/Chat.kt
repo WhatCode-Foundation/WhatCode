@@ -33,6 +33,59 @@ class Answer(
 /** The chat completion format that most services accept: how a request is written and how an answer is read. No Android here (unit tested). */
 object Chat {
 
+    private const val ACT = "act"
+
+    /** One function that carries the reply object the instructions describe, so that [Protocol] reads both ways alike. */
+    val ACT_TOOL: Map<String, Any> = mapOf(
+        "type" to "function",
+        "function" to mapOf(
+            "name" to ACT,
+            "description" to "Do things for the person. Call this whenever the reply has actions.",
+            "parameters" to mapOf(
+                "type" to "object",
+                "properties" to mapOf(
+                    "say" to mapOf("type" to "string", "description" to "Words for the person."),
+                    "actions" to mapOf(
+                        "type" to "array",
+                        "items" to mapOf(
+                            "type" to "object",
+                            "properties" to mapOf("tool" to mapOf("type" to "string"), "args" to mapOf("type" to "object")),
+                            "required" to listOf("tool"),
+                        ),
+                    ),
+                    "done" to mapOf("type" to "boolean"),
+                ),
+                "required" to listOf("actions"),
+            ),
+        ),
+    )
+
+    /** The reply object for the calls in [message], or null when it made none that can be read. */
+    private fun called(message: Map<*, *>?, words: String): String? {
+        val calls = message?.get("tool_calls") as? List<*> ?: return null
+        var say = words
+        var done = false
+        val actions = ArrayList<Any?>()
+        for (call in calls) {
+            val function = (call as? Map<*, *>)?.get("function") as? Map<*, *> ?: continue
+            val raw = function["arguments"]
+            val args = (raw as? Map<*, *>)
+                ?: (raw as? String)?.let { runCatching { Json.parse(it) }.getOrNull() as? Map<*, *> }
+                ?: continue
+            val name = function["name"] as? String ?: continue
+            if (name == ACT) {
+                (args["say"] as? String)?.takeIf { it.isNotBlank() }?.let { say = it }
+                done = done || args["done"] == true
+                actions.addAll(args["actions"] as? List<*> ?: emptyList<Any?>())
+            } else {
+                // Some models call a tool by its own name instead.
+                actions.add(mapOf("tool" to name, "args" to args))
+            }
+        }
+        if (actions.isEmpty() && say.isEmpty()) return null
+        return Json.write(mapOf("say" to say, "actions" to actions, "done" to done))
+    }
+
     /** The body of a request. Only the model and the messages are sent: nothing about the phone, the person or the app. */
     fun body(
         model: String,
@@ -102,7 +155,7 @@ object Chat {
             .mapNotNull { (message?.get(it) as? String)?.trim()?.takeIf(String::isNotEmpty) }
             .joinToString("\n\n")
         val thinking = listOf(fieldThinking, partThinking).filter { it.isNotEmpty() }.joinToString("\n\n")
-        val text = contentText.trim()
+        val text = called(message, contentText.trim()) ?: contentText.trim()
         if (text.isEmpty()) throw IOException("The service sent an empty answer.")
         return Answer(text, choice["finish_reason"] == "length", thinking, parseUsage(root["usage"]))
     }
