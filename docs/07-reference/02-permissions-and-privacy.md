@@ -60,3 +60,7 @@ Apart from remote language servers, plain FTP connections and database connectio
 - Turn off **Terminal** in **Settings > Tools > Terminal**, and the terminal, its buttons and its server are gone; **Never ask again** stops the question at start. Turn off **Keep running in the background** there to stop using the background foreground service.
 - Leave **GitHub and GitLab**, **Assistant** and **Settings sync** off in Settings, and nothing is sent or written by them. Install no plugins, or switch one off, and it holds no permission.
 - Do not grant **All files access**, and the explorer shows only what Android lets it reach.
+
+## Actions
+
+Actions you make may use notification access, the **WhatCode actions** accessibility service, Bluetooth (to know which device connected) and the network state. Each is used only for the triggers and blocks of your approved actions.

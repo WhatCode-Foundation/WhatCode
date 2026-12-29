@@ -116,4 +116,22 @@ class ActionsTest {
         assertNull(ActionTriggers.nextTime("25:00", "", 0))
         assertNotNull(ActionTriggers.nextTime("07:30", "mon", 0))
     }
+
+    @Test
+    fun everyTemplateIsAValidAction() {
+        ActionIdeas.TEMPLATES.forEach { ActionFormat.parse(it.second) }
+    }
+
+    @Test
+    fun anActionIsFoundInsideAnAnswer() {
+        assertEquals("a", ActionIdeas.read("Here:\n```json\n{\"name\":\"a\",\"steps\":[]}\n```").name)
+    }
+
+    @Test
+    fun outsideTextIsNeverPressed() {
+        val phone = Phone()
+        val result = ActionRunner(phone).run(action("""[{"do":"tap","args":{"text":"{title}"}}]"""), mapOf("title" to "Pay"))
+        assertFalse(result.ok)
+        assertTrue(phone.done.isEmpty())
+    }
 }

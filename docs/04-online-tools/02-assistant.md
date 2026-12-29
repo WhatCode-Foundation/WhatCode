@@ -223,3 +223,14 @@ Under **ALWAYS ACCEPT** on the **Agent** and **Assistant** pages you can see, ch
 Your API key is encrypted in the Android Keystore (in `remote_private`) and locked to the exact host in **Address**; changing **Address** requires entering the key again so a different host never receives it. Requests go over HTTPS, or plain `http` to a server on this phone, without following redirects, and only the model name and the messages of your request and the results of actions you allowed (with your key in the `Authorization` header) are sent. No telemetry or usage data is collected or sent.
 
 The key is excluded from JSON exports ([Import and export](../05-the-app/04-import-and-export.md)), [Settings sync](../05-the-app/08-settings-sync.md) and Android backups. **Always accept** choices are excluded too, so an imported file cannot grant anything. Only each page's switch, **Address**, **Model** and **Most text sent**, and the Agent's small model with its address on this phone are included in settings exports and sync. See [Permissions and privacy](../07-reference/02-permissions-and-privacy.md#what-goes-over-the-network).
+
+## Actions
+
+The **Actions** tab holds things you want done by themselves. It takes the place of routines, which are converted the first time you open it.
+
+- Build one as blocks, as JSON, or with **Describe it**, and approve it when you save. A changed or imported action needs approval again.
+- It can start from a phrase, a home screen button, a time, the battery, the charger, Wi-Fi, Bluetooth, a notification or an opened app.
+- Blocks cover opening apps and addresses, notifications, reading aloud, copying, tapping and typing in other apps, web pages, Termux commands, asking the Assistant, if and else, loops, waits, variables and running another action.
+- **Test run** asks before each block. A running action has a **Stop** button in its notification, and **Run history** shows what happened.
+- Notification triggers need notification access. Opened apps, tapping and typing need the **WhatCode actions** accessibility service. Tapping and typing do not work while the phone is locked, and passwords are never typed.
+- Text from notifications, web pages, commands or the model is never used as a command or as the thing to tap.

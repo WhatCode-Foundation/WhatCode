@@ -11,7 +11,10 @@ import android.widget.LinearLayout
 import com.whatcode.R
 import com.whatcode.git.GitUi
 import com.whatcode.lsp.Json
+import com.whatcode.ui.AppTheme
 import com.whatcode.ui.SettingsPage
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Makes or changes one action, as blocks or as JSON. Both edit the same draft: the action's JSON form held as maps
@@ -30,6 +33,7 @@ class ActionEditorActivity : SettingsPage("Action") {
     override fun onPrepare() {
         val original = intent.getStringExtra(EXTRA_NAME)
         original?.let { Actions.of(this).get(it) }?.let { draft = mutable(ActionFormat.toMap(it)) }
+        intent.getStringExtra(EXTRA_TEMPLATE)?.let { draft = mutable(ActionFormat.toMap(ActionFormat.parse(it))) }
         start = Json.write(draft)
     }
 
@@ -65,6 +69,8 @@ class ActionEditorActivity : SettingsPage("Action") {
         val text = json
         add(wide(getString(if (text == null) R.string.action_show_json else R.string.action_show_blocks)) { switchView() })
         if (text == null) renderBlocks() else renderJson(text)
+        add(wide(getString(R.string.action_describe)) { describe() })
+        add(wide(getString(R.string.action_test)) { test() })
         add(button(getString(R.string.common_save), true) { save() })
     }
 
@@ -325,6 +331,58 @@ class ActionEditorActivity : SettingsPage("Action") {
         }
     }
 
+    private fun describe() {
+        if (!takeJson()) return
+        GitUi.ask(this, getString(R.string.action_describe), listOf(Triple(getString(R.string.action_describe_hint), "", false)), getString(R.string.common_save), multiline = true) {
+            val wanted = it[0].trim()
+            if (wanted.isEmpty()) return@ask
+            GitUi.toast(this, getString(R.string.action_writing))
+            val now = Json.write(draft)
+            val app = applicationContext
+            Thread {
+                val made = runCatching { ActionIdeas.read(ActionWords.model(app, ActionIdeas.PROMPT, "The action now: $now\n\nWhat is wanted: $wanted")) }
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    made.onSuccess { action ->
+                        draft = mutable(ActionFormat.toMap(action))
+                        json = null
+                        render()
+                    }.onFailure { e -> GitUi.toast(this, e.message.orEmpty()) }
+                }
+            }.start()
+        }
+    }
+
+    /** Runs the draft as it is, asking before each block. */
+    private fun test() {
+        if (!takeJson()) return
+        val action = try {
+            ActionFormat.read(draft)
+        } catch (e: ActionFormat.Invalid) {
+            return GitUi.toast(this, e.message.orEmpty())
+        }
+        ActionEngine.start(this, action, before = { label -> goOn(label) })
+    }
+
+    /** Called on the run's thread; waits for the person's answer. */
+    private fun goOn(label: String): Boolean {
+        val latch = CountDownLatch(1)
+        var go = false
+        runOnUiThread {
+            if (isDestroyed || isFinishing) return@runOnUiThread latch.countDown()
+            val dialog = AppTheme.dialogBuilder(this)
+                .setTitle(R.string.action_next)
+                .setMessage(label)
+                .setPositiveButton(R.string.action_step_on) { _, _ -> go = true }
+                .setNegativeButton(R.string.action_stop, null)
+                .setOnDismissListener { latch.countDown() }
+                .show()
+            AppTheme.styleDialog(dialog, this)
+        }
+        // A screen that goes away without answering ends the test.
+        return latch.await(10, TimeUnit.MINUTES) && go
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         ActionAlarms.sync(this)
         finish()
@@ -356,6 +414,7 @@ class ActionEditorActivity : SettingsPage("Action") {
 
     companion object {
         private const val EXTRA_NAME = "name"
+        private const val EXTRA_TEMPLATE = "template"
         private const val STATE_DRAFT = "draft"
         private const val STATE_JSON = "json"
         private val TIMES = listOf("2", "3", "5", "10")
@@ -364,6 +423,10 @@ class ActionEditorActivity : SettingsPage("Action") {
         /** Opens the action of that [name], or a new one when it is null. */
         fun open(context: Context, name: String?) =
             context.startActivity(Intent(context, ActionEditorActivity::class.java).putExtra(EXTRA_NAME, name))
+
+        /** Opens a new action that starts as [template]. It is saved and approved like any other. */
+        fun fromTemplate(context: Context, template: String) =
+            context.startActivity(Intent(context, ActionEditorActivity::class.java).putExtra(EXTRA_TEMPLATE, template))
 
         private fun blank(): MutableMap<String, Any?> =
             mutableMapOf("name" to "", "triggers" to mutableListOf<Any?>(), "steps" to mutableListOf<Any?>())

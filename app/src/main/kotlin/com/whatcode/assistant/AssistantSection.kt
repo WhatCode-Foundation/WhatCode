@@ -20,6 +20,8 @@ import com.whatcode.actions.ActionBlocks
 import com.whatcode.actions.ActionEditorActivity
 import com.whatcode.actions.ActionAlarms
 import com.whatcode.actions.ActionEngine
+import com.whatcode.actions.ActionFormat
+import com.whatcode.actions.ActionIdeas
 import com.whatcode.actions.ActionRunActivity
 import com.whatcode.actions.Actions
 import com.whatcode.git.GitUi
@@ -197,6 +199,12 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
                 runCatching { activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
             }, null))
         }
+        body.put(button(activity.getString(R.string.action_templates)) {
+            val templates = ActionIdeas.TEMPLATES
+            GitUi.choose(activity, activity.getString(R.string.action_templates), templates.map { activity.getString(it.first) }) {
+                ActionEditorActivity.fromTemplate(activity, templates[it].second)
+            }
+        })
         body.put(button(activity.getString(R.string.action_history)) { history() })
         for (action in actions.all()) {
             val detail = if (actions.approved(action.name) == null) activity.getString(R.string.action_needs_approval) else ActionBlocks.outline(action)
@@ -208,13 +216,17 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
     }
 
     private fun menu(name: String) {
-        val labels = listOf(R.string.action_run, R.string.action_pin, R.string.action_stop, R.string.personal_delete).map { activity.getString(it) }
+        val labels = listOf(R.string.action_run, R.string.action_pin, R.string.action_stop, R.string.action_share, R.string.personal_delete).map { activity.getString(it) }
         GitUi.choose(activity, name, labels) { pick ->
             when (pick) {
                 0 -> Actions.of(activity).approved(name)?.let { ActionEngine.start(activity, it) }
                     ?: GitUi.toast(activity, activity.getString(R.string.action_needs_approval))
                 1 -> ActionRunActivity.pin(activity, name)
                 2 -> ActionEngine.stop(name)
+                3 -> Actions.of(activity).get(name)?.let {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, ActionFormat.write(it))
+                    activity.startActivity(Intent.createChooser(send, name))
+                }
                 else -> confirm(name) {
                     Actions.of(activity).delete(name)
                     ActionAlarms.sync(activity)

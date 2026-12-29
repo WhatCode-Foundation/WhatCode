@@ -95,4 +95,15 @@
     <string name="action_do_web">Read a web page</string>
     <string name="action_do_termux">Run a Termux command</string>
     <string name="action_do_prompt">Get text from the Assistant</string>
+    <string name="action_describe">Describe it</string>
+    <string name="action_describe_hint">What should it do, and when?</string>
+    <string name="action_writing">Writing the action…</string>
+    <string name="action_test">Test run, step by step</string>
+    <string name="action_next">Next block</string>
+    <string name="action_step_on">Run it</string>
+    <string name="action_templates">Start from a template</string>
+    <string name="action_template_battery">Say when the battery is low</string>
+    <string name="action_template_morning">Morning notification</string>
+    <string name="action_template_read">Read messages aloud</string>
+    <string name="action_share">Share as text</string>
 </resources>
