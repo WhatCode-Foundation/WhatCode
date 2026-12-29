@@ -789,4 +789,10 @@
     <string name="sx_requests_to_the_model_before_a_helper_stops_0_is_no_limit">Requests to the model before a helper stops; 0 is no limit</string>
     <string name="sx_most_helpers_for_one_task">Most helpers for one task</string>
     <string name="sx_helpers_the_agent_may_start_0_is_no_limit">Helpers the agent may start; 0 is no limit</string>
+    <string name="sx_screen_control">Screen control</string>
+    <string name="sx_screen_control_summary">Let your actions tap and read the screen, and turn it off again</string>
+    <string name="sx_screen_use">Use screen control</string>
+    <string name="sx_screen_use_desc">Your actions may tap, read the screen and start from notifications</string>
+    <string name="sx_screen_auto">Turn on Wireless debugging by itself</string>
+    <string name="sx_screen_auto_desc">Reconnects after the phone restarts</string>
 </resources>

@@ -144,6 +144,9 @@ class SettingsActivity : SettingsHubPage("Settings") {
             settingRow(SettingsGlyph.ASSISTANT, getString(R.string.set_b_hub_assistant_title), getString(R.string.set_b_hub_assistant_desc)) {
                 startActivity(Intent(this, AssistantActivity::class.java))
             },
+            settingRow(SettingsGlyph.ASSISTANT, getString(R.string.screen_title), getString(R.string.screen_hub_desc)) {
+                startActivity(Intent(this, ScreenControlActivity::class.java))
+            },
             settingRow(SettingsGlyph.REMOTE, getString(R.string.set_b_hub_remote_title), getString(R.string.set_b_hub_remote_desc)) {
                 startActivity(Intent(this, RemoteActivity::class.java))
             },

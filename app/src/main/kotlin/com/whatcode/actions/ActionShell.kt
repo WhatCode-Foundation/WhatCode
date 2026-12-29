@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.IBinder
+import com.whatcode.R
 import rikka.shizuku.Shizuku
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -52,12 +53,44 @@ object ActionShell {
     private fun shizukuReady(): Boolean =
         shizukuRunning() && runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }.getOrDefault(false)
 
+    /** The person's two switches on the Screen control page; both start on. */
+    private fun switches(context: Context) = context.getSharedPreferences("action_screen", Context.MODE_PRIVATE)
+
+    fun enabled(context: Context): Boolean = switches(context).getBoolean("enabled", true)
+
+    /** Whether WhatCode may turn Wireless debugging on by itself. */
+    fun automatic(context: Context): Boolean = switches(context).getBoolean("automatic", true)
+
+    fun setAutomatic(context: Context, on: Boolean) {
+        switches(context).edit().putBoolean("automatic", on).apply()
+        ActionAdb.retry()
+    }
+
+    /** Off stops the helper and everything that needs it; the pairing is kept, so that on again is one tap. */
+    fun setEnabled(context: Context, on: Boolean) {
+        switches(context).edit().putBoolean("enabled", on).apply()
+        ActionAdb.retry()
+        if (!on) ActionAdb.stop(context)
+        ActionListenerService.sync(context)
+    }
+
+    /** How things stand, in a few words. */
+    fun status(context: Context): String = context.getString(
+        when {
+            !enabled(context) -> R.string.screen_status_off
+            ActionAdb.paired(context) -> R.string.screen_status_wireless
+            shizukuReady() -> R.string.screen_status_shizuku
+            else -> R.string.screen_status_none
+        },
+    )
+
     /** Cheap enough for the main thread: a paired helper is only started when something runs. */
-    fun ready(context: Context): Boolean = ActionAdb.paired(context) || shizukuReady()
+    fun ready(context: Context): Boolean = enabled(context) && (ActionAdb.paired(context) || shizukuReady())
 
     /** Blocks; never call it on the main thread. */
     @Synchronized
     fun run(context: Context, vararg command: String): String {
+        check(enabled(context)) { context.getString(R.string.screen_is_off) }
         if (ActionAdb.paired(context)) {
             val helper = runCatching { ActionAdb.ensure(context) }
             if (helper.isSuccess) {

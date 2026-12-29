@@ -101,6 +101,7 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
             when (page) {
                 null -> {
                     bubble()
+                    action(getString(R.string.screen_title) + "  ›") { startActivity(Intent(this, ScreenControlActivity::class.java)) }
                     tweakRows(Tweaks.Group.ASSISTANT)
                     for (next in Page.values()) action(getString(next.title) + "  ›") {
                         startActivity(Intent(this, AssistantActivity::class.java).putExtra(EXTRA_PAGE, next.name))

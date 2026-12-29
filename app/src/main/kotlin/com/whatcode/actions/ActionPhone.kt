@@ -82,7 +82,7 @@ class ActionPhone(
 
     fun screen(): ActionScreen {
         check(!context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) { "The phone is locked." }
-        check(ActionShell.ready(context)) { "Connect Wireless debugging or Shizuku for actions first." }
+        check(ActionShell.ready(context)) { "Set up Screen control in Settings first, or turn it on there." }
         return ActionScreen(context)
     }
 

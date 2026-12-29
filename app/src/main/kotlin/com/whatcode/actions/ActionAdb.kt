@@ -76,7 +76,7 @@ object ActionAdb {
     private const val PAIRING = "action_adb"
     private const val RETRY = 30_000L
 
-    private var failed: Pair<Long, String>? = null
+    @Volatile private var failed: Pair<Long, String>? = null
 
     val supported get() = Build.VERSION.SDK_INT >= 30
 
@@ -87,17 +87,39 @@ object ActionAdb {
     /** Blocks. */
     fun pair(context: Context, port: Int, code: String) {
         AdbClient.pair(port, code, AdbKey.of(context))
-        synchronized(this) { failed = null }
+        retry()
         prefs(context).edit().putBoolean("paired", true).apply()
+    }
+
+    /** Forgets that the last start failed, after the person changed something. */
+    fun retry() {
+        failed = null
+    }
+
+    /** Stops the helper, if one is running. */
+    fun stop(context: Context) {
+        val app = context.applicationContext
+        val port = prefs(app).getInt("port", 0)
+        val token = prefs(app).getString("token", null) ?: return
+        Thread { runCatching { ActionShellServer.call(port, token, emptyList()) } }.start()
+    }
+
+    private fun mayChangeSettings(context: Context) =
+        context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+
+    private fun isOn(context: Context) = Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) == 1
+
+    /** Wireless debugging is on, and WhatCode is able to turn it off. */
+    fun canTurnOff(context: Context): Boolean = supported && mayChangeSettings(context) && isOn(context)
+
+    fun turnOff(context: Context) {
+        if (canTurnOff(context)) Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 0)
     }
 
     /** Stops the helper and no longer uses the pairing. The phone keeps the key until the person removes it there. */
     fun forget(context: Context) {
-        val app = context.applicationContext
-        val port = prefs(app).getInt("port", 0)
-        val token = prefs(app).getString("token", null)
-        prefs(app).edit().clear().apply()
-        if (token != null) Thread { runCatching { ActionShellServer.call(port, token, emptyList()) } }.start()
+        stop(context)
+        prefs(context).edit().clear().apply()
     }
 
     private fun version(context: Context) = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
@@ -140,11 +162,8 @@ object ActionAdb {
     }
 
     private fun turnOn(context: Context) {
-        if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) return
-        val resolver = context.contentResolver
-        if (Settings.Global.getInt(resolver, "adb_wifi_enabled", 0) != 1) {
-            Settings.Global.putInt(resolver, "adb_wifi_enabled", 1)
-        }
+        if (!ActionShell.automatic(context) || !mayChangeSettings(context) || isOn(context)) return
+        Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 1)
     }
 
     private fun connectPort(context: Context): Int? {

@@ -43,7 +43,7 @@ class ActionSetupActivity : Activity() {
             asked.addAll(it)
             wireless = savedInstanceState.getBoolean(STATE_WIRELESS)
             // A dialog does not come back with a new screen.
-            if (savedInstanceState.getBoolean(STATE_CHOOSING)) choose()
+            if (savedInstanceState.getBoolean(STATE_CHOOSING)) connectShell()
             return
         }
         if (intent.getBooleanExtra(EXTRA_CONNECT, false)) return connectShell()
@@ -92,12 +92,36 @@ class ActionSetupActivity : Activity() {
     }
 
     private fun connectShell() {
+        // Turned off by the person: never turned on again without asking.
+        if (!ActionShell.enabled(this)) return askToTurnOn()
         when {
             // Someone who has Shizuku running is only asked to allow WhatCode there.
             ActionShell.shizukuRunning() -> Shizuku.requestPermission(3)
             ActionAdb.supported -> choose()
             else -> if (!setUpShizuku(this)) next()
         }
+    }
+
+    private fun askToTurnOn() {
+        choosing = true
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.screen_is_off_title)
+            .setMessage(R.string.screen_turn_on_question)
+            .setPositiveButton(R.string.screen_turn_on) { _, _ ->
+                choosing = false
+                ActionShell.setEnabled(this, true)
+                if (ActionShell.ready(this)) next() else connectShell()
+            }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> skip() }
+            .setOnCancelListener { skip() }
+            .show()
+    }
+
+    /** Without screen control: a saved action still gets the rest of its setup. */
+    private fun skip() {
+        choosing = false
+        val saved = action?.takeIf { !intent.hasExtra(EXTRA_RUN) && !intent.getBooleanExtra(EXTRA_CONNECT, false) }
+        if (saved != null) next() else finish()
     }
 
     private fun choose() {
@@ -114,8 +138,8 @@ class ActionSetupActivity : Activity() {
                 choosing = false
                 if (!setUpShizuku(this)) next()
             }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
-            .setOnCancelListener { finish() }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> skip() }
+            .setOnCancelListener { skip() }
             .show()
     }
 

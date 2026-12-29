@@ -3,12 +3,14 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="remote_private.xml" />
+        <exclude domain="sharedpref" path="action_adb.xml" />
         <exclude domain="database" path="assistant_personal.db" />
         <exclude domain="database" path="assistant_chats.db" />
         <exclude domain="file" path="wake/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="remote_private.xml" />
+        <exclude domain="sharedpref" path="action_adb.xml" />
         <exclude domain="database" path="assistant_personal.db" />
         <exclude domain="database" path="assistant_chats.db" />
         <exclude domain="file" path="wake/" />

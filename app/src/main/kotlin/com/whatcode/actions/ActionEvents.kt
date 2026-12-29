@@ -146,7 +146,9 @@ class ActionListenerService : Service() {
         fun sync(context: Context) {
             val app = context.applicationContext
             val store = Actions.of(app)
-            val needed = store.all().any { action -> store.approved(action.name) != null && action.triggers.any { it.type in LISTENED } }
+            // With Screen control off there is nothing to wait for in these.
+            val off = if (ActionShell.enabled(app)) emptySet() else setOf("app", "notification", "sms")
+            val needed = store.all().any { action -> store.approved(action.name) != null && action.triggers.any { it.type in LISTENED - off } }
             val intent = Intent(app, ActionListenerService::class.java)
             if (!needed) {
                 app.stopService(intent)

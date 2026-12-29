@@ -59,7 +59,10 @@ class ActionPairService : Service() {
         foreground(getString(R.string.action_pairing), false)
         val at = port
         thread {
-            val paired = runCatching { ActionAdb.pair(this, at, code) }
+            val paired = runCatching {
+                ActionAdb.pair(this, at, code)
+                ActionShell.setEnabled(this, true)
+            }
             val started = paired.mapCatching { ActionAdb.ensure(this) }
             handler.post {
                 busy = false

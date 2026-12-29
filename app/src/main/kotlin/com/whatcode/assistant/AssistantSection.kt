@@ -14,10 +14,9 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import com.whatcode.R
+import com.whatcode.settings.ScreenControlActivity
 import com.whatcode.actions.ActionShell
-import com.whatcode.actions.ActionAdb
 import com.whatcode.actions.ActionBlocks
 import com.whatcode.actions.ActionEditorActivity
 import com.whatcode.actions.ActionAlarms
@@ -190,16 +189,9 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
         val actions = Actions.of(activity)
         body.put(button(activity.getString(R.string.action_add), true) { ActionEditorActivity.open(activity, null) })
         ActionAlarms.sync(activity)
-        if (!ActionShell.ready(activity) && actions.all().any { ActionSetupActivity.needsShell(it) }) {
-            body.put(card(activity.getString(R.string.action_connect), activity.getString(R.string.action_connect_about), {
-                ActionSetupActivity.connect(activity)
-            }, null))
-        }
-        if (ActionAdb.paired(activity)) {
-            // The card goes the next time the tab is drawn.
-            body.put(card(activity.getString(R.string.action_disconnect), activity.getString(R.string.action_disconnect_about), {
-                ActionAdb.forget(activity)
-                Toast.makeText(activity, R.string.action_disconnected, Toast.LENGTH_LONG).show()
+        if (actions.all().any { ActionSetupActivity.needsShell(it) }) {
+            body.put(card(activity.getString(R.string.screen_title), ActionShell.status(activity), {
+                activity.startActivity(Intent(activity, ScreenControlActivity::class.java))
             }, null))
         }
         body.put(button(activity.getString(R.string.action_templates)) {

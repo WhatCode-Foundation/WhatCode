@@ -386,6 +386,11 @@ object SettingsRows {
             "Use a server on this phone" to "Local models with llama-server or Ollama",
         )
         on(
+            ScreenControlActivity::class.java,
+            "Use screen control" to "Your actions may tap, read the screen and start from notifications",
+            "Turn on Wireless debugging by itself" to "Reconnects after the phone restarts",
+        )
+        on(
             TerminalActivity::class.java,
             "Terminal" to "Turns the terminal on or off",
             "Terminal backend" to "Termux or the built-in environment",

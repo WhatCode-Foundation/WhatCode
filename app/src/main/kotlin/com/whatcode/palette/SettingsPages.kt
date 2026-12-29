@@ -43,6 +43,7 @@ object SettingsPages {
         ".settings.GitHostingActivity" to "GitHub and GitLab",
         ".settings.AgentSettingsActivity" to "Agent",
         ".settings.AssistantActivity" to "Assistant",
+        ".settings.ScreenControlActivity" to "Screen control",
         ".settings.RemoteActivity" to "Remote connections",
         ".settings.RemoteServersActivity" to "Language servers on a server",
         ".settings.PluginsActivity" to "Plugins",
