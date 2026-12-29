@@ -667,7 +667,9 @@ class MainActivity : Activity(), AssistantApp {
                 if (intent?.getBooleanExtra(Tools.EXTRA_REMOTE, false) == true) takeRemote()
                 if (exitAsked) confirmExit()
                 // Asked once the explorer is up, and never over a file the app was opened with.
-                if (incoming == null && Tools.on(Tool.TERMINAL) && TerminalHub.settings.shouldAsk) terminalSetup.askWanted { openTerminalScreen() }
+                val setup = incoming == null && wanted == null && !exitAsked && com.whatcode.setup.SetupActivity.pending(this)
+                if (setup) startActivity(Intent(this, com.whatcode.setup.SetupActivity::class.java))
+                if (!setup && incoming == null && Tools.on(Tool.TERMINAL) && TerminalHub.settings.shouldAsk) terminalSetup.askWanted { openTerminalScreen() }
             }
         } else {
             if (terminalSnapshot?.first == true) {

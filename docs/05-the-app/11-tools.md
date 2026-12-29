@@ -2,6 +2,29 @@
 
 Keep only the tools you use and put them in the order you like, on one page: **Settings > Tools**.
 
+## First-time setup
+
+WhatCode offers setup once, including after an update. **Skip setup** leaves everything on. It has up to eight pages, and a page that does not apply to your tools is left out.
+
+1. **Welcome**
+2. **What do you use WhatCode for?** Code editor, File manager, Full IDE, Developer or Everything.
+3. **Your tools**: switch tools on or off and drag to order them.
+4. **Theme**
+5. **Tool setup**: the terminal type, the AI service and your Git name and email.
+6. **Permissions**: only those your tools need, each with **Allow** and **Not now**.
+7. **Start screen**
+8. **Done**
+
+| Permission | Asked when this is on |
+| --- | --- |
+| All files access | File explorer or Code editor |
+| Run commands in Termux | Termux files, or Terminal using Termux |
+| Notifications | Terminal or Assistant |
+| Exact alarms | Assistant |
+| Microphone (optional) | Agent or Assistant |
+
+Your choices and the page are saved as you go, so closing the app returns you to where you were. Nothing changes until **Finish**, except permissions and what you save on an AI service page. **Settings > Tools > Run setup again** starts with what you have now.
+
 ## Switching tools on and off
 
 Each tool has a switch. Turning one off removes it: its buttons, menu items, command palette entries and settings pages are hidden, and it stops working in the background. Its data, downloads and keys are kept. An **Undo** row appears at the top of the page straight after.

@@ -40,6 +40,10 @@ class ToolsActivity : SettingsPage("Tools") {
                 { by -> keep(Tools.choices.move(tool, by)) },
             )
         }
+        content.addView(
+            wide(getString(R.string.setup_again)) { com.whatcode.setup.SetupActivity.again(this) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)),
+        )
         content.addView(sectionTitle(getString(R.string.tools_start_section)))
         content.addView(
             wide(choices.start?.let { getString(Tools.label(it)) } ?: getString(R.string.tools_start_last)) { pickStart() },
