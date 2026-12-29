@@ -181,7 +181,7 @@ object SettingsBackup {
         fun kindOf(key: String): Kind? = kinds(key)
     }
 
-    private val ACCENTS = AccentColor.values().map { it.key }.toSet()
+    private val ACCENTS = (AccentColor.values().map { it.key } + com.whatcode.ui.BuiltInThemes.all.map { it.key }).toSet()
     private val FONTS = EditorFont.values().map { it.key }.toSet()
     private val SPACINGS = EditorSpacing.values().map { it.key }.toSet()
     private val MODES = ThemeMode.values().map { it.key }.toSet()

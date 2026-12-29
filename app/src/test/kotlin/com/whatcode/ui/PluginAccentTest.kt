@@ -3,6 +3,7 @@ package com.whatcode.ui
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -97,6 +98,17 @@ class PluginAccentTest {
         // The plugin is removed: a saved choice of its accent falls back to Blue.
         AccentRegistry.setExtra(emptyList())
         assertEquals(AccentColor.BLUE, AccentRegistry.from("plugin:a:ocean"))
+    }
+
+    @Test
+    fun theBuiltInThemesAreFoundAndReadable() {
+        for (theme in BuiltInThemes.all) {
+            assertSame(theme, AccentRegistry.from(theme.key))
+            assertNotNull(AccentRegistry.syntaxOf(theme.key))
+            for (light in listOf(true, false)) {
+                assertEquals(emptyList<String>(), AccentFit.problems(AppTheme.buildPalette(light, theme, false), theme.key))
+            }
+        }
     }
 
     @Test

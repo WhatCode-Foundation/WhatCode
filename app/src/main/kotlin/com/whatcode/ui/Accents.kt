@@ -82,6 +82,7 @@ object AccentRegistry {
     /** The colours of code that the accent saved under [key] brings, or null when it brings none (the accents of the app bring none). */
     fun syntaxOf(key: String?): ThemeSyntax? {
         if (key == null || AccentColor.values().any { it.key == key }) return null
+        BuiltInThemes.syntaxOf(key)?.let { return it }
         if (own.any { it.key == key }) return ownSyntax[key]
         return if (extra.any { it.key == key }) syntax[key] else null
     }
@@ -91,5 +92,5 @@ object AccentRegistry {
 
     /** The accent saved under [key]: a built-in one, else one the person added, else one of a plugin that is in force, else Blue. */
     fun from(key: String?): AccentChoice =
-        AccentColor.values().firstOrNull { it.key == key } ?: own.firstOrNull { it.key == key } ?: extra.firstOrNull { it.key == key } ?: AccentColor.BLUE
+        AccentColor.values().firstOrNull { it.key == key } ?: BuiltInThemes.all.firstOrNull { it.key == key } ?: own.firstOrNull { it.key == key } ?: extra.firstOrNull { it.key == key } ?: AccentColor.BLUE
 }

@@ -20,6 +20,8 @@ A row that another choice has turned off is dimmed. Tap it to see why, such as w
 
 Pick **Blue**, **Teal**, **Green**, **Orange**, **Purple** or **Pink**. The accent is used for buttons, switches, links, the cursor, the selection and the status bar. Every accent has a light and a dark shade, so text on it stays easy to read in both themes. Blue is the default.
 
+Under the accents, **Crimson Obsidian** is a full theme that comes with the app: it changes the colors of the screens and the code, with a black dark theme.
+
 A [plugin](../06-plugins/01-using-plugins.md) that holds the `ui.theme` permission can add themes of its own, up to 50 each. They are listed by name under the built-in accents, with the plugin they come from, in a list that scrolls. Choosing one also applies the syntax colors it brings, under any colors you chose yourself in **Syntax colors**. A plugin's accent is moved to the nearest shade that passes the same readability checks as the built-in ones, so a plugin cannot make text unreadable. Its themes are listed only while the plugin is on.
 
 ## Your own themes

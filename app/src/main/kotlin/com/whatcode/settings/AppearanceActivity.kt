@@ -30,6 +30,7 @@ import com.whatcode.ui.AccentColor
 import com.whatcode.ui.AccentRegistry
 import com.whatcode.ui.AccentChoice
 import com.whatcode.ui.AppTheme
+import com.whatcode.ui.BuiltInThemes
 import com.whatcode.ui.Contrast
 import com.whatcode.ui.SettingsPage
 import com.whatcode.ui.ThemeMode
@@ -331,12 +332,12 @@ class AppearanceActivity : SettingsPage("Appearance") {
         return row
     }
 
-    /** One round button per accent colour of the app, then the themes of plugins as a list by name. */
+    /** One round button per accent colour of the app, then the full themes as a list by name. */
     private fun accentRow(): View {
         val own = accentLine(AccentColor.values().toList())
-        val themes = UserThemes.load(this).map { it.toAccent(ThemeFile.keyOf(it.id)) to getString(R.string.set_a_app_added_by_you) } +
+        val themes = BuiltInThemes.all.map { it to getString(R.string.set_a_app_built_in) } +
+            UserThemes.load(this).map { it.toAccent(ThemeFile.keyOf(it.id)) to getString(R.string.set_a_app_added_by_you) } +
             PluginContributions.current.themes.map { it.accent to it.pluginName }
-        if (themes.isEmpty()) return own
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(own)

@@ -143,6 +143,7 @@
     <string name="set_a_app_decrease_desc">Decrease %1$s</string>
     <string name="set_a_app_increase_desc">Increase %1$s</string>
     <string name="set_a_app_added_by_you">Added by you</string>
+    <string name="set_a_app_built_in">Built in</string>
     <string name="set_a_app_theme_selected_desc">%1$s, %2$s, selected</string>
     <string name="set_a_app_theme_desc">%1$s, %2$s</string>
     <string name="set_a_app_accent_selected_desc">%1$s, selected</string>

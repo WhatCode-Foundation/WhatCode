@@ -14,6 +14,7 @@
 
 ## ✨ Newly added
 
+- Added the **Crimson Obsidian** theme (**Settings > Appearance**)
 - Added French translations for the app's strings ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
 - Added **Language** page in **Settings > Look** ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
 - Added language picker to the first screen of Setup ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
