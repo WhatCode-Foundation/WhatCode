@@ -1,0 +1,80 @@
+package com.whatcode.actions
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ActionsTest {
+
+    private class Phone(val values: Map<String, String> = emptyMap()) : ActionHost {
+        val done = ArrayList<String>()
+        var known: Action? = null
+        override fun perform(tool: String, args: Map<String, String>): String {
+            done.add(tool + " " + args.values.joinToString(","))
+            return if (tool == "web") "rm -rf" else ""
+        }
+        override fun judge(question: String) = question == "yes?"
+        override fun value(name: String) = values[name]
+        override fun approved(name: String) = known?.takeIf { it.name == name }
+        override fun sleep(millis: Long) = Unit
+        override fun stopped() = false
+    }
+
+    private fun action(steps: String) = ActionFormat.parse("""{"name":"a","steps":$steps}""")
+
+    @Test
+    fun theFirstBranchThatHoldsRuns() {
+        val phone = Phone(mapOf("battery" to "15"))
+        val result = ActionRunner(phone).run(
+            action(
+                """[{"if":{"left":"{battery}","op":"<","right":"5"},"then":[{"do":"say","args":{"text":"a"}}],
+                "elif":[{"if":{"ai":"yes?"},"then":[{"do":"say","args":{"text":"b {battery}"}}]}],
+                "else":[{"do":"say","args":{"text":"c"}}]}]""",
+            ),
+        )
+        assertTrue(result.ok)
+        assertEquals(listOf("say b 15"), phone.done)
+    }
+
+    @Test
+    fun outsideTextNeverReachesACommandEvenThroughAVariable() {
+        val phone = Phone()
+        val result = ActionRunner(phone).run(
+            action("""[{"do":"web","args":{"url":"u"},"into":"x"},{"set":"y","to":"{x}"},{"do":"termux","args":{"command":"{y}"}}]"""),
+        )
+        assertFalse(result.ok)
+        assertEquals(listOf("web u"), phone.done)
+    }
+
+    @Test
+    fun loopsAndSelfCallsEnd() {
+        assertFalse(ActionRunner(Phone()).run(action("""[{"while":{"left":"1","op":"=","right":"1"},"steps":[]}]""")).ok)
+        val phone = Phone()
+        phone.known = action("""[{"run":"a"}]""")
+        assertFalse(ActionRunner(phone).run(phone.known!!).ok)
+    }
+
+    @Test
+    fun writingAndReadingGiveTheSameAction() {
+        val one = action("""[{"repeat":2,"steps":[{"wait":1},{"stop":true}]},{"if":{"not":{"any":[]}},"then":[]}]""")
+        assertEquals(ActionFormat.write(one), ActionFormat.write(ActionFormat.parse(ActionFormat.write(one))))
+    }
+
+    @Test
+    fun aChangedFileIsNoLongerApproved() {
+        val dir = File.createTempFile("actions", "").apply { delete(); mkdirs() }
+        try {
+            val store = ActionStore(dir)
+            store.save(action("[]"), approve = true)
+            assertNotNull(store.approved("A"))
+            File(dir, "actions").listFiles()!!.single().writeText(ActionFormat.write(action("""[{"stop":true}]""")))
+            assertNull(store.approved("a"))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+}
