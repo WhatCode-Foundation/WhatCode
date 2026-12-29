@@ -160,7 +160,7 @@ object Tweaks {
     fun unlimited(saved: Int): Int = if (saved <= 0) Int.MAX_VALUE else saved
 
     val ACTION_STEPS = limit(Group.ASSISTANT, "action_steps", "Most steps in one action run", "A longer run is stopped", listOf(500, 5_000, 50_000))
-    val ACTION_LOOPS = limit(Group.ASSISTANT, "action_loops", "Most turns of one loop", "For every loop block", listOf(100, 1_000, 10_000))
+    val ACTION_LOOPS = limit(Group.ASSISTANT, "action_loops", "Most turns of one loop", "For repeat and while blocks", listOf(100, 1_000, 10_000))
     val ACTION_DEPTH = limit(Group.ASSISTANT, "action_depth", "Deepest chain of actions", "Actions that run other actions", listOf(5, 20, 50))
     val ACTION_WAIT = limit(Group.ASSISTANT, "action_wait", "Longest single wait", "A longer wait block is shortened to this", listOf(3_600, 86_400), " s")
     val ACTION_COOLDOWN = limit(Group.ASSISTANT, "action_cooldown", "Time between runs from events", "An event that keeps coming starts its action once in this time", listOf(1, 10, 60), " s", default = 10)
