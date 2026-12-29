@@ -134,4 +134,12 @@ class ActionsTest {
         assertFalse(result.ok)
         assertTrue(phone.done.isEmpty())
     }
+
+    @Test
+    fun riskyThingsAreAskedAbout() {
+        assertTrue(ActionRisk.asks("tap", mapOf("text" to "Send"), false))
+        assertFalse(ActionRisk.asks("tap", mapOf("text" to "Settings"), false))
+        assertTrue(ActionRisk.asks("tap", mapOf("text" to "Settings"), true))
+        assertTrue(ActionRisk.asks("termux", emptyMap(), false))
+    }
 }

@@ -6,6 +6,9 @@ import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Spinner
 import android.widget.EditText
 import android.widget.LinearLayout
 import com.whatcode.R
@@ -13,8 +16,6 @@ import com.whatcode.git.GitUi
 import com.whatcode.lsp.Json
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.SettingsPage
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 /**
  * Makes or changes one action, as blocks or as JSON. Both edit the same draft: the action's JSON form held as maps
@@ -131,9 +132,19 @@ class ActionEditorActivity : SettingsPage("Action") {
             val trigger = map(entry)
             val rest = trigger.filterKeys { it != "type" }.entries.joinToString { "${it.key} ${it.value}" }
             block("${trigger["type"]}: $rest", 0) {
-                GitUi.choose(this, null, listOf(getString(R.string.action_delete))) {
-                    triggers.removeAt(i)
-                    render()
+                val labels = listOf(getString(R.string.action_edit), getString(R.string.action_delete))
+                GitUi.choose(this, null, labels) { pick ->
+                    val type = trigger["type"].toString()
+                    if (pick == 1) {
+                        triggers.removeAt(i)
+                        render()
+                    } else {
+                        val keys = ActionCatalog.TRIGGERS.firstOrNull { it.first == type }?.second.orEmpty()
+                        form(getString(ActionCatalog.label(type)), keys, trigger) { values ->
+                            triggers[i] = triggerOf(type, values)
+                            render()
+                        }
+                    }
                 }
             }
         }
@@ -142,23 +153,62 @@ class ActionEditorActivity : SettingsPage("Action") {
             GitUi.choose(this, getString(R.string.action_add_trigger), types.map { getString(ActionCatalog.label(it)) }) { pick ->
                 val (type, keys) = ActionCatalog.TRIGGERS[pick]
                 form(getString(ActionCatalog.label(type)), keys) { values ->
-                    triggers.add(LinkedHashMap<String, Any?>().apply {
-                        put("type", type)
-                        putAll(values.filterValues { it.isNotEmpty() })
-                    })
+                    triggers.add(triggerOf(type, values))
                     render()
                 }
             }
         }
     }
 
-    /** One text field for each of [keys], with what each may hold as its hint. */
+    private fun triggerOf(type: String, values: Map<String, String>) = LinkedHashMap<String, Any?>().apply {
+        put("type", type)
+        putAll(values.filterValues { it.isNotEmpty() })
+    }
+
+    /** One row for each of [keys]: a drop-down of ready values with "Custom…", or a text field where there are none. */
     private fun form(title: String, keys: List<Pair<String, Int>>, start: Map<*, *> = emptyMap<String, String>(), done: (Map<String, String>) -> Unit) {
         if (keys.isEmpty()) return done(emptyMap())
-        val fields = keys.map { Triple(getString(it.second), start[it.first]?.toString().orEmpty(), false) }
-        GitUi.ask(this, title, fields, getString(R.string.common_save)) { got ->
-            done(keys.indices.associate { keys[it].first to got[it].trim() })
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
         }
+        val values = keys.map<Pair<String, Int>, () -> String> { (key, hint) ->
+            val old = start[key]?.toString().orEmpty()
+            val field = EditText(this).apply {
+                this.hint = getString(hint)
+                setText(old)
+                setTextColor(colorText)
+                setHintTextColor(colorMuted)
+            }
+            val presets = ActionPresets.of(this, hint)
+            column.addView(muted(getString(hint)))
+            if (presets == null) {
+                column.addView(field)
+                return@map { field.text.toString().trim() }
+            }
+            val choices = if (old in presets || old.isEmpty()) presets else listOf(old) + presets
+            val labels = choices.map { it.ifEmpty { getString(R.string.action_any) } } + getString(R.string.action_custom)
+            val spinner = Spinner(this)
+            spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+            spinner.setSelection(choices.indexOf(old).coerceAtLeast(0))
+            spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                    field.visibility = if (position == choices.size) android.view.View.VISIBLE else android.view.View.GONE
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            }
+            column.addView(spinner)
+            column.addView(field)
+            return@map { choices.getOrNull(spinner.selectedItemPosition) ?: field.text.toString().trim() }
+        }
+        val dialog = AppTheme.dialogBuilder(this)
+            .setTitle(title)
+            .setView(android.widget.ScrollView(this).apply { addView(column) })
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.common_save) { _, _ -> done(keys.indices.associate { keys[it].first to values[it]() }) }
+            .show()
+        AppTheme.styleDialog(dialog, this)
     }
 
     private fun phoneStep(put: (String, Map<String, String>, String) -> Unit) {
@@ -186,13 +236,13 @@ class ActionEditorActivity : SettingsPage("Action") {
                                 if (pick == 1) {
                                     others.removeAt(i)
                                     render()
-                                } else editCondition { branch["if"] = it }
+                                } else editCondition(branch["if"]) { branch["if"] = it }
                             }
                         }
                         blocks(list(branch, "then"), depth + 1)
                     }
                     block(getString(R.string.action_add_else_if), depth) {
-                        editCondition { others.add(mutableMapOf<String, Any?>("if" to it, "then" to mutableListOf<Any?>())) }
+                        editCondition(null) { others.add(mutableMapOf<String, Any?>("if" to it, "then" to mutableListOf<Any?>())) }
                     }
                     block(getString(R.string.action_else), depth, null)
                     blocks(list(step, "else"), depth + 1)
@@ -242,9 +292,9 @@ class ActionEditorActivity : SettingsPage("Action") {
             }
             when (pick) {
                 0 -> ask(getString(R.string.action_request_hint), "") { put("do" to "ask", "args" to mutableMapOf<String, Any?>("request" to it)) }
-                1 -> editCondition { put("if" to it, "then" to mutableListOf<Any?>(), "elif" to mutableListOf<Any?>(), "else" to mutableListOf<Any?>()) }
+                1 -> editCondition(null) { put("if" to it, "then" to mutableListOf<Any?>(), "elif" to mutableListOf<Any?>(), "else" to mutableListOf<Any?>()) }
                 2 -> number(R.string.action_times, TIMES) { put("repeat" to it, "steps" to mutableListOf<Any?>()) }
-                3 -> editCondition { put("while" to it, "steps" to mutableListOf<Any?>()) }
+                3 -> editCondition(null) { put("while" to it, "steps" to mutableListOf<Any?>()) }
                 4 -> number(R.string.action_seconds, SECONDS) { put("wait" to it) }
                 5 -> askTwo(R.string.action_variable_hint, "", R.string.action_value_hint, "") { a, b -> put("set" to a.trim(), "to" to b) }
                 6 -> chooseAction { put("run" to it) }
@@ -269,8 +319,8 @@ class ActionEditorActivity : SettingsPage("Action") {
                     ?: return GitUi.toast(this, getString(R.string.action_edit_as_json))
                 form(getString(ActionCatalog.label(tool)), keys, args) { values -> change("args", LinkedHashMap<String, Any?>(values)) }
             }
-            "if" in step -> editCondition { change("if", it) }
-            "while" in step -> editCondition { change("while", it) }
+            "if" in step -> editCondition(step["if"]) { change("if", it) }
+            "while" in step -> editCondition(step["while"]) { change("while", it) }
             "repeat" in step -> number(R.string.action_times, TIMES) { change("repeat", it) }
             "wait" in step -> number(R.string.action_seconds, SECONDS) { change("wait", it) }
             "set" in step -> askTwo(R.string.action_variable_hint, step["set"]?.toString().orEmpty(), R.string.action_value_hint, step["to"]?.toString().orEmpty()) { a, b ->
@@ -281,21 +331,85 @@ class ActionEditorActivity : SettingsPage("Action") {
         }
     }
 
-    /** One comparison or one question for the AI. Joined conditions (all, any, not) are written in the JSON view. */
-    private fun editCondition(done: (MutableMap<String, Any?>) -> Unit) {
-        val kinds = listOf(getString(R.string.action_compare), getString(R.string.action_ask_ai))
+    /** Changes [current], or makes a new condition when there is none. Groups can hold groups. */
+    private fun editCondition(current: Any? = null, done: (MutableMap<String, Any?>) -> Unit) {
+        if (current == null) return newCondition(done)
+        // A copy, so that leaving the dialog half way changes nothing.
+        val condition = mutable(map(current))
+        if ("all" in condition || "any" in condition) return group(condition, done)
+        val labels = listOf(R.string.action_change, R.string.action_and, R.string.action_or, R.string.action_not).map { getString(it) }
+        GitUi.choose(this, ActionBlocks.condition(condition), labels) { pick ->
+            when (pick) {
+                0 -> newCondition(done)
+                1 -> group(mutableMapOf<String, Any?>("all" to mutableListOf<Any?>(condition)), done)
+                2 -> group(mutableMapOf<String, Any?>("any" to mutableListOf<Any?>(condition)), done)
+                // Choosing "not" on one that is already negated takes the negation off.
+                else -> {
+                    done(if ("not" in condition) map(condition["not"]) else mutableMapOf<String, Any?>("not" to condition))
+                    render()
+                }
+            }
+        }
+    }
+
+    private fun newCondition(done: (MutableMap<String, Any?>) -> Unit) {
+        val kinds = listOf(R.string.action_compare, R.string.action_ask_ai, R.string.action_all, R.string.action_any_of, R.string.action_not).map { getString(it) }
         GitUi.choose(this, getString(R.string.action_condition), kinds) { pick ->
-            if (pick == 1) {
-                ask(getString(R.string.action_question_hint), "") { done(mutableMapOf<String, Any?>("ai" to it)) }
-            } else {
-                ask(getString(R.string.action_left_hint), "") { left ->
-                    GitUi.choose(this, left, ActionFormat.OPERATORS) { op ->
-                        val operator = ActionFormat.OPERATORS[op]
-                        fun finishWith(right: String) {
-                            done(mutableMapOf<String, Any?>("left" to left, "op" to operator, "right" to right))
-                            render()
+            when (pick) {
+                0 -> compare(done)
+                1 -> ask(getString(R.string.action_question_hint), "") { done(mutableMapOf<String, Any?>("ai" to it)) }
+                2 -> newCondition { group(mutableMapOf<String, Any?>("all" to mutableListOf<Any?>(it)), done) }
+                3 -> newCondition { group(mutableMapOf<String, Any?>("any" to mutableListOf<Any?>(it)), done) }
+                else -> newCondition {
+                    done(mutableMapOf<String, Any?>("not" to it))
+                    render()
+                }
+            }
+        }
+    }
+
+    private fun compare(done: (MutableMap<String, Any?>) -> Unit) {
+        ask(getString(R.string.action_left_hint), "") { left ->
+            GitUi.choose(this, left, ActionFormat.OPERATORS) { op ->
+                val operator = ActionFormat.OPERATORS[op]
+                fun finishWith(right: String) {
+                    done(mutableMapOf<String, Any?>("left" to left, "op" to operator, "right" to right))
+                    render()
+                }
+                if (operator == "empty") finishWith("") else ask(getString(R.string.action_value_hint), "") { finishWith(it) }
+            }
+        }
+    }
+
+    /** The list of an "all" or "any": tap one to change or remove it, then "Use these". */
+    private fun group(condition: MutableMap<String, Any?>, done: (MutableMap<String, Any?>) -> Unit) {
+        val key = if ("all" in condition) "all" else "any"
+        val parts = list(condition, key)
+        val labels = parts.map { ActionBlocks.condition(it) } + listOf(
+            getString(R.string.action_add_condition),
+            getString(if (key == "all") R.string.action_to_any else R.string.action_to_all),
+            getString(R.string.action_use_these),
+        )
+        GitUi.choose(this, getString(if (key == "all") R.string.action_all else R.string.action_any_of), labels) { pick ->
+            when (pick - parts.size) {
+                0 -> newCondition {
+                    parts.add(it)
+                    group(condition, done)
+                }
+                1 -> group(mutableMapOf<String, Any?>((if (key == "all") "any" else "all") to parts), done)
+                2 -> {
+                    done(condition)
+                    render()
+                }
+                else -> GitUi.choose(this, null, listOf(getString(R.string.action_edit), getString(R.string.action_delete))) { what ->
+                    if (what == 1) {
+                        parts.removeAt(pick)
+                        group(condition, done)
+                    } else {
+                        editCondition(parts[pick]) {
+                            parts[pick] = it
+                            group(condition, done)
                         }
-                        if (operator == "empty") finishWith("") else ask(getString(R.string.action_value_hint), "") { finishWith(it) }
                     }
                 }
             }
@@ -361,26 +475,11 @@ class ActionEditorActivity : SettingsPage("Action") {
         } catch (e: ActionFormat.Invalid) {
             return GitUi.toast(this, e.message.orEmpty())
         }
-        ActionEngine.start(this, action, before = { label -> goOn(label) })
-    }
-
-    /** Called on the run's thread; waits for the person's answer. */
-    private fun goOn(label: String): Boolean {
-        val latch = CountDownLatch(1)
-        var go = false
-        runOnUiThread {
-            if (isDestroyed || isFinishing) return@runOnUiThread latch.countDown()
-            val dialog = AppTheme.dialogBuilder(this)
-                .setTitle(R.string.action_next)
-                .setMessage(label)
-                .setPositiveButton(R.string.action_step_on) { _, _ -> go = true }
-                .setNegativeButton(R.string.action_stop, null)
-                .setOnDismissListener { latch.countDown() }
-                .show()
-            AppTheme.styleDialog(dialog, this)
-        }
-        // A screen that goes away without answering ends the test.
-        return latch.await(10, TimeUnit.MINUTES) && go
+        val app = applicationContext
+        val title = getString(R.string.action_next)
+        ActionEngine.start(this, action, before = { label ->
+            ActionPrompt.ask(app, title, label) { false }
+        })
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

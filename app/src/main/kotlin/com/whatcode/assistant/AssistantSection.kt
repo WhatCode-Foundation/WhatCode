@@ -205,6 +205,7 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
                 ActionEditorActivity.fromTemplate(activity, templates[it].second)
             }
         })
+        body.put(button(activity.getString(R.string.action_import)) { importAction() })
         body.put(button(activity.getString(R.string.action_history)) { history() })
         for (action in actions.all()) {
             val detail = if (actions.approved(action.name) == null) activity.getString(R.string.action_needs_approval) else ActionBlocks.outline(action)
@@ -232,6 +233,17 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
                     ActionAlarms.sync(activity)
                 }
             }
+        }
+    }
+
+    private fun importAction() {
+        val clip = activity.getSystemService(android.content.ClipboardManager::class.java).primaryClip
+        val pasted = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()?.trim().orEmpty()
+        val field = Triple(activity.getString(R.string.action_import_hint), if (pasted.startsWith("{")) pasted else "", false)
+        GitUi.ask(activity, activity.getString(R.string.action_import), listOf(field), activity.getString(R.string.common_save), multiline = true) {
+            runCatching { ActionFormat.parse(it[0]) }
+                .onSuccess { action -> ActionEditorActivity.fromTemplate(activity, ActionFormat.write(action)) }
+                .onFailure { e -> GitUi.toast(activity, e.message.orEmpty()) }
         }
     }
 

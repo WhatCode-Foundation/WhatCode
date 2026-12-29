@@ -19,7 +19,6 @@ import android.provider.Settings
 import com.whatcode.R
 import com.whatcode.assistant.AssistService
 import com.whatcode.assistant.PersonalTools
-import com.whatcode.assistant.PhoneActions
 import com.whatcode.assistant.Speaker
 import com.whatcode.assistant.Web
 import com.whatcode.terminal.TermuxBridge
@@ -62,7 +61,7 @@ class ActionPhone(
         }
     }
 
-    private fun screen(): ActionAccess {
+    fun screen(): ActionAccess {
         check(!context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) { "The phone is locked." }
         return ActionAccess.running ?: error("Turn on accessibility for actions first.")
     }
@@ -76,10 +75,8 @@ class ActionPhone(
     }
 
     private fun ask(request: String): String {
-        val app = PhoneActions.openRequest(request)
-        if (app != null) return PersonalTools.openNamed(context, app)
-        val answer = ActionWords.model(context, "Answer in a few short sentences of plain text. You cannot operate the phone here.", request)
-        notify(context, answer)
+        val answer = ActionAgent(context, this, halted).carryOut(request)
+        if (answer.isNotBlank()) notify(context, answer)
         return answer
     }
 
@@ -116,7 +113,7 @@ class ActionPhone(
 
     override fun stopped() = halted()
 
-    override fun step(label: String): Boolean = before?.invoke(label) ?: true
+    override fun step(label: String): Boolean = before?.invoke(label)?.let { it && !halted() } ?: true
 
     companion object {
         private const val CHANNEL = "actions"

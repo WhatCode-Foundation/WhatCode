@@ -106,4 +106,18 @@
     <string name="action_template_morning">Morning notification</string>
     <string name="action_template_read">Read messages aloud</string>
     <string name="action_share">Share as text</string>
+    <string name="action_any">Any</string>
+    <string name="action_change">Change</string>
+    <string name="action_and">Add an “and”</string>
+    <string name="action_or">Add an “or”</string>
+    <string name="action_not">Not</string>
+    <string name="action_all">All of these</string>
+    <string name="action_any_of">Any of these</string>
+    <string name="action_add_condition">+ Add condition</string>
+    <string name="action_to_any">Switch to any</string>
+    <string name="action_to_all">Switch to all</string>
+    <string name="action_use_these">Use these</string>
+    <string name="action_allow_step">Allow %1$s?</string>
+    <string name="action_import">Import an action</string>
+    <string name="action_import_hint">Paste the action</string>
 </resources>

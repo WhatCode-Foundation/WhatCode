@@ -50,6 +50,27 @@ class ActionAccess : AccessibilityService() {
         if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, value)) error("The text could not be typed.")
     }
 
+    /** The words on screen, one thing a line. Passwords are left out. */
+    fun read(): String {
+        val lines = StringBuilder()
+        find { node ->
+            val words = if (node.isPassword) "(hidden)" else says(node)
+            if (words.isNotEmpty() || node.isEditable) {
+                val kind = if (node.isEditable) "field" else if (node.isClickable) "button" else "text"
+                if (lines.length < 6_000) lines.append(kind).append(": ").append(words.replace('\n', ' ').take(120)).append('\n')
+            }
+            false
+        }
+        return lines.toString().ifEmpty { "Nothing readable is on screen." }
+    }
+
+    fun scroll(direction: String) {
+        val action = if (direction.trim().lowercase() == "up") AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        else AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+        val list = find { it.isScrollable } ?: error("Nothing on screen scrolls.")
+        if (!list.performAction(action)) error("It cannot scroll further.")
+    }
+
     fun press(button: String) {
         val action = when (button.trim().lowercase()) {
             "back" -> GLOBAL_ACTION_BACK

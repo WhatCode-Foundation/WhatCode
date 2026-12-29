@@ -72,6 +72,7 @@ class ActionReceiver : BroadcastReceiver() {
         val name = intent.getStringExtra(NAME).orEmpty()
         when (intent.action) {
             STOP -> ActionEngine.stop(name)
+            ANSWER -> ActionPrompt.answer(intent.getIntExtra(ID, 0), intent.getBooleanExtra(YES, false))
             TIME -> {
                 Actions.of(context).approved(name)?.let { ActionEngine.start(context, it) }
                 ActionAlarms.sync(context)
@@ -82,6 +83,9 @@ class ActionReceiver : BroadcastReceiver() {
 
     companion object {
         const val NAME = "name"
+        const val ID = "id"
+        const val YES = "yes"
+        const val ANSWER = "com.whatcode.action.ANSWER"
         const val STOP = "com.whatcode.action.STOP"
         const val TIME = "com.whatcode.action.TIME"
     }
