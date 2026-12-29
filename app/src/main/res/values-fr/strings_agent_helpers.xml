@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agent_bg_channel">Agent au travail</string>
+    <string name="agent_bg_channel_notice">L\'agent a besoin de vous ou a terminé</string>
+    <string name="agent_bg_working">L\'agent travaille</string>
+    <string name="agent_bg_needs_you">L\'agent attend votre réponse</string>
+    <string name="agent_bg_finished">L\'agent a terminé</string>
+    <string name="agent_helpers">Assistants</string>
+    <string name="agent_helpers_none">Aucun assistant dans cette session pour l\'instant.</string>
+    <string name="agent_helpers_working">Assistants au travail : %1$d</string>
+    <string name="agent_helper_waiting">En attente du modèle</string>
+    <string name="agent_helper_receiving_count">Rédaction de la réponse, %1$d caractères jusqu\'ici</string>
+    <string name="agent_helper_quiet">Rien n\'est encore arrivé. Le modèle est peut-être lent ou occupé ; vous pouvez arrêter cet assistant.</string>
+    <string name="agent_helper_switched">%1$s n\'a rien envoyé à temps, cet assistant utilise donc maintenant %2$s.</string>
+    <string name="agent_helper_done">Terminé</string>
+    <string name="agent_helper_failed">Échec</string>
+    <string name="agent_helper_was_stopped">Arrêté</string>
+    <string name="agent_helper_task">Tâche</string>
+    <string name="agent_helper_steps">Étapes</string>
+    <string name="agent_helper_report">Rapport</string>
+    <string name="agent_helper_screenshots">Captures d\'écran enregistrées : %1$d</string>
+    <string name="agent_helper_approval">En attente de votre approbation</string>
+    <string name="agent_helper_line">%1$s · %2$s · %3$d s · %4$d jetons</string>
+    <string name="agent_helper_stopped">L\'utilisateur a arrêté cet assistant.</string>
+    <string name="agent_helper_from">De %1$s</string>
+    <string name="agent_helper_switched_missing">Le service n\'a pas trouvé %1$s, cet assistant utilise donc maintenant %2$s.</string>
+    <string name="agent_helper_tokens">%1$d jetons</string>
+</resources>

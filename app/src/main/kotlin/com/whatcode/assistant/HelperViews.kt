@@ -214,7 +214,7 @@ object HelperViews {
             now.text = state(activity, record)
             about.text = listOf(
                 record.model.substringAfterLast('/'),
-                if (record.tokens > 0) "${record.tokens} tokens" else "",
+                if (record.tokens > 0) activity.getString(R.string.agent_helper_tokens, record.tokens) else "",
                 record.reason,
             ).filter { it.isNotEmpty() }.joinToString(" \u00b7 ")
             about.visibility = if (about.text.isEmpty()) View.GONE else View.VISIBLE

@@ -14,4 +14,12 @@
     <string name="agent_config">Hooks, helpers and MCP</string>
     <string name="agent_config_bad">The hooks, helpers and MCP settings are not used: %1$s</string>
     <string name="agent_mcp_failed">The MCP server %1$s is not used: %2$s</string>
+    <string name="agent_cfg_after_edit">An after_edit hook is {\"files\": ..., \"command\": ...}.</string>
+    <string name="agent_cfg_before_commit">before_commit is a list of commands.</string>
+    <string name="agent_cfg_helper_taken">The helper name %1$s is taken.</string>
+    <string name="agent_cfg_helper_shape">Helper %1$s is {\"instructions\": ..., \"tools\": [...]}.</string>
+    <string name="agent_cfg_server_url_or_cmd">Server %1$s needs a url or a command, not both.</string>
+    <string name="agent_err_needs_builtin_terminal">It needs the built-in terminal.</string>
+    <string name="agent_err_hook_failed">The hook \"%1$s\" failed, so the command did not run:\n%2$s</string>
+    <string name="agent_mcp_use_tool">Use %1$s: %2$s</string>
 </resources>

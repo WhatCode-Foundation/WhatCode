@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gh_page_issues">Tickets</string>
+    <string name="gh_page_actions">Actions</string>
+    <string name="gh_page_releases">Versions</string>
+    <string name="gh_page_notices">Notifications</string>
+    <string name="gh_choose_repo">Choisir un dépôt</string>
+    <string name="gh_search">Rechercher des dépôts</string>
+    <string name="gh_editor_remote">Utiliser le dépôt distant du dossier de l\'éditeur</string>
+    <string name="gh_only_github">Cette page est réservée aux dépôts GitHub.</string>
+    <string name="gh_nothing">Rien ici.</string>
+    <string name="gh_new_issue">Nouveau ticket…</string>
+    <string name="gh_comment">Commenter</string>
+    <string name="gh_close_issue">Fermer le ticket</string>
+    <string name="gh_close_confirm">Fermer #%1$d ?</string>
+    <string name="gh_failed_log">Journal d\'échec</string>
+    <string name="gh_no_failed_job">Aucune tâche de cette exécution n\'a échoué.</string>
+    <string name="gh_rerun">Relancer</string>
+    <string name="gh_rerun_failed">Relancer les échecs</string>
+    <string name="gh_cancel_run">Annuler l\'exécution</string>
+    <string name="gh_new_release">Nouveau brouillon de version…</string>
+    <string name="gh_tag">Étiquette</string>
+    <string name="gh_name">Nom</string>
+    <string name="gh_notes">Notes</string>
+    <string name="gh_files">Fichiers</string>
+    <string name="gh_draft">brouillon</string>
+    <string name="gh_prerelease">préversion</string>
+    <string name="gh_mark_read">Marquer comme lu</string>
+    <string name="gh_from_branch_field">Depuis la branche</string>
+    <string name="gh_done">Terminé.</string>
+</resources>

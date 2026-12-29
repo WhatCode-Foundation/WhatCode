@@ -2,6 +2,7 @@
 <resources>
     <string name="setup_welcome_title">Set up WhatCode</string>
     <string name="setup_welcome_note">Choose the tools you want. You can change everything later in Settings &gt; Tools.</string>
+    <string name="setup_language_title">Language</string>
     <string name="setup_skip">Skip setup</string>
     <string name="setup_start">Start</string>
     <string name="setup_next">Next</string>

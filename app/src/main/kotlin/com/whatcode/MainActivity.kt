@@ -186,6 +186,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : Activity(), AssistantApp {
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.whatcode.ui.AppLocale.wrap(newBase))
+    }
+
     companion object {
         private const val EXTRA_ASSISTANT = "open_assistant"
 

@@ -278,7 +278,7 @@ class RegistryView(
         background = AppTheme.pressable(activity, palette.surface, palette.ripple, 12f, palette.outline)
         contentDescription = "${entry.name}. ${entry.permissionSummary()}"
         addView(text(entry.name, 15f, palette.text, bold = true))
-        addView(text(entry.byline(), 12f, palette.muted))
+        addView(text(context.ui(entry.byline()), 12f, palette.muted))
         if (entry.description.isNotEmpty()) addView(text(entry.description, 13f, palette.text).apply { maxLines = 3; setPadding(0, dp(4), 0, 0) })
         addView(text(entry.permissionSummary(), 12f, palette.muted).apply { setPadding(0, dp(4), 0, 0) })
         if (entry.stale) addView(text(activity.getString(R.string.plg_reg_stale_short), 12f, palette.accent))
@@ -300,7 +300,7 @@ class RegistryView(
         addView(PluginTile.of(activity, palette, entry.name), params(dp(44), dp(44), right = 14))
         val labels = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         labels.addView(text(entry.name, 16f, palette.text, bold = true))
-        labels.addView(text(entry.byline(), 12f, palette.muted).apply { setPadding(0, dp(1), 0, 0) })
+        labels.addView(text(context.ui(entry.byline()), 12f, palette.muted).apply { setPadding(0, dp(1), 0, 0) })
         if (entry.description.isNotEmpty()) {
             labels.addView(text(entry.description, 13f, palette.text).apply {
                 maxLines = 2
@@ -346,7 +346,7 @@ class RegistryView(
         }
         body.addView(back)
         body.addView(text(entry.name, 20f, palette.text, bold = true))
-        body.addView(text(entry.byline(), 13f, palette.muted).apply { setPadding(0, 0, 0, dp(8)) })
+        body.addView(text(activity.ui(entry.byline()), 13f, palette.muted).apply { setPadding(0, 0, 0, dp(8)) })
         if (entry.description.isNotEmpty()) body.addView(text(entry.description, 14f, palette.text).apply { setTextIsSelectable(true) })
         if (entry.tags.isNotEmpty()) body.addView(text(entry.tags.joinToString("  ·  "), 12f, palette.muted).apply { setPadding(0, dp(6), 0, 0) })
         if (entry.stale) {
@@ -447,7 +447,7 @@ class RegistryView(
         head.addView(PluginTile.of(activity, palette, entry.name, 56), params(dp(56), dp(56), right = 16))
         val who = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         who.addView(text(entry.name, 22f, palette.text, bold = true))
-        who.addView(text(entry.byline(), 13f, palette.muted).apply { setPadding(0, dp(2), 0, 0) })
+        who.addView(text(activity.ui(entry.byline()), 13f, palette.muted).apply { setPadding(0, dp(2), 0, 0) })
         head.addView(who, LinearLayout.LayoutParams(0, wrap, 1f))
         body.addView(head, params(fill, wrap, top = 4, bottom = 12))
 

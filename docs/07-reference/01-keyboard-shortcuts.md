@@ -56,7 +56,7 @@ See [Tabs](../02-editing/06-tabs.md) and [Autosave](../02-editing/05-autosave.md
 
 | Shortcut | Action |
 | --- | --- |
-| **Ctrl+F** or **Ctrl+H** | Find and replace |
+| **Ctrl+F** / **Ctrl+H** | Find / find and replace |
 | **Ctrl+G** | Go to line |
 | **Ctrl+O** | Go to symbol |
 | **Ctrl+B** | Add or remove a bookmark |

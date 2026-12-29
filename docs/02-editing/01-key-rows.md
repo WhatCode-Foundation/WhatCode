@@ -117,7 +117,7 @@ Open **⋮ > Settings** and tap **Code editor** under **Tools**, then **Key Edit
 
 - **↑** and **↓** move a key one place. Long-press either to send the key to the start or the end of the row.
 - **×** removes a key.
-- **Add key** opens a panel under the row. Type any text or symbol, such as `=>` or `->`, and tap **Add** to get a custom text key (stored as `t:<text>`). Or pick from the 56 built-in keys (42 actions and 14 text tools), including the modifiers and the tools above. New keys go at the end of the row, and the panel stays open until you tap **Done** or **Close add panel**.
+- **Add key** opens a panel under the row. Type any text or symbol, such as `=>` or `->`, and tap **Add** to get a custom text key (stored as `t:<text>`). Or pick from the 57 built-in keys (43 actions and 14 text tools), including the modifiers and the tools above. New keys go at the end of the row, and the panel stays open until you tap **Done** or **Close add panel**.
 - **Return to default** next to **Add key** puts that one row back to its default keys. Tap it twice to confirm.
 - **Return both rows to default** at the bottom of the page does the same for both rows. It asks you to confirm first.
 - A row can hold up to 60 keys.

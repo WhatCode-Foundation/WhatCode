@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Review bar & controller -->
+    <string name="asst_review_prev">Précédent</string>
+    <string name="asst_review_next">Suivant</string>
+    <string name="asst_review_accept_hunk">Accepter le bloc</string>
+    <string name="asst_review_reject_hunk">Rejeter le bloc</string>
+    <string name="asst_review_accept_all">Tout accepter</string>
+    <string name="asst_review_revert">Annuler</string>
+    <string name="asst_review_none">Il n\'y a aucune modification proposée</string>
+    <string name="asst_review_none_short">Aucune modification proposée</string>
+    <string name="asst_review_stale">%1$s a changé depuis cette proposition, elle ne peut donc pas être appliquée</string>
+    <string name="asst_review_done">%1$s : terminé. %2$d fichier(s) encore en attente</string>
+    <string name="asst_review_new_file">Nouveau fichier %1$s. %2$d fichier(s) en attente</string>
+    <string name="asst_review_change_of">%1$s : modification %2$d sur %3$d. %4$d fichier(s) en attente</string>
+    <string name="asst_review_create_title">Créer %1$s ?</string>
+    <string name="asst_review_reject">Rejeter</string>
+    <string name="asst_review_later">Plus tard</string>
+    <string name="asst_review_not_applied_list">Non appliquées, le fichier a changé ou ne peut pas être modifié : %1$s</string>
+    <string name="asst_review_nothing_accepted">Rien n\'a été accepté</string>
+    <string name="asst_review_not_reverted_list">Non annulées, le fichier a changé depuis : %1$s</string>
+    <string name="asst_review_not_applied">Non appliquée : le fichier a changé depuis cette proposition ou ne peut pas être modifié</string>
+    <string name="asst_review_discard_title">Abandonner les modifications non acceptées ?</string>
+    <string name="asst_review_discard_msg">%1$d fichier(s) ont encore des modifications en attente.</string>
+    <string name="asst_review_discard">Abandonner</string>
+    <string name="asst_review_keep_reviewing">Continuer la vérification</string>
+
+    <!-- Editor assistant -->
+    <string name="asst_cmd_explain">Assistant : expliquer la sélection</string>
+    <string name="asst_cmd_fix">Assistant : corriger un problème</string>
+    <string name="asst_cmd_local">Assistant : utiliser un serveur sur ce téléphone</string>
+    <string name="asst_cmd_review">Assistant : vérifier les modifications proposées</string>
+    <string name="asst_select_code_first">Sélectionnez d\'abord du code</string>
+    <string name="asst_open_file_first_problem">Ouvrez d\'abord ce fichier afin de pouvoir lire les lignes autour du problème</string>
+
+    <!-- Agent voice -->
+    <string name="asst_voice_allow_mic">Autorisez le microphone, puis appuyez à nouveau sur Voix</string>
+    <string name="asst_voice_no_service">Ce téléphone ne dispose d\'aucun service de reconnaissance vocale</string>
+    <string name="asst_voice_need_approval">J\'ai besoin de votre approbation à l\'écran.</string>
+    <string name="asst_voice_paused_nothing">En pause : rien n\'a été entendu</string>
+
+    <!-- Dictation -->
+    <string name="asst_dict_speak">Parler</string>
+    <string name="asst_dict_start_desc">Commencer l\'écoute</string>
+    <string name="asst_dict_stop_desc">Arrêter l\'écoute</string>
+    <string name="asst_dict_close_desc">Fermer la dictée</string>
+    <string name="asst_dict_cmd_mode">Dictée : basculer entre prose naturelle et code</string>
+    <string name="asst_dict_toast_mode">Dictée : %1$s</string>
+    <string name="asst_dict_tap_speak">Appuyez sur Parler et parlez.</string>
+    <string name="asst_dict_mic_denied">Le microphone n\'est pas autorisé. Vous pouvez l\'autoriser dans les paramètres Android de WhatCode.</string>
+    <string name="asst_dict_mode_code">code</string>
+    <string name="asst_dict_mode_prose">prose naturelle</string>
+    <string name="asst_dict_label_code">Code</string>
+    <string name="asst_dict_label_prose">Prose</string>
+    <string name="asst_dict_mode_desc">Dictée en %1$s. Appuyez pour changer</string>
+    <string name="asst_dict_open_file_first">Ouvrez d\'abord un fichier.</string>
+    <string name="asst_dict_read_only">Ce fichier est en lecture seule.</string>
+    <string name="asst_dict_listening_local">Écoute sur ce téléphone</string>
+    <string name="asst_dict_listening_net">Écoute en cours. Le service vocal du téléphone peut utiliser le réseau.</string>
+    <string name="asst_dict_heard">Entendu : %1$s</string>
+    <string name="asst_dict_nothing_heard">Rien n\'a été entendu. Appuyez sur Parler pour réessayer.</string>
+    <string name="asst_dict_needs_net">La reconnaissance vocale nécessite le réseau ici. Une langue hors ligne peut être téléchargée dans les paramètres vocaux d\'Android.</string>
+    <string name="asst_dict_no_mic_perm">Le service vocal n\'est pas autorisé à utiliser le microphone.</string>
+    <string name="asst_dict_audio_err">Impossible de lire le microphone.</string>
+    <string name="asst_dict_err">La reconnaissance vocale n\'a pas fonctionné (erreur %1$d). Appuyez sur Parler pour réessayer.</string>
+    <string name="asst_dict_file_changed">Le fichier a changé, rien n\'a donc été saisi : %1$s</string>
+
+    <!-- Inline suggest -->
+    <string name="asst_inline_dismiss_desc">Ignorer la suggestion</string>
+    <string name="asst_inline_failed">Aucune suggestion : %1$s</string>
+    <string name="asst_inline_request_failed">la requête a échoué</string>
+
+    <!-- Cards -->
+    <string name="asst_card_ask_hint">Posez une question ou dites quoi faire</string>
+    <string name="asst_card_always_accept">Toujours accepter</string>
+    <string name="asst_card_stop_task">Arrêter la tâche</string>
+    <string name="asst_card_perm_needed">Autorisation nécessaire</string>
+    <string name="asst_card_always_covers">« Toujours accepter » couvre : %1$s</string>
+    <string name="asst_card_asked_every_time">La confirmation vous est demandée à chaque fois pour ceci.</string>
+    <string name="asst_card_own_answer_hint">Ou écrivez votre propre réponse</string>
+    <string name="asst_card_skip">Passer</string>
+    <string name="asst_card_next">Suivant</string>
+    <string name="asst_card_question_title">Question de l\'assistant</string>
+    <string name="asst_card_question_count">Question %1$d sur %2$d</string>
+
+    <!-- Overlay -->
+    <string name="asst_screenshot">Envoyer une image lorsqu\'il n\'y a pas de texte</string>
+    <string name="asst_screenshot_note">Lorsqu\'une application ne partage aucun texte, une capture d\'écran est envoyée à votre service d\'IA avec votre demande. Elle peut contenir tout ce qui est visible. Le modèle doit accepter les images.</string>
+    <string name="asst_phone_title">Assistant au-dessus des autres applications (Bêta)</string>
+    <string name="asst_phone_note">Appelez-le au-dessus de n\'importe quelle application pour poser une question sur l\'écran.</string>
+    <string name="asst_phone_disclosure">WhatCode peut être l\'assistant de votre téléphone. Lorsque vous l\'appelez et posez une question, il envoie le texte à l\'écran, ou ce que vous avez entouré, avec votre demande au service d\'assistant que vous avez configuré. Les champs de mot de passe sont exclus. Si vous dictez une demande, le service vocal de votre téléphone la convertit en texte. Il demande avant d\'ouvrir une application, sauf si vous désactivez cette option. Choisissez WhatCode comme application d\'assistant numérique sur l\'écran suivant.</string>
+    <string name="asst_phone_agree">Accepter</string>
+    <string name="asst_phone_intro">Assistant. Demandez de l\'aide sur ce qui est affiché à l\'écran.</string>
+    <string name="asst_phone_hint">Demander à WhatCode</string>
+    <string name="asst_phone_hint_circle">Demander à propos de ce que vous avez entouré</string>
+    <string name="asst_phone_explain">Expliquez ceci.</string>
+    <string name="asst_phone_auto">Ouvrir les applications sans demander</string>
+    <string name="asst_phone_auto_note">Ouvre automatiquement l\'application ou le site web que vous nommez.</string>
+    <string name="asst_phone_ask">Demander</string>
+    <string name="asst_phone_circle">Entourer</string>
+    <string name="asst_phone_stop">Arrêter</string>
+    <string name="asst_phone_allow">Autoriser</string>
+    <string name="asst_phone_no_step">Je ne peux rien faire de plus ici.</string>
+    <string name="asst_phone_too_many">Arrêté après trop d\'étapes.</string>
+    <string name="asst_phone_open">Ouvrir %1$s ?</string>
+    <string name="asst_bubble_group">BULLE</string>
+    <string name="asst_orb_show">Afficher la bulle</string>
+    <string name="asst_orb_show_note">Faites glisser la bulle sur le X pour la retirer.</string>
+    <string name="asst_orb_hide">Masquer la bulle</string>
+    <string name="asst_orb_hidden">Bulle masquée. Ramenez-la depuis la palette de commandes ou les paramètres de l\'assistant.</string>
+    <string name="asst_orb_category">Assistant (Bêta)</string>
+    <string name="asst_overlay_type_action">Saisir une demande</string>
+    <string name="asst_overlay_orb_working">Assistant en cours de travail</string>
+    <string name="asst_overlay_orb_close">Fermer l\'assistant</string>
+    <string name="asst_overlay_orb_open">Ouvrir l\'assistant</string>
+    <string name="asst_overlay_tap_next">%1$s · appuyez pour la suite</string>
+    <string name="asst_overlay_cant_read">Je ne peux rien lire ici. Essayez d\'entourer du texte ou un bouton.</string>
+
+    <!-- Assistant -->
+    <string name="asst_stopped">Arrêté.</string>
+    <string name="asst_nothing_sent">Rien n\'a été envoyé.</string>
+    <string name="asst_thinking">Réflexion</string>
+    <string name="asst_thinking_local">Réflexion en cours. Un modèle sur ce téléphone peut prendre plusieurs minutes</string>
+    <string name="asst_answer_cut">La réponse s\'est arrêtée prématurément car le service n\'avait plus d\'espace.</string>
+    <string name="asst_still_working">Je travaille encore. Arrêtez d\'abord cette tâche.</string>
+    <string name="asst_open_settings">Ouvrir les paramètres</string>
+    <string name="asst_failed_log">Cela n\'a pas fonctionné. Le journal d\'erreurs contient les détails.</string>
+    <string name="asst_full_answer">Réponse complète</string>
+
+    <!-- Agent run -->
+    <string name="asst_run_git_ok">Dépôt Git initialisé.</string>
+    <string name="asst_run_git_fail">Impossible de configurer Git : %1$s</string>
+    <string name="asst_run_nothing_retry">Rien à réessayer.</string>
+    <string name="asst_run_plan_revoked">Plan approuvé révoqué.</string>
+    <string name="asst_run_put_back_one">%1$s remis en place.</string>
+    <string name="asst_run_put_back_fail_one">Impossible de remettre %1$s en place.</string>
+    <string name="asst_run_put_back_all">%1$d fichiers remis en place.</string>
+    <string name="asst_run_put_back_fail">%1$d fichier(s) sur %2$d n\'ont pas pu être remis en place.</string>
+    <string name="asst_run_still_working">L\'agent travaille encore.</string>
+    <string name="asst_run_open_folder_first">Ouvrez d\'abord un dossier de projet sur ce téléphone.</string>
+    <string name="asst_run_retrying">Nouvelle tentative (%1$d/%2$d) : %3$s</string>
+    <string name="agent_code_block">Code</string>
+    <string name="agent_reply_cut">La réponse a été coupée avant la fin, cette partie n\'a donc pas été exécutée. Nouvelle demande en cours.</string>
+    <string name="agent_reply_unread">La réponse n\'a pas pu être lue, rien n\'a donc été exécuté. Nouvelle demande en cours.</string>
+    <string name="model_pick_title">Modèle</string>
+    <string name="model_pick_small_title">Modèle pour les tâches rapides</string>
+    <string name="model_pick_search">Rechercher des modèles</string>
+    <string name="model_pick_type">Saisir un nom</string>
+    <string name="model_pick_loading">Récupération de la liste des modèles…</string>
+    <string name="model_pick_same">Identique au modèle principal</string>
+    <string name="model_pick_advice">L\'Assistant répond plus vite avec un modèle qui appelle les outils sans réfléchir au préalable. Ces indications sont estimées à partir du nom.</string>
+    <string name="model_pick_recommended">%1$s · recommandé</string>
+    <string name="model_pick_thinks">%1$s · réfléchit d\'abord, plus lent</string>
+    <string name="model_pick_not_chat">%1$s · pas un modèle de conversation</string>
+    <string name="model_pick_no_address">Définissez d\'abord l\'adresse du service.</string>
+    <string name="model_pick_no_key">Ajoutez d\'abord votre clé.</string>
+    <string name="model_row_main">Modèle\n%1$s</string>
+    <string name="model_row_small">Tâches rapides\n%1$s</string>
+    <string name="asst_phone_speak">Parler</string>
+    <string name="asst_phone_keyboard">Saisir</string>
+    <string name="asst_phone_listening">Écoute…</string>
+    <string name="asst_phone_which">Lequel souhaitez-vous ouvrir ?</string>
+    <string name="asst_phone_cant_open">Impossible d\'ouvrir %1$s.</string>
+    <string name="asst_phone_setup">Activez d\'abord l\'assistant et Assistant au-dessus des autres applications.</string>
+    <string name="asst_phone_default">Définir comme assistant du téléphone</string>
+    <string name="asst_phone_default_note">Choisissez WhatCode comme application d\'assistant numérique et autorisez-la à utiliser le texte de l\'écran, puis maintenez Accueil ou Marche/Arrêt. Certains téléphones réservent ces boutons à leur propre assistant.</string>
+    <string name="asst_look_title">Apparence de la bulle, dans WhatCode et ailleurs</string>
+    <string name="asst_look_card">Carte flottante</string>
+    <string name="asst_look_sheet">Panneau inférieur</string>
+    <string name="asst_phone_circle_hint">Entourez ou appuyez sur un élément</string>
+    <string name="asst_phone_nothing_there">Il n\'y a aucun texte lisible à cet endroit.</string>
+    <string name="asst_screen_off">Je ne peux pas lire cet écran. Activez Assistant au-dessus des autres applications dans Paramètres &gt; Outils &gt; Assistant, sous Expérimental.</string>
+    <string name="asst_screen_not_assistant">Je ne peux pas lire cet écran. Définissez WhatCode comme application d\'assistant numérique du téléphone pour l\'autoriser.</string>
+    <string name="asst_phone_no_screen_text">Le téléphone n\'a pas partagé cet écran. Dans les paramètres de l\'assistant numérique, autorisez l\'utilisation du texte à l\'écran.</string>
+    <string name="asst_phone_voice_error">La saisie vocale a échoué (erreur %1$d).</string>
+    <string name="asst_phone_try_again">%1$s\nAppuyez sur la bulle pour réessayer.</string>
+    <string name="asst_phone_nothing_heard">Rien n\'a été entendu.</string>
+    <string name="asst_follow_up">Continuer à écouter après une réponse</string>
+    <string name="asst_follow_up_note">Après avoir parlé, vous pouvez répondre sans appuyer.</string>
+    <string name="asst_follow_wait">Arrêter d\'écouter après</string>
+    <string name="asst_follow_seconds">%1$d s</string>
+    <string name="asst_voice_say_yes_no">Dites autoriser ou arrêter.</string>
+    <string-array name="asst_voice_yes">
+        <item>oui</item>
+        <item>ouais</item>
+        <item>yep</item>
+        <item>ok</item>
+        <item>okay</item>
+        <item>d\'accord</item>
+        <item>parfait</item>
+        <item>autoriser</item>
+        <item>autorise</item>
+        <item>accepter</item>
+        <item>accepte</item>
+        <item>approuver</item>
+        <item>confirmer</item>
+        <item>fais-le</item>
+        <item>vas-y</item>
+        <item>continue</item>
+        <item>bien sûr</item>
+        <item>entendu</item>
+    </string-array>
+    <string-array name="asst_voice_no">
+        <item>non</item>
+        <item>nan</item>
+        <item>pas</item>
+        <item>jamais</item>
+        <item>ne fais pas</item>
+        <item>arrêter</item>
+        <item>arrête</item>
+        <item>stop</item>
+        <item>annuler</item>
+        <item>annule</item>
+        <item>refuser</item>
+        <item>rejeter</item>
+        <item>attends</item>
+    </string-array>
+    <string-array name="asst_voice_filler">
+        <item>s\'il te plaît</item>
+        <item>s\'il vous plaît</item>
+        <item>ça</item>
+        <item>cela</item>
+        <item>merci</item>
+        <item>alors</item>
+        <item>juste</item>
+        <item>tu peux</item>
+        <item>je</item>
+    </string-array>
+    <string name="asst_chats">Discussions</string>
+    <string name="asst_chats_none">Aucune discussion pour le moment.</string>
+    <string name="asst_chats_group">Discussions et mémoire</string>
+    <string name="asst_chats_keep">Conserver les discussions pendant</string>
+    <string name="asst_chats_days">%1$d jours</string>
+    <string name="asst_save_facts">Mémoriser des informations sur vous</string>
+    <string name="asst_save_facts_note">Enregistre sans demander les faits durables que vous mentionnez. Si désactivé, demande d\'abord.</string>
+    <string name="asst_saved_todo">Tâche ajoutée</string>
+    <string name="asst_saved_note">Note enregistrée</string>
+    <string name="asst_saved_site">Site web enregistré</string>
+    <string name="asst_saved_routine">Routine enregistrée</string>
+    <string name="asst_saved_fact">Mémorisé</string>
+    <string name="asst_saved_undo">Annuler</string>
+    <string name="asst_saved_group">Cartes de confirmation</string>
+    <string name="asst_saved_stays">Afficher chaque carte pendant</string>
+    <string name="asst_saved_seconds">%1$d secondes</string>
+    <string name="asst_saved_animate">Animer les cartes</string>
+    <string name="asst_saved_animate_note">La carte s\'agrandit, trace une coche et s\'estompe.</string>
+    <string name="asst_lock_group">Sur l\'écran verrouillé</string>
+    <string name="asst_lock_wait">Abandonner une application en attente après</string>
+    <string name="asst_lock_require">Déverrouiller pour les actions risquées</string>
+    <string name="asst_lock_require_note">Après votre autorisation, elle attend que le téléphone soit déverrouillé.</string>
+    <string name="asst_lock_needed">Déverrouillez le téléphone pour continuer.</string>
+    <string name="asst_wake_group">Phrase de réveil</string>
+    <string name="asst_wake_use">Écouter une phrase de réveil</string>
+    <string name="asst_wake_note">Dites \"%1$s\" pour ouvrir la bulle, même écran éteint. L\'écoute se fait sur ce téléphone et consomme davantage de batterie.</string>
+    <string name="asst_wake_download">Télécharger le modèle vocal (environ 40 Mo)</string>
+    <string name="asst_wake_downloading">Téléchargement du modèle vocal…</string>
+    <string name="asst_wake_download_failed">Le modèle vocal n\'a pas pu être téléchargé. Appuyez sur Télécharger pour reprendre.</string>
+    <string name="asst_wake_allow_mic">Autoriser le microphone</string>
+    <string name="asst_wake_add">Ajouter vos propres phrases</string>
+    <string name="asst_wake_add_hint">Séparez par des virgules. Utilisez des mots du dictionnaire.</string>
+    <string name="asst_wake_notification">Conserver une notification</string>
+    <string name="asst_wake_notification_note">Utile lorsque le téléphone arrête l\'écoute.</string>
+    <string name="asst_wake_not_assistant">WhatCode n\'est pas l\'assistant du téléphone : une notification reste donc affichée pendant l\'écoute et la bulle ne peut pas lire l\'écran.</string>
+    <string name="asst_wake_overlay">Autoriser l\'affichage au-dessus des autres applications</string>
+    <string name="asst_wake_battery">Si l\'écoute s\'arrête, autorisez WhatCode à s\'exécuter en arrière-plan dans les paramètres de batterie du téléphone. Certains téléphones nécessitent aussi d\'autoriser les fenêtres contextuelles en arrière-plan. Après un redémarrage, ouvrez WhatCode une fois.</string>
+    <string name="asst_wake_listening">Écoute de la phrase de réveil</string>
+    <string name="asst_wake_stop">Désactiver</string>
+    <string name="asst_wake_default">hey assistant</string>
+    <string name="asst_wake_model_url">https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip</string>
+    <string name="asst_page_voice">Voix</string>
+    <string name="asst_page_model">Modèle</string>
+    <string name="asst_page_chats">Discussions</string>
+    <string name="asst_page_privacy">Confidentialité</string>
+    <string name="asst_accounts">Utiliser un compte enregistré</string>
+    <string name="asst_read_aloud">Lire à voix haute</string>
+    <string name="asst_no_voice">Le téléphone n\'a aucune voix de lecture prête. Vérifiez la sortie de synthèse vocale dans les paramètres du téléphone.</string>
+
+    <!-- Pure-Kotlin assistant messages & errors -->
+    <string name="asst_perm_deleting_note">La suppression, ainsi que tout ce qui n\'est pas listé ici, fait toujours l\'objet d\'une demande.</string>
+    <string name="asst_perm_propose_summary">Affiché pour vérification ; rien ne change tant que vous n\'acceptez pas</string>
+    <string name="asst_err_no_server_at">Aucun serveur ne répond à %1$s. Démarrez-le, puis réessayez.</string>
+    <string name="asst_err_local_timeout">Le modèle sur ce téléphone a mis trop de temps à répondre. Un modèle plus petit ou moins de texte est plus rapide.</string>
+    <string name="asst_err_no_address">L\'adresse n\'est pas définie.</string>
+    <string name="asst_err_no_key">La clé n\'est pas définie.</string>
+    <string name="asst_err_rate_limited">Limite de requêtes atteinte</string>
+    <string name="asst_err_server_error">Erreur serveur %1$s</string>
+    <string name="asst_err_no_reply_in_time">Aucune réponse à temps</string>
+    <string name="asst_err_not_found_model">Introuvable. Vérifiez l\'adresse et le nom du modèle.</string>
+    <string name="asst_set_off">%1$s est désactivé. Activez-le dans Paramètres &gt; Outils &gt; %2$s.</string>
+    <string name="asst_set_type_address">Saisissez l\'adresse du service dans Paramètres &gt; Outils &gt; %1$s.</string>
+    <string name="asst_set_type_model">Saisissez le nom du modèle dans Paramètres &gt; Outils &gt; %1$s.</string>
+    <string name="asst_set_choose_local">Choisissez à nouveau le serveur sur ce téléphone dans Paramètres &gt; Outils &gt; %1$s.</string>
+    <string name="asst_set_add_key">Ajoutez votre clé dans Paramètres &gt; Outils &gt; %1$s.</string>
+    <string name="asst_mcp_server_says">Le serveur indique : %1$s</string>
+    <string name="asst_mcp_no_answer">Le serveur n\'a envoyé aucune réponse.</string>
+    <string name="asst_mcp_timeout">Le serveur n\'a pas répondu à temps.</string>
+    <string name="asst_mcp_program_ended">Le programme du serveur s\'est terminé.</string>
+    <string name="asst_file_delete_title">Supprimer %1$s</string>
+    <string name="asst_file_overwrite_title">Écraser %1$s</string>
+    <string name="asst_file_create_title">Créer %1$s</string>
+    <string name="asst_wake_model_too_large">Le modèle est trop volumineux</string>
+    <string name="asst_wake_download_early">Le téléchargement s\'est arrêté prématurément</string>
+    <string name="asst_wake_bad_path">Chemin invalide dans le modèle</string>
+    <string name="asst_wake_unpack_failed">Le modèle n\'a pas pu être décompressé</string>
+    <string name="asst_web_redirect_nowhere">Le serveur a redirigé vers nulle part.</string>
+    <string name="asst_web_not_text">Ce n\'est pas une page de texte (%1$s).</string>
+    <string name="asst_web_could_not_read">Impossible de lire %1$s : %2$s</string>
+    <string name="asst_web_too_many_redirects">Trop de redirections.</string>
+    <string name="asst_web_only_http">Seules les adresses http et https sont lues.</string>
+    <string name="asst_web_no_userinfo">Une adresse contenant un nom d\'utilisateur n\'est pas ouverte.</string>
+</resources>

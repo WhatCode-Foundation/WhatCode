@@ -3,6 +3,7 @@ package com.whatcode.processes
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import com.whatcode.R
 import com.whatcode.lsp.LspInstalls
 import com.whatcode.debug.DebugHost
 import com.whatcode.lsp.ServerJobs
@@ -140,8 +141,8 @@ private class ServerProcesses(private val context: Context, private val client: 
             ProcessInfo(
                 id = r.id,
                 kind = kind,
-                name = if (kind == Kind.TERMINAL) tab?.title ?: "Terminal session" else r.name,
-                belongsTo = if (kind == Kind.TERMINAL) tab?.cwd?.ifEmpty { "Home folder" } ?: "No open tab" else r.belongsTo,
+                name = if (kind == Kind.TERMINAL) tab?.title ?: context.getString(R.string.al_terminal_session) else r.name,
+                belongsTo = if (kind == Kind.TERMINAL) tab?.cwd?.ifEmpty { context.getString(R.string.sl_home_folder) } ?: context.getString(R.string.al_no_open_tab) else r.belongsTo,
                 identity = if (r.pid > 0) Identity(r.pid, r.startTicks) else null,
                 startedAtMs = r.startedAtMs,
                 status = when {

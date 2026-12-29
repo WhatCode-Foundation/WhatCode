@@ -1,6 +1,7 @@
 package com.whatcode.terminal
 
 import com.whatcode.R
+import com.whatcode.ui.ui
 import com.whatcode.settings.EditorFont
 import com.whatcode.settings.AppearanceSettings
 import com.whatcode.settings.Tweaks
@@ -123,7 +124,7 @@ class TerminalView(context: Context) : View(context) {
             val top = (em.historySize - scrolled).coerceAtLeast(0)
             em.textBetween(top, 0, top + em.rows - 1, em.cols - 1).split('\n')
         }
-        info.text = AccessibilityText.terminal(rows)
+        info.text = context.ui(AccessibilityText.terminal(rows))
     }
 
     // ------------------------------------------------------------------ what the owner sets

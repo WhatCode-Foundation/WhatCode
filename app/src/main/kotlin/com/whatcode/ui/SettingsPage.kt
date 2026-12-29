@@ -151,6 +151,10 @@ abstract class SettingsPage(private val title: String) : Activity() {
         SettingsSync.onScreenLeft(this)
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         AppTheme.applyActivityTheme(this)
         super.onCreate(savedInstanceState)

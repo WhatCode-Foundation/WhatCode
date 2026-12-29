@@ -39,6 +39,7 @@ import com.whatcode.terminal.TermuxBridge
 import com.whatcode.tools.Tool
 import com.whatcode.tools.ToolChoices
 import com.whatcode.tools.Tools
+import com.whatcode.ui.AppLocale
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.Icon
 import com.whatcode.ui.Icons
@@ -62,6 +63,10 @@ class SetupActivity : Activity() {
     private val on get() = Tool.values().filter(choices::on).toSet()
     private val needs get() = SetupFlow.needs(on, termux).filter(::exists)
     private val steps get() = SetupFlow.steps(on, needs)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -198,6 +203,7 @@ class SetupActivity : Activity() {
             Step.WELCOME -> {
                 title(R.string.setup_welcome_title)
                 note(R.string.setup_welcome_note)
+                languagePicker()
             }
             Step.PURPOSE -> purpose()
             Step.TOOLS -> tools()
@@ -227,6 +233,23 @@ class SetupActivity : Activity() {
         root.addView(bar)
         AppTheme.fitSystemBars(root)
         setContentView(root)
+    }
+
+    private fun languagePicker() {
+        line(words(getString(R.string.setup_language_title), 17f).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(18), 0, dp(4))
+        })
+        val active = AppLocale.current(this)
+        for (lang in AppLocale.ALL) {
+            val label = if (lang.tag.isEmpty()) getString(R.string.lang_system_default) else lang.label
+            choice(label, active == lang.tag) {
+                if (active == lang.tag) return@choice
+                AppLocale.set(this, lang.tag)
+                // On Android 13+, LocaleManager automatically recreates the activity.
+                if (Build.VERSION.SDK_INT < 33) recreate()
+            }
+        }
     }
 
     private fun purpose() {

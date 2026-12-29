@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared plugin UI -->
+    <string name="plg_ok">OK</string>
+    <string name="plg_allow">Autoriser</string>
+    <string name="plg_dont_allow">Ne pas autoriser</string>
+    <string name="plg_allowed">Autorisé</string>
+    <string name="plg_not_installed">Ce plugin n\'est pas installé.</string>
+    <string name="plg_version_id">Version %1$s · %2$s</string>
+    <string name="plg_by_author">Par %1$s</string>
+    <string name="plg_from_github">Depuis github.com/%1$s</string>
+    <string name="plg_from_github_ref">Depuis github.com/%1$s à %2$s</string>
+    <string name="plg_from_url">Depuis %1$s</string>
+    <string name="plg_from_file">Depuis un fichier</string>
+    <string name="plg_action_failed">Cela n\'a pas fonctionné (%1$s).</string>
+    <string name="plg_section_about">À PROPOS</string>
+    <string name="plg_section_versions">VERSIONS</string>
+    <string name="plg_section_required">REQUIS</string>
+    <string name="plg_section_optional">FACULTATIF</string>
+    <string name="plg_section_when_starts">AU DÉMARRAGE</string>
+    <string name="plg_strong_warnings">Avertissements importants</string>
+    <string name="plg_strong_warning_badge">AVERTISSEMENT IMPORTANT</string>
+    <string name="plg_required_note">Le plugin ne peut pas fonctionner sans ces autorisations.</string>
+    <string name="plg_looking_for_versions">Recherche des versions…</string>
+    <string name="plg_older_version_note">Choisir une version antérieure y maintient le plugin jusqu\'à ce que vous en décidiez autrement sur sa page.</string>
+    <string name="plg_bullet_item">• %1$s</string>
+
+    <!-- PluginAboutActivity -->
+    <string name="plg_about_title">%1$s · %2$s</string>
+    <string name="plg_about_loading">Chargement…</string>
+    <string name="plg_about_read_failed">Impossible de le lire.</string>
+
+    <!-- PluginActivity -->
+    <string name="plg_section_state">ÉTAT</string>
+    <string name="plg_state_on">Activé</string>
+    <string name="plg_state_on_note">Un plugin désactivé ne démarre pas et ne peut utiliser aucune autorisation.</string>
+    <string name="plg_section_permissions">AUTORISATIONS</string>
+    <string name="plg_optional_note">Désactivez-en une et le plugin continue de fonctionner, sans ce qu\'elle lui donne.</string>
+    <string name="plg_section_waiting">EN ATTENTE DE VOTRE DÉCISION</string>
+    <string name="plg_waiting_note">Ce qu\'il ajoute ici ne fonctionne pas tant que vous ne l\'autorisez pas.</string>
+    <string name="plg_allow_item">Autoriser : %1$s</string>
+    <string name="plg_section_settings_data">PARAMÈTRES ET DONNÉES</string>
+    <string name="plg_open_settings">Paramètres de ce plugin</string>
+    <string name="plg_saved_data">Données enregistrées : %1$d clés, %2$d sur %3$d Ko.</string>
+    <string name="plg_section_remove">SUPPRIMER</string>
+    <string name="plg_remove_note">Supprimer un plugin efface le plugin et tout ce qu\'il a enregistré.</string>
+    <string name="plg_remove_plugin">Supprimer le plugin</string>
+    <string name="plg_origin_dev">Mode développeur : lu depuis le dossier %1$s. Il est relu à chaque fois que vous y enregistrez un fichier.</string>
+    <string name="plg_origin_file">Installé depuis un fichier. Il se met à jour en installant un fichier plus récent.</string>
+    <string name="plg_pending_asks_more">La version %1$s demande plus d\'autorisations que celle en cours d\'exécution. Elle attend votre validation.</string>
+    <string name="plg_review_version">Examiner la version %1$s</string>
+    <string name="plg_skip_version">Ignorer la version %1$s</string>
+    <string name="plg_dev_reload_now">Relire le dossier maintenant</string>
+    <string name="plg_dev_stop_reading">Arrêter la lecture du dossier</string>
+    <string name="plg_dev_stop_note">Arrêter conserve ce qui est installé. Une nouvelle version devra être installée à nouveau, comme depuis un fichier.</string>
+    <string name="plg_version_available">La version %1$s est disponible.</string>
+    <string name="plg_get_version">Obtenir %1$s</string>
+    <string name="plg_skip_short">Ignorer %1$s</string>
+    <string name="plg_stay_on_version">Rester sur cette version</string>
+    <string name="plg_stay_on_version_note">Aucune version plus récente n\'est recherchée tant que cette option est activée.</string>
+    <string name="plg_all_versions">Toutes les versions</string>
+    <string name="plg_check_updates_now">Vérifier les mises à jour maintenant</string>
+    <string name="plg_auto_update_on_note">Une nouvelle version est recherchée une fois par jour. Une mise à jour ne demandant rien de plus s\'installe automatiquement ; un plugin compilé depuis ses sources ne le fait jamais.</string>
+    <string name="plg_auto_update_off_note">Son développeur a désactivé les mises à jour automatiques. Vous êtes prévenu lorsqu\'une nouvelle version est disponible.</string>
+    <string name="plg_go_back_to">Revenir à %1$s</string>
+    <string name="plg_section_now">ACTUELLEMENT</string>
+    <string name="plg_status_running">En cours d\'exécution.</string>
+    <string name="plg_status_starting">Démarrage.</string>
+    <string name="plg_status_stopped">Arrêté.</string>
+    <string name="plg_status_not_started">Non démarré. Il démarre lorsque l\'un des événements ci-dessus se produit.</string>
+    <string name="plg_start_again">Redémarrer</string>
+    <string name="plg_log_and_errors">Journal et erreurs (%1$d)</string>
+    <string name="plg_section_limits">LIMITES</string>
+    <string name="plg_limits_note">Un plugin qui dépasse une limite est arrêté et son journal explique pourquoi.</string>
+    <string name="plg_limit_time">Temps pour une étape</string>
+    <string name="plg_limit_memory">Mémoire</string>
+    <string name="plg_limit_calls">Appels par seconde</string>
+    <string name="plg_limit_ms">%1$d ms</string>
+    <string name="plg_limit_mb">%1$d Mo</string>
+    <string name="plg_limits_reset">Rétablir les limites par défaut</string>
+    <string name="plg_remove_title">Supprimer %1$s ?</string>
+    <string name="plg_remove_message">Le plugin, ses anciennes versions et tout ce qu\'il a enregistré seront supprimés. Cette action est irréversible.</string>
+    <string name="plg_remove_confirm">Supprimer</string>
+    <string name="plg_removed_toast">%1$s supprimé</string>
+
+    <!-- PluginAddActivity -->
+    <string name="plg_add_invalid_link">Ce n\'est pas l\'adresse d\'un plugin. Indiquez un dépôt GitHub ou une adresse https se terminant par .zip.</string>
+    <string name="plg_add_nothing_installed">Rien n\'est installé tant que vous n\'avez pas lu ce que demande le plugin et appuyé sur Installer.</string>
+    <string name="plg_add_download_review">Télécharger et examiner</string>
+    <string name="plg_add_try_again">Réessayer</string>
+    <string name="plg_add_no_releases">Le dépôt n\'a ni version publiée ni tag.</string>
+    <string name="plg_add_default_branch">La branche par défaut</string>
+    <string name="plg_mark_newest">plus récente</string>
+    <string name="plg_mark_prerelease">pré-version</string>
+    <string name="plg_mark_tag">tag</string>
+    <string name="plg_mark_installed">installée</string>
+    <string name="plg_add_version_gone">%1$s ne fait plus partie des versions de %2$s. Choisissez-en une autre.</string>
+    <string name="plg_add_downloading">Téléchargement…</string>
+
+    <!-- PluginLinkActivity -->
+    <string name="plg_link_invalid">Ce n\'est pas un lien de plugin</string>
+
+    <!-- PluginLogActivity -->
+    <string name="plg_log_everything">Tout</string>
+    <string name="plg_log_filter">Afficher   ·   %1$s  ▾</string>
+    <string name="plg_log_copy_shown">Copier ce qui est affiché</string>
+    <string name="plg_log_clear">Effacer</string>
+    <string name="plg_log_kept_note">Le journal est conservé tant que WhatCode est en cours d\'exécution.</string>
+    <string name="plg_log_empty">Rien ici.</string>
+    <string name="plg_log_clip_label">Journal du plugin</string>
+
+    <!-- PluginReviewActivity -->
+    <string name="plg_review_gone">Ce plugin n\'est plus en attente d\'installation.</string>
+    <string name="plg_review_other_source_title">Provenance différente</string>
+    <string name="plg_review_other_source_installed">Version installée : %1$s</string>
+    <string name="plg_review_other_source_body">Cette version provient d\'une autre source, elle pourrait donc venir d\'une autre personne. Elle récupérerait tout ce que le plugin installé a enregistré.</string>
+    <string name="plg_review_goes_back">Revient de la version %1$s</string>
+    <string name="plg_review_replaces">Remplace la version %1$s</string>
+    <string name="plg_review_replace_note">%1$s, qui reste sur l\'appareil. La liste complète est affichée à nouveau, pas seulement les nouveautés.</string>
+    <string name="plg_review_pinned_note">Le plugin reste sur cette version jusqu\'à ce que vous l\'autorisiez à nouveau à se mettre à jour sur sa page.</string>
+    <string name="plg_review_build_banner_title">Exécute cette commande pour compiler le plugin</string>
+    <string name="plg_review_build_banner_body">Elle s\'exécute dans l\'environnement terminal, qui peut faire tout ce que vous pouvez y faire. Le plugin est récupéré dans le dossier dist qu\'elle produit.</string>
+    <string name="plg_section_asks_for">CE QU\'IL DEMANDE</string>
+    <string name="plg_review_optional_note">Désactivez-en une et le plugin continue de fonctionner, sans ce qu\'elle lui donne. Vous pourrez modifier cela plus tard.</string>
+    <string name="plg_section_what_adds">CE QU\'IL AJOUTE</string>
+    <string name="plg_review_auto_update_note">Il peut se mettre à jour automatiquement. Une mise à jour demandant plus de droits est retenue jusqu\'à votre approbation.</string>
+    <string name="plg_section_building">COMPILATION…</string>
+    <string name="plg_section_build_output">SORTIE DE LA COMPILATION</string>
+    <string name="plg_review_building_desc">Compilation</string>
+    <string name="plg_review_action_build">Compiler et installer</string>
+    <string name="plg_review_action_update">Mettre à jour</string>
+    <string name="plg_review_action_install">Installer</string>
+    <string name="plg_review_build_failed">La compilation a échoué (%1$s).</string>
+    <string name="plg_review_build_empty">La compilation n\'a rien laissé à installer.</string>
+    <string name="plg_review_build_mismatch_id">La compilation a produit %1$s, mais le dépôt indique %2$s.</string>
+    <string name="plg_review_build_changed">Ce qui a été compilé ne correspond pas aux sources que vous avez lues. Voici ce qu\'il demande ; relisez-le.</string>
+    <string name="plg_review_install_failed">Le plugin n\'a pas pu être installé.</string>
+    <string name="plg_review_installed_toast">%1$s %2$s installé</string>
+
+    <!-- PluginScreenBridge -->
+    <string name="plg_dialog_title">Plugin : %1$s</string>
+    <string name="plg_dialog_pick_title">Plugin : %1$s\n%2$s</string>
+    <string name="plg_first_use_files_net">Fichiers et Internet ensemble</string>
+    <string name="plg_first_use_title">Autoriser %1$s ?</string>
+
+    <!-- PluginScreenLayer -->
+    <string name="plg_layer_drawn_by">Affiché par %1$s</string>
+    <string name="plg_layer_show_original">Afficher l\'original</string>
+    <string name="plg_layer_hide">Masquer</string>
+    <string name="plg_recording_toast">%1$s enregistre l\'audio</string>
+
+    <!-- PluginSettingsActivity -->
+    <string name="plg_settings_empty">Ce plugin n\'a aucun paramètre.</string>
+    <string name="plg_settings_item_row">%1$s   ·   %2$s</string>
+    <string name="plg_settings_reset_confirm">Rétablir tous les paramètres de ce plugin à leurs valeurs par défaut ?</string>
+    <string name="plg_settings_reset_done">Valeurs par défaut rétablies</string>
+    <string name="plg_settings_range">De %1$d à %2$d.</string>
+    <string name="plg_settings_max_length">Jusqu\'à %1$d caractères.</string>
+    <string name="plg_settings_set">Définir</string>
+
+    <!-- PluginConflict -->
+    <string name="plg_conflict_clash">%1$s modifie les mêmes écrans. Désactivez d\'abord %1$s.</string>
+    <string name="plg_conflict_needs">%1$s nécessite que %2$s soit installé et activé.</string>
+    <string name="plg_conflict_dependents">%1$s nécessite %2$s. Désactivez d\'abord %1$s.</string>
+    <string name="plg_conflict_title_off">%1$s est désactivé</string>
+    <string name="plg_conflict_title_on">%1$s est toujours activé</string>
+
+    <!-- PluginDeviceSurfaces -->
+    <string name="plg_clip_label">Plugin WhatCode</string>
+    <string name="plg_notify_channel">Plugins</string>
+
+    <!-- PluginPageView -->
+    <string name="plg_page_crashed">La page a cessé de fonctionner et a été fermée.</string>
+
+    <!-- PluginWordsUi -->
+    <string name="plg_words_clip_label">D\'un plugin</string>
+
+    <!-- PluginHub (PluginUi) -->
+    <string name="plg_card_why">Pourquoi : %1$s</string>
+    <string name="plg_card_first_use">La confirmation vous est redemandée la première fois que le plugin l\'utilise.</string>
+
+    <!-- PluginDevHost -->
+    <string name="plg_dev_reading">Lecture de %1$s…</string>
+    <string name="plg_dev_not_loaded_title">Ce dossier n\'a pas été chargé</string>
+    <string name="plg_dev_cannot_use">Il ne peut pas être utilisé comme plugin.</string>
+    <string name="plg_dev_template_title">Démarrer un plugin ici ?</string>
+    <string name="plg_dev_template_message">Il n\'y a pas de fichier plugin.json dans %1$s. WhatCode peut y ajouter le modèle d\'un petit plugin : plugin.json, main.js, jsconfig.json et whatcode.d.ts (les définitions lues par un éditeur). Rien de ce qui se trouve déjà dans le dossier n\'est modifié. Vous verrez ce que demande le plugin avant son installation.</string>
+    <string name="plg_dev_template_add">Ajouter le modèle</string>
+    <string name="plg_dev_nothing_added_title">Rien n\'a été ajouté</string>
+
+    <!-- RegistryView -->
+    <string name="plg_reg_find_hint">Trouver des plugins</string>
+    <string name="plg_reg_search_hint">Rechercher des plugins</string>
+    <string name="plg_reg_search">Rechercher</string>
+    <string name="plg_reg_search_desc">Rechercher dans la liste des plugins. Laissez le champ vide pour tout afficher.</string>
+    <string name="plg_reg_browse">Parcourir la liste</string>
+    <string name="plg_reg_browse_desc">Parcourir la liste des plugins sans rechercher</string>
+    <string name="plg_reg_idle_status">Rien n\'est lu tant que vous n\'appuyez pas sur Rechercher.</string>
+    <string name="plg_reg_read_failed">La liste des plugins n\'a pas pu être lue.</string>
+    <string name="plg_reg_query_too_short">Saisissez au moins deux lettres ou chiffres.</string>
+    <string name="plg_reg_looking">Recherche…</string>
+    <string name="plg_reg_empty_all">Aucun plugin n\'est encore répertorié.</string>
+    <string name="plg_reg_empty_search">Aucun plugin ne correspond. Essayez d\'autres mots.</string>
+    <string name="plg_reg_count_one">1 plugin</string>
+    <string name="plg_reg_count_many">%1$d plugins</string>
+    <string name="plg_reg_count_found_suffix"> trouvé(s)</string>
+    <string name="plg_reg_truncated"> Il y en a d\'autres : ajoutez des mots pour affiner la liste.</string>
+    <string name="plg_reg_stale_short">Pas vérifié récemment</string>
+    <string name="plg_reg_stale_lower">pas vérifié récemment</string>
+    <string name="plg_reg_back_list">‹  Retour à la liste</string>
+    <string name="plg_reg_all_plugins">‹  Tous les plugins</string>
+    <string name="plg_reg_stale_detail">Le dépôt de ce plugin n\'a pas pu être lu lors de la dernière vérification, les informations affichées peuvent donc être obsolètes.</string>
+    <string name="plg_reg_section_asks">DEMANDE</string>
+    <string name="plg_reg_builds_note">Il est compilé sur cet appareil à partir de ses sources avec une commande visible lors de la vérification.</string>
+    <string name="plg_reg_summary_note">Ceci n\'est qu\'un résumé. La vérification avant l\'installation liste chaque autorisation et avertissement.</string>
+    <string name="plg_reg_review_and_install">Examiner et installer</string>
+    <string name="plg_reg_no_releases">Le registre n\'indique aucune version publiée ni tag pour ce plugin.</string>
+    <string name="plg_reg_roomy_review_note">Rien n\'est installé tant que vous n\'avez pas examiné chaque autorisation et avertissement.</string>
+
+    <!-- PluginUiView -->
+    <string name="plg_ui_close_node">Fermer %1$s</string>
+    <string name="plg_ui_open_node">Ouvrir %1$s</string>
+    <string name="plg_ui_progress">Progression</string>
+
+    <!-- WebAndroid (PluginUpdates) -->
+    <string name="plg_update_updated">%1$s mis à jour vers %2$s</string>
+    <string name="plg_update_waiting">%1$s %2$s demande plus d\'autorisations : examinez-le dans Plugins</string>
+    <string name="plg_update_available">%1$s %2$s est disponible dans Plugins</string>
+    <string name="plg_update_none">Aucune nouvelle mise à jour de plugin</string>
+</resources>

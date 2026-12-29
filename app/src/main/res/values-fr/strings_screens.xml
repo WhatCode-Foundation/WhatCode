@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_now">à l\'instant</string>
+    <string name="sc_min_ago">il y a %1$d min</string>
+    <string name="sc_h_ago">il y a %1$d h</string>
+    <string name="sc_d_ago">il y a %1$d j</string>
+    <string name="sc_mo_ago">il y a %1$d mois</string>
+    <string name="sc_y_ago">il y a %1$d an(s)</string>
+    <string name="sc_response">%1$d %2$s  ·  %3$d ms  ·  %4$d octets</string>
+    <string name="sc_apk_version">%1$s (%2$s)\nVersion %3$s (%4$s)</string>
+    <string name="sc_current_file">Fichier actuel : %1$s</string>
+    <string name="sc_bad_json">JSON invalide</string>
+    <string name="sc_clip_reply">Réponse de l\'agent</string>
+    <string name="sc_no_destination">Impossible d\'ouvrir le fichier de destination.</string>
+    <string name="sc_clip_project">Chemin du projet</string>
+    <string name="sc_clip_apk">Infos APK</string>
+    <string name="sc_clip_console">Résultat de la console</string>
+    <string name="sc_clip_ssh">Clé publique SSH</string>
+    <string name="sc_dbg_look">Recherche d\'un débogueur</string>
+    <string name="sc_dbg_change">Modification d\'un débogueur</string>
+    <string name="sc_clip_address">Adresse</string>
+</resources>

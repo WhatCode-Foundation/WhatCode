@@ -16,6 +16,7 @@ import com.whatcode.git.GitUi
 import com.whatcode.lsp.Json
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.SettingsPage
+import com.whatcode.ui.ui
 
 /**
  * Makes or changes one action, as blocks or as JSON. Both edit the same draft: the action's JSON form held as maps
@@ -101,7 +102,7 @@ class ActionEditorActivity : SettingsPage("Action") {
             draft = mutable(ActionFormat.toMap(ActionFormat.parse(field.text.toString())))
             true
         } catch (e: ActionFormat.Invalid) {
-            GitUi.toast(this, e.message.orEmpty())
+            GitUi.toast(this, ui(e.message.orEmpty()))
             false
         }
     }
@@ -224,14 +225,14 @@ class ActionEditorActivity : SettingsPage("Action") {
     private fun blocks(steps: MutableList<Any?>, depth: Int) {
         steps.forEachIndexed { index, entry ->
             val step = map(entry)
-            block(ActionBlocks.describe(step), depth) { options(steps, index) }
+            block(ui(ActionBlocks.describe(step)), depth) { options(steps, index) }
             when {
                 "if" in step -> {
                     blocks(list(step, "then"), depth + 1)
                     val others = list(step, "elif")
                     others.forEachIndexed { i, other ->
                         val branch = map(other)
-                        block(getString(R.string.action_else_if, ActionBlocks.condition(branch["if"])), depth) {
+                        block(getString(R.string.action_else_if, ui(ActionBlocks.condition(branch["if"]))), depth) {
                             GitUi.choose(this, null, listOf(getString(R.string.action_edit), getString(R.string.action_delete))) { pick ->
                                 if (pick == 1) {
                                     others.removeAt(i)
@@ -372,7 +373,7 @@ class ActionEditorActivity : SettingsPage("Action") {
         val condition = mutable(map(current))
         if ("all" in condition || "any" in condition) return group(condition, done)
         val labels = listOf(R.string.action_change, R.string.action_and, R.string.action_or, R.string.action_not).map { getString(it) }
-        GitUi.choose(this, ActionBlocks.condition(condition), labels) { pick ->
+        GitUi.choose(this, ui(ActionBlocks.condition(condition)), labels) { pick ->
             when (pick) {
                 0 -> newCondition(done)
                 1 -> group(mutableMapOf<String, Any?>("all" to mutableListOf<Any?>(condition)), done)
@@ -419,7 +420,7 @@ class ActionEditorActivity : SettingsPage("Action") {
     private fun group(condition: MutableMap<String, Any?>, done: (MutableMap<String, Any?>) -> Unit) {
         val key = if ("all" in condition) "all" else "any"
         val parts = list(condition, key)
-        val labels = parts.map { ActionBlocks.condition(it) } + listOf(
+        val labels = parts.map { ui(ActionBlocks.condition(it)) } + listOf(
             getString(R.string.action_add_condition),
             getString(if (key == "all") R.string.action_to_any else R.string.action_to_all),
             getString(R.string.action_use_these),
@@ -507,7 +508,7 @@ class ActionEditorActivity : SettingsPage("Action") {
                             json = null
                             render()
                         }
-                    }.onFailure { e -> GitUi.toast(this, e.message.orEmpty()) }
+                    }.onFailure { e -> GitUi.toast(this, ui(e.message.orEmpty())) }
                 }
             }.start()
         }
@@ -519,7 +520,7 @@ class ActionEditorActivity : SettingsPage("Action") {
         val action = try {
             ActionFormat.read(draft)
         } catch (e: ActionFormat.Invalid) {
-            return GitUi.toast(this, e.message.orEmpty())
+            return GitUi.toast(this, ui(e.message.orEmpty()))
         }
         val app = applicationContext
         val title = getString(R.string.action_next)
@@ -533,7 +534,7 @@ class ActionEditorActivity : SettingsPage("Action") {
         val action = try {
             ActionFormat.read(draft)
         } catch (e: ActionFormat.Invalid) {
-            return GitUi.toast(this, e.message.orEmpty())
+            return GitUi.toast(this, ui(e.message.orEmpty()))
         }
         val store = Actions.of(this)
         val original = intent.getStringExtra(EXTRA_NAME)

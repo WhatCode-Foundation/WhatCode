@@ -106,6 +106,7 @@ Some calls are asked about **every** time, whatever you answered before: running
 | `explorer_view` | File explorer view and sorting |
 | `explorer` | File explorer |
 | `explorer_apk` | Archives and APKs |
+| `themes` | Your themes |
 | `snippets` | Your snippets |
 | `lsp` | Language servers |
 | `remote_dev` | Language servers on a server |

@@ -274,4 +274,38 @@
     <string name="asst_accounts">Use a saved account</string>
     <string name="asst_read_aloud">Read aloud</string>
     <string name="asst_no_voice">The phone has no reading voice ready. Check Text-to-speech output in the phone\'s settings.</string>
+
+    <!-- Pure-Kotlin assistant messages & errors -->
+    <string name="asst_perm_deleting_note">Deleting, and anything not listed here, is still asked about.</string>
+    <string name="asst_perm_propose_summary">Shown for review; nothing changes until you accept it</string>
+    <string name="asst_err_no_server_at">No server is answering at %1$s. Start it, then try again.</string>
+    <string name="asst_err_local_timeout">The model on this phone took too long to answer. A smaller model or less text is faster.</string>
+    <string name="asst_err_no_address">The address is not set.</string>
+    <string name="asst_err_no_key">The key is not set.</string>
+    <string name="asst_err_rate_limited">Rate limited</string>
+    <string name="asst_err_server_error">Server error %1$s</string>
+    <string name="asst_err_no_reply_in_time">No reply in time</string>
+    <string name="asst_err_not_found_model">Not found. Check the address and the name of the model.</string>
+    <string name="asst_set_off">The %1$s is off. Turn it on in Settings &gt; Tools &gt; %2$s.</string>
+    <string name="asst_set_type_address">Type the address of the service in Settings &gt; Tools &gt; %1$s.</string>
+    <string name="asst_set_type_model">Type the name of the model in Settings &gt; Tools &gt; %1$s.</string>
+    <string name="asst_set_choose_local">Choose the server on this phone again in Settings &gt; Tools &gt; %1$s.</string>
+    <string name="asst_set_add_key">Add your key in Settings &gt; Tools &gt; %1$s.</string>
+    <string name="asst_mcp_server_says">The server says: %1$s</string>
+    <string name="asst_mcp_no_answer">The server sent no answer.</string>
+    <string name="asst_mcp_timeout">The server did not answer in time.</string>
+    <string name="asst_mcp_program_ended">The server\'s program ended.</string>
+    <string name="asst_file_delete_title">Delete %1$s</string>
+    <string name="asst_file_overwrite_title">Overwrite %1$s</string>
+    <string name="asst_file_create_title">Create %1$s</string>
+    <string name="asst_wake_model_too_large">The model is too large</string>
+    <string name="asst_wake_download_early">The download stopped early</string>
+    <string name="asst_wake_bad_path">Bad path in the model</string>
+    <string name="asst_wake_unpack_failed">The model could not be unpacked</string>
+    <string name="asst_web_redirect_nowhere">The server redirected to nowhere.</string>
+    <string name="asst_web_not_text">That is not a page of text (%1$s).</string>
+    <string name="asst_web_could_not_read">Could not read %1$s: %2$s</string>
+    <string name="asst_web_too_many_redirects">Too many redirects.</string>
+    <string name="asst_web_only_http">Only http and https addresses are read.</string>
+    <string name="asst_web_no_userinfo">An address with a user name in it is not opened.</string>
 </resources>

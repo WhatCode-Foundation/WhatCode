@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="side_sessions">Sessions ouvertes</string>
+    <string name="side_new_session">+ Nouvelle session</string>
+    <string name="side_saved">Commandes enregistrées</string>
+    <string name="side_add_command">+ Enregistrer une commande</string>
+    <string name="side_setup">Configuration et paquets</string>
+    <string name="side_check_setup">Vérifier la configuration du terminal</string>
+    <string name="side_open_termux">Ouvrir Termux</string>
+    <string name="side_update_packages">Mettre à jour les paquets</string>
+    <string name="side_install_package">Installer un paquet</string>
+    <string name="side_shortcuts">Raccourcis de dossiers</string>
+    <string name="side_add_folder">+ Ajouter ce dossier</string>
+    <string name="side_recent">Fichiers récents</string>
+    <string name="side_no_recent">Aucun fichier ouvert pour l\'instant</string>
+    <string name="side_hold_remove">Maintenez un élément pour le retirer</string>
+    <string name="side_remove">Retirer</string>
+    <string name="side_ok">OK</string>
+</resources>

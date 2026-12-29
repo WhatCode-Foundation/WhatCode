@@ -74,6 +74,11 @@
     <string name="set_b_hub_group_look">LOOK</string>
     <string name="set_b_hub_appearance_title">Appearance</string>
     <string name="set_b_hub_appearance_desc">Theme, accent, font, line numbers and syntax colors</string>
+    <string name="set_b_hub_language_title">Language</string>
+    <string name="set_b_hub_language_desc">Choose the language for the app</string>
+    <string name="lang_section">Language</string>
+    <string name="lang_note">Choose a language below. The app updates right away.</string>
+    <string name="lang_system_default">System default</string>
     <string name="set_b_hub_group_tools">TOOLS</string>
     <string name="set_b_hub_editor_title">Code editor</string>
     <string name="set_b_hub_editor_desc">Keys, typing, tabs, navigation, snippets, autosave and large files</string>

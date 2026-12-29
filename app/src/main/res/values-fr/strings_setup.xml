@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_welcome_title">Configurer WhatCode</string>
+    <string name="setup_welcome_note">Choisissez les outils que vous voulez. Vous pourrez tout modifier plus tard dans Paramètres &gt; Outils.</string>
+    <string name="setup_language_title">Langue</string>
+    <string name="setup_skip">Passer la configuration</string>
+    <string name="setup_start">Commencer</string>
+    <string name="setup_next">Suivant</string>
+    <string name="setup_finish">Terminer</string>
+    <string name="setup_purpose_title">À quoi utilisez-vous WhatCode ?</string>
+    <string name="setup_preset_code">Éditeur de code</string>
+    <string name="setup_preset_files">Gestionnaire de fichiers</string>
+    <string name="setup_preset_ide">IDE complet</string>
+    <string name="setup_preset_developer">Développeur</string>
+    <string name="setup_preset_everything">Tout</string>
+    <string name="setup_tools_title">Vos outils</string>
+    <string name="setup_tools_note">Activez ou désactivez les outils. Maintenez un outil pour le déplacer ailleurs.</string>
+    <string name="setup_theme_title">Thème</string>
+    <string name="setup_tool_setup_title">Configuration des outils</string>
+    <string name="setup_tool_setup_note">Tout cela peut attendre.</string>
+    <string name="setup_terminal_builtin">Linux intégré</string>
+    <string name="setup_terminal_termux">Termux</string>
+    <string name="setup_ai_service">Choisir le service d\'IA et la clé</string>
+    <string name="setup_permissions_title">Autorisations</string>
+    <string name="setup_allow">Autoriser</string>
+    <string name="setup_not_now">Pas maintenant</string>
+    <string name="setup_allowed">Autorisé</string>
+    <string name="setup_need_files">Accès à tous les fichiers</string>
+    <string name="setup_why_files">Pour ouvrir, modifier et gérer les fichiers sur ce téléphone.</string>
+    <string name="setup_need_termux">Exécuter des commandes dans Termux</string>
+    <string name="setup_why_termux">Pour exécuter le terminal et les commandes de fichiers dans Termux.</string>
+    <string name="setup_need_notifications">Notifications</string>
+    <string name="setup_why_notifications">Pour le travail du terminal en arrière-plan et pour les rappels.</string>
+    <string name="setup_need_alarms">Alarmes exactes</string>
+    <string name="setup_why_alarms">Pour que les rappels et les actions programmées s\'exécutent à l\'heure.</string>
+    <string name="setup_need_microphone">Microphone (facultatif)</string>
+    <string name="setup_why_microphone">Pour parler à l\'Agent ou à l\'Assistant.</string>
+    <string name="setup_done_title">Prêt</string>
+    <string name="setup_done_start">Écran de démarrage : %1$s</string>
+    <string name="setup_done_note">Modifiez tout cela dans Paramètres &gt; Outils.</string>
+    <string name="setup_again">Relancer la configuration</string>
+</resources>

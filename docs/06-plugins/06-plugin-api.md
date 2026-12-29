@@ -123,8 +123,8 @@ whatcode.ui.onAction(async (event) => {
 | Call | Needs | What it does |
 | --- | --- | --- |
 | `fs.read(path)` | `fs.read` | The text of a UTF-8 file of at most 1 MB |
-| `fs.list(path)` | `fs.read` | The names, kinds and sizes in a folder |
-| `fs.write(path, text)` | `fs.write` | Makes or replaces a file, and the folders it needs |
+| `fs.list(path)` | `fs.read` | The names, kinds and sizes in a folder (up to 2,000 items) |
+| `fs.write(path, text)` | `fs.write` | Makes or replaces a file (up to 900,000 characters), and the folders it needs |
 | `fs.delete(path)` | `fs.write` | Deletes a file, a link or an empty folder |
 | `net.fetch(url, options)` | `net.fetch` | An `https` request to a site the manifest lists; the answer has `status`, `headers`, `text` (up to 1 MB) and `url` |
 

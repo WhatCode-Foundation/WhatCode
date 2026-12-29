@@ -18,7 +18,7 @@ Because drawn gutter indicators cannot receive separate focus, the editor expose
 
 ## Tabs and sidebar
 
-- **Tab labels** announce `"<name>, tab N of M"`, and add `", unsaved changes"` when the file has been modified.
+- **Tab labels** announce `"<name>, tab N of M"`, adding `", pinned"` when pinned and `", unsaved changes"` when the file has been modified.
 - **Tab close buttons** announce `"Close <name>"`.
 - **Slide-over sidebar**: when the sidebar slides over the editor on narrow screens, the editor behind it is hidden from screen-reader focus so navigation stays inside the open drawer.
 

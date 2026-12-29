@@ -173,7 +173,7 @@ internal class TermuxTrashDialog(
         if (items.isEmpty()) return
         AppTheme.dialogBuilder(activity)
             .setTitle(activity.getString(R.string.termux_empty_trash_title))
-            .setMessage(activity.getString(R.string.termux_empty_trash_message, TermuxTrash.emptyQuestion(items.size)))
+            .setMessage(activity.getString(R.string.termux_empty_trash_message, activity.ui(TermuxTrash.emptyQuestion(items.size))))
             .setPositiveButton(activity.getString(R.string.termux_empty_trash)) { _, _ -> remove("") }
             .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }

@@ -12,6 +12,7 @@ object SettingsPages {
     val ALL = listOf(
         ".settings.ToolsActivity" to "Tools",
         ".settings.AppearanceActivity" to "Appearance",
+        ".settings.LanguageActivity" to "Language",
         ".settings.ThemesActivity" to "Your themes",
         ".settings.SyntaxColorsActivity" to "Syntax colors",
         ".settings.CodeEditorSettingsActivity" to "Code editor",

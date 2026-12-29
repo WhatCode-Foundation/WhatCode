@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agent_job_ended">Commande en arrière-plan %1$d terminée : %2$s</string>
+    <string name="agent_checkpoints">Points de contrôle</string>
+    <string name="agent_checkpoints_none">Cette session n\'a pas encore de points de contrôle.</string>
+    <string name="agent_checkpoint_row">%1$s (%2$d fichiers modifiés)</string>
+    <string name="agent_restore_title">Revenir avant cette requête</string>
+    <string name="agent_restore_code">Restaurer le code</string>
+    <string name="agent_restore_chat">Restaurer la conversation</string>
+    <string name="agent_restore_both">Restaurer les deux</string>
+    <string name="agent_restored_code">%1$d fichiers restaurés vers un point de contrôle antérieur.</string>
+    <string name="agent_restored_code_failed">%1$d fichiers n\'ont pas pu être restaurés.</string>
+    <string name="agent_plan_mode">Plan</string>
+    <string name="agent_config">Hooks, assistants et MCP</string>
+    <string name="agent_config_bad">Les paramètres hooks, assistants et MCP ne sont pas utilisés : %1$s</string>
+    <string name="agent_mcp_failed">Le serveur MCP %1$s n\'est pas utilisé : %2$s</string>
+    <string name="agent_cfg_after_edit">Un hook after_edit est {\"files\": ..., \"command\": ...}.</string>
+    <string name="agent_cfg_before_commit">before_commit est une liste de commandes.</string>
+    <string name="agent_cfg_helper_taken">Le nom d\'assistant %1$s est déjà pris.</string>
+    <string name="agent_cfg_helper_shape">L\'assistant %1$s est {\"instructions\": ..., \"tools\": [...]}.</string>
+    <string name="agent_cfg_server_url_or_cmd">Le serveur %1$s nécessite une url ou une commande, pas les deux.</string>
+    <string name="agent_err_needs_builtin_terminal">Cela nécessite le terminal intégré.</string>
+    <string name="agent_err_hook_failed">Le hook \"%1$s\" a échoué, donc la commande ne s\'est pas exécutée :\n%2$s</string>
+    <string name="agent_mcp_use_tool">Utiliser %1$s : %2$s</string>
+</resources>

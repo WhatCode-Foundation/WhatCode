@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sl_ask_what_to_do_show_options">Demander quoi faire (afficher les options)</string>
+    <string name="sl_show_apk_info">Afficher les infos de l\'APK</string>
+    <string name="sl_start_installing">Commencer l\'installation</string>
+    <string name="sl_browse_archive_contents">Parcourir le contenu de l\'archive</string>
+    <string name="sl_ask_after_installing">Demander après l\'installation</string>
+    <string name="sl_delete_automatically">Supprimer automatiquement</string>
+    <string name="sl_always_keep_the_file">Toujours conserver le fichier</string>
+    <string name="sl_servers_on_this_phone">Serveurs sur ce téléphone</string>
+    <string name="sl_errors_and_warnings">Erreurs et avertissements</string>
+    <string name="sl_tap_popup">Menu contextuel au toucher</string>
+    <string name="sl_suggestions_and_signatures">Suggestions et signatures</string>
+    <string name="sl_editing">Édition</string>
+    <string name="sl_running">Exécution</string>
+    <string name="sl_remote_servers">Serveurs distants</string>
+    <string name="sl_advanced">Avancé</string>
+    <string name="sl_every_character_has_the_same_width">Chaque caractère a la même largeur</string>
+    <string name="sl_same_width_with_small_feet_on_the_letters">Même largeur, avec empattements</string>
+    <string name="sl_sans_serif">Sans empattement</string>
+    <string name="sl_easier_on_the_eye_but_columns_do_not_line_up">Plus agréable à lire, mais les colonnes ne s\'alignent pas</string>
+    <string name="sl_compact">Compact</string>
+    <string name="sl_small_margins_more_code_on_screen">Marges réduites, plus de code à l\'écran</string>
+    <string name="sl_normal">Normal</string>
+    <string name="sl_the_default">Par défaut</string>
+    <string name="sl_comfortable">Confortable</string>
+    <string name="sl_wide_margins_easier_to_read">Marges larges, plus facile à lire</string>
+    <string name="sl_built_in_alpine_linux">Intégré (Alpine Linux)</string>
+    <string name="sl_termux">Termux</string>
+    <string name="sl_the_current_folder">Le dossier actuel</string>
+    <string name="sl_the_project_root">La racine du projet</string>
+    <string name="sl_home_folder">Dossier personnel</string>
+    <string name="sl_block">Bloc</string>
+    <string name="sl_bar">Barre</string>
+    <string name="sl_follow_the_editor">Suivre l\'éditeur</string>
+    <string name="sl_dark">Sombre</string>
+    <string name="sl_light">Clair</string>
+    <string name="sl_vibrate">Vibreur</string>
+    <string name="sl_flash">Flash</string>
+    <string name="sl_system">Système</string>
+    <string name="sl_blue">Bleu</string>
+    <string name="sl_teal">Sarcelle</string>
+    <string name="sl_green">Vert</string>
+    <string name="sl_orange">Orange</string>
+    <string name="sl_purple">Violet</string>
+    <string name="sl_pink">Rose</string>
+</resources>

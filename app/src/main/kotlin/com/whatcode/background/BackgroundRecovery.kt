@@ -7,6 +7,7 @@ import com.whatcode.R
 import com.whatcode.ErrorLog
 import com.whatcode.terminal.TerminalHub
 import com.whatcode.ui.AppTheme
+import com.whatcode.ui.ui
 import java.util.concurrent.Executors
 
 /**
@@ -47,10 +48,10 @@ object BackgroundRecovery {
     }
 
     private fun show(activity: Activity, lost: Load, plan: RestartPlan) {
-        val words = BackgroundLogic.restartWords(plan)
+        val words = activity.ui(BackgroundLogic.restartWords(plan))
         val dialog = AppTheme.dialogBuilder(activity)
             .setTitle(activity.getString(R.string.bg_stopped_title))
-            .setMessage(BackgroundLogic.stoppedMessage(lost) + if (words.isEmpty()) "" else "\n\n$words")
+            .setMessage(activity.ui(BackgroundLogic.stoppedMessage(lost)) + if (words.isEmpty()) "" else "\n\n$words")
             .setNegativeButton(activity.getString(R.string.common_dismiss), null)
         if (words.isNotEmpty()) dialog.setPositiveButton(activity.getString(R.string.bg_restart)) { _, _ -> restart(activity, plan) }
         dialog.show()

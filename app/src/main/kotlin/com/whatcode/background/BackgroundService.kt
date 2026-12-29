@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import com.whatcode.ui.ui
 import com.whatcode.R
 import com.whatcode.ErrorLog
 import com.whatcode.MainActivity
@@ -70,7 +71,7 @@ class BackgroundService : Service() {
         if (!running) {
             running = true
             emptyLooks = 0
-            val text = BackgroundLogic.summary(BackgroundKeeper.lastLoad)
+            val text = ui(BackgroundLogic.summary(BackgroundKeeper.lastLoad))
             shownText = key(text)
             val n = notification(text)
             if (Build.VERSION.SDK_INT >= 34) {
@@ -102,7 +103,7 @@ class BackgroundService : Service() {
             return
         }
         emptyLooks = 0
-        val text = BackgroundLogic.summary(load)
+        val text = ui(BackgroundLogic.summary(load))
         if (key(text) != shownText) {
             shownText = key(text)
             runCatching { getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(text)) }

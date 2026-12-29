@@ -39,6 +39,7 @@ object SettingsIndex {
     val entries: List<Entry> = listOf(
         Entry(ToolsActivity::class.java, SettingsGlyph.LAYOUT, "Tools", "Keep only what you use, and arrange it", LOOK, "remove hide side bar order buttons"),
         Entry(AppearanceActivity::class.java, SettingsGlyph.APPEARANCE, "Appearance", "Theme, accent, font, line numbers and syntax colors", LOOK, "dark light color mode text size spacing pinch zoom"),
+        Entry(LanguageActivity::class.java, SettingsGlyph.APPEARANCE, "Language", "Choose the language for the app", LOOK, "locale translation english french français"),
         Entry(ThemesActivity::class.java, SettingsGlyph.APPEARANCE, "Your themes", "Add, edit and share themes", "Appearance", "custom theme json colors"),
         Entry(SyntaxColorsActivity::class.java, SettingsGlyph.APPEARANCE, "Syntax colors", "The colors of code", "Appearance", "highlighting theme"),
         Entry(CodeEditorSettingsActivity::class.java, SettingsGlyph.CODE_EDITOR, EDITOR, "Keys, typing, tabs, bars, layout, navigation, snippets, autosave and large files", TOOLS),

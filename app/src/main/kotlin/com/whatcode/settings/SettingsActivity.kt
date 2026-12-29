@@ -26,6 +26,7 @@ class SettingsActivity : SettingsHubPage("Settings") {
     private lateinit var updateTitle: TextView
     private lateinit var updates: UpdateController
     private var themeAtCreate: ThemeMode = ThemeMode.SYSTEM
+    private var localeAtCreate: String = ""
 
     /** The search box. It is kept while what is under it changes, so typing is not interrupted. */
     private val search by lazy { searchField() }
@@ -55,13 +56,14 @@ class SettingsActivity : SettingsHubPage("Settings") {
 
     override fun onPrepare() {
         themeAtCreate = AppTheme.mode(this)
+        localeAtCreate = com.whatcode.ui.AppLocale.current(this)
         updates = UpdateController(this) { renderUpdateButton(updates.needsAttention()) }
     }
 
     override fun onResume() {
         super.onResume()
         if (built) renderList()
-        if (themeAtCreate != AppTheme.mode(this)) {
+        if (themeAtCreate != AppTheme.mode(this) || localeAtCreate != com.whatcode.ui.AppLocale.current(this)) {
             recreate()
             return
         }
@@ -146,6 +148,9 @@ class SettingsActivity : SettingsHubPage("Settings") {
                     },
                     settingRow(SettingsGlyph.APPEARANCE, getString(R.string.set_b_hub_appearance_title), getString(R.string.set_b_hub_appearance_desc)) {
                         startActivity(Intent(this, AppearanceActivity::class.java))
+                    },
+                    settingRow(SettingsGlyph.APPEARANCE, getString(R.string.set_b_hub_language_title), getString(R.string.set_b_hub_language_desc)) {
+                        startActivity(Intent(this, LanguageActivity::class.java))
                     },
                 ))
             }

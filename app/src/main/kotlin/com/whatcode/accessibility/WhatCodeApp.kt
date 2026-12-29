@@ -15,8 +15,9 @@ import com.whatcode.assistant.assistantSettings
 class WhatCodeApp : Application() {
     // Before anything else of the app, so that a crash while it is starting is reported too.
     override fun attachBaseContext(base: Context) {
-        super.attachBaseContext(base)
-        CrashReport.install(base)
+        val wrapped = com.whatcode.ui.AppLocale.wrap(base)
+        super.attachBaseContext(wrapped)
+        CrashReport.install(wrapped)
     }
 
     override fun onCreate() {

@@ -26,6 +26,9 @@ docs/
   07-reference/
     01-keyboard-shortcuts.md
     ...
+  08-plugin-sdk/
+    01-sdk-overview.md
+    ...
 ```
 
 The sections are:
@@ -39,6 +42,7 @@ The sections are:
 | **The app** | Release channels, updating, appearance, import and export, settings sync, file explorer settings, large files, the processes the app runs, sharing diagnostics, experimental features and choosing tools. |
 | **Plugins** | Using plugins and their review screen, plugin permissions, finding and updating plugins, writing plugins, the `plugin.json` file and the plugin API. |
 | **Reference** | Keyboard shortcuts, accessibility, permissions and privacy, and troubleshooting, for looking things up. |
+| **Plugin SDK** | Full reference for `whatcode-plugin-sdk` (`whatcode.d.ts`), manifest validation, all 33 permissions, editor and hook APIs, UI nodes and icons, system/data APIs, themes, and testing. |
 
 - **A folder is a section** in the website's menu. Its name gives the section title (`02-editing` becomes "Editing"), and the number sets the order of sections.
 - **A file is a page.** The first `# Heading` is its title, and the number in its name sets the order within the section.

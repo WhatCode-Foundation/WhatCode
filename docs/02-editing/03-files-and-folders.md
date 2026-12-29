@@ -51,7 +51,7 @@ A narrow strip of icons on the sidebar's left edge switches between five built-i
 
 **Search in files** searches file names and text across the opened local folder in the background, with **aA** (match case), **a-z** (whole word) and **.\*** (regular expression) toggles, **Stop** to halt and keep partial results, and a collapsible **Replace and filters** section for include/exclude globs, **Preview replace** and **Undo last replace**. See [Searching and replacing in a folder](./02-find-and-replace.md#searching-and-replacing-in-a-folder).
 
-**Run and terminal** (the terminal icon) runs the open file, opens the terminal, shows saved project **TASKS** (for running tasks, viewing task output, checking task problems and editing `.whatcode/tasks.json`; see [Project tasks](../03-running-code/04-project-tasks.md)) and lists the tools of the file's project, such as installing packages, building and testing. See [Project tools](../03-running-code/03-project-tools.md).
+**Run and terminal** (the terminal icon) runs the open file, opens the terminal, shows saved project **TASKS** (for running tasks, viewing task output, checking task problems and editing `whatcode.tasks.json`; see [Project tasks](../03-running-code/04-project-tasks.md)) and lists the tools of the file's project, such as installing packages, building and testing. See [Project tools](../03-running-code/03-project-tools.md).
 
 ## Opening files from other apps
 
