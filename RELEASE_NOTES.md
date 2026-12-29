@@ -54,7 +54,7 @@
 - Assistant settings are split into Voice, Model, Chats and Privacy pages, with drop-down lists ([`b20bbc6`](https://github.com/WhatCode-Foundation/WhatCode/commit/b20bbc6f9d748e528e923adde695f30dbd622433))
 - The whole Assistant is now marked as Beta, not only its bubble ([`6450a5a`](https://github.com/WhatCode-Foundation/WhatCode/commit/6450a5a2b147b0da8b38c0db937503767fd99230))
 - The Agent and the Assistant now have separate settings. Each has its own address and model ([`48e2ffc`](https://github.com/WhatCode-Foundation/WhatCode/commit/48e2ffc8bac974f1b45050d335119deb4cafaf6f))
-- Every settings page now ends with an Experimental section, and **Assistant** outside WhatCode moved from the Experimental page, which is gone, to Settings > Tools > Assistant ([`6b29ff4`](https://github.com/WhatCode-Foundation/WhatCode/commit/6b29ff4a0d82bc5f84838d9741916e1b68fa74fc))
+- Every settings page except the main one now ends with an Experimental section, and **Assistant** outside WhatCode moved from the Experimental page, which is gone, to Settings > Tools > Assistant ([`6b29ff4`](https://github.com/WhatCode-Foundation/WhatCode/commit/6b29ff4a0d82bc5f84838d9741916e1b68fa74fc))
 
 
 ## 🧩 Bug fixes

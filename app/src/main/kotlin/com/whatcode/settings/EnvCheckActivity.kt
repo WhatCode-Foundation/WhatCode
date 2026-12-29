@@ -22,8 +22,6 @@ import com.whatcode.ui.SettingsPage
  */
 class EnvCheckActivity : SettingsPage("Environment check") {
 
-    override val emptyExperimental: Boolean get() = false
-
     private val steps = ArrayList<EnvCheck.Step>()
     private var running: String? = null
 

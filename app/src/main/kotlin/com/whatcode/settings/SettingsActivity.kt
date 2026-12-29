@@ -33,6 +33,9 @@ class SettingsActivity : SettingsHubPage("Settings") {
     /** The groups of pages, or what the search found. */
     private val list by lazy { LinearLayout(this).apply { orientation = LinearLayout.VERTICAL } }
 
+    /** The pages it lists carry the Experimental section, not the hub itself. */
+    override val emptyExperimental: Boolean get() = false
+
     /** The group of pages that shows; the side bar lists them. */
     private var shownPage = 0
 
