@@ -147,7 +147,7 @@ class ArchiveBrowserTest {
 
     @Test
     fun theDefaultLimitsStopABombWellUnderAGigabyte() {
-        val dest = temp.folder("bomb-out")
+        val dest = File(temp.root, "bomb-out")
         val z = temp.file("bomb.zip", "")
         ZipOutputStream(FileOutputStream(z)).use { out ->
             out.putNextEntry(ZipEntry("zeros.bin"))
@@ -156,7 +156,7 @@ class ArchiveBrowserTest {
             out.closeEntry()
         }
         assertThrows(SecurityException::class.java) { ArchiveBrowser.extract(z, dest) }
-        assertTrue(!File(dest, "zeros.bin").exists())
+        assertTrue(!dest.exists())
     }
 
     @Test

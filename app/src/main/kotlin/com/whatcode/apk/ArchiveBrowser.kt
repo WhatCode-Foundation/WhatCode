@@ -404,6 +404,10 @@ object ArchiveBrowser {
             // Asked for here, so the person can type it while the files before this one stay where they are.
             pw = onPassword?.invoke(e.wrong) ?: throw e
             continue
+        } catch (e: Exception) {
+            // A refused archive must not leave an empty folder behind. delete() keeps one that has something in it.
+            if (!destExisted) destDir.delete()
+            throw e
         }
         break
         }
