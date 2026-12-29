@@ -6,8 +6,11 @@ enum class Tool(val key: String) {
     ASSISTANT("assistant"), PLUGINS("plugins"), API("api"), SQL("sql"), DATABASE("database"), REMOTE("remote"),
     GIT("git"), CI("ci");
 
-    /** Kept on until the app can start on another tool's screen. */
-    val locked: Boolean get() = this == EDITOR || this == EXPLORER
+    /** A screen of the main window: the app can start on it, and at least one of these stays on. */
+    val screen: Boolean get() = this in setOf(EDITOR, EXPLORER, TERMINAL, TERMUX, AGENT, ASSISTANT)
+
+    /** It has its own entry in the side bar's tool list. */
+    val listed: Boolean get() = this !in setOf(TERMUX, DATABASE, REMOTE, GIT, CI)
 }
 
 /** The buttons of the code editor's side bar, and the tool each one belongs to, when it is not the editor's own. */
@@ -22,13 +25,24 @@ data class ToolChoices(
     val off: Set<Tool> = emptySet(),
     val railOrder: List<RailButton> = RailButton.values().toList(),
     val railHidden: Set<RailButton> = emptySet(),
+    /** The screen the app opens on; null for the one used last. */
+    val start: Tool? = Tool.EXPLORER,
 ) {
-    fun on(tool: Tool): Boolean = tool.locked || tool !in off
+    fun on(tool: Tool): Boolean = tool !in off
 
-    /** A locked tool stays on. */
+    /** False for the last screen that is on. */
+    fun removable(tool: Tool): Boolean = !tool.screen || Tool.values().any { it != tool && it.screen && on(it) }
+
+    /** Where the app opens: the chosen screen, or else the first one in the person's order. */
+    fun startScreen(last: Tool?): Tool =
+        (start ?: last)?.takeIf { it.screen && on(it) } ?: order.firstOrNull { it.screen && on(it) } ?: Tool.EXPLORER
+
+    /** Whether there is nothing to switch between. */
+    fun single(): Boolean = order.count { it.listed && on(it) } <= 1
+
     fun set(tool: Tool, on: Boolean): ToolChoices = when {
         on -> copy(off = off - tool)
-        tool.locked -> this
+        !removable(tool) -> this
         else -> copy(off = off + tool)
     }
 
@@ -55,19 +69,24 @@ data class ToolChoices(
     }
 
     companion object {
+        const val LAST = "last"
+
         /** From the saved comma lists. Unknown names are skipped and missing ones join at the end. */
-        fun read(order: String?, off: String?, railOrder: String?, railHidden: String?): ToolChoices {
+        fun read(order: String?, off: String?, railOrder: String?, railHidden: String?, start: String? = null): ToolChoices {
             fun <T> named(text: String?, all: List<T>, key: (T) -> String) =
                 text.orEmpty().split(',').mapNotNull { name -> all.firstOrNull { key(it) == name } }.distinct()
             val tools = Tool.values().toList()
             val buttons = RailButton.values().toList()
             val savedTools = named(order, tools) { it.key }
             val savedButtons = named(railOrder, buttons) { it.key }
+            var removed = named(off, tools) { it.key }.toSet()
+            if (tools.none { it.screen && it !in removed }) removed = removed - Tool.EXPLORER
             return ToolChoices(
                 savedTools + (tools - savedTools.toSet()),
-                named(off, tools) { it.key }.filterNot { it.locked }.toSet(),
+                removed,
                 savedButtons + (buttons - savedButtons.toSet()),
                 named(railHidden, buttons) { it.key }.toSet(),
+                if (start == LAST) null else tools.firstOrNull { it.key == start } ?: Tool.EXPLORER,
             )
         }
     }

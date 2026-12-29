@@ -53,7 +53,7 @@ Tabs of files from [Termux files](../01-basics/06-termux-files.md) and [Remote f
 ## Good to know
 
 - Only files that have a place on your device are remembered. A new file that was never saved with **Save as** is not reopened.
-- If the app crashed while reopening your files, it does not try again on the next start, so it cannot get stuck in a loop. It starts on the file explorer and says so. Your files themselves are not affected.
+- If the app crashed while reopening your files, it does not try again on the next start, so it cannot get stuck in a loop. It says so and does not reopen them. Your files themselves are not affected.
 - With **Autosave** on and **Also save when I leave the app** on, leaving the app saves every tab that has unsaved changes and a file to save to, not only the one on screen. See [Autosave](./05-autosave.md).
 
 ## Related pages

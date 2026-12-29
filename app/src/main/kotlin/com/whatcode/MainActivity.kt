@@ -1,5 +1,6 @@
 package com.whatcode
 
+import com.whatcode.tools.ScreenHistory
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
 import com.whatcode.ui.ui
@@ -200,6 +201,9 @@ class MainActivity : Activity(), AssistantApp {
         private const val LSP_MENU = 100
         private var pendingThemeSnapshot: Pair<List<Tab>, Int>? = null
 
+        private var pendingHistory: List<Tool>? = null
+        private var pendingLaunch: Tool? = null
+
         /** Which screen was showing when the screen is built again after a change of theme; see [explorerShowing]. */
         private var pendingExplorerShowing: Boolean? = null
 
@@ -280,6 +284,11 @@ class MainActivity : Activity(), AssistantApp {
      * tabs and their unsaved text stay as they are when the person goes from one to the other.
      */
     private var explorerShowing = true
+
+    private val history = ScreenHistory()
+
+    /** The screen the app opened on; Back leaves the app from it. */
+    private var launchScreen = Tool.EXPLORER
 
     private var terminalShowing = false
     private var agentShowing = false
@@ -545,6 +554,8 @@ class MainActivity : Activity(), AssistantApp {
         AppTheme.applyActivityTheme(this)
         super.onCreate(savedInstanceState)
         themeAtCreate = AppTheme.mode(this)
+        // Read before the first screen is set up, which would replace it.
+        val lastUsed = Tools.lastUsed(this)
         loadTunings()
         systemLightAtCreate = AppTheme.resolvedLight(this, ThemeMode.SYSTEM)
         appearanceAtCreate = AppearanceSettings.signature(this)
@@ -634,10 +645,13 @@ class MainActivity : Activity(), AssistantApp {
         (getSystemService(Context.INPUT_SERVICE) as? InputManager)?.registerInputDeviceListener(deviceListener, handler)
         val incoming = intent?.data
         if (snapshot == null) {
-            // The app always starts on the file explorer. Only a file it was opened with (Open with, Share) takes it
-            // straight to the editor. Files that were open the last time are brought back below, in the editor's
-            // tabs, and wait there behind the explorer.
-            setScreen(explorerOn = incoming == null)
+            // The app opens on the chosen start screen. A file it was opened with (Open with, Share) goes to the
+            // editor whatever that is. Files that were open the last time are brought back below, in the editor's
+            // tabs.
+            launchScreen = Tools.choices.startScreen(lastUsed)
+            val assistantAsked = intent?.getBooleanExtra(EXTRA_ASSISTANT, false) == true
+            history.clear()
+            setScreen(explorerOn = incoming == null && launchScreen == Tool.EXPLORER)
             // Bring the files back once the screen is up, not in the middle of onCreate, when the editor, the tab
             // bar and the key rows have not been laid out yet. Until then the saved list must be left alone.
             restorePending = true
@@ -645,16 +659,15 @@ class MainActivity : Activity(), AssistantApp {
                 val restored = restoreSession()
                 if (incoming != null) {
                     openUri(incoming) { showEditorScreen() }
-                } else if (!restored) {
-                    // Nothing could be reopened, so there is no file to show: the explorer is where to start.
-                    refreshAll()
-                    showExplorerScreen()
+                } else {
+                    if (!restored) refreshAll()
+                    if (assistantAsked) openAssistantSection() else showScreen(launchScreen)
                 }
                 checkCrashRecovery()
                 com.whatcode.background.BackgroundRecovery.offer(this)
                 restoreQuickPanel()
                 // Asked once the explorer is up, and never over a file the app was opened with.
-                if (incoming == null && TerminalHub.settings.shouldAsk) terminalSetup.askWanted { openTerminalScreen() }
+                if (incoming == null && Tools.on(Tool.TERMINAL) && TerminalHub.settings.shouldAsk) terminalSetup.askWanted { openTerminalScreen() }
             }
         } else {
             if (terminalSnapshot?.first == true) {
@@ -665,8 +678,16 @@ class MainActivity : Activity(), AssistantApp {
                 setScreen(explorerOn = false, termuxOn = true)
             } else {
                 setScreen(explorerOn = screenSnapshot ?: false)
+                when (pendingHistory?.lastOrNull()) {
+                    Tool.AGENT -> openAgentScreen()
+                    Tool.ASSISTANT -> openAssistantSection()
+                    else -> {}
+                }
                 editor.post { restoreQuickPanel() }
             }
+            pendingHistory?.let { history.restore(it) }
+            pendingHistory = null
+            launchScreen = pendingLaunch ?: Tools.choices.startScreen(lastUsed)
         }
         updates.autoCheck()
         GitHub.openFile = gitOpener
@@ -731,11 +752,9 @@ class MainActivity : Activity(), AssistantApp {
         sidebar.applyTools()
         runButton.visibility = if (Tools.on(Tool.TERMINAL)) View.VISIBLE else View.GONE
         if (!Tools.on(Tool.TERMINAL)) debug.stop()
-        if (agentShowing && !Tools.on(Tool.AGENT) || assistantShowing && !Tools.on(Tool.ASSISTANT) ||
-            terminalShowing && !Tools.on(Tool.TERMINAL) || termuxShowing && !Tools.on(Tool.TERMUX)
-        ) {
-            showEditorScreen()
-        }
+        if (!Tools.on(launchScreen)) launchScreen = Tools.choices.startScreen(null)
+        // Not while the app is still starting, which opens its screen itself.
+        if (!restorePending && !Tools.on(currentTool())) goHome()
         gitMarks.refresh()
     }
 
@@ -754,6 +773,8 @@ class MainActivity : Activity(), AssistantApp {
         if (!::editor.isInitialized || tabs.isEmpty()) return
         storeActive()
         pendingExplorerShowing = explorerShowing
+        pendingHistory = history.all()
+        pendingLaunch = launchScreen
         pendingTerminal = terminalShowing to terminalFromExplorer
         pendingAgent = agentShowing
         pendingAssistant = assistantShowing
@@ -962,16 +983,12 @@ class MainActivity : Activity(), AssistantApp {
         when {
             sidebar.goBack() -> Unit
             sidebar.isOpen -> sidebar.close()
-            terminalShowing -> if (terminalFromExplorer) showExplorerScreen() else showEditorScreen()
-            assistantShowing -> if (assistantFromExplorer) showExplorerScreen() else showEditorScreen()
-            agentShowing -> if (agentFromExplorer) showExplorerScreen() else showEditorScreen()
-            // Back goes up a folder in Termux, and leaves the screen from the top.
-            termuxShowing -> if (!termuxFiles.back()) { if (termuxFromExplorer) showExplorerScreen() else showEditorScreen() }
-            // Back goes from the editor to the explorer. In the explorer it goes up a folder (when that is on in
-            // Settings > Tools > File explorer), and leaves the app from the top.
-            explorerShowing -> if (!explorer.back()) confirmExit()
-            findBar.isShown -> findBar.hide()
-            else -> showExplorerScreen()
+            // Inner pages first: folders in Termux and in the explorer (when that is on in its settings), and the
+            // find bar. Then the screen before this one, and out of the app from the start screen.
+            termuxShowing && termuxFiles.back() -> Unit
+            explorerShowing && explorer.back() -> Unit
+            currentTool() == Tool.EDITOR && findBar.isShown -> findBar.hide()
+            else -> history.back(launchScreen, Tools::on)?.let(::showScreen) ?: confirmExit()
         }
     }
 
@@ -1946,17 +1963,52 @@ class MainActivity : Activity(), AssistantApp {
             LayoutMotion.reveal(assistantSection.view, assistantOn)
             if (assistantOn) assistantSection.show()
         }
+        history.show(currentTool())
+        Tools.used(this, currentTool())
         if (::sidebar.isInitialized) sidebar.syncScreen()
         com.whatcode.plugins.PluginScreenLayer.refresh()
     }
 
+    private fun currentTool(): Tool = when {
+        agentShowing -> Tool.AGENT
+        assistantShowing -> Tool.ASSISTANT
+        terminalShowing -> Tool.TERMINAL
+        termuxShowing -> Tool.TERMUX
+        explorerShowing -> Tool.EXPLORER
+        else -> Tool.EDITOR
+    }
+
+    private fun showScreen(tool: Tool) {
+        when (tool) {
+            Tool.EDITOR -> showEditorScreen()
+            Tool.EXPLORER -> showExplorerScreen()
+            Tool.TERMINAL -> openTerminalScreen()
+            Tool.TERMUX -> openTermuxFilesScreen()
+            Tool.AGENT -> openAgentScreen()
+            Tool.ASSISTANT -> openAssistantSection()
+            else -> {}
+        }
+    }
+
+    /** Leaves a screen that can no longer show: for the explorer or the editor, which need no setting up. */
+    private fun goHome() {
+        val start = Tools.choices.startScreen(null)
+        showScreen(
+            listOf(start, Tool.EXPLORER, Tool.EDITOR)
+                .firstOrNull { (it == Tool.EXPLORER || it == Tool.EDITOR) && Tools.on(it) } ?: start,
+        )
+    }
+
     private fun showExplorerScreen() {
+        if (!Tools.on(Tool.EXPLORER)) return Tools.ask(this, Tool.EXPLORER, ::showExplorerScreen)
         if (explorerShowing) return
         setScreen(true)
         explorer.refresh()
     }
 
     private fun showEditorScreen() {
+        // A file opened while the editor is removed waits behind the question.
+        if (!Tools.on(Tool.EDITOR)) return Tools.offer(this, Tool.EDITOR, ::showEditorScreen) { goHome() }
         if (!explorerShowing && !terminalShowing && !termuxShowing && !agentShowing && !assistantShowing) return
         setScreen(false)
     }
@@ -2192,10 +2244,10 @@ class MainActivity : Activity(), AssistantApp {
         panelButton.visibility = if (on) View.VISIBLE else View.GONE
         if (!on) {
             hideQuickPanel()
-            if (terminalShowing) setScreen(explorerOn = terminalFromExplorer)
+            if (terminalShowing) goHome()
         }
         // Termux's files use the terminal's server, not the Terminal tool.
-        if (!TerminalHub.settings.enabled && termuxShowing) setScreen(explorerOn = termuxFromExplorer)
+        if (!TerminalHub.settings.enabled && termuxShowing) goHome()
         if (on && quickPanel.isOpen) {
             quickPanel.setPercent(TerminalHub.settings.openingPanelHeight)
         }

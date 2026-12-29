@@ -27,11 +27,18 @@ object Tools {
         val saved = prefs(context)
         choices = ToolChoices.read(
             saved.getString("order", null), saved.getString("off", null),
-            saved.getString("rail_order", null), saved.getString("rail_hidden", null),
+            saved.getString("rail_order", null), saved.getString("rail_hidden", null), saved.getString("start", null),
         )
     }
 
     fun on(tool: Tool): Boolean = choices.on(tool)
+
+    fun lastUsed(context: Context): Tool? {
+        val key = prefs(context).getString("last", null)
+        return Tool.values().firstOrNull { it.key == key }
+    }
+
+    fun used(context: Context, tool: Tool) = prefs(context).edit().putString("last", tool.key).apply()
 
     /** Saves [next], and stops or restarts the background work of the tools that changed. */
     fun save(context: Context, next: ToolChoices) {
@@ -43,6 +50,7 @@ object Tools {
             .putString("off", next.off.joinToString(",") { it.key })
             .putString("rail_order", next.railOrder.joinToString(",") { it.key })
             .putString("rail_hidden", next.railHidden.joinToString(",") { it.key })
+            .putString("start", next.start?.key ?: ToolChoices.LAST)
             .apply()
         if (before.on(Tool.ASSISTANT) != next.on(Tool.ASSISTANT)) {
             if (!next.on(Tool.ASSISTANT)) {

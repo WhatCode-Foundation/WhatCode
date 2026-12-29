@@ -6,7 +6,7 @@ Keep only the tools you use and put them in the order you like, on one page: **S
 
 Each tool has a switch. Turning one off removes it: its buttons, menu items, command palette entries and settings pages are hidden, and it stops working in the background. Its data, downloads and keys are kept. An **Undo** row appears at the top of the page straight after.
 
-The code editor and the file explorer cannot be removed yet.
+At least one screen stays on: the code editor, file explorer, terminal, Termux files, Agent or Assistant.
 
 ## What else stops
 
@@ -23,6 +23,14 @@ WhatCode says so before removing a tool that other things depend on.
 ## Opening a tool you removed
 
 The to-do widget, pinned action buttons, the Share menu, plugin links and database files stay where they are. Using one asks whether to turn the tool on again.
+
+## Start screen and Back
+
+Under **Start screen**, pick the screen WhatCode opens on, or **Last used**. If you remove that screen, the first one in your order is used. A file opened from another app still opens in the editor.
+
+**Back** closes what is open on the screen, then returns to the screen before, and leaves the app from the start screen.
+
+With only one tool left, the arrow that opens the tool list is hidden.
 
 ## Order and the side bar
 

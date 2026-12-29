@@ -240,6 +240,9 @@ class Sidebar(
     /** Goes back to the editor's icons; only the editor's screen has them. */
     private lateinit var switchBack: View
 
+    /** The arrow that opens the tool list; hidden while there is only one tool. */
+    private lateinit var switchArrow: View
+
     /** The editor's panel that was showing, so it comes back after a visit to the explorer. */
     private var editorPanel = Panel.FILES
 
@@ -525,10 +528,8 @@ class Sidebar(
         railSwitch.setPadding(0, dp(8), 0, dp(8))
 
         // The "<" brings the two options that switch the screen.
-        railEditor.addView(
-            Icons.button(activity, Icon.PREVIOUS, activity.getString(R.string.exp_switch_screens_desc), colorMuted) { setSwitching(true) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))
-        )
+        switchArrow = Icons.button(activity, Icon.PREVIOUS, activity.getString(R.string.exp_switch_screens_desc), colorMuted) { setSwitching(true) }
+        railEditor.addView(switchArrow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)))
         fun item(panel: Panel, icon: Icon, description: String) {
             val img = Icons.button(activity, icon, description, colorMuted) { showPanel(panel) }
             val bar = View(activity).apply { setBackgroundColor(colorAccent) }
@@ -639,6 +640,7 @@ class Sidebar(
     /** Makes the two strips match the tools that are on and the order chosen for them. */
     fun applyTools() {
         val choices = Tools.choices
+        switchArrow.visibility = if (choices.single()) View.GONE else View.VISIBLE
         railList.removeAllViews()
         for (button in choices.rail()) {
             railButtons[button]?.let { railList.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))) }

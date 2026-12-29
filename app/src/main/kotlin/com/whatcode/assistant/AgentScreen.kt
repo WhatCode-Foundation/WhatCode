@@ -1604,7 +1604,7 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         GitUi.choose(
             activity,
             str(R.string.agent_title),
-            listOf(
+            listOfNotNull(
                 str(R.string.agent_menu_projects),
                 str(R.string.agent_menu_open_project),
                 str(R.string.agent_menu_new_project),
@@ -1614,6 +1614,8 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 str(R.string.agent_menu_review),
                 str(R.string.agent_checkpoints),
                 str(R.string.agent_config),
+                // With one tool there is no tool list, so Settings is offered here too.
+                str(R.string.main_settings).takeIf { com.whatcode.tools.Tools.choices.single() },
             ),
         ) { i ->
             if (i in 1..2 && AgentRun.working != null) return@choose
@@ -1629,7 +1631,8 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
                 5 -> memory()
                 6 -> Assistant.app()?.assistantReview()
                 7 -> checkpoints()
-                else -> configure()
+                8 -> configure()
+                else -> activity.startActivity(Intent(activity, com.whatcode.settings.SettingsActivity::class.java))
             }
         }
     }

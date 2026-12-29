@@ -6,7 +6,9 @@
     <string name="tools_rail_section">CODE EDITOR SIDE BAR</string>
     <string name="tools_about">A removed tool is hidden and stops working in the background. Its data is kept.</string>
     <string name="tools_rail_about">Hiding a button does not remove the tool. At least one stays.</string>
-    <string name="tools_locked">Cannot be removed yet</string>
+    <string name="tools_last">At least one screen stays on</string>
+    <string name="tools_start_section">START SCREEN</string>
+    <string name="tools_start_last">Last used</string>
     <string name="tools_move_up">Move %1$s up</string>
     <string name="tools_move_down">Move %1$s down</string>
     <string name="tools_removed">Removed %1$s. Tap to undo.</string>

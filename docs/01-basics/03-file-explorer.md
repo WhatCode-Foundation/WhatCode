@@ -4,11 +4,11 @@ The file explorer is the first screen of the app: a list of the folders and file
 
 ## Starting the app
 
-The app always starts on the file explorer, in **Phone storage** unless you pick another start folder in [the explorer's settings](../05-the-app/05-file-explorer-settings.md#start-and-navigation). It goes straight to the editor instead only when you open it with a file from another app (**Open with** or **Share**). The files that were open the last time you used it are brought back in the editor's tabs (see [Tabs](../02-editing/06-tabs.md#settings)), and wait there until you switch to the editor.
+The app starts on the file explorer unless you pick another [start screen](../05-the-app/11-tools.md#start-screen-and-back). It opens in **Phone storage** unless you pick another start folder in [the explorer's settings](../05-the-app/05-file-explorer-settings.md#start-and-navigation). It goes straight to the editor instead only when you open it with a file from another app (**Open with** or **Share**). The files that were open the last time you used it are brought back in the editor's tabs (see [Tabs](../02-editing/06-tabs.md#settings)), and wait there until you switch to the editor.
 
 The explorer and the editor are two views of the same screen, so going from one to the other closes nothing: your tabs, the cursor in each and any unsaved changes stay as they are.
 
-Press Back in the editor to go to the explorer. In the explorer, Back goes up one folder, and leaves the app from the top of **Phone storage** (or of `/`), after the usual question if an open file has unsaved changes. To leave from any folder instead, turn off **Back goes up a folder** in **Settings > Tools > File explorer > Start and navigation**.
+Back returns to the screen you came from, and leaves the app from the start screen. In the explorer, Back goes up one folder, and leaves the app from the top of **Phone storage** (or of `/`), after the usual question if an open file has unsaved changes. To leave from any folder instead, turn off **Back goes up a folder** in **Settings > Tools > File explorer > Start and navigation**.
 
 ## The list
 

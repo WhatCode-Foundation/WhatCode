@@ -44,6 +44,7 @@ class AppCommands(
     }
 
     private fun panelTool(panel: Sidebar.Panel): Tool? = when (panel) {
+        Sidebar.Panel.EXPLORER -> Tool.EXPLORER
         Sidebar.Panel.GIT -> Tool.GIT
         Sidebar.Panel.REGISTRY -> Tool.PLUGINS
         Sidebar.Panel.TERMINAL -> Tool.TERMINAL

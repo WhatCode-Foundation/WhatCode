@@ -35,11 +35,16 @@ class ToolsActivity : SettingsPage("Tools") {
         for (tool in choices.order) {
             val name = getString(Tools.label(tool))
             row(
-                name, choices.on(tool), if (tool.locked) getString(R.string.tools_locked) else null,
+                name, choices.on(tool), if (choices.on(tool) && !choices.removable(tool)) getString(R.string.tools_last) else null,
                 { on -> if (on) keep(Tools.choices.set(tool, true)) else remove(tool) },
                 { by -> keep(Tools.choices.move(tool, by)) },
             )
         }
+        content.addView(sectionTitle(getString(R.string.tools_start_section)))
+        content.addView(
+            wide(choices.start?.let { getString(Tools.label(it)) } ?: getString(R.string.tools_start_last)) { pickStart() },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)),
+        )
         content.addView(sectionTitle(getString(R.string.tools_rail_section)))
         content.addView(muted(getString(R.string.tools_rail_about)))
         for (button in choices.railOrder) {
@@ -51,6 +56,19 @@ class ToolsActivity : SettingsPage("Tools") {
                 { by -> keep(Tools.choices.move(button, by)) },
             )
         }
+    }
+
+    private fun pickStart() {
+        val choices = Tools.choices
+        val screens = listOf<Tool?>(null) + choices.order.filter { it.screen && choices.on(it) }
+        val names = screens.map { tool -> tool?.let { getString(Tools.label(it)) } ?: getString(R.string.tools_start_last) }
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.tools_start_section)
+            .setSingleChoiceItems(names.toTypedArray(), screens.indexOf(choices.start)) { dialog, i ->
+                dialog.dismiss()
+                keep(Tools.choices.copy(start = screens[i]))
+            }
+            .show()
     }
 
     private fun label(button: RailButton): Int = when (button) {

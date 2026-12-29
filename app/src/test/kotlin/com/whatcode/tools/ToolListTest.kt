@@ -24,9 +24,43 @@ class ToolListTest {
     }
 
     @Test
-    fun theEditorAndExplorerStay() {
-        assertTrue(ToolChoices().set(Tool.EDITOR, false).on(Tool.EDITOR))
-        assertTrue(ToolChoices.read(null, "editor,explorer", null, null).on(Tool.EXPLORER))
+    fun oneScreenStays() {
+        var choices = ToolChoices()
+        for (tool in Tool.values()) choices = choices.set(tool, false)
+        assertEquals(listOf(Tool.ASSISTANT), Tool.values().filter { it.screen && choices.on(it) })
+        assertTrue(choices.single())
+        assertTrue(ToolChoices.read(null, "editor,explorer,terminal,termux,agent,assistant", null, null).on(Tool.EXPLORER))
+    }
+
+    @Test
+    fun theStartScreenFallsBackToTheFirstOne() {
+        assertEquals(Tool.EXPLORER, ToolChoices().startScreen(Tool.AGENT))
+        assertEquals(Tool.AGENT, ToolChoices(start = null).startScreen(Tool.AGENT))
+        assertEquals(Tool.EDITOR, ToolChoices().set(Tool.EXPLORER, false).startScreen(null))
+        assertEquals(null, ToolChoices.read(null, null, null, null, ToolChoices.LAST).start)
+    }
+
+    @Test
+    fun backGoesToTheScreenBeforeAndLeavesFromTheStart() {
+        val history = ScreenHistory()
+        listOf(Tool.EXPLORER, Tool.EDITOR, Tool.TERMINAL).forEach(history::show)
+        assertEquals(Tool.EDITOR, history.back(Tool.EXPLORER) { true })
+        assertEquals(Tool.EXPLORER, history.back(Tool.EXPLORER) { true })
+        assertEquals(null, history.back(Tool.EXPLORER) { true })
+    }
+
+    @Test
+    fun backSkipsRemovedScreens() {
+        val history = ScreenHistory()
+        listOf(Tool.AGENT, Tool.TERMINAL, Tool.EDITOR).forEach(history::show)
+        assertEquals(Tool.AGENT, history.back(Tool.EXPLORER) { it != Tool.TERMINAL })
+    }
+
+    @Test
+    fun aFileFromOutsideGoesBackToTheStartScreen() {
+        val history = ScreenHistory()
+        history.show(Tool.EDITOR)
+        assertEquals(Tool.EXPLORER, history.back(Tool.EXPLORER) { true })
     }
 
     @Test
