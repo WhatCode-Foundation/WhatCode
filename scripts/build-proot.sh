@@ -53,9 +53,10 @@ for t in "${targets[@]}"; do
   cp "$tp/talloc/talloc.h" "$b/include/"
   cp "$tp/libandroid-shmem/shm.h" "$b/include/sys/shm.h"
   cp -r "$tp/proot/src/." "$b/proot/"
+  # Some of proot's files use string.h without including it, which newer compilers refuse by default.
   # HAS_LOADER_32BIT is left empty: the app does not ship a 32-bit loader beside the 64-bit one.
   CPPFLAGS="-I$b/include -DARG_MAX=131072 -DVERSION=\\\"$version\\\"" \
-  CFLAGS="$extra $map" \
+  CFLAGS="$extra $map -Wno-error=implicit-function-declaration" \
   LDFLAGS="-L$b $page -Wl,--build-id=none" \
     make -C "$b/proot" -f GNUmakefile proot \
       CC="$cc" GIT=true HAS_LOADER_32BIT= PROOT_WITH_LIBANDROID_SHMEM=true \

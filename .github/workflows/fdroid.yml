@@ -1,8 +1,8 @@
 name: F-Droid build
 
 # Builds fdroid/com.whatcode.yml the way F-Droid does, in the image of its build server, against one commit of this
-# repository. "Stable release" runs it first, so a recipe that does not build stops the release. It also runs when
-# the recipe or this file changes on nightly. Nothing is published: F-Droid builds and signs its own APK.
+# repository. "Stable release" runs it first, so a recipe that does not build stops the release. It also runs on
+# every push to nightly. Nothing is published: F-Droid builds and signs its own APK.
 on:
   workflow_call:
     outputs:
@@ -11,10 +11,13 @@ on:
         value: ${{ jobs.build.outputs.sha }}
   push:
     branches: [nightly]
-    paths: ['fdroid/**', '.github/workflows/fdroid.yml']
 
 permissions:
   contents: read
+
+concurrency:
+  group: fdroid-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   build:
@@ -25,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: refs/heads/nightly
+          ref: ${{ github.event_name == 'push' && github.sha || 'refs/heads/nightly' }}
 
       # The recipe names a release tag, which does not exist yet: build this commit, with the versions it says it has.
       - name: Point the recipe at this commit

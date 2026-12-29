@@ -1,0 +1,29 @@
+name: Sync versions
+
+# After a release changes VERSION on nightly, brings VERSION_CODE and the F-Droid recipe along.
+on:
+  push:
+    branches: [nightly]
+    paths: ['VERSION', 'VERSION_CODE', 'scripts/sync-version.sh', '.github/workflows/version.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/heads/nightly
+          fetch-depth: 0
+      - name: Sync and push
+        run: |
+          set -euo pipefail
+          bash scripts/sync-version.sh
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Sync the version number and the F-Droid recipe [skip notes]"
+          git pull --rebase origin refs/heads/nightly
+          git push origin HEAD:refs/heads/nightly
