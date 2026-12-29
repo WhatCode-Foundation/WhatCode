@@ -18,11 +18,15 @@
 - Added **Language** page in **Settings > Look** ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
 - Added language picker to the first screen of Setup ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
 - Added a **Plugin SDK** documentation section ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
+- **Copy and move between the phone, Termux and servers**: choose **Copy** or **Move** in the file explorer, **Termux files** or **Remote files**, open a folder on any of them and tap **Paste here**. A move deletes the original only after everything has arrived
+- **Copy** and **Move** in Remote files
+- Pull to refresh in **Termux files** and **Remote files**
 
 ## 🚀 Improved
 
 - Moved 297 more user-facing strings into XML resources ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
 - Fixed eight documentation inaccuracies against the code ([`6fc88ef`](https://github.com/WhatCode-Foundation/WhatCode/commit/6fc88ef79ffa2f13be4d501013ee63b48ee8f33e))
+- Pull to refresh now shows a round indicator that follows your finger and spins while the folder is read
 
 ## ⚙️ Changed
 
@@ -30,7 +34,9 @@ Nothing to show here.
 
 ## 🧩 Bug fixes
 
-Nothing to show here.
+- Zip bombs that unpack to less than a gigabyte are now caught
+- Highly compressible files can be extracted: an archive that looks like a zip bomb now offers **Extract anyway**
+- The new folder is removed when an archive is refused
 
 ## 🧹 Removed
 

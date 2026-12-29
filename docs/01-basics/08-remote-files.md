@@ -24,7 +24,7 @@ A save first checks that the file on the server is still the one you opened. If 
 
 ## Changing things
 
-Long press a row for **Open in editor** (on a file), **Open in code editor** (on a folder), **Rename**, **Download** (on a file, to a place you pick) and **Delete**. The buttons above the list make a **New file** or **New folder**, **Upload** a file from the phone, **Refresh**, **Open folder**, open an **SSH shell** and **Disconnect**. Delete removes the file or folder and everything in it from the server for good. Long jobs show the progress box with a **Cancel**, and a dropped connection is connected again by itself for listing and for downloads.
+Long press a row for **Open in editor** (on a file), **Open in code editor** (on a folder), **Rename**, **Copy**, **Move**, **Download** (on a file, to a place you pick) and **Delete**. See [Between the phone, Termux and servers](./03-file-explorer.md#between-the-phone-termux-and-servers). Pull the list down to read the folder again. The buttons above the list make a **New file** or **New folder**, **Upload** a file from the phone, **Refresh**, **Open folder**, open an **SSH shell** and **Disconnect**. Delete removes the file or folder and everything in it from the server for good. Long jobs show the progress box with a **Cancel**, and a dropped connection is connected again by itself for listing and for downloads.
 
 ## SSH shell
 
@@ -44,7 +44,7 @@ The remote files that are open when you leave the app come back in their tabs th
 
 ## What it does not do
 
-- It does not move or copy things between servers.
+- It does not copy or move directly from one server to another: the files pass through the phone.
 - A server folder has no place on the phone, so [Git](./07-git.md) and Run do not work in it.
 
 See [Permissions and privacy](../07-reference/02-permissions-and-privacy.md) for what goes over the network and where passwords and keys are kept, and [Troubleshooting](../07-reference/04-troubleshooting.md#remote-files) when a connection fails.

@@ -1,5 +1,11 @@
 package com.whatcode.explorer
 
+import com.whatcode.files.transfer.FileClipboard
+import com.whatcode.files.transfer.Held
+import com.whatcode.files.transfer.PhoneStore
+import com.whatcode.files.transfer.Place
+import com.whatcode.files.transfer.PlaceKind
+import com.whatcode.files.transfer.TransferPaste
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Color
@@ -8,6 +14,7 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.view.MotionEvent
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -106,6 +113,9 @@ class FileExplorer(
         /** Opens the sidebar. */
         fun openMenu()
 
+        /** Makes sure the server in Termux runs, then calls [then]. */
+        fun prepareTermux(then: () -> Unit) = then()
+
         /** Opens the command palette. */
         fun openCommands()
 
@@ -117,7 +127,7 @@ class FileExplorer(
     }
 
     /** Files and folders waiting to be pasted: copied, or moved when [move]. */
-    private class Clip(val files: List<File>, val move: Boolean)
+    private data class Clip(val files: List<File>, val move: Boolean)
 
     /** One undoable delete/move batch kept for the Undo banner. */
     private sealed class UndoBatch(val summary: String) {
@@ -172,9 +182,8 @@ class FileExplorer(
     /** The box that takes the place of the path while a folder is typed in it (see [ExplorerSettings.pathBox]). */
     private val pathField = EditText(activity)
 
-    /** The line at the top of the list while it is pulled down to be read again. */
-    private val pullNote = TextView(activity)
-    private val pull = PullToRefresh(activity) { state -> showPull(state) }
+    /** Reads the folder again when the list is pulled down. */
+    private val pull = PullToRefresh(activity, palette) { load() }
     private val note = LinearLayout(activity)
     private val noteText = TextView(activity)
     private val noteCancel = TextView(activity)
@@ -268,12 +277,6 @@ class FileExplorer(
         noteCancel.visibility = View.GONE
         page.addView(note, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-        pullNote.setTextColor(palette.accent)
-        pullNote.textSize = 13f
-        pullNote.gravity = Gravity.CENTER
-        pullNote.setPadding(0, dp(10), 0, dp(10))
-        pullNote.visibility = View.GONE
-        page.addView(pullNote, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         listView.divider = null
         listView.dividerHeight = 0
@@ -312,7 +315,13 @@ class FileExplorer(
             list.setOnGenericMotionListener { _, event -> rightClick.onButton(event) }
             list.setOnTouchListener { _, event ->
                 if (rightClick.onTouch(event)) return@setOnTouchListener true
-                if (settings.pullToRefresh) pull.onTouch(list, event)
+                if (settings.pullToRefresh && pull.onTouch(list, event) && event.actionMasked == MotionEvent.ACTION_UP) {
+                    // Letting go of a pull is not a tap on the row under the finger.
+                    val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+                    list.onTouchEvent(cancel)
+                    cancel.recycle()
+                    return@setOnTouchListener true
+                }
                 false
             }
         }
@@ -320,6 +329,7 @@ class FileExplorer(
         body.addView(listView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         body.addView(gridView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         body.addView(empty.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        body.addView(pull.view, pull.layoutParams())
         page.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         view.addView(
@@ -663,6 +673,9 @@ class FileExplorer(
     /** Reads the folder again. */
     fun refresh() = load()
 
+    /** Looks at the clipboard again, as another screen may have put something in it. */
+    fun showClipboard() = showNote()
+
     private fun load() {
         val mine = ++token
         renderCrumbs()
@@ -862,17 +875,6 @@ class FileExplorer(
             !StorageAccess.granted(activity) && ExplorerAccess.needsAllFiles(target, sharedRoot, appFolders) -> goTo(target)
             else -> pathField.error = activity.getString(R.string.exp_path_not_found)
         }
-    }
-
-    private fun showPull(state: PullToRefresh.State) {
-        pullNote.visibility = if (state == PullToRefresh.State.IDLE) View.GONE else View.VISIBLE
-        pullNote.text = when (state) {
-            PullToRefresh.State.PULLING -> activity.getString(R.string.exp_pull_to_refresh)
-            PullToRefresh.State.READY -> activity.getString(R.string.exp_release_to_refresh)
-            PullToRefresh.State.REFRESHING -> activity.getString(R.string.exp_refreshing)
-            PullToRefresh.State.IDLE -> ""
-        }
-        if (state == PullToRefresh.State.REFRESHING) load()
     }
 
     /**
@@ -1355,7 +1357,7 @@ class FileExplorer(
                     if (movedPairs.isNotEmpty()) lastUndo = UndoBatch.Moved(activity, movedPairs)
                     val finished = done.map { it.first.path }.toSet()
                     val left = held.files.filter { it.path !in finished }
-                    if (clip === held) clip = if (left.isEmpty()) null else Clip(left, true)
+                    if (clip == held) clip = if (left.isEmpty()) null else Clip(left, true)
                 }
                 error?.let { toast(it) }
                 load()
@@ -1511,6 +1513,24 @@ class FileExplorer(
             }
             return
         }
+        val foreign = FileClipboard.held?.takeIf { it.place.kind != PlaceKind.PHONE }
+        if (foreign != null) {
+            note.visibility = View.VISIBLE
+            noteText.text = TransferPaste.describe(activity, foreign)
+            noteAction.text = activity.getString(R.string.exp_paste_here)
+            noteAction.setOnClickListener {
+                val folder = path
+                val go = { TransferPaste.paste(activity, foreign, Place(PlaceKind.PHONE), folder) { load() } }
+                if (foreign.place.kind == PlaceKind.TERMUX) host.prepareTermux(go) else go()
+            }
+            noteCancel.text = activity.getString(R.string.common_cancel)
+            noteCancel.visibility = View.VISIBLE
+            noteCancel.setOnClickListener {
+                FileClipboard.held = null
+                showNote()
+            }
+            return
+        }
         val undo = lastUndo
         if (undo != null) {
             note.visibility = View.VISIBLE
@@ -1590,8 +1610,17 @@ class FileExplorer(
         /** Whether the access to all files was asked about since the app started; it is not asked about again. */
         private var askedOnce = false
 
-        /** What was copied or moved and waits to be pasted. */
-        private var clip: Clip? = null
+        /** What was copied or moved on the phone and waits to be pasted; it is kept in the app's one [FileClipboard]. */
+        private var clip: Clip?
+            get() = FileClipboard.held?.takeIf { it.place.kind == PlaceKind.PHONE }
+                ?.let { held -> Clip(held.items.map { File(it.path) }, held.move) }
+            set(value) {
+                if (value != null) {
+                    FileClipboard.held = Held(Place(PlaceKind.PHONE), value.files.map { PhoneStore.item(it) }, value.move)
+                } else if (FileClipboard.held?.place?.kind == PlaceKind.PHONE) {
+                    FileClipboard.held = null
+                }
+            }
 
         /** The id of Select all in the menu of the selection; the actions use their position in [RowMenu.Action] plus one. */
         private const val SELECT_ALL = 0

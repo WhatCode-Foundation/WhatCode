@@ -1892,6 +1892,10 @@ class MainActivity : Activity(), AssistantApp {
 
     /** What the file explorer asks of this screen: open a file in the editor, open the sidebar. */
     private val explorerHost = object : FileExplorer.Host {
+        override fun prepareTermux(then: () -> Unit) {
+            terminalSetup.run(then)
+        }
+
         override fun openFolderInEditor(folder: File) = this@MainActivity.openFolderInEditor(FolderSource.Phone(folder.absolutePath))
 
         override fun openFile(file: File) {

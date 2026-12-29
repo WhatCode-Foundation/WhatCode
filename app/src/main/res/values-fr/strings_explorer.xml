@@ -341,8 +341,6 @@
     <string name="exp_open_failed">Impossible d\'ouvrir %1$s.</string>
     <string name="exp_read_entry_failed">Impossible de lire l\'élément.</string>
     <string name="exp_path_not_found">Aucun dossier ni fichier à ce chemin.</string>
-    <string name="exp_pull_to_refresh">Tirez vers le bas pour actualiser</string>
-    <string name="exp_release_to_refresh">Relâchez pour actualiser</string>
     <string name="exp_refreshing">Actualisation…</string>
     <string name="exp_access_off_hint"> L\'accès à tous les fichiers est désactivé.</string>
     <string name="exp_select_all">Tout sélectionner</string>
@@ -412,4 +410,14 @@
     <string name="exp_undo">Annuler</string>
     <string name="exp_note_access_off">L\'accès à tous les fichiers est désactivé ; certains dossiers ne sont pas affichés.</string>
     <string name="exp_allow">Autoriser</string>
+    <string name="transfer_note_copying">Copie de %1$s depuis %2$s</string>
+    <string name="transfer_note_moving">Déplacement de %1$s depuis %2$s</string>
+    <string name="transfer_this_phone">ce téléphone</string>
+    <string name="transfer_busy">Une autre copie ou un autre déplacement est en cours</string>
+    <string name="transfer_skipped">Éléments ignorés car le nom est déjà pris : %1$d</string>
+    <string name="transfer_left_out">Liens ou fichiers spéciaux non copiés : %1$d. Rien n\'a été supprimé à leur emplacement d\'origine.</string>
+    <string name="transfer_connection_gone">Cette connexion enregistrée n\'existe plus.</string>
+    <string name="transfer_not_done">Tout n\'a pas été transféré</string>
+    <string name="transfer_copy">Copier</string>
+    <string name="transfer_move">Déplacer</string>
 </resources>

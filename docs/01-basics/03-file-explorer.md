@@ -70,6 +70,10 @@ Tap the **⋮** at the end of a row for its menu (the **⋮** can be hidden in *
 
 When what you paste has the same name as something in the folder, the explorer asks once: **Keep both** gives the new one a number, as in `notes (2).txt` or, for a folder, `photos (2)`; **Replace** puts it in the place of the one that is there; **Skip** leaves it out. A copy that fails halfway leaves the one that was there as it was. **Settings > Tools > File explorer > Safety** can choose one of the three for every paste instead of asking.
 
+## Between the phone, Termux and servers
+
+**Copy** and **Move** work across the explorer, [Termux files](./06-termux-files.md) and [Remote files](./08-remote-files.md): choose one on a file or folder, open the folder it should go to on any of these screens, and tap **Paste here**. A move deletes the original only after all of it has arrived. Links to folders and special files (pipes, devices, sockets, broken links) are not copied, and a move that leaves one out keeps the original. Files going between Termux and a server, or within one server, pass through the phone, so the phone needs free space for the largest one.
+
 ### Selecting several
 
 Press and hold a row to start a selection (or, if **Settings > Tools > File explorer > Taps** says so, to open the row's menu instead). Tap more rows to add them or take them out. A line under the path says how many are selected, with **Cancel** and **Actions**. **Actions** offers **Select all** and the actions that work on many things: **Copy**, **Move**, **Delete**, **Move to Trash**, **Compress to \*.zip**, **Compress to \*.7z**, **Compress…** and **Share** (the last when no folder is picked). Copy and Move put everything on hold together, and **Paste here** brings it all. If one of them fails, the ones before it are done and the rest keep waiting. Back, or **Cancel**, ends the selection, and so does going to another folder.

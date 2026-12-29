@@ -1,6 +1,14 @@
 package com.whatcode.termuxfiles
 
 import com.whatcode.ui.ui
+import android.view.MotionEvent
+import com.whatcode.explorer.PullToRefresh
+import com.whatcode.files.transfer.FileClipboard
+import com.whatcode.files.transfer.Held
+import com.whatcode.files.transfer.Place
+import com.whatcode.files.transfer.PlaceKind
+import com.whatcode.files.transfer.TransferItem
+import com.whatcode.files.transfer.TransferPaste
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -102,7 +110,13 @@ internal class TermuxFilesScreen(
     /** What the Undo button would do. */
     private class Undo(val summary: String, val run: () -> Unit)
 
-    private var clip: Clip? = null
+    /** What was copied or moved here; it is kept in the app's one [FileClipboard]. Setting it to null drops it. */
+    private var clip: Clip?
+        get() = FileClipboard.held?.takeIf { it.place.kind == PlaceKind.TERMUX }
+            ?.let { held -> Clip(held.items.map { it.path }, held.move) }
+        set(value) {
+            if (value == null && FileClipboard.held?.place?.kind == PlaceKind.TERMUX) FileClipboard.held = null
+        }
     private var undo: Undo? = null
 
     /** What is picked in the selection, by path, in the order it was picked. Empty when nothing is selected. */
@@ -209,6 +223,9 @@ internal class TermuxFilesScreen(
     }
     private lateinit var title: TextView
 
+    /** Reads the folder again when the list is pulled down. */
+    private val pull = PullToRefresh(activity, palette) { reload() }
+
     private val adapter = object : BaseAdapter() {
         override fun getCount() = rows.size
         override fun getItem(position: Int): Any = rows[position]
@@ -263,6 +280,7 @@ internal class TermuxFilesScreen(
         val middle = FrameLayout(activity)
         middle.addView(list, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         middle.addView(message, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        middle.addView(pull.view, pull.layoutParams())
         view.addView(middle, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         note.addView(noteText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         note.addView(noteAction, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)))
@@ -271,6 +289,15 @@ internal class TermuxFilesScreen(
         view.addView(status, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)))
 
         list.adapter = adapter
+        list.setOnTouchListener { _, event ->
+            if (explorerSettings.pullToRefresh && pull.onTouch(list, event) && event.actionMasked == MotionEvent.ACTION_UP) {
+                val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+                list.onTouchEvent(cancel)
+                cancel.recycle()
+                return@setOnTouchListener true
+            }
+            false
+        }
         list.setOnItemClickListener { _, _, position, _ -> rows.getOrNull(position)?.let { tapped(it) } }
         list.setOnItemLongClickListener { _, v, position, _ ->
             val row = rows.getOrNull(position)
@@ -463,6 +490,7 @@ internal class TermuxFilesScreen(
         client.list(target) { result ->
             ui.post {
                 if (gen != generation || !visible) return@post
+                pull.done()
                 when (result) {
                     is FsResult.Ok -> shown(result.value)
                     is FsResult.Failed -> {
@@ -507,6 +535,7 @@ internal class TermuxFilesScreen(
         showList()
         list.setSelection(scrollAt[path] ?: 0)
         selectionChanged()
+        showNote()
     }
 
     private fun showList() {
@@ -812,7 +841,12 @@ internal class TermuxFilesScreen(
     }
 
     private fun hold(sources: List<String>, move: Boolean) {
-        clip = Clip(sources, move)
+        val items = sources.mapNotNull { source ->
+            val e = byPath[source] ?: return@mapNotNull null
+            TransferItem(source, e.name, e.isDir, if (e.isFile && !e.isLink) e.size else -1, e.isLink, !e.isDir && !e.isFile)
+        }
+        if (items.isEmpty()) return
+        FileClipboard.held = Held(Place(PlaceKind.TERMUX), items, move)
         showNote()
     }
 
@@ -980,9 +1014,23 @@ internal class TermuxFilesScreen(
     /** The bar above the status line: what waits to be pasted, or else what can be undone. */
     private fun showNote() {
         val held = clip
+        val foreign = FileClipboard.held?.takeIf { it.place.kind != PlaceKind.TERMUX }
         val last = undo
-        note.visibility = if (held == null && last == null) View.GONE else View.VISIBLE
-        if (held != null) {
+        note.visibility = if (held == null && foreign == null && last == null) View.GONE else View.VISIBLE
+        if (foreign != null) {
+            noteText.text = TransferPaste.describe(activity, foreign)
+            noteAction.text = activity.getString(R.string.termux_paste_here)
+            noteAction.setOnClickListener {
+                if (list.visibility == View.VISIBLE) {
+                    TransferPaste.paste(activity, foreign, Place(PlaceKind.TERMUX), path) { if (visible) reload() }
+                }
+            }
+            noteCancel.text = activity.getString(R.string.common_cancel)
+            noteCancel.setOnClickListener {
+                FileClipboard.held = null
+                showNote()
+            }
+        } else if (held != null) {
             val what = TermuxMenu.things(held.paths)
             noteText.text = if (held.move) activity.getString(R.string.termux_moving_prefix, what) else activity.getString(R.string.termux_copying_prefix, what)
             noteAction.text = activity.getString(R.string.termux_paste_here)

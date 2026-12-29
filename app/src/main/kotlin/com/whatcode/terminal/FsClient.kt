@@ -1,7 +1,10 @@
 package com.whatcode.terminal
 
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
+import java.io.OutputStream
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
@@ -91,6 +94,68 @@ class FsClient(
                 cancelled = cancelled,
             )
         }
+
+    /** Writes the whole file at [path] to [out], piece by piece, however large it is. */
+    fun download(path: String, out: OutputStream, stop: () -> Boolean, done: (FsResult<Unit>) -> Unit) =
+        async(done) { downloadPieces(path, out, stop) }
+
+    private fun downloadPieces(path: String, out: OutputStream, stop: () -> Boolean): FsResult<Unit> {
+        var offset = 0L
+        while (true) {
+            if (stop()) return FsResult.Failed(FsFailure("cancelled", "Cancelled"))
+            val piece = when (val r = ask("read", path, offset, PIECE).then(FsProtocol::chunk)) {
+                is FsResult.Failed -> return r
+                is FsResult.Ok -> r.value
+            }
+            try {
+                out.write(piece.data)
+            } catch (e: IOException) {
+                return FsResult.Failed(FsFailure("failed", e.message.orEmpty()))
+            }
+            offset += piece.length
+            if (piece.eof) return FsResult.Ok(Unit)
+            if (piece.length == 0) {
+                return if (offset >= piece.size) FsResult.Ok(Unit)
+                else FsResult.Failed(FsFailure("failed", "The file could not be read to its end"))
+            }
+        }
+    }
+
+    /** Makes or replaces the file at [path] with the content of [file], through a part file as [save] does. */
+    fun upload(path: String, file: File, stop: () -> Boolean, moved: (Long) -> Unit, done: (FsResult<Unit>) -> Unit) =
+        async(done) { uploadPieces(path, file, stop, moved) }
+
+    private fun uploadPieces(path: String, file: File, stop: () -> Boolean, moved: (Long) -> Unit): FsResult<Unit> {
+        val token = UUID.randomUUID().toString()
+        fun failed(failure: FsFailure): FsResult.Failed {
+            // When it is not known whether the commit happened, nothing more is asked of the server.
+            if (failure.code != "unsure") ask("abort", path, fields = mapOf("upload" to token))
+            return FsResult.Failed(failure)
+        }
+        var offset = 0L
+        try {
+            file.inputStream().use { input ->
+                val buffer = ByteArray(PIECE.toInt())
+                while (true) {
+                    if (stop()) return failed(FsFailure("cancelled", "Cancelled"))
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    val data = Base64.getEncoder().encodeToString(buffer.copyOf(n))
+                    val r = ask("write", path, fields = mapOf("data" to data, "offset" to offset, "upload" to token))
+                    if (r is FsResult.Failed) return failed(r.failure)
+                    offset += n
+                    moved(n.toLong())
+                }
+            }
+        } catch (e: IOException) {
+            return failed(FsFailure("failed", e.message.orEmpty()))
+        }
+        val last = mapOf("data" to "", "offset" to offset, "upload" to token, "commit" to true, "expect" to 0L)
+        return when (val r = ask("write", path, fields = last)) {
+            is FsResult.Failed -> failed(r.failure)
+            is FsResult.Ok -> FsResult.Ok(Unit)
+        }
+    }
 
     /** Makes an empty file, or with [dir] a folder. The answer is its path. */
     fun create(path: String, dir: Boolean, done: (FsResult<String>) -> Unit) =

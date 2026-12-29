@@ -9,6 +9,16 @@ import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Rect
+import android.view.MotionEvent
+import com.whatcode.explorer.ExplorerSettings
+import com.whatcode.explorer.PullToRefresh
+import com.whatcode.files.transfer.FileClipboard
+import com.whatcode.files.transfer.Held
+import com.whatcode.files.transfer.Place
+import com.whatcode.files.transfer.PlaceKind
+import com.whatcode.files.transfer.ServerStore
+import com.whatcode.files.transfer.TransferPaste
 import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
@@ -55,6 +65,9 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
     private val store by lazy { remoteStore(this) }
     private val link by lazy { remoteLink(this) }
 
+    /** Reads the folder of the server again when it is pulled down; null until the page is built. */
+    private var pull: PullToRefresh? = null
+
     private var conn: RemoteConnection? = null
     private var path = "/"
     private var entries: List<RemoteEntry> = emptyList()
@@ -64,7 +77,42 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
     private var pendingUpload: ((android.net.Uri, String) -> Unit)? = null
     private var pendingDownload: ((android.net.Uri) -> Unit)? = null
 
+    /** Puts the pull to refresh indicator over the page, once it has been laid out. */
+    private fun addPull() {
+        if (pull != null) return
+        val parent = scroll.parent as? ViewGroup ?: return
+        val made = PullToRefresh(this, palette) { load() }
+        val at = parent.indexOfChild(scroll)
+        val params = scroll.layoutParams
+        parent.removeView(scroll)
+        val over = FrameLayout(this)
+        over.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        over.addView(made.view, made.layoutParams())
+        parent.addView(over, at, params)
+        pull = made
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val p = pull
+        if (p != null && shownPage == 1 && conn != null && ExplorerSettings(this).pullToRefresh) {
+            val box = Rect()
+            val inside = scroll.getGlobalVisibleRect(box) && box.contains(event.rawX.toInt(), event.rawY.toInt())
+            // A touch that starts outside the list (the top bar, the side bar) is not a pull.
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) pullTouch = inside
+            if (pullTouch && p.onTouch(scroll, event) && event.actionMasked == MotionEvent.ACTION_UP) {
+                val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+                super.dispatchTouchEvent(cancel)
+                cancel.recycle()
+                return true
+            }
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    private var pullTouch = false
+
     override fun render() {
+        content.post { addPull() }
         content.removeAllViews()
         val c = conn
         when {
@@ -127,6 +175,7 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
         bar2.addView(button(getString(R.string.remote_disconnect)) { disconnect(c) }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(2), dp(4), dp(2), 0) })
         content.addView(bar2)
         RemoteConnection.plainWarning(c)?.let { content.addView(TextView(this).apply { text = getString(R.string.remote_not_encrypted); setTextColor(colorAccent); textSize = 12f; setPadding(0, dp(6), 0, 0) }) }
+        FileClipboard.held?.let { held -> addPaste(c, held) }
         note?.let { content.addView(TextView(this).apply { text = it; setTextColor(colorAccent); textSize = 13f; setPadding(0, dp(8), 0, dp(4)) }) }
         if (loading) content.addView(muted(getString(R.string.remote_loading)))
         RemotePaths.parent(path)?.let { up -> content.addView(row("..", getString(R.string.remote_up_one_folder), folder = true) { path = up; load() }) }
@@ -138,6 +187,28 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
             })
         }
         if (!loading && entries.isEmpty() && note == null) content.addView(muted(getString(R.string.remote_folder_empty)))
+    }
+
+    /** The line that offers to paste what was copied or moved, here or on another screen. */
+    private fun addPaste(c: RemoteConnection, held: Held) {
+        content.addView(muted(TransferPaste.describe(this, held)))
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun add(label: String, onClick: () -> Unit) =
+            bar.addView(button(label) { onClick() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
+        add(getString(R.string.exp_paste_here)) {
+            val folder = path
+            TransferPaste.paste(this, held, Place(PlaceKind.SERVER, c.id, c.name), folder) { load() }
+        }
+        add(getString(R.string.common_cancel)) {
+            FileClipboard.held = null
+            render()
+        }
+        content.addView(bar)
+    }
+
+    private fun hold(c: RemoteConnection, e: RemoteEntry, move: Boolean) {
+        FileClipboard.held = Held(Place(PlaceKind.SERVER, c.id, c.name), listOf(ServerStore.item(e)), move)
+        render()
     }
 
     private fun row(title: String, meta: String, folder: Boolean = false, onLong: (() -> Unit)? = null, onClick: () -> Unit): LinearLayout =
@@ -162,6 +233,8 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
         if (!e.isFolder) items.add(getString(R.string.remote_open_in_editor) to { openFile(c, e) })
         if (e.isFolder) items.add(getString(R.string.remote_open_in_code_editor) to { openFolder(c, e.path) })
         items.add(getString(R.string.common_rename) to { askRename(e) })
+        items.add(getString(R.string.transfer_copy) to { hold(c, e, move = false) })
+        items.add(getString(R.string.transfer_move) to { hold(c, e, move = true) })
         if (!e.isFolder) items.add(getString(R.string.remote_download) to { pickDownload(e) })
         items.add(getString(R.string.common_delete) to { askDelete(e) })
         val d = AppTheme.dialogBuilder(this).setTitle(e.name)
@@ -204,6 +277,7 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
 
     private fun failed(c: RemoteConnection, e: Throwable, again: () -> Unit) {
         loading = false
+        pull?.done()
         if (e is UntrustedServer) return askTrust(c, e, again)
         val f = (e as? RemoteException)?.failure ?: RemoteErrors.map(e, c.host)
         when (f.kind) {
@@ -225,6 +299,7 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
         work(c, null, { load() }, { client, _ -> client.list(path) }) { list ->
             if (mine != generation) return@work
             loading = false
+            pull?.done()
             entries = list
             render()
         }

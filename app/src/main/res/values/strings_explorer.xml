@@ -341,8 +341,6 @@
     <string name="exp_open_failed">Could not open %1$s.</string>
     <string name="exp_read_entry_failed">Could not read entry.</string>
     <string name="exp_path_not_found">There is no folder or file at this path.</string>
-    <string name="exp_pull_to_refresh">Pull down to refresh</string>
-    <string name="exp_release_to_refresh">Release to refresh</string>
     <string name="exp_refreshing">Refreshing…</string>
     <string name="exp_access_off_hint"> Access to all files is off.</string>
     <string name="exp_select_all">Select all</string>
@@ -412,4 +410,14 @@
     <string name="exp_undo">Undo</string>
     <string name="exp_note_access_off">Access to all files is off, so some folders are not shown.</string>
     <string name="exp_allow">Allow</string>
+    <string name="transfer_note_copying">Copying %1$s from %2$s</string>
+    <string name="transfer_note_moving">Moving %1$s from %2$s</string>
+    <string name="transfer_this_phone">this phone</string>
+    <string name="transfer_busy">Another copy or move is still running</string>
+    <string name="transfer_skipped">%1$d skipped because the name is taken</string>
+    <string name="transfer_left_out">%1$d links or special files were not copied. Nothing was removed from where they came from.</string>
+    <string name="transfer_connection_gone">That saved connection no longer exists.</string>
+    <string name="transfer_not_done">Not everything was transferred</string>
+    <string name="transfer_copy">Copy</string>
+    <string name="transfer_move">Move</string>
 </resources>

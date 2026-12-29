@@ -128,7 +128,7 @@ app/src/main/kotlin/com/whatcode/
       ExplorerFind.kt      Find file in the explorer: names below a folder
       ExplorerTrash.kt     the Trash: moving in, listing, restoring and emptying, with a crash-safe index
   search/              search and replace in files: Find file, include/exclude globs, per-file/line preview checkboxes and single-step undo (FileSearch, FindLogic, PathFilter, ReplaceFile, ReplaceFlow, ReplaceLogic, ReplaceMessages, ReplacePreviewDialog, ReplaceRunner, ReplaceSection, ReplaceSelection, ReplaceUndoStore, SearchLogic, Stamp, StoppableText)
-  files/               files, folders and what was open
+  files/               files, folders and what was open; `transfer/` copies and moves between the phone, Termux and servers (unit tested)
     Workspace.kt         the open folder, on the phone, in Termux or on a server, and its file list
     FolderSource.kt      where the open folder is and how it is written down, and the addresses of the files in it (plain logic, unit tested)
     Projects.kt          making, listing and ZIP-exporting project folders (plain logic, unit tested)
