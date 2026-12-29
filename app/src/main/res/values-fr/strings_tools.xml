@@ -389,6 +389,7 @@
     <string name="apk_choose_dest">Choisissez un dossier de destination.</string>
     <string name="apk_extracting_task">Extraction de %1$s</string>
     <string name="apk_extracting_ellipsis">Extraction de %1$s…</string>
+    <string name="apk_extract_anyway">Extraire quand même</string>
     <string name="apk_extract_stopped">Extraction arrêtée : %1$s.</string>
     <string name="apk_blocked_unsafe">Entrée d\'archive non sécurisée bloquée.</string>
     <string name="apk_extract_failed">Échec de l\'extraction.</string>

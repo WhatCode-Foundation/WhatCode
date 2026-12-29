@@ -155,8 +155,10 @@ class ArchiveBrowserTest {
             repeat(150) { out.write(chunk) }
             out.closeEntry()
         }
-        assertThrows(SecurityException::class.java) { ArchiveBrowser.extract(z, dest) }
+        assertThrows(ArchiveBrowser.BombException::class.java) { ArchiveBrowser.extract(z, dest) }
         assertTrue(!dest.exists())
+        val anyway = ArchiveBrowser.BombLimits(maxRatio = Long.MAX_VALUE)
+        assertEquals(1, ArchiveBrowser.extract(z, dest, limits = anyway).filesExtracted)
     }
 
     @Test

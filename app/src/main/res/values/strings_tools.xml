@@ -389,6 +389,7 @@
     <string name="apk_choose_dest">Choose a destination folder.</string>
     <string name="apk_extracting_task">Extracting %1$s</string>
     <string name="apk_extracting_ellipsis">Extracting %1$s…</string>
+    <string name="apk_extract_anyway">Extract anyway</string>
     <string name="apk_extract_stopped">Extraction stopped: %1$s.</string>
     <string name="apk_blocked_unsafe">Blocked unsafe archive entry.</string>
     <string name="apk_extract_failed">Extraction failed.</string>

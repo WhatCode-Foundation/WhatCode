@@ -50,6 +50,9 @@ object ArchiveBrowser {
         val elapsedMs: Long = 0,
     )
 
+    /** Refused by the ratio test only, so the person may choose to extract it all the same. */
+    class BombException(message: String) : SecurityException(message)
+
     enum class ClashMode { OVERWRITE, SKIP, KEEP_BOTH }
 
     /** What to do with a file that is already there, as answered in the Overwrite box. */
@@ -252,7 +255,7 @@ object ArchiveBrowser {
             }
             val packed = archiveFile.length()
             if (declaredSum > limits.ratioFloorBytes && packed > 0 && declaredSum / packed > limits.maxRatio) {
-                throw SecurityException("Archive unpacks to ${declaredSum / packed} times its size (possible zip bomb)")
+                throw BombException("Archive unpacks to ${declaredSum / packed} times its size (possible zip bomb)")
             }
             val free = destDir.usableSpace
             if (declaredSum > 0 && free > 0 && declaredSum + SPACE_MARGIN > free) {
@@ -359,11 +362,11 @@ object ArchiveBrowser {
                                 }
                                 val packedEntry = entry.packed
                                 if (packedEntry > 0 && entryBytes > limits.ratioFloorBytes && entryBytes / packedEntry > limits.maxRatio) {
-                                    throw SecurityException("A file unpacks to far more than it should (possible zip bomb)")
+                                    throw BombException("A file unpacks to far more than it should (possible zip bomb)")
                                 }
                                 // Formats that do not say each file's packed size are held to the size of the whole archive.
                                 if (archiveBytes > 0 && totalBytes > limits.ratioFloorBytes && totalBytes / archiveBytes > limits.maxRatio) {
-                                    throw SecurityException("Archive unpacks to far more than its size (possible zip bomb)")
+                                    throw BombException("Archive unpacks to far more than its size (possible zip bomb)")
                                 }
                                 output.write(buf, 0, n)
                                 progress?.add(n.toLong())

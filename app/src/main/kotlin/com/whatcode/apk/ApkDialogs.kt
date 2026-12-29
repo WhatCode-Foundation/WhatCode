@@ -195,67 +195,82 @@ object ApkDialogs {
                     maxTotalBytes = settings.zipBombMaxMb.toLong() * 1024L * 1024L,
                     maxEntries = settings.zipBombMaxEntries,
                 )
-                val stop = AtomicBoolean(false)
-                val progress = JobProgress()
-                val release = com.whatcode.processes.AppProcesses.task(activity.getString(R.string.apk_extracting_task, what), destDir.path) { stop.set(true) }
-                val busy = BusyDialog(activity, ui, activity.getString(R.string.apk_extracting_ellipsis, what)) { stop.set(true) }.withHide()
-                busy.watch(progress)
-                busy.start()
-                Thread {
-                    var summary: ArchiveBrowser.ExtractSummary? = null
-                    var error: String? = null
-                    try {
-                        summary = ArchiveBrowser.extract(
-                            archiveFile = archive,
-                            destDir = destDir,
-                            onlySubPath = onlySubPath,
-                            limits = limits,
-                            cancelled = { stop.get() },
-                            onClash = { query -> askOverwrite(activity, query, stop) },
-                            progress = progress,
-                            password = ArchivePasswords.get(archive),
-                            onPassword = { wrong ->
-                                ArchiveDialogs.askPasswordBlocking(activity, archive.name, wrong, stop)?.also { ArchivePasswords.remember(archive, it) }
-                            },
-                        )
-                    } catch (e: PasswordException) {
-                        error = activity.getString(R.string.apk_extract_stopped, e.message.orEmpty())
-                    } catch (e: SecurityException) {
-                        error = e.message ?: activity.getString(R.string.apk_blocked_unsafe)
-                    } catch (e: Exception) {
-                        error = e.message ?: activity.getString(R.string.apk_extract_failed)
-                    } finally {
-                        release()
-                    }
-                    ui.post {
-                        busy.end()
-                        if (!alive(activity)) return@post
-                        val done = summary
-                        when {
-                            error != null -> toast(activity, error!!)
-                            done == null -> Unit
-                            done.error != null -> {
-                                toast(activity, activity.getString(R.string.apk_stopped_after, done.filesExtracted, done.error))
-                                onRefresh()
-                            }
-                            done.cancelled -> {
-                                toast(activity, activity.getString(R.string.apk_cancelled_after, done.filesExtracted))
-                                onRefresh()
-                            }
-                            else -> {
-                                val sizeStr = ExplorerSort.sizeLabel(done.bytesExtracted, decimal = false)
-                                val notes = listOfNotNull(
-                                    done.skipped.takeIf { it > 0 }?.let { activity.getString(R.string.apk_skipped_count, it) },
-                                    done.blocked.takeIf { it > 0 }?.let { activity.getString(R.string.apk_unsafe_count, it) },
-                                )
-                                val note = if (notes.isEmpty()) "" else " (${notes.joinToString(", ")})"
-                                toast(activity, activity.getString(R.string.apk_extracted_summary, done.filesExtracted, sizeStr, note, JobSpeed.suffix(done.filesExtracted, done.elapsedMs)))
-                                onRefresh()
+                fun run(limits: ArchiveBrowser.BombLimits) {
+                    val stop = AtomicBoolean(false)
+                    val progress = JobProgress()
+                    val release = com.whatcode.processes.AppProcesses.task(activity.getString(R.string.apk_extracting_task, what), destDir.path) { stop.set(true) }
+                    val busy = BusyDialog(activity, ui, activity.getString(R.string.apk_extracting_ellipsis, what)) { stop.set(true) }.withHide()
+                    busy.watch(progress)
+                    busy.start()
+                    Thread {
+                        var summary: ArchiveBrowser.ExtractSummary? = null
+                        var error: String? = null
+                        var bomb = false
+                        try {
+                            summary = ArchiveBrowser.extract(
+                                archiveFile = archive,
+                                destDir = destDir,
+                                onlySubPath = onlySubPath,
+                                limits = limits,
+                                cancelled = { stop.get() },
+                                onClash = { query -> askOverwrite(activity, query, stop) },
+                                progress = progress,
+                                password = ArchivePasswords.get(archive),
+                                onPassword = { wrong ->
+                                    ArchiveDialogs.askPasswordBlocking(activity, archive.name, wrong, stop)?.also { ArchivePasswords.remember(archive, it) }
+                                },
+                            )
+                        } catch (e: PasswordException) {
+                            error = activity.getString(R.string.apk_extract_stopped, e.message.orEmpty())
+                        } catch (e: SecurityException) {
+                            bomb = e is ArchiveBrowser.BombException
+                            error = e.message ?: activity.getString(R.string.apk_blocked_unsafe)
+                        } catch (e: Exception) {
+                            error = e.message ?: activity.getString(R.string.apk_extract_failed)
+                        } finally {
+                            release()
+                        }
+                        ui.post {
+                            busy.end()
+                            if (!alive(activity)) return@post
+                            val done = summary
+                            when {
+                                bomb -> askExtractAnyway(activity, error!!) { run(limits.copy(maxRatio = Long.MAX_VALUE)) }
+                                error != null -> toast(activity, error!!)
+                                done == null -> Unit
+                                done.error != null -> {
+                                    toast(activity, activity.getString(R.string.apk_stopped_after, done.filesExtracted, done.error))
+                                    onRefresh()
+                                }
+                                done.cancelled -> {
+                                    toast(activity, activity.getString(R.string.apk_cancelled_after, done.filesExtracted))
+                                    onRefresh()
+                                }
+                                else -> {
+                                    val sizeStr = ExplorerSort.sizeLabel(done.bytesExtracted, decimal = false)
+                                    val notes = listOfNotNull(
+                                        done.skipped.takeIf { it > 0 }?.let { activity.getString(R.string.apk_skipped_count, it) },
+                                        done.blocked.takeIf { it > 0 }?.let { activity.getString(R.string.apk_unsafe_count, it) },
+                                    )
+                                    val note = if (notes.isEmpty()) "" else " (${notes.joinToString(", ")})"
+                                    toast(activity, activity.getString(R.string.apk_extracted_summary, done.filesExtracted, sizeStr, note, JobSpeed.suffix(done.filesExtracted, done.elapsedMs)))
+                                    onRefresh()
+                                }
                             }
                         }
-                    }
-                }.start()
+                    }.start()
+                }
+                run(limits)
             }
+            .setNegativeButton(activity.getString(R.string.common_cancel), null)
+            .show().also { AppTheme.styleDialog(it, activity) }
+    }
+
+    /** Shown when the zip bomb test refuses an archive; [onExtract] runs it again without that test. */
+    private fun askExtractAnyway(activity: Activity, reason: String, onExtract: () -> Unit) {
+        AppTheme.dialogBuilder(activity)
+            .setMessage(activity.applicationContext.ui(reason))
+            .setPositiveButton(activity.getString(R.string.apk_extract_anyway)) { _, _ -> onExtract() }
             .setNegativeButton(activity.getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, activity) }
     }
