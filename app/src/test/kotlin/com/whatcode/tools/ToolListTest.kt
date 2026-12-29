@@ -29,7 +29,7 @@ class ToolListTest {
         for (tool in Tool.values()) choices = choices.set(tool, false)
         assertEquals(listOf(Tool.CI), Tool.values().filter { choices.on(it) })
         assertTrue(choices.single())
-        assertTrue(ToolChoices.read(null, "editor,explorer,terminal,termux,agent,assistant,plugins,api,sql", null, null).on(Tool.EXPLORER))
+        assertTrue(ToolChoices.read(null, Tool.values().joinToString(",") { it.key }, null, null).on(Tool.EXPLORER))
     }
 
     @Test
