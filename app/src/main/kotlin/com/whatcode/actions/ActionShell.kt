@@ -84,6 +84,15 @@ object ActionShell {
         },
     )
 
+    /** Why an action that needs screen control would not work now, or null. Cheap enough for the main thread. */
+    fun warning(context: Context): Int? = when {
+        !enabled(context) -> R.string.screen_is_off_title
+        shizukuReady() -> null
+        !ActionAdb.paired(context) -> R.string.screen_warn_none
+        ActionAdb.switchedOff(context) -> R.string.screen_warn_wireless
+        else -> null
+    }
+
     /** Cheap enough for the main thread: a paired helper is only started when something runs. */
     fun ready(context: Context): Boolean = enabled(context) && (ActionAdb.paired(context) || shizukuReady())
 

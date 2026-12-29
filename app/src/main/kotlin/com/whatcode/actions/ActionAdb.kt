@@ -107,10 +107,16 @@ object ActionAdb {
     private fun mayChangeSettings(context: Context) =
         context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
-    private fun isOn(context: Context) = Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) == 1
+    /** Null when Android does not let the app read it. */
+    private fun isOn(context: Context): Boolean? =
+        runCatching { Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) == 1 }.getOrNull()
 
     /** Wireless debugging is on, and WhatCode is able to turn it off. */
-    fun canTurnOff(context: Context): Boolean = supported && mayChangeSettings(context) && isOn(context)
+    fun canTurnOff(context: Context): Boolean = supported && mayChangeSettings(context) && isOn(context) == true
+
+    /** Wireless debugging is off and WhatCode will not turn it on, so a stopped helper cannot be started. */
+    fun switchedOff(context: Context): Boolean =
+        isOn(context) == false && !(ActionShell.automatic(context) && mayChangeSettings(context))
 
     fun turnOff(context: Context) {
         if (canTurnOff(context)) Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 0)
@@ -162,7 +168,7 @@ object ActionAdb {
     }
 
     private fun turnOn(context: Context) {
-        if (!ActionShell.automatic(context) || !mayChangeSettings(context) || isOn(context)) return
+        if (!ActionShell.automatic(context) || !mayChangeSettings(context) || isOn(context) == true) return
         Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 1)
     }
 

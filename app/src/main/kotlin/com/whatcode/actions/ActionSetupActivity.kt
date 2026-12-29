@@ -43,7 +43,11 @@ class ActionSetupActivity : Activity() {
             asked.addAll(it)
             wireless = savedInstanceState.getBoolean(STATE_WIRELESS)
             // A dialog does not come back with a new screen.
-            if (savedInstanceState.getBoolean(STATE_CHOOSING)) connectShell()
+            if (savedInstanceState.getBoolean(STATE_CHOOSING)) {
+                if (intent.getBooleanExtra(EXTRA_CONNECT, false)) return connectShell()
+                asked.remove("shell")
+                next()
+            }
             return
         }
         if (intent.getBooleanExtra(EXTRA_CONNECT, false)) return connectShell()
@@ -87,13 +91,12 @@ class ActionSetupActivity : Activity() {
                 if (runCatching { startActivity(page) }.isSuccess) return
             }
         }
-        if (needsShell(wanted) && !ActionShell.ready(this) && asked.add("shell")) return connectShell()
+        val why = ActionShell.warning(this)
+        if (why != null && shellNeeds(this, wanted).isNotEmpty() && asked.add("shell")) return warn(wanted, why)
         done(wanted)
     }
 
     private fun connectShell() {
-        // Turned off by the person: never turned on again without asking.
-        if (!ActionShell.enabled(this)) return askToTurnOn()
         when {
             // Someone who has Shizuku running is only asked to allow WhatCode there.
             ActionShell.shizukuRunning() -> Shizuku.requestPermission(3)
@@ -102,17 +105,31 @@ class ActionSetupActivity : Activity() {
         }
     }
 
-    private fun askToTurnOn() {
+    /** Says which parts of the action will not work, and offers to put that right. */
+    private fun warn(wanted: Action, why: Int) {
         choosing = true
+        val parts = shellNeeds(this, wanted).joinToString("\n") { "\u2022 " + getString(ActionCatalog.label(it)) }
+        val fix = when (why) {
+            R.string.screen_is_off_title -> R.string.screen_turn_on
+            R.string.screen_warn_wireless -> R.string.screen_developer
+            else -> R.string.screen_set_up
+        }
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(R.string.screen_is_off_title)
-            .setMessage(R.string.screen_turn_on_question)
-            .setPositiveButton(R.string.screen_turn_on) { _, _ ->
+            .setTitle(R.string.screen_warn_title)
+            .setMessage(getString(R.string.screen_warn_message, wanted.name, parts, getString(why)))
+            .setPositiveButton(fix) { _, _ ->
                 choosing = false
-                ActionShell.setEnabled(this, true)
-                if (ActionShell.ready(this)) next() else connectShell()
+                when (why) {
+                    R.string.screen_is_off_title -> {
+                        ActionShell.setEnabled(this, true)
+                        if (ActionShell.warning(this) == null) next() else connectShell()
+                    }
+                    R.string.screen_warn_wireless ->
+                        if (runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }.isFailure) next()
+                    else -> connectShell()
+                }
             }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> skip() }
+            .setNegativeButton(R.string.screen_not_now) { _, _ -> skip() }
             .setOnCancelListener { skip() }
             .show()
     }
@@ -219,10 +236,12 @@ class ActionSetupActivity : Activity() {
             }
         }
 
-        private val SCREEN = setOf("tap", "long_press", "swipe", "scroll", "type", "press")
+        fun needsShell(action: Action): Boolean = ActionBlocks.screenNeeds(action) { null }.isNotEmpty()
 
-        fun needsShell(action: Action): Boolean =
-            has(action, "app") || has(action, "notification") || has(action, "sms") || ActionBlocks.usesTools(action, SCREEN)
+        private fun shellNeeds(context: Context, action: Action): List<String> {
+            val store = Actions.of(context)
+            return ActionBlocks.screenNeeds(action) { store.get(it) }
+        }
 
         /** Says that Shizuku is needed and opens it, or its page when it is not installed. */
         fun setUpShizuku(context: Context): Boolean {
@@ -233,7 +252,7 @@ class ActionSetupActivity : Activity() {
         }
 
         private fun needed(context: Context, action: Action): Boolean =
-            needsShell(action) && !ActionShell.ready(context) || permissions(action).any { !granted(context, it) } || pages(context, action).isNotEmpty() ||
+            shellNeeds(context, action).isNotEmpty() && ActionShell.warning(context) != null || permissions(action).any { !granted(context, it) } || pages(context, action).isNotEmpty() ||
                 Build.VERSION.SDK_INT >= 29 && needsBackground(action) && !granted(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
 
         private fun open(context: Context, extra: String, value: String) = context.startActivity(

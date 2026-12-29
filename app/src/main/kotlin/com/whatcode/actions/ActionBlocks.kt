@@ -21,6 +21,40 @@ object ActionBlocks {
         return lines.ifEmpty { null }
     }
 
+    private val SCREEN_TOOLS = setOf("tap", "long_press", "swipe", "scroll", "type", "press")
+
+    /**
+     * The blocks and triggers of [action] that need screen control, blocks of the actions it runs included ([find] looks
+     * those up). What an "ask the Assistant" block will do is not known before it runs.
+     */
+    fun screenNeeds(action: Action, find: (String) -> Action?): List<String> {
+        val needs = LinkedHashSet<String>()
+        action.triggers.map { it.type }.filterTo(needs) { it == "app" || it == "notification" || it == "sms" }
+        val seen = HashSet<String>()
+        fun walk(steps: List<Step>) {
+            for (step in steps) {
+                when (step) {
+                    is Step.Do -> if (step.tool in SCREEN_TOOLS) needs.add(step.tool)
+                    is Step.If -> {
+                        step.branches.forEach { walk(it.second) }
+                        walk(step.otherwise)
+                    }
+                    is Step.Repeat -> walk(step.steps)
+                    is Step.While -> walk(step.steps)
+                    is Step.Each -> walk(step.steps)
+                    is Step.Try -> {
+                        walk(step.steps)
+                        walk(step.failed)
+                    }
+                    is Step.Run -> if (seen.add(step.action.lowercase())) find(step.action)?.let { walk(it.steps) }
+                    else -> Unit
+                }
+            }
+        }
+        walk(action.steps)
+        return needs.toList()
+    }
+
     /** Whether any block of [action], however deep, does one of [tools]. */
     fun usesTools(action: Action, tools: Set<String>): Boolean {
         fun within(steps: List<Step>): Boolean = steps.any { step ->

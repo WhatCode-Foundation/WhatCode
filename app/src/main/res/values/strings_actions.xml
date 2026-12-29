@@ -219,6 +219,10 @@
     <string name="screen_good_to_know">Good to know: WhatCode never types passwords, and cannot tap while the phone is locked. If you turned on USB debugging only for this, you can turn it off in Developer options.</string>
     <string name="screen_is_off">Screen control is off. Turn it on in Settings, then Screen control.</string>
     <string name="screen_is_off_title">Screen control is off</string>
-    <string name="screen_turn_on_question">This action needs it to tap, read the screen or wait for something. Turn it on?</string>
     <string name="screen_turn_on">Turn on</string>
+    <string name="screen_warn_title">Part of this action will not work yet</string>
+    <string name="screen_warn_message">\u201c%1$s\u201d uses:\n%2$s\n\n%3$s.</string>
+    <string name="screen_warn_none">Screen control is not set up</string>
+    <string name="screen_warn_wireless">Wireless debugging is turned off</string>
+    <string name="screen_not_now">Not now</string>
 </resources>

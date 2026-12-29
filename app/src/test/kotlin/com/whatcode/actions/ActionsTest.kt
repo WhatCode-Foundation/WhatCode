@@ -159,4 +159,14 @@ class ActionsTest {
         assertTrue("time at: 07:00" in shown && "termux ls" in shown)
         assertTrue("not saved" in ActionBlocks.preview(drafted, temporary = true))
     }
+
+    @Test
+    fun screenNeedsLookInsideBlocksAndCalledActions() {
+        val called = ActionFormat.parse("""{"name":"b","steps":[{"do":"swipe","args":{"direction":"up"}}]}""")
+        val caller = ActionFormat.parse(
+            """{"name":"a","triggers":[{"type":"sms"}],"steps":[{"repeat":"2","steps":[{"do":"tap","args":{"text":"OK"}}]},{"run":"b"}]}""",
+        )
+        assertEquals(listOf("sms", "tap", "swipe"), ActionBlocks.screenNeeds(caller) { if (it == "b") called else null })
+        assertTrue(ActionBlocks.screenNeeds(action("""[{"do":"say","args":{"text":"a"}}]""")) { null }.isEmpty())
+    }
 }
