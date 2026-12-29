@@ -44,7 +44,9 @@ for t in "${targets[@]}"; do
   $cc $extra $map -shared -fPIC -O2 -D_GNU_SOURCE -I"$tp/talloc" "$tp/talloc/talloc.c" \
     $page -Wl,--build-id=none -Wl,-soname,libtalloc.so.2 -s -o "$b/libtalloc.so"
 
-  $cc $extra $map -shared -fPIC -O2 -std=c11 -I"$tp/libandroid-shmem" "$tp/libandroid-shmem/shmem.c" \
+  # The NDK has no _PATH_TMP (Termux patches one in): shmem.c keeps the links for its keys in the app's cache.
+  $cc $extra $map -shared -fPIC -O2 -std=c11 -D_PATH_TMP='"/data/data/com.whatcode/cache/"' \
+    -I"$tp/libandroid-shmem" "$tp/libandroid-shmem/shmem.c" \
     -Wl,--version-script="$tp/libandroid-shmem/exports.txt" $page -Wl,--build-id=none \
     -Wl,-soname,libandroid-shmem.so -s -llog -landroid -o "$b/libandroid-shmem.so"
 
