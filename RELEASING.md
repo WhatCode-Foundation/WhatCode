@@ -4,7 +4,7 @@ Two channels, both published as GitHub Releases and listed on the website:
 
 | Channel | Workflow | Runs | Release |
 | --- | --- | --- | --- |
-| Nightly | `.github/workflows/nightly.yml` | on every push to the `nightly` branch | one pre-release tagged `nightly`, deleted and recreated each time |
+| Nightly | `.github/workflows/nightly.yml` | on every push to the `nightly` branch | one pre-release tagged `nightly-build`, deleted and recreated each time |
 | Stable | `.github/workflows/release.yml` | by hand only | one release per version, tagged `vX.Y.Z`, marked "latest" |
 
 Both release workflows build with Gradle (`./gradlew :app:assembleRelease`), passing the version and build number as `-PversionName` and `-PversionCode`. The release key reaches Gradle through the `KEYSTORE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` environment variables.
@@ -14,7 +14,7 @@ Both release workflows build with Gradle (`./gradlew :app:assembleRelease`), pas
 The app updates itself from these same releases (see `app/src/main/kotlin/com/whatcode/update/Updater.kt`), so keep these conventions:
 
 - The repository is passed to the build as `-PgithubRepo=owner/name` and read by the app from its manifest.
-- A **nightly** app reads the release tagged `nightly`. The build number comes from the release title, `Nightly X.Y.Z-nightly.N`, and is compared with the installed build number.
+- A **nightly** app reads the release tagged `nightly-build`. The build number comes from the release title, `Nightly X.Y.Z-nightly.N`, and is compared with the installed build number.
 - A **stable** app reads the latest non-pre-release. The version comes from its `vX.Y.Z` tag and is compared with the installed version name.
 - Each release carries a universal `.apk` and one for each processor type (`-arm64-v8a`, `-armeabi-v7a`, `-x86_64`, `-x86`), each with a `.apk.sha256` file in `sha256sum` format next to it. The app updates from the universal one and checks the download against its file.
 - The release description (Markdown) is what the app shows as the release notes. Plain Markdown is fine; the app renders headings, lists, bold, code and links.

@@ -13,7 +13,7 @@ PR, you can join the [Discord server](https://discord.gg/bJxwDj492x).
 **Never commit to, push to or merge into `main`.** This includes documentation and urgent fixes: they go to
 `nightly` and reach `main` with the next release. The `badges` branch is written by a workflow; leave it alone too.
 
-A tag is also called `nightly` (the nightly release), so use `git switch nightly`, and if Git says the name is
+The nightly release is tagged `nightly-build`. An old clone may still have a tag called `nightly`, and if Git says the name is
 ambiguous, spell out the branch: `git push origin HEAD:refs/heads/nightly`.
 
 ## Pull request process

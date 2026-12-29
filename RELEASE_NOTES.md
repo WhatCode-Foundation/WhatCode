@@ -14,6 +14,11 @@
 
 ## ✨ Newly added
 
+- **Actions** in the Assistant section: build things that run by themselves as blocks, JSON or a description in words, start from templates, test them step by step and share them ([`40a5337`](https://github.com/WhatCode-Foundation/WhatCode/commit/40a5337a2980e3018213804a38d41fbb355a2a2b))
+- Actions can start from a phrase, button, time, date, sunrise or sunset, place, call, message or phone event, and use files, web requests, sums, loops and questions to you ([`1357d0a`](https://github.com/WhatCode-Foundation/WhatCode/commit/1357d0a8b44099790a7c64ad6f1a6bccb6fe862c))
+- The Assistant can draft an action, then save it or run it once, and you can set limits on runs ([`f45e6cc`](https://github.com/WhatCode-Foundation/WhatCode/commit/f45e6cc7d0ed14d004f15ad804450ad0c322e1be))
+- Saving an action that needs screen control warns you when it is off or not set up ([`688c438`](https://github.com/WhatCode-Foundation/WhatCode/commit/688c4383288baed37fe3e75115746ed2bd431e9a))
+- **Read aloud** on Assistant messages ([`8503e1e`](https://github.com/WhatCode-Foundation/WhatCode/commit/8503e1e85901d8d7ab946311368eecc6e52cb5f9))
 - Actions can tap and read the screen, and start from notifications, messages and opened apps, after pairing with Android’s **Wireless debugging** (Android 11 and later, nothing to install) or with Shizuku ([`3ecce70`](https://github.com/WhatCode-Foundation/WhatCode/commit/3ecce70dfb207c4a5349f5dedb1e1388da84d751))
 - A **Screen control** page (Settings > Tools) shows how it stands and turns it all off with one switch ([`b486468`](https://github.com/WhatCode-Foundation/WhatCode/commit/b486468e6e2f229117470f262b808aa69e1bd846))
 - The Assistant can send a screenshot when an app shares no text, if you switch that on ([`febd59b`](https://github.com/WhatCode-Foundation/WhatCode/commit/febd59b7d1ec2f6d8c7e7deac26ec4286f5c2654))
@@ -35,6 +40,7 @@
 
 ## ⚙️ Changed
 
+- Routines are now actions, and are converted the first time you open the Actions tab
 - Tapping the bubble inside WhatCode opens the same panel as over other apps
 - One key per AI service now serves both the Agent and the Assistant, and either can use a saved account ([`515e4ac`](https://github.com/WhatCode-Foundation/WhatCode/commit/515e4ac72d6435abf6b60e0266b260e0c65ad0e1))
 - The **Assistant** asks for actions through your model’s tool calling where it has it ([`5eaccf9`](https://github.com/WhatCode-Foundation/WhatCode/commit/5eaccf9d2b2aad0306099328b988d76bd4017942))

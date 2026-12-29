@@ -32,7 +32,7 @@ Ask for a channel, its latest or most popular video, or something on Amazon, and
 
 ## Confirmation cards
 
-After the Assistant saves a to-do, note, website, routine or fact, a card shows in the middle of the screen. Tap its words to change them, or **Undo** to remove it. How long it stays and whether it moves are in **Settings > Tools > Assistant**.
+After the Assistant saves a to-do, note, website or fact, a card shows in the middle of the screen. Tap its words to change them, or **Undo** to remove it. How long it stays and whether it moves are in **Settings > Tools > Assistant**.
 
 ## The bubble (Beta)
 
@@ -72,8 +72,8 @@ Turn on **Listen for a wake phrase** under **Wake phrase** on the **Assistant** 
 
 - **Today** shows what is due, and the permissions that reminders need.
 - **To-do**: tick items off, or give one a time to get a reminder.
-- **Notes**, **Apps and websites** (some well known ones are already there) and **Routines** (plain requests saved under a name; say the name to run them).
-- **About you**: the facts the bubble saved. It asks before saving each one. Press and hold to delete.
+- **Notes**, **Apps and websites** (some well known ones are already there) and [**Actions**](#actions).
+- **About you**: the facts the bubble saved. It asks before saving each one, unless **Remember facts about you** is on. Press and hold to delete.
 
 Ask the bubble to "add milk to my to-do list", "show my to-do list", "daily summary", "remind me at 18:00 to call home" or "open Wikipedia". An installed app opens first, else the saved website. Only the bubble has these tools, not the Agent.
 
@@ -229,8 +229,21 @@ The key is excluded from JSON exports ([Import and export](../05-the-app/04-impo
 The **Actions** tab holds things you want done by themselves. It takes the place of routines, which are converted the first time you open it.
 
 - Build one as blocks, as JSON, or with **Describe it**, and approve it when you save. A changed or imported action needs approval again.
-- It can start from a phrase, a home screen button, a time, the battery, the charger, Wi-Fi, Bluetooth, a notification or an opened app.
-- Blocks cover opening apps and addresses, notifications, reading aloud, copying, tapping and typing in other apps, web pages, Termux commands, asking the Assistant, if and else, loops, waits, variables and running another action.
+- It can start from:
+  - a voice phrase or a home screen button
+  - a time of day, one date and time, or sunrise and sunset
+  - the battery level, the charger, Wi-Fi, Bluetooth or headphones
+  - arriving at or leaving a place
+  - unlocking the screen or starting the phone
+  - an incoming call, a text message, a notification or an opened app
+- Phone steps:
+  - open an app or a web address, show a notification, read aloud, copy text or read the clipboard
+  - tap, long press, type, scroll, swipe, or press back, home or recents
+  - set the volume or brightness, or switch the flashlight
+  - read, write, add to, delete and list files in shared storage
+  - read a web page, send a web request (`https`, or `http` to this phone) or run a Termux command
+  - ask you for text, a choice, or yes or no, and get text from the Assistant
+- Other blocks cover asking the Assistant, if and else, repeat, while, for each item, try with retries, waits, variables, sums, running another action with values, returning a value, and leaving, continuing or stopping.
 - An **Ask the Assistant** block can open apps, read the screen, tap, type, scroll, search the web and use your lists. It asks first before commands and before presses such as Send, Pay or Delete.
 - In a chat or over another app, the Assistant can draft an action. It can save it, or run it once as a temporary action that is not saved. Either way you see every step and agree first.
 - The limits on steps, loops, waits and rounds are on the **Assistant** and **Agent** settings pages. 0 is no limit, and is the default for all but the time between runs from events.
