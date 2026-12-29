@@ -14,7 +14,8 @@ tools=""
 if [[ -n "${ANDROID_NDK_HOME:-}" ]]; then
   tools="$(echo "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin)/"
 fi
-for t in clang llvm-objcopy llvm-objdump llvm-strip llvm-readelf make; do
+# gawk: proot's loader-info.awk uses strtonum, which other awks lack.
+for t in clang llvm-objcopy llvm-objdump llvm-strip llvm-readelf make gawk; do
   command -v "${tools}$t" > /dev/null || command -v "$t" > /dev/null || { echo "Missing $t: set ANDROID_NDK_HOME to an NDK." >&2; exit 1; }
 done
 tool() { if [[ -x "${tools}$1" ]]; then echo "${tools}$1"; else echo "$1"; fi; }
