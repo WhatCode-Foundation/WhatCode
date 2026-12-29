@@ -146,6 +146,20 @@ class ArchiveBrowserTest {
     }
 
     @Test
+    fun theDefaultLimitsStopABombWellUnderAGigabyte() {
+        val dest = temp.folder("bomb-out")
+        val z = temp.file("bomb.zip", "")
+        ZipOutputStream(FileOutputStream(z)).use { out ->
+            out.putNextEntry(ZipEntry("zeros.bin"))
+            val chunk = ByteArray(1024 * 1024)
+            repeat(150) { out.write(chunk) }
+            out.closeEntry()
+        }
+        assertThrows(SecurityException::class.java) { ArchiveBrowser.extract(z, dest) }
+        assertTrue(!File(dest, "zeros.bin").exists())
+    }
+
+    @Test
     fun askedAboutEachClashAndTheAnswerCanApplyToAll() {
         val dest = temp.folder("ask-out")
         val z = writeZip("three.zip", listOf("a.txt" to "A2".toByteArray(), "b.txt" to "B2".toByteArray(), "c.txt" to "C2".toByteArray()))
