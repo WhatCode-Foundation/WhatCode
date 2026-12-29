@@ -43,7 +43,6 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Only used by actions, and only asked for when a saved action needs it. -->
-    <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -59,6 +58,8 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <queries>
+        <!-- The optional app that actions control the screen through. -->
+        <package android:name="moe.shizuku.privileged.api" />
         <!-- Lets "open an app" find apps by their name, for the assistant outside WhatCode. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -305,25 +306,6 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Waits for the battery, charging, Wi-Fi, Bluetooth, headphone, unlock and location events that start actions the person made" />
         </service>
-        <service
-            android:name=".actions.ActionNotifications"
-            android:exported="true"
-            android:label="@string/action_access_label"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-        <service
-            android:name=".actions.ActionAccess"
-            android:exported="true"
-            android:label="@string/action_access_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/action_access" />
-        </service>
         <activity
             android:name=".actions.ActionSetupActivity"
             android:exported="false"
@@ -336,14 +318,6 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-        <receiver
-            android:name=".actions.ActionSmsReceiver"
-            android:exported="true"
-            android:permission="android.permission.BROADCAST_SMS">
-            <intent-filter>
-                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
-            </intent-filter>
-        </receiver>
         <receiver android:name=".actions.ActionCallReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.PHONE_STATE" />
@@ -660,5 +634,13 @@
                 <data android:mimeType="text/*" />
             </intent-filter>
         </activity>
+        <!-- Receives the connection from the optional Shizuku app; only the system may call it. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
     </application>
 </manifest>

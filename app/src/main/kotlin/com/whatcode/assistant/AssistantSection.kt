@@ -15,7 +15,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.whatcode.R
-import com.whatcode.actions.ActionAccess
+import com.whatcode.actions.ActionShell
 import com.whatcode.actions.ActionBlocks
 import com.whatcode.actions.ActionEditorActivity
 import com.whatcode.actions.ActionAlarms
@@ -188,16 +188,9 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
         val actions = Actions.of(activity)
         body.put(button(activity.getString(R.string.action_add), true) { ActionEditorActivity.open(activity, null) })
         ActionAlarms.sync(activity)
-        val triggers = actions.all().flatMap { it.triggers }.map { it.type }.toSet()
-        if ("notification" in triggers && activity.packageName !in Settings.Secure.getString(activity.contentResolver, "enabled_notification_listeners").orEmpty()
-        ) {
-            body.put(card(activity.getString(R.string.action_allow_notifications), "", {
-                runCatching { activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-            }, null))
-        }
-        if (ActionAccess.running == null && ("app" in triggers || actions.all().any { ActionBlocks.usesTools(it, setOf("tap", "type", "press")) })) {
-            body.put(card(activity.getString(R.string.action_allow_access), activity.getString(R.string.action_access_about), {
-                runCatching { activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        if (!ActionShell.ready() && actions.all().any { ActionSetupActivity.needsShell(it) }) {
+            body.put(card(activity.getString(R.string.action_set_up_shizuku), activity.getString(R.string.action_shizuku_about), {
+                if (ActionShell.running()) rikka.shizuku.Shizuku.requestPermission(3) else ActionSetupActivity.setUpShizuku(activity)
             }, null))
         }
         body.put(button(activity.getString(R.string.action_templates)) {

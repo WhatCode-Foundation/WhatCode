@@ -13,19 +13,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Bundle
 import android.os.Looper
-import android.provider.Telephony
 import android.telephony.TelephonyManager
-
-/** "sms" triggers. */
-class ActionSmsReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
-        // A long message comes in parts.
-        Telephony.Sms.Intents.getMessagesFromIntent(intent).orEmpty().groupBy { it.originatingAddress.orEmpty() }.forEach { (from, parts) ->
-            ActionSignals.send(context, "sms", mapOf("from" to from, "text" to parts.joinToString("") { it.messageBody.orEmpty() }))
-        }
-    }
-}
 
 /** "call" triggers: an incoming call that rings. */
 class ActionCallReceiver : BroadcastReceiver() {

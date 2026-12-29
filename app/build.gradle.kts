@@ -33,6 +33,11 @@ android {
         }
     }
 
+    // For the interface of the service that runs inside Shizuku.
+    buildFeatures {
+        aidl = true
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -111,6 +116,9 @@ dependencies {
     // The wake phrase, heard on the phone itself (Vosk, which calls its native library through JNA).
     implementation("com.alphacephei:vosk-android:0.3.75@aar")
     implementation("net.java.dev.jna:jna:5.18.1@aar")
+    // Actions can control the screen through the optional Shizuku app.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     // Unit tests in app/src/test (./gradlew test).
     testImplementation("junit:junit:4.13.2")
 }

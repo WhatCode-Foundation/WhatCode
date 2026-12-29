@@ -9,6 +9,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
+import com.whatcode.R
+import rikka.shizuku.Shizuku
 
 /**
  * Asks for whatever an action needs before it can work, one thing after another, then sets its triggers up. The action
@@ -18,6 +21,8 @@ class ActionSetupActivity : Activity() {
 
     private val asked = HashSet<String>()
 
+    private val answered = Shizuku.OnRequestPermissionResultListener { _, _ -> next() }
+
     private val action: Action? by lazy {
         intent.getStringExtra(EXTRA_RUN)?.let { runCatching { ActionFormat.parse(it) }.getOrNull() }
             ?: intent.getStringExtra(EXTRA_NAME)?.let { Actions.of(this).get(it) }
@@ -25,8 +30,14 @@ class ActionSetupActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Shizuku.addRequestPermissionResultListener(answered)
         savedInstanceState?.getStringArrayList(STATE)?.let { asked.addAll(it); return }
         next()
+    }
+
+    override fun onDestroy() {
+        Shizuku.removeRequestPermissionResultListener(answered)
+        super.onDestroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -54,6 +65,10 @@ class ActionSetupActivity : Activity() {
             if (asked.add(page.action.orEmpty())) {
                 if (runCatching { startActivity(page) }.isSuccess) return
             }
+        }
+        if (needsShell(wanted) && !ActionShell.ready() && asked.add("shizuku")) {
+            if (ActionShell.running()) return Shizuku.requestPermission(3)
+            if (setUpShizuku(this)) return
         }
         done(wanted)
     }
@@ -85,7 +100,6 @@ class ActionSetupActivity : Activity() {
 
         private fun permissions(action: Action): List<String> = buildList {
             if (has(action, "bluetooth") && Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
-            if (has(action, "sms")) add(Manifest.permission.RECEIVE_SMS)
             if (has(action, "call")) {
                 add(Manifest.permission.READ_PHONE_STATE)
                 add(Manifest.permission.READ_CALL_LOG)
@@ -111,8 +125,21 @@ class ActionSetupActivity : Activity() {
             }
         }
 
+        private val SCREEN = setOf("tap", "long_press", "swipe", "scroll", "type", "press")
+
+        fun needsShell(action: Action): Boolean =
+            has(action, "app") || has(action, "notification") || has(action, "sms") || ActionBlocks.usesTools(action, SCREEN)
+
+        /** Says that Shizuku is needed and opens it, or its page when it is not installed. */
+        fun setUpShizuku(context: Context): Boolean {
+            Toast.makeText(context, R.string.action_need_shizuku, Toast.LENGTH_LONG).show()
+            val open = context.packageManager.getLaunchIntentForPackage(ActionShell.PACKAGE)
+                ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/"))
+            return runCatching { context.startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        }
+
         private fun needed(context: Context, action: Action): Boolean =
-            permissions(action).any { !granted(context, it) } || pages(context, action).isNotEmpty() ||
+            needsShell(action) && !ActionShell.ready() || permissions(action).any { !granted(context, it) } || pages(context, action).isNotEmpty() ||
                 Build.VERSION.SDK_INT >= 29 && needsBackground(action) && !granted(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
 
         private fun open(context: Context, extra: String, value: String) = context.startActivity(

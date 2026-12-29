@@ -235,5 +235,5 @@ The **Actions** tab holds things you want done by themselves. It takes the place
 - In a chat or over another app, the Assistant can draft an action. It can save it, or run it once as a temporary action that is not saved. Either way you see every step and agree first.
 - The limits on steps, loops, waits and rounds are on the **Assistant** and **Agent** settings pages. 0 is no limit, and is the default for all but the time between runs from events.
 - **Test run** asks before each block, over whatever app is open. A running action has a **Stop** button in its notification, and **Run history** shows what happened.
-- Notification triggers need notification access. Opened apps, tapping and typing need the **WhatCode actions** accessibility service. Tapping and typing do not work while the phone is locked, and passwords are never typed.
+- Notification, message and opened-app triggers, and blocks that read or control the screen, need the free [Shizuku](https://shizuku.rikka.app/) app. Install it, start it, then allow WhatCode. It usually has to be started again after a restart, and these triggers can take a few seconds. Everything else works without it. Tapping and typing do not work while the phone is locked, and passwords are never typed.
 - Text from notifications, web pages, commands or the model is never used as a command or as the thing to tap.

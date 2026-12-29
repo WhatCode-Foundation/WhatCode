@@ -86,10 +86,6 @@
     <string name="action_on_notification">Notification</string>
     <string name="action_on_app">App opened</string>
     <string name="action_listening">Waiting for phone events for your actions</string>
-    <string name="action_access_label">WhatCode actions</string>
-    <string name="action_access_about">Lets your own actions start when a notification arrives or an app is opened, and tap or type for you. Nothing runs that you have not approved.</string>
-    <string name="action_allow_notifications">Allow notification access</string>
-    <string name="action_allow_access">Turn on accessibility for actions</string>
     <string name="action_tap_hint">Words on the screen to press</string>
     <string name="action_button_hint">back, home or recents</string>
     <string name="action_do_tap">Tap in another app</string>
@@ -181,4 +177,7 @@
     <string name="action_retries">Retries</string>
     <string name="action_with_hint">Values to pass: a=1; b={x}</string>
     <string name="action_answer">Answer</string>
+    <string name="action_need_shizuku">This action needs Shizuku. Install it, start it, then allow WhatCode.</string>
+    <string name="action_set_up_shizuku">Set up Shizuku</string>
+    <string name="action_shizuku_about">Some of your actions tap or read the screen, or wait for a notification, a message or an opened app. Those work through the free Shizuku app.</string>
 </resources>

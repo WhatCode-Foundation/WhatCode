@@ -43,6 +43,7 @@ class ActionListenerService : Service() {
     private var level = -1
     private var wifi: Boolean? = null
     private val watch by lazy { ActionWatch(this) }
+    private val shell by lazy { ActionShellWatch(this) }
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -112,6 +113,7 @@ class ActionListenerService : Service() {
         foreground(located)
         watch.start()
         watch.locate(located)
+        shell.watch(store.all().filter { store.approved(it.name) != null }.flatMap { action -> action.triggers.map { it.type } }.toSet())
         return START_STICKY
     }
 
@@ -130,6 +132,7 @@ class ActionListenerService : Service() {
 
     override fun onDestroy() {
         watch.stop()
+        shell.stop()
         runCatching { unregisterReceiver(receiver) }
         runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networks) }
         super.onDestroy()
@@ -137,7 +140,7 @@ class ActionListenerService : Service() {
 
     companion object {
         private const val ID = 7431
-        private val LISTENED = setOf("battery", "charging", "wifi", "bluetooth", "headphones", "location", "unlock")
+        private val LISTENED = setOf("battery", "charging", "wifi", "bluetooth", "headphones", "location", "unlock", "app", "notification", "sms")
 
         /** Runs the service exactly while an approved action needs it. */
         fun sync(context: Context) {

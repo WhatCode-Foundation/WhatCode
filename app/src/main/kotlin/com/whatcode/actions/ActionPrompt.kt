@@ -60,11 +60,10 @@ object ActionPrompt {
         var dialog: AlertDialog? = null
         val manager = app.getSystemService(NotificationManager::class.java)
         val locked = app.getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        val access = ActionAccess.running
         return await(halted) { id ->
-            if (!locked && (access != null || Settings.canDrawOverlays(app))) {
+            if (!locked && Settings.canDrawOverlays(app)) {
                 main.post {
-                    val themed = ContextThemeWrapper(access ?: app, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    val themed = ContextThemeWrapper(app, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     val field = EditText(themed)
                     val builder = AlertDialog.Builder(themed).setTitle(title).setCancelable(false)
                         .setNegativeButton(R.string.action_stop) { _, _ -> answer(id, false) }
@@ -74,10 +73,7 @@ object ActionPrompt {
                         builder.setItems(choices.toTypedArray()) { _, pick -> reply(id, choices[pick]) }
                     }
                     val made = builder.create()
-                    made.window?.setType(
-                        if (access != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-                        else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                    )
+                    made.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
                     if (runCatching { made.show() }.isSuccess) dialog = made else typed(app, id, title, choices)
                 }
             } else {
@@ -141,11 +137,10 @@ object ActionPrompt {
         val main = Handler(Looper.getMainLooper())
         var dialog: AlertDialog? = null
         val locked = app.getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        val access = ActionAccess.running
         val manager = app.getSystemService(NotificationManager::class.java)
-        if (!locked && (access != null || Settings.canDrawOverlays(app))) {
+        if (!locked && Settings.canDrawOverlays(app)) {
             main.post {
-                val themed = ContextThemeWrapper(access ?: app, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                val themed = ContextThemeWrapper(app, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 val made = AlertDialog.Builder(themed)
                     .setTitle(title)
                     .setMessage(message)
@@ -153,10 +148,7 @@ object ActionPrompt {
                     .setPositiveButton(R.string.action_step_on) { _, _ -> answer(id, true) }
                     .setNegativeButton(R.string.action_stop) { _, _ -> answer(id, false) }
                     .create()
-                made.window?.setType(
-                    if (access != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-                    else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                )
+                made.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
                 if (runCatching { made.show() }.isSuccess) dialog = made else note(app, id, title, message)
             }
         } else {
