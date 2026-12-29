@@ -1,0 +1,16 @@
+WhatCode is a development environment for Android.
+
+<b>Features</b>
+
+<ul>
+<li>Code editor with highlighting for more than 70 languages, language servers and debugging</li>
+<li>Built-in Alpine Linux terminal (Termux is optional)</li>
+<li>File explorer with archives and Trash, and copy and move between the phone, Termux and servers</li>
+<li>Git, with a commit graph</li>
+<li>Plugins written in JavaScript</li>
+<li>API tester, SQLite viewer and SQL schema editor</li>
+<li>Remote files over FTP and SFTP</li>
+<li>Optional AI agent and assistant (beta), with your own API key</li>
+</ul>
+
+Available in English and French. Some features download software or use online services that you choose.
