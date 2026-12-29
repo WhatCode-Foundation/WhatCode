@@ -71,4 +71,4 @@
 ## 🔧 Under the hood
 
 - Import and export, Assistant data and API request imports no longer accept `file:` addresses or the app's own private files from a file picker ([`d5396df`](https://github.com/WhatCode-Foundation/WhatCode/commit/d5396df5a4f0bfcc9b2ce6b128ba5da0d4e81f3d))
-
+- The side bar’s tool list in the main window and in tool screens is now built by the same code, and each tool’s name, icon and screen are set in one place ([`0751cbf`](https://github.com/WhatCode-Foundation/WhatCode/commit/0751cbf356edde4a379168d8459fd664581416ef))
