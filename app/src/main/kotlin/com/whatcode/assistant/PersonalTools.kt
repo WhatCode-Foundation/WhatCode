@@ -87,13 +87,14 @@ object PersonalTools {
     }
 
     /**
-     * What a spoken or typed [request] does when it calls an approved action. One made only of plain requests is sent
-     * to the Assistant as those requests; any other is run, and the answer says so. Null when no action is called.
+     * What a spoken or typed [request] does when it calls an approved action. Inside WhatCode ([inApp]) one made only
+     * of plain requests is sent to the Assistant, which can work the editor; otherwise the action is run, and the
+     * answer says so. Null when no action is called.
      */
-    fun calledAction(context: Context, request: String): Called? {
+    fun calledAction(context: Context, request: String, inApp: Boolean): Called? {
         val store = Actions.of(context)
         val action = store.all().firstOrNull { ActionTriggers.said(it, request) && store.approved(it.name) != null } ?: return null
-        val lines = ActionBlocks.requests(action) ?: run {
+        val lines = ActionBlocks.requests(action).takeIf { inApp } ?: run {
             ActionEngine.start(context, action)
             return Called(null, context.getString(com.whatcode.R.string.action_running, action.name))
         }

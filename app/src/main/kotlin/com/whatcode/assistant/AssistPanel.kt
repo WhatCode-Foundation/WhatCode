@@ -671,7 +671,7 @@ class AssistPanel(private val context: Context, private val host: Host) {
         val wanted = if (saved != null) PersonalTools.appName(context, saved) else name
         val found = wanted?.let { apps(it) }.orEmpty()
         val sites = if (found.isNotEmpty()) emptyList() else saved?.let { listOf(it) } ?: name?.let { PersonalTools.sites(context, it) }.orEmpty()
-        val called = if (found.isEmpty() && sites.isEmpty()) PersonalTools.calledAction(context, request) else null
+        val called = if (found.isEmpty() && sites.isEmpty()) PersonalTools.calledAction(context, request, inApp = false) else null
         val routine = called?.request
         when {
             sites.size == 1 -> {

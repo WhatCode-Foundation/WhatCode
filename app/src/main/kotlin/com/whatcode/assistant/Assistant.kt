@@ -283,7 +283,7 @@ object Assistant {
                 val opened = runCatching { PersonalTools.openNamed(front.applicationContext, name) }.getOrNull()
                 if (opened != null) return reply(front, opened)
             }
-            PersonalTools.calledAction(front, request)?.let { called ->
+            PersonalTools.calledAction(front, request, inApp = true)?.let { called ->
                 called.say?.let { return reply(front, it) }
                 called.request?.let { wording = it }
             }
