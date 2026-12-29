@@ -33,4 +33,16 @@
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #endif
 
+/* Android declares memset_explicit only from API 34, and the app is built for older versions too. */
+#if !defined(__ANDROID_API__) || __ANDROID_API__ < 34
+static inline void *whatcode_memset_explicit(void *dst, int ch, size_t n)
+{
+	memset(dst, ch, n);
+	/* Keeps the compiler from dropping the write. */
+	__asm__ __volatile__("" : : "r"(dst) : "memory");
+	return dst;
+}
+#define memset_explicit whatcode_memset_explicit
+#endif
+
 #endif
