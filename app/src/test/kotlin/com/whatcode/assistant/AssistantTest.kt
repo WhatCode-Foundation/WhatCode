@@ -55,6 +55,20 @@ class AssistantTest {
         fun ok(text: String) = """{"choices":[{"message":{"role":"assistant","content":${Json.write(text)}},"finish_reason":"stop"}]}"""
     }
 
+    @Test
+    fun aModelThatTakesNoPicturesIsAskedAgainWithoutThem() {
+        val asked = ArrayList<String>()
+        val http = HostHttp { request ->
+            val body = request.body.orEmpty()
+            asked.add(body)
+            if ("image_url" in body) HostResponse(400, """{"error":"multimodal processing is not enabled"}""")
+            else HostResponse(200, ok("Hello"))
+        }
+        val prepared = Prepared("Ask", listOf(ChatMessage("user", "Look", listOf("data:image/jpeg;base64,AAAA"))))
+        assertEquals("Hello", AssistantClient(ready(), http).ask(prepared).text)
+        assertFalse("image_url" in asked.last())
+    }
+
     // ------------------------------------------------------------------ settings
 
     @Test

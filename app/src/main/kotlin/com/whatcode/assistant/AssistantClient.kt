@@ -29,6 +29,9 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
         if (response.status == 400 && (quickOptions(small).isNotEmpty() || tools(small).isNotEmpty())) {
             response = sendSafe(buildRequest(prepared, small, maxTokens, stream = false, quick = false), endpoint)
         }
+        if (response.status == 400 && hasPictures(prepared)) {
+            response = sendSafe(buildRequest(withoutPictures(prepared), small, maxTokens, stream = false, quick = false), endpoint)
+        }
         if (Chat.isRetryableStatus(response.status)) {
             throw RetryableHttpException(response.status, response)
         }
@@ -64,10 +67,15 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
             }
             val fallback = try {
                 val first = streamHttp.stream(request, read)
-                if (first?.status == 400 && quickOptions(small).isNotEmpty()) {
+                val second = if (first?.status == 400 && quickOptions(small).isNotEmpty()) {
                     streamHttp.stream(buildRequest(prepared, small, maxTokens, stream = true, quick = false), read)
                 } else {
                     first
+                }
+                if (second?.status == 400 && hasPictures(prepared)) {
+                    streamHttp.stream(buildRequest(withoutPictures(prepared), small, maxTokens, stream = true, quick = false), read)
+                } else {
+                    second
                 }
             } catch (e: ConnectException) {
                 if (!endpoint.local) throw e
@@ -87,6 +95,19 @@ class AssistantClient(private val settings: AssistantSettings, private val http:
             Answer(finalText, finishReason == "length", thinking.toString().trim(), usage)
         }
     }
+
+    private fun hasPictures(prepared: Prepared) = prepared.messages.any { it.imageDataUrls.isNotEmpty() }
+
+    /** For a model that takes no pictures: the same words, and a line so that it does not answer as if it saw one. */
+    private fun withoutPictures(prepared: Prepared) = Prepared(
+        prepared.title,
+        prepared.messages.map {
+            if (it.imageDataUrls.isEmpty()) it
+            else ChatMessage(it.role, it.content + "\n\n(The picture could not be sent to this model. You cannot see it.)")
+        },
+        prepared.notes,
+        prepared.kind,
+    )
 
     private fun buildRequest(prepared: Prepared, small: Boolean, maxTokens: Int?, stream: Boolean, quick: Boolean = true,
         extraTools: Map<String, Any> = emptyMap(),
