@@ -769,4 +769,24 @@
     <string name="sx_agent_page_summary">The coding agent, code suggestions and commit messages, with their own service and key</string>
     <string name="sx_use_the_agent">Use the agent</string>
     <string name="sx_use_the_agent_about">Coding tasks, code suggestions and commit messages</string>
+    <string name="sx_most_steps_in_one_action_run">Most steps in one action run</string>
+    <string name="sx_a_longer_run_is_stopped_0_is_no_limit">A longer run is stopped; 0 is no limit</string>
+    <string name="sx_most_turns_of_one_loop">Most turns of one loop</string>
+    <string name="sx_for_repeat_and_while_blocks_0_is_no_limit">For repeat and while blocks; 0 is no limit</string>
+    <string name="sx_deepest_chain_of_actions">Deepest chain of actions</string>
+    <string name="sx_actions_that_run_other_actions_0_is_no_limit">Actions that run other actions; 0 is no limit</string>
+    <string name="sx_longest_single_wait">Longest single wait</string>
+    <string name="sx_a_longer_wait_block_is_shortened_to_this_0_is_no_limit">A longer wait block is shortened to this; 0 is no limit</string>
+    <string name="sx_time_between_runs_from_events">Time between runs from events</string>
+    <string name="sx_an_event_that_keeps_coming_starts_its_action_once_in_this_time_0_is_no_limit">An event that keeps coming starts its action once in this time; 0 is no limit</string>
+    <string name="sx_most_steps_for_one_request">Most steps for one request</string>
+    <string name="sx_over_other_apps_and_inside_actions_0_is_no_limit">Over other apps and inside actions; 0 is no limit</string>
+    <string name="sx_most_rounds_for_one_reply">Most rounds for one reply</string>
+    <string name="sx_requests_to_the_model_for_one_reply_in_whatcode_0_is_no_limit">Requests to the model for one reply in WhatCode; 0 is no limit</string>
+    <string name="sx_most_rounds_for_one_task">Most rounds for one task</string>
+    <string name="sx_requests_to_the_model_before_the_agent_stops_0_is_no_limit">Requests to the model before the agent stops; 0 is no limit</string>
+    <string name="sx_most_rounds_for_a_helper">Most rounds for a helper</string>
+    <string name="sx_requests_to_the_model_before_a_helper_stops_0_is_no_limit">Requests to the model before a helper stops; 0 is no limit</string>
+    <string name="sx_most_helpers_for_one_task">Most helpers for one task</string>
+    <string name="sx_helpers_the_agent_may_start_0_is_no_limit">Helpers the agent may start; 0 is no limit</string>
 </resources>

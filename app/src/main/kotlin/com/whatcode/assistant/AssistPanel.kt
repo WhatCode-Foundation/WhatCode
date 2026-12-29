@@ -48,6 +48,8 @@ import com.whatcode.ErrorLog
 import com.whatcode.R
 import com.whatcode.hosting.HttpsHostHttp
 import com.whatcode.settings.AssistantActivity
+import com.whatcode.settings.TweakSettings
+import com.whatcode.settings.Tweaks
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.ui
 import java.io.IOException
@@ -616,7 +618,7 @@ class AssistPanel(private val context: Context, private val host: Host) {
 
     /** A tool of the Assistant section that the model asked for. */
     private fun personal(request: String, done: MutableList<String>, call: ToolCall) {
-        if (done.size >= PhoneActions.MAX_STEPS) return tell(context.getString(R.string.asst_phone_too_many))
+        if (done.size >= Tweaks.unlimited(TweakSettings(context)[Tweaks.ASK_STEPS])) return tell(context.getString(R.string.asst_phone_too_many))
         val step = try {
             PersonalTools.step(context, call)
         } catch (e: ToolError) {

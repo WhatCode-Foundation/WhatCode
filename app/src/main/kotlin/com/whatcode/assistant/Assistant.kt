@@ -21,6 +21,8 @@ import com.whatcode.remote.KeystoreLock
 import com.whatcode.remote.RemoteStore
 import com.whatcode.settings.AgentSettingsActivity
 import com.whatcode.settings.AssistantActivity
+import com.whatcode.settings.TweakSettings
+import com.whatcode.settings.Tweaks
 import com.whatcode.ui.AppTheme
 import java.io.IOException
 import java.lang.ref.WeakReference
@@ -306,7 +308,7 @@ object Assistant {
                     kind = ActionKind.SEND_CONTEXT
                 }
             }
-            val engine = Engine(stage, permissions)
+            val engine = Engine(stage, permissions, chatRounds)
             onMain { if (id == run) this.engine = engine else engine.stop() }
             engine.run(system, body, "${stage.endpoint?.host} (${stage.model})", act, kind)
         }
@@ -346,9 +348,12 @@ object Assistant {
         }
     }
 
+    private var chatRounds = Engine.MAX_ROUNDS
+
     private fun start(small: Boolean = false, code: Boolean = false, task: (AssistantSettings, AppStage, Permissions, Int) -> Unit) {
         val activity = current.get() ?: return
         val app = activity.applicationContext
+        chatRounds = Tweaks.unlimited(TweakSettings(app)[Tweaks.CHAT_ROUNDS])
         if (busy()) {
             talk.say(app.getString(R.string.asst_still_working))
             refresh()

@@ -53,8 +53,6 @@ class SubAgent(val kind: Kind, val task: String, val strong: Boolean, val type: 
 
     companion object {
         const val TOOL = "run_subagent"
-        const val MAX_PER_TASK = 30
-        const val ROUNDS = 15
         private const val MAX_TASK = 4_000
 
         private val LINES = listOf(

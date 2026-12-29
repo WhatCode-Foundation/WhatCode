@@ -142,4 +142,21 @@ class ActionsTest {
         assertTrue(ActionRisk.asks("tap", mapOf("text" to "Settings"), true))
         assertTrue(ActionRisk.asks("termux", emptyMap(), false))
     }
+
+    @Test
+    fun aLimitOfNoneLetsALongRunFinish() {
+        val phone = Phone()
+        val long = action("""[{"repeat":"600","steps":[{"do":"say","args":{"text":"a"}}]}]""")
+        assertTrue(ActionRunner(phone, ActionLimits(0, 0, 0, 0)).run(long).ok)
+        assertEquals(600, phone.done.size)
+        assertFalse(ActionRunner(Phone()).run(action("""[{"repeat":"100","steps":[{"set":"a","to":"1"},{"set":"b","to":"1"},{"set":"c","to":"1"},{"set":"d","to":"1"},{"set":"e","to":"1"}]}]""")).ok)
+    }
+
+    @Test
+    fun aDraftedActionShowsItsStartAndEveryStep() {
+        val drafted = ActionFormat.parse("""{"name":"n","triggers":[{"type":"time","at":"07:00"}],"steps":[{"do":"termux","args":{"command":"ls"}}]}""")
+        val shown = ActionBlocks.preview(drafted)
+        assertTrue("time at: 07:00" in shown && "termux ls" in shown)
+        assertTrue("not saved" in ActionBlocks.preview(drafted, temporary = true))
+    }
 }

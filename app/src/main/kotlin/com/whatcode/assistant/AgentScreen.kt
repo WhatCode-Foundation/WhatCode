@@ -593,7 +593,10 @@ class AgentScreen(private val activity: Activity, private val openMenu: () -> Un
         sessionChip.text = AgentRun.session.title.ifBlank { str(R.string.agent_new_session) } + " ▾"
 
         val parts = ArrayList<String>()
-        if (AgentRun.currentRound > 0) parts.add(str(R.string.agent_round_progress, AgentRun.currentRound, AgentRun.maxRounds))
+        if (AgentRun.currentRound > 0) parts.add(
+            if (AgentRun.maxRounds == Int.MAX_VALUE) str(R.string.agent_round_open, AgentRun.currentRound)
+            else str(R.string.agent_round_progress, AgentRun.currentRound, AgentRun.maxRounds),
+        )
         if (AgentRun.session.totalTokens > 0) parts.add(str(R.string.agent_tokens_short, formatTokens(AgentRun.session.totalTokens)))
         metaBar.text = parts.joinToString(" · ")
 

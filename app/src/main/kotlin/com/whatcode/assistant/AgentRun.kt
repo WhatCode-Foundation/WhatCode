@@ -4,6 +4,8 @@ import org.eclipse.jgit.api.Git
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import com.whatcode.settings.TweakSettings
+import com.whatcode.settings.Tweaks
 import com.whatcode.ErrorLog
 import com.whatcode.R
 import com.whatcode.hosting.HttpsHostHttp
@@ -44,7 +46,8 @@ object AgentRun {
         private set
     var currentRound: Int = 0
         private set
-    val maxRounds: Int = ROUNDS
+    var maxRounds: Int = Int.MAX_VALUE
+        private set
     var turnStartedAt: Long = 0L
         private set
     var streamingThinking: String = ""
@@ -454,6 +457,7 @@ object AgentRun {
         lastRequest = request
         lastError = null
         currentRound = 0
+        maxRounds = Tweaks.unlimited(TweakSettings(app)[Tweaks.AGENT_ROUNDS])
         streamingThinking = ""
         streamingText = ""
         streamingWriting = ""
@@ -523,7 +527,7 @@ object AgentRun {
                 var body = request
                 // A session from before conversations were kept has only the lines that were shown.
                 if (earlier.isEmpty() && history.isNotBlank()) body += "\n\n" + Protocol.data("Earlier in this session", history)
-                val engine = Engine(stage, permissions, ROUNDS, trustDone = false, maxResult = MAX_AGENT_RESULT, earlier = earlier)
+                val engine = Engine(stage, permissions, maxRounds, trustDone = false, maxResult = MAX_AGENT_RESULT, earlier = earlier)
                 onMain { if (id == run) this.engine = engine else engine.stop() }
                 engine.run(system, body, "${settings.endpoint?.host} (${settings.model})")
             } catch (e: Exception) {
@@ -742,7 +746,8 @@ object AgentRun {
         }
 
         private fun delegate(sub: SubAgent, earlier: List<ChatMessage>): Step {
-            if (started >= SubAgent.MAX_PER_TASK) throw ToolError("No more than ${SubAgent.MAX_PER_TASK} helpers for one task.")
+            val most = Tweaks.unlimited(TweakSettings(context)[Tweaks.HELPERS])
+            if (started >= most) throw ToolError("No more than $most helpers for one task.")
             val model = if (sub.strong) settings.model else settings.smallModel.ifEmpty { settings.model }
             val host = (if (sub.strong) settings.endpoint else settings.smallEndpoint)?.host
             val destination = "$host ($model)"
@@ -766,7 +771,7 @@ object AgentRun {
                     }
                 }
                 val stage = HelperStage(sub, web, record, AssistantClient(settings, wire))
-                val engine = Engine(stage, agentPermissions(context), SubAgent.ROUNDS, trustDone = false, earlier = earlier)
+                val engine = Engine(stage, agentPermissions(context), Tweaks.unlimited(TweakSettings(context)[Tweaks.HELPER_ROUNDS]), trustDone = false, earlier = earlier)
                 stage.stopped = { engine.stopped }
                 active[record.id] = Active(engine, wire)
                 count()
@@ -1144,7 +1149,6 @@ object AgentRun {
     private const val TODO = "todo_write"
     const val UI_TOOL = "propose_ui"
     const val SHOT = "screenshot: "
-    private const val ROUNDS = 40
     private const val HISTORY = 6_000
     private const val MAX_AGENT_RESULT = 30_000
     private const val MAX_MEMORY = 6_000

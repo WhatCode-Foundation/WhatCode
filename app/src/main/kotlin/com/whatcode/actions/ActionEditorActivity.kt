@@ -458,9 +458,11 @@ class ActionEditorActivity : SettingsPage("Action") {
                 runOnUiThread {
                     if (isDestroyed) return@runOnUiThread
                     made.onSuccess { action ->
-                        draft = mutable(ActionFormat.toMap(action))
-                        json = null
-                        render()
+                        GitUi.confirm(this, getString(R.string.action_draft_title), ActionBlocks.preview(action), getString(R.string.action_draft_use)) {
+                            draft = mutable(ActionFormat.toMap(action))
+                            json = null
+                            render()
+                        }
                     }.onFailure { e -> GitUi.toast(this, e.message.orEmpty()) }
                 }
             }.start()

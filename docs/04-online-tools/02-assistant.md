@@ -232,6 +232,8 @@ The **Actions** tab holds things you want done by themselves. It takes the place
 - It can start from a phrase, a home screen button, a time, the battery, the charger, Wi-Fi, Bluetooth, a notification or an opened app.
 - Blocks cover opening apps and addresses, notifications, reading aloud, copying, tapping and typing in other apps, web pages, Termux commands, asking the Assistant, if and else, loops, waits, variables and running another action.
 - An **Ask the Assistant** block can open apps, read the screen, tap, type, scroll, search the web and use your lists. It asks first before commands and before presses such as Send, Pay or Delete.
+- In a chat or over another app, the Assistant can draft an action. It can save it, or run it once as a temporary action that is not saved. Either way you see every step and agree first.
+- The limits on steps, loops, waits and rounds are on the **Assistant** and **Agent** settings pages. 0 is no limit, and is the default for all but the time between runs from events.
 - **Test run** asks before each block, over whatever app is open. A running action has a **Stop** button in its notification, and **Run history** shows what happened.
 - Notification triggers need notification access. Opened apps, tapping and typing need the **WhatCode actions** accessibility service. Tapping and typing do not work while the phone is locked, and passwords are never typed.
 - Text from notifications, web pages, commands or the model is never used as a command or as the thing to tap.

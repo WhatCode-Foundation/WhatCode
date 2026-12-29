@@ -39,6 +39,11 @@
     <string name="action_name_taken">Another action has that name.</string>
     <string name="action_approve">Approve and save?</string>
     <string name="action_approve_yes">Approve</string>
+    <string name="action_draft_title">Use this draft?</string>
+    <string name="action_draft_use">Use draft</string>
+    <string name="action_ask_run_once">Run this temporary action?</string>
+    <string name="action_ask_add">Save this action?</string>
+    <string name="action_ask_replace">Replace your saved action?</string>
     <string name="action_discard">Discard your changes?</string>
     <string name="action_discard_yes">Discard</string>
     <string name="action_when">WHEN</string>

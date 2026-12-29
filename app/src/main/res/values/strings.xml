@@ -104,6 +104,7 @@
     <string name="agent_ui_render_error">Could not render UI: %1$s</string>
     <string name="agent_ui_action_toast">Action: %1$s</string>
     <string name="agent_open_file_failed">Could not open %1$s</string>
+    <string name="agent_round_open">Round %1$d</string>
     <string name="agent_round_progress">Round %1$d/%2$d</string>
     <string name="agent_tokens_short">%1$s tok</string>
     <string name="agent_expand_tool">Expand tool output</string>

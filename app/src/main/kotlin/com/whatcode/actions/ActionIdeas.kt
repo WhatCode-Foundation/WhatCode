@@ -5,8 +5,7 @@ import com.whatcode.R
 /** Making an action from words, and ready-made ones. No Android here (unit tested). */
 object ActionIdeas {
 
-    const val PROMPT = "You write one action for a phone. Reply with the JSON only. " +
-        "Shape: {\"name\":..,\"triggers\":[{\"type\":..}],\"steps\":[..]}. " +
+    const val SHAPE = "Shape: {\"name\":..,\"triggers\":[{\"type\":..}],\"steps\":[..]}. " +
         "Triggers: phrase{say}, button, time{at:\"HH:mm\",days:\"mon,fri\"}, battery{below|above}, charging{state:on|off}, " +
         "wifi{state:connected|disconnected}, bluetooth{state,name}, notification{app,contains}, app{name}. " +
         "Steps: {do:TOOL,args:{},into:VARIABLE}, {if:C,then:[],elif:[{if:C,then:[]}],else:[]}, {repeat:N,steps:[]}, " +
@@ -15,6 +14,8 @@ object ActionIdeas {
         "type{text}, press{button:back|home|recents}, web{url}, termux{command}. " +
         "C is {left,op,right} with op one of = != < <= > >= contains starts ends empty, or {ai:question}, {all:[C]}, {any:[C]}, {not:C}. " +
         "Put {variable} in text to use a value; battery, charging, wifi, time, date and day are always there."
+
+    const val PROMPT = "You write one action for a phone. Reply with the JSON only. " + SHAPE
 
     /** The object inside an answer that may have words or a code fence around it. */
     fun read(answer: String): Action {

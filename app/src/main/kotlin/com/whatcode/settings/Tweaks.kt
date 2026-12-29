@@ -15,8 +15,10 @@ class Tweak(
     val unit: String = "",
     val isSwitch: Boolean = false,
     val choices: List<String> = emptyList(),
+    /** Whether 0 takes the limit away. */
+    val zeroIsNone: Boolean = false,
 ) {
-    fun show(value: Int): String = "%,d".format(value) + unit
+    fun show(value: Int): String = if (zeroIsNone && value == 0) "No limit" else "%,d".format(value) + unit
 }
 
 /**
@@ -24,7 +26,7 @@ class Tweak(
  * the ones of its group, the search box and settings backups take all of them from [all].
  */
 object Tweaks {
-    enum class Group { KEYS, STATUS, TABS, EXPLORER, TRASH, TERMINAL, VIEWER, LSP, TASKS, DEBUG, LAYOUT, PLUGINS, UPDATES }
+    enum class Group { KEYS, STATUS, TABS, EXPLORER, TRASH, TERMINAL, VIEWER, LSP, TASKS, DEBUG, LAYOUT, PLUGINS, UPDATES, ASSISTANT, AGENT }
 
     /** The saved file, on the device and in a backup. */
     const val FILE = "tweaks"
@@ -39,6 +41,9 @@ object Tweaks {
         group: Group, key: String, title: String, about: String, default: Int, range: IntRange,
         presets: List<Int>, unit: String = "",
     ) = Tweak(group, key, title, about, default, range, presets, unit)
+
+    private fun limit(group: Group, key: String, title: String, about: String, presets: List<Int>, unit: String = "", default: Int = 0) =
+        Tweak(group, key, title, "$about; 0 is no limit", default, 0..MOST, listOf(0) + presets, unit, zeroIsNone = true)
 
     private fun switch(group: Group, key: String, title: String, about: String, on: Boolean) =
         Tweak(group, key, title, about, if (on) 1 else 0, 0..1, isSwitch = true)
@@ -149,6 +154,22 @@ object Tweaks {
     val UPDATE_CHANNEL = choice(Group.UPDATES, "update_channel", "Release channel", "Which builds are offered", "The installed one", "Stable", "Nightly")
     val UPDATE_AWAY = number(Group.UPDATES, "update_away", "Check again after being away", "Needs the check when the app opens", 10, 1..1_440, listOf(10, 60, 360, 1440), " min")
 
+    private const val MOST = 1_000_000_000
+
+    /** The number to count up to for a saved limit, where 0 is none. */
+    fun unlimited(saved: Int): Int = if (saved <= 0) Int.MAX_VALUE else saved
+
+    val ACTION_STEPS = limit(Group.ASSISTANT, "action_steps", "Most steps in one action run", "A longer run is stopped", listOf(500, 5_000, 50_000))
+    val ACTION_LOOPS = limit(Group.ASSISTANT, "action_loops", "Most turns of one loop", "For repeat and while blocks", listOf(100, 1_000, 10_000))
+    val ACTION_DEPTH = limit(Group.ASSISTANT, "action_depth", "Deepest chain of actions", "Actions that run other actions", listOf(5, 20, 50))
+    val ACTION_WAIT = limit(Group.ASSISTANT, "action_wait", "Longest single wait", "A longer wait block is shortened to this", listOf(3_600, 86_400), " s")
+    val ACTION_COOLDOWN = limit(Group.ASSISTANT, "action_cooldown", "Time between runs from events", "An event that keeps coming starts its action once in this time", listOf(1, 10, 60), " s", default = 10)
+    val ASK_STEPS = limit(Group.ASSISTANT, "assistant_steps", "Most steps for one request", "Over other apps and inside actions", listOf(30, 100, 500))
+    val CHAT_ROUNDS = limit(Group.ASSISTANT, "assistant_rounds", "Most rounds for one reply", "Requests to the model for one reply in WhatCode", listOf(8, 40, 100))
+    val AGENT_ROUNDS = limit(Group.AGENT, "agent_rounds", "Most rounds for one task", "Requests to the model before the agent stops", listOf(40, 100, 500))
+    val HELPER_ROUNDS = limit(Group.AGENT, "agent_helper_rounds", "Most rounds for a helper", "Requests to the model before a helper stops", listOf(15, 40, 100))
+    val HELPERS = limit(Group.AGENT, "agent_helpers", "Most helpers for one task", "Helpers the agent may start", listOf(30, 100))
+
     val all: List<Tweak> by lazy {
         listOf(
             REPEAT_DELAY, REPEAT_EVERY, KEY_WIDTH, KEY_HEIGHT, KEY_TEXT, KEY_CORNER, KEY_HAPTIC, MODIFIERS,
@@ -165,6 +186,8 @@ object Tweaks {
             SPLIT_FROM, DOCK_FROM, DOCK_MIN, DOCK_MAX, DOCK_SHARE,
             PLUGIN_STACK, PLUGIN_MAX_TIME, PLUGIN_MAX_MEMORY, PLUGIN_MAX_CALLS,
             UPDATE_CHANNEL, UPDATE_AWAY,
+            ACTION_STEPS, ACTION_LOOPS, ACTION_DEPTH, ACTION_WAIT, ACTION_COOLDOWN, ASK_STEPS, CHAT_ROUNDS,
+            AGENT_ROUNDS, HELPER_ROUNDS, HELPERS,
         )
     }
 

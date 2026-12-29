@@ -45,6 +45,8 @@ object SettingsRows {
                 Tweaks.Group.LAYOUT -> LayoutActivity::class.java
                 Tweaks.Group.PLUGINS -> PluginsActivity::class.java
                 Tweaks.Group.UPDATES -> UpdateAppActivity::class.java
+                Tweaks.Group.ASSISTANT -> AssistantActivity::class.java
+                Tweaks.Group.AGENT -> AgentSettingsActivity::class.java
             }
             val part = if (tweak.group == Tweaks.Group.LSP) LspActivity.Part.ADVANCED else null
             add(Row(page, tweak.title, tweak.about, part))

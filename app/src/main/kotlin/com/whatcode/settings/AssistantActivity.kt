@@ -95,11 +95,13 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
                 service()
                 small()
                 permissions()
+                tweakRows(Tweaks.Group.AGENT)
             }
         } else if (settings.enabled) {
             when (page) {
                 null -> {
                     bubble()
+                    tweakRows(Tweaks.Group.ASSISTANT)
                     for (next in Page.values()) action(getString(next.title) + "  ›") {
                         startActivity(Intent(this, AssistantActivity::class.java).putExtra(EXTRA_PAGE, next.name))
                     }
@@ -127,6 +129,7 @@ open class AssistantActivity(name: String, private val forAgent: Boolean) : Sett
             ) {
                 settings.reset()
                 permissions.revokeAll()
+                TweakSettings(this).reset(if (forAgent) Tweaks.Group.AGENT else Tweaks.Group.ASSISTANT)
             }
         }
         if (!forAgent) {

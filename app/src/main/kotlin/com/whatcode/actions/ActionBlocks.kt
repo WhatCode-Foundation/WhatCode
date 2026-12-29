@@ -75,6 +75,19 @@ object ActionBlocks {
         }
     }
 
+    /** What the person is shown before they agree to a drafted action: what starts it, then every step. */
+    fun preview(action: Action, temporary: Boolean = false): String {
+        val starts = action.triggers.joinToString("\n") { trigger ->
+            "   " + trigger.type + trigger.args.entries.joinToString("") { " ${it.key}: ${it.value}" }
+        }
+        val whenRun = when {
+            temporary -> "Runs once, now. It is not saved."
+            starts.isEmpty() -> "Starts only when you run it."
+            else -> "Starts on:\n$starts"
+        }
+        return "${action.name}\n$whenRun\n\nSteps:\n${outline(action)}"
+    }
+
     /** The whole action as indented lines, shown before the person approves it. */
     fun outline(action: Action): String {
         val out = StringBuilder()
