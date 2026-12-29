@@ -227,7 +227,7 @@ object BuiltinEnv {
         return pb.start()
     }
 
-    /** The native libraries the app ships for proot (see scripts/fetch-proot.sh). */
+    /** The native libraries the app ships for proot (see scripts/build-proot.sh). */
     fun prootFiles(context: Context): List<File> {
         val dir = File(context.applicationInfo.nativeLibraryDir)
         return PROOT_LIBS.map { File(dir, it) }

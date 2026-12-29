@@ -14,7 +14,7 @@ import java.nio.file.StandardCopyOption
 import java.util.Locale
 
 /**
- * Pure JVM archive inspection and safe extraction for `.apk`, `.zip`, `.jar`, `.aar`, `.7z`, `.rar` (RAR 4), tar in all
+ * Pure JVM archive inspection and safe extraction for `.apk`, `.zip`, `.jar`, `.aar`, `.7z`, tar in all
  * its squeezings, single squeezed files, cpio, ar and arj (see [ArchiveReaders]), and the entry point for making a zip.
  * Blocks zip-slip path escapes and protects against zip bombs using both declared limits and byte-counted streaming
  * checks.
@@ -69,7 +69,7 @@ object ArchiveBrowser {
     /**
      * Lists direct child entries inside [archiveFile] under [subFolder] (`""` for archive root), formatted as
      * [ExplorerSort.Entry] items so the explorer can reuse its sorting and layouts directly. Throws
-     * [PasswordException] when the archive's list is itself locked (a 7z or rar with its names encrypted).
+     * [PasswordException] when the archive's list is itself locked (a 7z with its names encrypted).
      */
     fun listFolder(archiveFile: File, subFolder: String, password: String? = null): List<ExplorerSort.Entry> {
         val prefix = normalizeFolder(subFolder)

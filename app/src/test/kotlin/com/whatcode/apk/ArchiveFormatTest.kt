@@ -39,7 +39,7 @@ class ArchiveFormatTest {
         assertEquals(ArchiveKind.ZIP, ArchiveNames.detect("a.zip")?.kind)
         assertEquals(ArchiveKind.ZIP, ArchiveNames.detect("app.APK")?.kind)
         assertEquals(ArchiveKind.SEVEN_Z, ArchiveNames.detect("a.7z")?.kind)
-        assertEquals(ArchiveKind.RAR, ArchiveNames.detect("a.rar")?.kind)
+        assertNull(ArchiveNames.detect("a.rar"))
         assertEquals(ArchiveKind.CPIO, ArchiveNames.detect("a.cpio")?.kind)
         assertEquals(ArchiveKind.AR, ArchiveNames.detect("libx.ar")?.kind)
         assertEquals(ArchiveKind.ARJ, ArchiveNames.detect("a.arj")?.kind)

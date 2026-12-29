@@ -22,3 +22,7 @@ site/public/discussions.json
 site/public/source-data/
 # the Plugins snapshot is written by `npm run plugins` at build time
 site/public/plugin-data/
+# native programs and libraries, built from source by scripts/build-native.sh
+js-engine/prebuilt/
+app/src/main/assets/terminal-server/*/
+app/src/main/assets/proot/*/

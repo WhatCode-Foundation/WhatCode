@@ -1,0 +1,32 @@
+# The recipe for F-Droid. Copy it to metadata/com.whatcode.yml in a fork of https://gitlab.com/fdroid/fdroiddata
+# and open a merge request, after the version it names has been released (the tag v0.0.16 must exist).
+Categories:
+  - Development
+License: AGPL-3.0-only
+SourceCode: https://github.com/WhatCode-Foundation/WhatCode
+IssueTracker: https://github.com/WhatCode-Foundation/WhatCode/issues
+
+AutoName: WhatCode
+
+RepoType: git
+Repo: https://github.com/WhatCode-Foundation/WhatCode.git
+
+Builds:
+  - versionName: 0.0.16
+    versionCode: 1600
+    commit: v0.0.16
+    subdir: app
+    sudo:
+      - apt-get update
+      - apt-get install -y golang-go make
+    gradle:
+      - yes
+    gradleprops:
+      - githubRepo=
+    ndk: r27c
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+UpdateCheckData: VERSION_CODE|(\d+)|VERSION|([\d.]+)
+CurrentVersion: 0.0.16
+CurrentVersionCode: 1600

@@ -149,7 +149,7 @@ class ArchiveReadersTest {
 
     @Test
     fun aFileThatIsNotWhatItsNameSaysFailsWithAMessageInsteadOfCrashing() {
-        val fake = temp.file("fake/broken.rar", "this is not a rar file")
+        val fake = temp.file("fake/broken.7z", "this is not a 7z file")
         assertThrows(IOException::class.java) { ArchiveBrowser.listFolder(fake, "") }
         val badGz = temp.file("fake/broken.tar.gz", "not gzip either")
         assertThrows(IOException::class.java) { ArchiveBrowser.extract(badGz, temp.folder("fake-out")).also { if (it.error != null) throw IOException(it.error) } }

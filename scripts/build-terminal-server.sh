@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the terminal server (terminal-server/) for every architecture Termux comes in and puts the programs in the
-# app's assets, each with a .sha256 file, plus a VERSION file. The built files are committed, so the normal Gradle
-# build never needs Go; run this only after changing terminal-server/.
+# app's assets, each with a .sha256 file, plus a VERSION file. Gradle builds them when they are missing (it needs Go);
+# run this after changing terminal-server/.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

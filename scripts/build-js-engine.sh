@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the script engine that runs plugins (js-engine/: QuickJS and the bridge to the app) for every architecture
 # the app ships for and puts the libraries in js-engine/prebuilt/, each with a .sha256 file, plus a VERSION file. The
-# built files are committed, and Gradle packages them as native libraries, so the normal build never needs a C
-# compiler; run this only after changing js-engine/.
+# built files are not committed: Gradle builds them when they are missing (scripts/build-native.sh). Run this
+# after changing js-engine/.
 #
 # On Termux the compiler is clang with the ndk-multilib package; anywhere else set ANDROID_NDK_HOME to an NDK.
 set -euo pipefail

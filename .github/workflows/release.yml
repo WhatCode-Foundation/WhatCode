@@ -168,9 +168,12 @@ jobs:
             echo "::warning::RELEASE_NOTES.md changed during the release, so it was not reset. Remove what was published."
           fi
           echo "$NEXT" > VERSION
+          # The number of a build from the source alone (F-Droid): 1.2.3 is 1020300, 0.0.16 is 1600.
+          IFS=. read -r major minor patch <<< "$NEXT"
+          echo "$((10#$major * 1000000 + 10#$minor * 10000 + 10#$patch * 100))" > VERSION_CODE
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add VERSION RELEASE_NOTES.md
+          git add VERSION VERSION_CODE RELEASE_NOTES.md
           git commit -m "Start $NEXT development after v$VERSION [skip notes]"
           for i in 1 2 3; do
             if git push origin HEAD:refs/heads/nightly; then

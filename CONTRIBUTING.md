@@ -28,7 +28,7 @@ ambiguous, spell out the branch: `git push origin HEAD:refs/heads/nightly`.
    - **Type of change** — check all that apply.
    - **How was this tested?** — unit tests, build check, and device/emulator testing where relevant.
    - **Screenshots** — include before/after images for UI changes.
-   - **Checklist** — confirm conventions, plugin SDK/docs updates, and `js-engine` prebuilts when applicable.
+   - **Checklist** — confirm conventions, plugin SDK/docs updates, and native rebuilds when applicable.
 
 GitHub runs `./gradlew test` and CodeQL automatically on pull requests. A pull request opened against `main` is moved to `nightly`.
 
@@ -95,7 +95,7 @@ Needs JDK 17 or newer and the Android SDK (platform 35).
 If you change the plugin API (a permission, an event, a hook, an icon or an error name), change
 `plugin-sdk/whatcode.d.ts` in the same commit: a unit test fails when they differ. A new permission or a new call
 also needs its page in `docs/06-plugins/` (the table in `02-plugin-permissions.md` and `06-plugin-api.md`). After
-changing `js-engine/`, run `scripts/build-js-engine.sh` and commit the new files in `js-engine/prebuilt/`.
+changing `js-engine/`, run `scripts/build-js-engine.sh`. Native files are not committed: Gradle builds the missing ones with `scripts/build-native.sh`, which needs an Android NDK (on Termux, `clang`, `ndk-multilib`, `llvm`, `binutils` and `make`) and Go.
 
 Rules that can be tested without a device (typing, highlighting) belong in plain Kotlin classes with a test next to
 them, as `TypingLogic` and `Highlighter` do.

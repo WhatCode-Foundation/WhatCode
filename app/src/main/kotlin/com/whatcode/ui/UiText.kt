@@ -206,7 +206,6 @@ object UiText {
             put("Extracted size passed the size limit set in Settings", R.string.em_extracted_size_passed_the_size_limit_set_in_s)
             put("A file unpacks to far more than it should (possible zip bomb)", R.string.em_a_file_unpacks_to_far_more_than_it_should_pos)
             put("Archive unpacks to far more than its size (possible zip bomb)", R.string.em_archive_unpacks_to_far_more_than_its_size_pos)
-            put("RAR 5 archives are not supported, only RAR 4 and older.", R.string.em_rar_5_archives_are_not_supported_only_rar_4_a)
             put("Not a binary XML file", R.string.em_not_a_binary_xml_file)
             put("Invalid binary XML header", R.string.em_invalid_binary_xml_header)
             put("This file is not large, so nothing is turned off.", R.string.em_this_file_is_not_large_so_nothing_is_turned_o)

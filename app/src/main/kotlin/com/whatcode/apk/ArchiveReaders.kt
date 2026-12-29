@@ -1,9 +1,5 @@
 package com.whatcode.apk
 
-import com.github.junrar.Archive
-import com.github.junrar.exception.RarException
-import com.github.junrar.exception.UnsupportedRarV5Exception
-import com.github.junrar.rarfile.FileHeader
 import net.lingala.zip4j.exception.ZipException
 import org.apache.commons.compress.MemoryLimitException
 import org.apache.commons.compress.PasswordRequiredException
@@ -56,7 +52,7 @@ class ArchiveItem(
 )
 
 /**
- * One way to read an archive. [list] is cheap where the format allows (zip, 7z and rar read their index) and a pass over
+ * One way to read an archive. [list] is cheap where the format allows (zip and 7z read their index) and a pass over
  * the whole file for tar. [visit] hands the chosen things over in the order the archive holds them, so the formats that
  * can only be read from the start are not read twice for each thing.
  */
@@ -83,7 +79,6 @@ object ArchiveReaders {
         return when (type.kind) {
             ArchiveKind.ZIP -> if (pw.isNotEmpty() || isSplitZip(file)) Zip4jReader(file, pw) else openZip(file)
             ArchiveKind.SEVEN_Z -> SevenZReader(volumes(file, type), pw)
-            ArchiveKind.RAR -> RarReader(file, pw)
             ArchiveKind.SINGLE -> SingleReader(file, type.packing)
             ArchiveKind.TAR, ArchiveKind.CPIO, ArchiveKind.AR, ArchiveKind.ARJ -> StreamReader(file, type, volumes(file, type))
         }
@@ -374,46 +369,4 @@ internal class SingleReader(private val file: File, private val packing: Packing
     }
 
     override fun close() = Unit
-}
-
-/** RAR 4 and older, through junrar. RAR 5 is not supported by it. */
-internal class RarReader(file: File, private val password: String) : ArchiveReader() {
-    private val archive: Archive
-    private val headers: List<FileHeader>
-    private val items: List<ArchiveItem>
-
-    init {
-        archive = try {
-            if (password.isEmpty()) Archive(file) else Archive(file, password)
-        } catch (e: UnsupportedRarV5Exception) {
-            throw IOException("RAR 5 archives are not supported, only RAR 4 and older.")
-        } catch (e: RarException) {
-            if (e.message.orEmpty().contains("password", ignoreCase = true)) throw PasswordException(password.isNotEmpty())
-            throw IOException(e.message ?: "Could not read ${file.name}.")
-        }
-        headers = archive.fileHeaders
-        items = headers.mapIndexed { i, h ->
-            ArchiveItem(i, h.fileName.replace('\\', '/'), h.isDirectory, h.fullUnpackSize, h.fullPackSize, h.mTime?.time ?: 0L, h.isEncrypted)
-        }
-    }
-
-    override fun list(): List<ArchiveItem> = items
-
-    override fun visit(wanted: Set<Int>?, onItem: (ArchiveItem, () -> InputStream) -> Boolean) {
-        for (item in items) {
-            if (wanted != null && item.index !in wanted) continue
-            val keepOn = onItem(item) {
-                if (item.encrypted && password.isEmpty()) throw PasswordException(false)
-                val stream = try {
-                    archive.getInputStream(headers[item.index])
-                } catch (e: RarException) {
-                    throw IOException(e.message ?: "Could not read ${item.name}.")
-                }
-                Guard(stream) { if (item.encrypted) PasswordException(true) else null }
-            }
-            if (!keepOn) break
-        }
-    }
-
-    override fun close() = archive.close()
 }

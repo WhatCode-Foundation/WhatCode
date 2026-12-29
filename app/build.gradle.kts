@@ -13,8 +13,9 @@ android {
         applicationId = "com.whatcode"
         minSdk = 26
         targetSdk = 35
-        // Override with -PversionName=1.2.3 -PversionCode=42
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
+        // Override with -PversionName=1.2.3 -PversionCode=42. VERSION_CODE is what a build from the source alone gets.
+        versionCode = (findProperty("versionCode") as String?)?.toInt()
+            ?: rootProject.file("VERSION_CODE").readText().trim().toInt()
         versionName = (findProperty("versionName") as String?)
             ?: rootProject.file("VERSION").readText().trim()
         // The repository the in-app updater reads releases from. CI passes -PgithubRepo=owner/name.
@@ -100,12 +101,11 @@ android {
 dependencies {
     implementation("org.eclipse.jgit:org.eclipse.jgit:6.10.0.202406032230-r")
     // Archives in the file explorer: 7z, tar, bzip2, LZ4, ar/cpio/arj (Commons Compress), LZMA/LZMA2 and xz (XZ for
-    // Java), zip with ZipCrypto/AES and split volumes (zip4j), Zstandard (zstd-jni) and RAR 4 (junrar).
+    // Java), zip with ZipCrypto/AES and split volumes (zip4j) and Zstandard (zstd-jni).
     implementation("org.apache.commons:commons-compress:1.27.1")
     implementation("org.tukaani:xz:1.10")
     implementation("net.lingala.zip4j:zip4j:2.11.5")
     implementation("com.github.luben:zstd-jni:1.5.6-9@aar")
-    implementation("com.github.junrar:junrar:7.5.5")
     // Remote files: SSH and SFTP (the maintained JSch fork, which also makes Ed25519 and RSA keys) and FTP and FTPS
     // (Apache Commons Net).
     implementation("com.github.mwiede:jsch:2.28.8")
@@ -128,7 +128,14 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
+// The terminal server, the script engine and proot are built from source; only what is missing is built.
+val buildNative = tasks.register<Exec>("buildNative") {
+    workingDir = rootProject.projectDir
+    commandLine("bash", "scripts/build-native.sh", "--missing")
+}
+
 val prepareWctermJniLibs = tasks.register("prepareWctermJniLibs") {
+    dependsOn(buildNative)
     val assetsDir = layout.projectDirectory.dir("src/main/assets/terminal-server")
     val prootDir = layout.projectDirectory.dir("src/main/assets/proot")
     // The script engine for plugins, built from js-engine/ by scripts/build-js-engine.sh.

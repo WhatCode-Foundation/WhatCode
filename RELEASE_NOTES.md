@@ -40,10 +40,11 @@ Nothing to show here.
 
 ## 🧹 Removed
 
-Nothing to show here.
+- RAR archives can no longer be opened: the library that read them is not free software
 
 ## 🔧 Under the hood
 
+- The terminal server, the plugin script engine and proot are now built from source with the app
 - Used the `nightly-build` tag in the website smoke test ([`8060f9e`](https://github.com/WhatCode-Foundation/WhatCode/commit/8060f9e27f5227e21f0441c1628aff18273410c7))
 
 

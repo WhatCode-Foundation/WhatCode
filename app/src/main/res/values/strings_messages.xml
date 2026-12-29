@@ -25,7 +25,6 @@
     <string name="em_a_file_unpacks_to_far_more_than_it_should_pos">A file unpacks to far more than it should (possible zip bomb)</string>
     <string name="em_archive_unpacks_to_far_more_than_its_size_pos">Archive unpacks to far more than its size (possible zip bomb)</string>
     <string name="em_is_not_an_archive_this_app_can_read">%1$s is not an archive this app can read.</string>
-    <string name="em_rar_5_archives_are_not_supported_only_rar_4_a">RAR 5 archives are not supported, only RAR 4 and older.</string>
     <string name="em_could_not_read">Could not read %1$s.</string>
     <string name="em_changed_while_it_was_being_archived">%1$s changed while it was being archived.</string>
     <string name="em_not_a_binary_xml_file">Not a binary XML file</string>

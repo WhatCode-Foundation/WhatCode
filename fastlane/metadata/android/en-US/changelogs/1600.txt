@@ -1,0 +1,2 @@
+Copy and move between the phone, Termux and servers. Better pull to refresh.
+RAR archives are no longer supported.

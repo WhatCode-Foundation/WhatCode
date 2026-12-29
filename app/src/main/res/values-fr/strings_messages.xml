@@ -25,7 +25,6 @@
     <string name="em_a_file_unpacks_to_far_more_than_it_should_pos">Un fichier se décompresse bien au-delà de ce qu\'il devrait (bombe zip possible)</string>
     <string name="em_archive_unpacks_to_far_more_than_its_size_pos">L\'archive se décompresse bien au-delà de sa taille (bombe zip possible)</string>
     <string name="em_is_not_an_archive_this_app_can_read">%1$s n\'est pas une archive que cette application peut lire.</string>
-    <string name="em_rar_5_archives_are_not_supported_only_rar_4_a">Les archives RAR 5 ne sont pas prises en charge, uniquement RAR 4 et versions antérieures.</string>
     <string name="em_could_not_read">Impossible de lire %1$s.</string>
     <string name="em_changed_while_it_was_being_archived">%1$s a été modifié pendant son archivage.</string>
     <string name="em_not_a_binary_xml_file">Ce n\'est pas un fichier XML binaire</string>
