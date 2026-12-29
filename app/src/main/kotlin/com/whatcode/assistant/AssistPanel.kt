@@ -53,8 +53,8 @@ import com.whatcode.ui.ui
 import java.io.IOException
 
 /**
- * The bubble outside WhatCode (Beta): circle something to ask about it, ask about the screen, or open an app. It gets
- * the screen's text from the system when the person calls the assistant. Password fields are left out.
+ * The one panel for asking the Assistant, inside WhatCode and over other apps: voice, typing, circling and past chats.
+ * What differs between the two places is behind [Host]. Password fields are left out of what is read from the screen.
  */
 @SuppressLint("ClickableViewAccessibility")
 class AssistPanel(private val context: Context, private val host: Host) {
@@ -64,6 +64,9 @@ class AssistPanel(private val context: Context, private val host: Host) {
         val woken: Boolean
         fun dismiss()
         fun open(intent: Intent)
+
+        /** True when the host answers [request] itself: inside WhatCode, where the editor's tools are. */
+        fun handle(request: String): Boolean = false
     }
 
     private fun hide() = host.dismiss()
@@ -154,6 +157,11 @@ class AssistPanel(private val context: Context, private val host: Host) {
             small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, bytes)
             "data:image/jpeg;base64," + android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP)
         }.getOrNull()
+    }
+
+    /** Takes the text of the screen from a host that reads it itself. */
+    internal fun screen(pieces: List<ScreenText.Seen>) {
+        seen = pieces
     }
 
     fun hidden() {
@@ -650,6 +658,7 @@ class AssistPanel(private val context: Context, private val host: Host) {
     }
 
     private fun openOrAsk(request: String) {
+        if (host.handle(request)) return
         val name = PhoneActions.openRequest(request)
         val saved = name?.let { PersonalTools.saved(context, it) }
         // A saved trigger goes first: it names its own app, or none when it is a website.

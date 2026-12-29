@@ -33,6 +33,7 @@
 
 ## ⚙️ Changed
 
+- Tapping the bubble inside WhatCode opens the same panel as over other apps
 - One key per AI service now serves both the Agent and the Assistant, and either can use a saved account ([`515e4ac`](https://github.com/WhatCode-Foundation/WhatCode/commit/515e4ac72d6435abf6b60e0266b260e0c65ad0e1))
 - The **Assistant** asks for actions through your model’s tool calling where it has it ([`5eaccf9`](https://github.com/WhatCode-Foundation/WhatCode/commit/5eaccf9d2b2aad0306099328b988d76bd4017942))
 - The nightly download moved to the `nightly-build` tag. Install the next nightly by hand once; updates work again after that ([`a72a58a`](https://github.com/WhatCode-Foundation/WhatCode/commit/a72a58ac0af75a6d1c608d44ae66edebbfd88828))

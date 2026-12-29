@@ -118,13 +118,15 @@ class Overlay(val activity: Activity) {
     private inner class Keys(val inner: Window.Callback) : Window.Callback by inner {
         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
             val ours = !removed && when (event.keyCode) {
-                KeyEvent.KEYCODE_BACK -> Assistant.active || Assistant.busy()
+                KeyEvent.KEYCODE_BACK -> sheet != null || Assistant.active || Assistant.busy()
                 // Escape belongs to the editor and the terminal unless assistant mode is open.
                 KeyEvent.KEYCODE_ESCAPE -> Assistant.active
                 else -> false
             }
             if (!ours) return inner.dispatchKeyEvent(event)
-            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) Assistant.back()
+            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+                if (sheet != null) closePanel() else Assistant.back()
+            }
             return true
         }
 
@@ -147,7 +149,7 @@ class Overlay(val activity: Activity) {
         root.addView(orb, FrameLayout.LayoutParams(size, size, Gravity.TOP or Gravity.LEFT))
         orb.visibility = View.INVISIBLE
         orb.isFocusable = true
-        orb.setOnClickListener { Assistant.toggle() }
+        orb.setOnClickListener { if (Assistant.active || Assistant.busy()) Assistant.toggle() else openPanel() }
         orb.setOnTouchListener(OrbTouch())
         orb.accessibilityDelegate = object : View.AccessibilityDelegate() {
             override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
@@ -168,7 +170,53 @@ class Overlay(val activity: Activity) {
         decor.viewTreeObserver.addOnGlobalLayoutListener(layout)
     }
 
+    /** The same panel that is used over other apps, while it is open in this activity. */
+    private var sheet: AssistPanel? = null
+    private var sheetView: View? = null
+
+    private fun openPanel() {
+        if (sheet != null) return
+        assistantSettings(activity).orbHidden = false
+        val found = Screen.read(activity, root).map {
+            val box = android.graphics.Rect(it.box.left.toInt(), it.box.top.toInt(), it.box.right.toInt(), it.box.bottom.toInt())
+            ScreenText.Seen(box, PhoneNode(it.number, it.role, it.label))
+        }
+        val panel = AssistPanel(activity, object : AssistPanel.Host {
+            override val woken = true
+            override fun dismiss() = closePanel()
+            override fun open(intent: android.content.Intent) = activity.startActivity(intent)
+            override fun handle(request: String): Boolean {
+                closePanel()
+                if (!Assistant.active) Assistant.toggle()
+                Assistant.ask(request)
+                return true
+            }
+        })
+        val view = panel.view()
+        sheet = panel
+        sheetView = view
+        root.addView(view, FrameLayout.LayoutParams(-1, -1))
+        panel.screen(found)
+        panel.shown()
+        render()
+    }
+
+    private fun closePanel() {
+        val panel = sheet ?: return
+        val view = sheetView
+        sheet = null
+        sheetView = null
+        panel.hidden()
+        panel.destroy()
+        // Posted: this is often called from a touch on the panel itself, and it cannot be removed during that.
+        root.post {
+            root.removeView(view)
+            if (!removed) render()
+        }
+    }
+
     fun remove() {
+        closePanel()
         removed = true
         if (activity.window.callback === keys) activity.window.callback = keys.inner
         cancelNext()
@@ -307,7 +355,7 @@ class Overlay(val activity: Activity) {
         val hidden = assistantSettings(activity).orbHidden && !busy && pending == null && asking == null && !Assistant.active
         // A sheet covers the bottom of the screen, so the bubble steps aside while one shows.
         val covered = !dragging && asSheet && listOf(box.panel, bubble.panel, question.panel, quiz.panel).any { it.wanted }
-        orb.visibility = if (hidden || covered) View.INVISIBLE else View.VISIBLE
+        orb.visibility = if (hidden || covered || sheet != null) View.INVISIBLE else View.VISIBLE
         breathe(orb.mood == OrbMood.IDLE && !dragging && !hidden && !covered)
         schedule()
     }
