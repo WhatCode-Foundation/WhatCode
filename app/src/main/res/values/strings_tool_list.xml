@@ -40,4 +40,11 @@
     <string name="tool_stops_agent">This also stops inline suggestions and Ask the assistant in the editor.</string>
     <string name="tool_stops_plugins">All installed plugins stop running.</string>
     <string name="tools_needs_terminal">Installing language servers is off because the Terminal tool was removed.</string>
+    <string name="api_page_request">Request</string>
+    <string name="schema_page_tables">Tables</string>
+    <string name="schema_page_sql">SQL</string>
+    <string name="schema_page_connections">Connections</string>
+    <string name="plg_page_find">Find</string>
+    <string name="plg_page_developer">Developer</string>
+    <string name="tools_switch">Switch tool</string>
 </resources>

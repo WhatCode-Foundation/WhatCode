@@ -92,6 +92,11 @@ interface SidebarHost {
     fun showAssistant()
     fun assistantShowing(): Boolean
 
+    /** The Assistant's pages, the one that shows, and how to show another. */
+    fun assistantPages(): List<Int>
+    fun assistantPage(): Int
+    fun showAssistantPage(index: Int)
+
     /** Lets the person change the agent's model, or with [small] the one for quick jobs. */
     fun pickAgentModel(small: Boolean)
 
@@ -288,6 +293,33 @@ class Sidebar(
 
     /** The panel beside the strip on the Assistant screen. */
     private val assistantPanel = simplePanel(activity.getString(R.string.personal_title))
+    private val assistantRows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+
+    /** The Assistant's pages, above Settings in its panel. */
+    private fun showAssistantPages() {
+        if (assistantRows.parent == null) assistantPanel.addView(assistantRows, 1)
+        assistantRows.removeAllViews()
+        host.assistantPages().forEachIndexed { i, name ->
+            val chosen = i == host.assistantPage()
+            assistantRows.addView(
+                TextView(activity).apply {
+                    text = activity.getString(name)
+                    setTextColor(palette.text)
+                    textSize = 15f
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(14), 0, dp(14), 0)
+                    isSelected = chosen
+                    background = AppTheme.pressable(activity, if (chosen) palette.accentSoft else palette.background, palette.ripple, 0f)
+                    setOnClickListener {
+                        close()
+                        host.showAssistantPage(i)
+                        showAssistantPages()
+                    }
+                },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)),
+            )
+        }
+    }
 
     /** The panel beside the strip on the Termux files screen. */
     private val termuxPanel = simplePanel(activity.getString(R.string.exp_termux_files))
@@ -755,6 +787,7 @@ class Sidebar(
         LayoutMotion.reveal(terminalPanel, panel == Panel.TERMINAL)
         LayoutMotion.reveal(termuxPanel, panel == Panel.TERMUX)
         LayoutMotion.reveal(agentPanel, panel == Panel.AGENT)
+        if (panel == Panel.ASSISTANT) showAssistantPages()
         LayoutMotion.reveal(assistantPanel, panel == Panel.ASSISTANT)
         if (panel == Panel.AGENT) showAgentModels()
         for ((p, item) in railItems) {

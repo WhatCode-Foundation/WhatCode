@@ -31,10 +31,12 @@ import com.whatcode.plugins.web.PluginLinks
 import com.whatcode.plugins.web.PluginUpdates
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.PluginTile
+import com.whatcode.tools.Tool
+import com.whatcode.tools.ToolFrame
 
 /**
- * The Plugins screen, opened from the sidebar and from Settings > Tools: two tabs, the installed plugins and the
- * public list of plugins to explore, and installing one from a zip file, a GitHub repository or a link.
+ * The Plugins screen, opened from the sidebar and from Settings > Tools: pages for the installed plugins, the
+ * public list of plugins to find and making your own, and installing one from a zip file, a GitHub repository or a link.
  * A plugin is never installed
  * from here without its review screen, which lists every permission and every warning first.
  */
@@ -45,10 +47,7 @@ class PluginsActivity : SettingsHubPage("Plugins") {
     /** The public plugin list, drawn for a screen of its own; what it found stays when the screen is drawn again. */
     private val registry by lazy {
         RegistryView(this, palette, roomy = true) { entry, tag -> startActivity(PluginAddActivity.intentFor(this, entry.repo.url, review = tag == null, version = tag)) }
-            .also { it.onNavigate = ::fitTabs }
     }
-
-    private var tabsView: View? = null
 
     /** What the last attempt to install did, when it did not get as far as the review. */
     private var problem: String? = null
@@ -59,62 +58,56 @@ class PluginsActivity : SettingsHubPage("Plugins") {
         Thread({ store.clearOldStaging() }, "plugins-cleanup").apply { isDaemon = true }.start()
     }
 
+    override val tool get() = Tool.PLUGINS
+
+    override fun makeFrame() = ToolFrame(
+        this, Tool.PLUGINS,
+        listOf(R.string.set_a_plg_tab_installed, R.string.plg_page_find, R.string.plg_page_developer),
+        { shownPage }, ::showPage,
+    )
+
     override fun onResume() {
         super.onResume()
+        frame?.resume()
         if (built) render()
     }
 
-    /** Which of the two tabs is showing: the installed plugins, or the public list. */
-    private var exploring = false
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        frame?.newIntent(intent)
+    }
+
+    /** Which page is showing: the installed plugins, the public list, or making your own. */
+    private var shownPage = 0
+
+    private fun showPage(index: Int) {
+        shownPage = index
+        render()
+    }
 
     override fun render() {
         content.removeAllViews()
-        tabsView = tabs().also { content.addView(it, fullWidth(bottom = 16)) }
-        fitTabs()
-        if (exploring) explore() else installed()
-    }
-
-    /** A plugin opened from the list has the screen to itself, without the tabs. */
-    private fun fitTabs() {
-        tabsView?.visibility = if (exploring && registry.canGoBack()) View.GONE else View.VISIBLE
+        when (shownPage) {
+            1 -> explore()
+            2 -> developer()
+            else -> installed()
+        }
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (exploring && registry.goBack()) return
-        @Suppress("DEPRECATION")
-        super.onBackPressed()
+        val side = frame ?: return finish()
+        when {
+            side.isOpen -> side.close()
+            shownPage == 1 && registry.goBack() -> Unit
+            shownPage != 0 -> showPage(0)
+            else -> side.back()
+        }
     }
 
-    /** The two tabs as one rounded track with the chosen one filled, as a switch between two views. */
-    private fun tabs(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        background = AppTheme.rounded(this@PluginsActivity, palette.key, 16f, palette.outline)
-        setPadding(dp(4), dp(4), dp(4), dp(4))
-        val count = store.list().size
-        val installedLabel = if (count == 0) getString(R.string.set_a_plg_tab_installed) else getString(R.string.set_a_plg_tab_installed_count, count)
-        listOf(installedLabel to false, getString(R.string.set_a_plg_tab_explore) to true).forEach { (label, explore) ->
-            val chosen = exploring == explore
-            val tab = TextView(this@PluginsActivity).apply {
-                text = context.ui(label)
-                textSize = 14f
-                gravity = Gravity.CENTER
-                typeface = if (chosen) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                setTextColor(if (chosen) palette.onAccent else palette.muted)
-                background = if (chosen) AppTheme.rounded(this@PluginsActivity, palette.accent, 12f) else AppTheme.pressable(this@PluginsActivity, 0, palette.ripple, 12f)
-                isClickable = true
-                isFocusable = true
-                isSelected = chosen
-                contentDescription = if (chosen) getString(R.string.set_a_plg_tab_showing, label) else label
-                setOnClickListener {
-                    if (!chosen) {
-                        exploring = explore
-                        render()
-                    }
-                }
-            }
-            addView(tab, LinearLayout.LayoutParams(0, dp(44), 1f))
-        }
+    private fun developer() {
+        content.addView(groupTitle(getString(R.string.set_a_plg_way_write)))
+        content.addView(muted(getString(R.string.set_a_plg_write_message)))
     }
 
     private fun explore() {
@@ -190,8 +183,7 @@ class PluginsActivity : SettingsHubPage("Plugins") {
         )
         addView(
             button(getString(R.string.set_a_plg_explore_plugins), true) {
-                exploring = true
-                render()
+                showPage(1)
             },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)),
         )

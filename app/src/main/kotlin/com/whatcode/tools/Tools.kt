@@ -5,7 +5,11 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import com.whatcode.MainActivity
 import com.whatcode.R
+import com.whatcode.api.ApiTesterActivity
+import com.whatcode.schema.SchemaActivity
+import com.whatcode.settings.PluginsActivity
 import com.whatcode.actions.ActionAdb
 import com.whatcode.actions.ActionAlarms
 import com.whatcode.actions.ActionEngine
@@ -16,6 +20,32 @@ import com.whatcode.terminal.TerminalHub
 
 /** The saved [ToolChoices], read once when the app starts. */
 object Tools {
+
+    const val EXTRA_SWITCHED = "switched_tool"
+    const val EXTRA_SCREEN = "tool_screen"
+    const val EXTRA_EXIT = "tool_exit"
+
+    /** The screens visited, for Back, across the main window and the tools with screens of their own. */
+    val history = ScreenHistory()
+
+    /** The screen the app opened on; Back leaves the app from it. */
+    var launch = Tool.EXPLORER
+
+    /** Switches to [tool], bringing back its screen as it was left when it is still open. */
+    fun go(from: Activity, tool: Tool) {
+        val screen = when (tool) {
+            Tool.API -> ApiTesterActivity::class.java
+            Tool.SQL -> SchemaActivity::class.java
+            Tool.PLUGINS -> PluginsActivity::class.java
+            else -> MainActivity::class.java
+        }
+        from.startActivity(
+            Intent(from, screen)
+                .putExtra(EXTRA_SWITCHED, true)
+                .putExtra(EXTRA_SCREEN, tool.key)
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+    }
 
     @Volatile
     var choices = ToolChoices()

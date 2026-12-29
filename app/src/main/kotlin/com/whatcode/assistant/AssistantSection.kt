@@ -10,7 +10,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -41,7 +40,6 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
     }
 
     private var tab = Tab.TODAY
-    private var strip: HorizontalScrollView? = null
     private val palette get() = AppTheme.palette(activity)
     private val store get() = PersonalStore.of(activity)
     private fun dp(v: Int) = (v * activity.resources.displayMetrics.density).toInt()
@@ -56,6 +54,22 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
     fun show() {
         Reminders.sync(activity)
         render()
+    }
+
+    /** The side bar's pages, in order, and the one that shows. */
+    val pages: List<Int> get() = Tab.values().map { it.label }
+    val page: Int get() = tab.ordinal
+
+    fun showPage(index: Int) {
+        tab = Tab.values()[index]
+        render()
+    }
+
+    /** Back: from any page to Today. False when Today already shows. */
+    fun back(): Boolean {
+        if (tab == Tab.TODAY) return false
+        showPage(0)
+        return true
     }
 
     private fun words(text: String, size: Float = 15f, color: Int = palette.text) = TextView(activity).apply {
@@ -87,42 +101,19 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
 
     private fun LinearLayout.put(child: View) = addView(child, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
 
-    private fun chip(label: String, selected: Boolean, run: () -> Unit) = button(label, selected, run).apply {
-        background = AppTheme.pressable(activity, if (selected) palette.accent else palette.surface, palette.ripple, 22f, if (selected) null else palette.outline)
-        isSelected = selected
-    }
-
     private fun render() {
-        // The strip is built again on every tap, so where it was scrolled to is carried over.
-        val scrolled = strip?.scrollX ?: 0
         view.removeAllViews()
         view.setBackgroundColor(palette.background)
         val bar = LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(palette.surface)
             addView(Icons.button(activity, Icon.MENU, activity.getString(R.string.personal_menu), palette.text) { onMenu() }, LinearLayout.LayoutParams(dp(52), dp(52)))
-            addView(words(activity.getString(R.string.personal_title), 18f), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(words(activity.getString(if (tab == Tab.TODAY) R.string.personal_title else tab.label), 18f), LinearLayout.LayoutParams(0, -2, 1f))
             addView(Icons.button(activity, Icon.SETTINGS, activity.getString(R.string.personal_settings), palette.muted) {
                 activity.startActivity(Intent(activity, AssistantActivity::class.java))
             }, LinearLayout.LayoutParams(dp(52), dp(52)))
         }
         view.addView(bar, LinearLayout.LayoutParams(-1, -2))
-        val tabs = LinearLayout(activity)
-        for (entry in Tab.values()) {
-            tabs.addView(chip(activity.getString(entry.label), entry == tab) {
-                tab = entry
-                render()
-            }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-        }
-        val row = HorizontalScrollView(activity).apply {
-            isHorizontalScrollBarEnabled = false
-            clipToPadding = false
-            setPadding(dp(12), dp(10), dp(4), dp(10))
-            addView(tabs)
-        }
-        strip = row
-        view.addView(row, LinearLayout.LayoutParams(-1, -2))
-        row.post { row.scrollTo(scrolled, 0) }
         val body = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(4), dp(12), dp(24))

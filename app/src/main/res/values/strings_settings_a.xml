@@ -636,9 +636,6 @@
 
     <!-- PluginsActivity -->
     <string name="set_a_plg_tab_installed">Installed</string>
-    <string name="set_a_plg_tab_installed_count">Installed (%1$d)</string>
-    <string name="set_a_plg_tab_explore">Explore</string>
-    <string name="set_a_plg_tab_showing">%1$s, showing</string>
     <string name="set_a_plg_reading_file">Reading the file…</string>
     <string name="set_a_plg_add_plugin">Add plugin</string>
     <string name="set_a_plg_check_updates">Check for updates</string>

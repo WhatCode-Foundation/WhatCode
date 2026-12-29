@@ -6,8 +6,8 @@ enum class Tool(val key: String) {
     ASSISTANT("assistant"), PLUGINS("plugins"), API("api"), SQL("sql"), DATABASE("database"), REMOTE("remote"),
     GIT("git"), CI("ci");
 
-    /** A screen of the main window: the app can start on it, and at least one of these stays on. */
-    val screen: Boolean get() = this in setOf(EDITOR, EXPLORER, TERMINAL, TERMUX, AGENT, ASSISTANT)
+    /** A screen the app can start on, and at least one of these stays on. */
+    val screen: Boolean get() = this !in setOf(DATABASE, REMOTE, GIT, CI)
 
     /** It has its own entry in the side bar's tool list. */
     val listed: Boolean get() = this !in setOf(TERMUX, DATABASE, REMOTE, GIT, CI)

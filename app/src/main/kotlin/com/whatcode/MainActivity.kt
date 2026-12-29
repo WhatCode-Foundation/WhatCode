@@ -1,6 +1,5 @@
 package com.whatcode
 
-import com.whatcode.tools.ScreenHistory
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
 import com.whatcode.ui.ui
@@ -202,7 +201,6 @@ class MainActivity : Activity(), AssistantApp {
         private var pendingThemeSnapshot: Pair<List<Tab>, Int>? = null
 
         private var pendingHistory: List<Tool>? = null
-        private var pendingLaunch: Tool? = null
 
         /** Which screen was showing when the screen is built again after a change of theme; see [explorerShowing]. */
         private var pendingExplorerShowing: Boolean? = null
@@ -285,10 +283,6 @@ class MainActivity : Activity(), AssistantApp {
      */
     private var explorerShowing = true
 
-    private val history = ScreenHistory()
-
-    /** The screen the app opened on; Back leaves the app from it. */
-    private var launchScreen = Tool.EXPLORER
 
     private var terminalShowing = false
     private var agentShowing = false
@@ -648,10 +642,15 @@ class MainActivity : Activity(), AssistantApp {
             // The app opens on the chosen start screen. A file it was opened with (Open with, Share) goes to the
             // editor whatever that is. Files that were open the last time are brought back below, in the editor's
             // tabs.
-            launchScreen = Tools.choices.startScreen(lastUsed)
+            // A tool with a screen of its own can ask for one of these screens after this one was closed by Android.
+            val wanted = intent?.getStringExtra(Tools.EXTRA_SCREEN)?.let { key -> Tool.values().firstOrNull { it.key == key } }
+            val exitAsked = intent?.getBooleanExtra(Tools.EXTRA_EXIT, false) == true
+            val visited = Tools.history.all()
+            if (wanted == null || visited.isEmpty()) Tools.launch = Tools.choices.startScreen(lastUsed)
             val assistantAsked = intent?.getBooleanExtra(EXTRA_ASSISTANT, false) == true
-            history.clear()
-            setScreen(explorerOn = incoming == null && launchScreen == Tool.EXPLORER)
+            setScreen(explorerOn = incoming == null && (wanted ?: Tools.launch) == Tool.EXPLORER)
+            // A new start forgets the screens visited before; a switch from a tool keeps them.
+            Tools.history.restore(if (wanted == null && !exitAsked) emptyList() else visited)
             // Bring the files back once the screen is up, not in the middle of onCreate, when the editor, the tab
             // bar and the key rows have not been laid out yet. Until then the saved list must be left alone.
             restorePending = true
@@ -661,11 +660,12 @@ class MainActivity : Activity(), AssistantApp {
                     openUri(incoming) { showEditorScreen() }
                 } else {
                     if (!restored) refreshAll()
-                    if (assistantAsked) openAssistantSection() else showScreen(launchScreen)
+                    if (assistantAsked) openAssistantSection() else showScreen(wanted ?: Tools.launch)
                 }
                 checkCrashRecovery()
                 com.whatcode.background.BackgroundRecovery.offer(this)
                 restoreQuickPanel()
+                if (exitAsked) confirmExit()
                 // Asked once the explorer is up, and never over a file the app was opened with.
                 if (incoming == null && Tools.on(Tool.TERMINAL) && TerminalHub.settings.shouldAsk) terminalSetup.askWanted { openTerminalScreen() }
             }
@@ -685,9 +685,8 @@ class MainActivity : Activity(), AssistantApp {
                 }
                 editor.post { restoreQuickPanel() }
             }
-            pendingHistory?.let { history.restore(it) }
+            pendingHistory?.let { Tools.history.restore(it) }
             pendingHistory = null
-            launchScreen = pendingLaunch ?: Tools.choices.startScreen(lastUsed)
         }
         updates.autoCheck()
         GitHub.openFile = gitOpener
@@ -725,6 +724,8 @@ class MainActivity : Activity(), AssistantApp {
         if (themeAtCreate == ThemeMode.SYSTEM) AppTheme.applyWindow(this)
         discardingOnExit = false
         applyTools()
+        // Back from a tool with a screen of its own: this screen is the current one again.
+        if (!restorePending) Tools.history.show(currentTool())
         // A plugin may have been installed, removed or switched on the settings screens.
         PluginHub.screen = pluginBridge
         PluginScreens.front(this)
@@ -752,9 +753,9 @@ class MainActivity : Activity(), AssistantApp {
         sidebar.applyTools()
         runButton.visibility = if (Tools.on(Tool.TERMINAL)) View.VISIBLE else View.GONE
         if (!Tools.on(Tool.TERMINAL)) debug.stop()
-        if (!Tools.on(launchScreen)) launchScreen = Tools.choices.startScreen(null)
+        if (!Tools.on(Tools.launch)) Tools.launch = Tools.choices.startScreen(null)
         // Not while the app is still starting, which opens its screen itself.
-        if (!restorePending && !Tools.on(currentTool())) goHome()
+        if (!restorePending && !isFinishing && !Tools.on(currentTool())) goHome()
         gitMarks.refresh()
     }
 
@@ -773,8 +774,7 @@ class MainActivity : Activity(), AssistantApp {
         if (!::editor.isInitialized || tabs.isEmpty()) return
         storeActive()
         pendingExplorerShowing = explorerShowing
-        pendingHistory = history.all()
-        pendingLaunch = launchScreen
+        pendingHistory = Tools.history.all()
         pendingTerminal = terminalShowing to terminalFromExplorer
         pendingAgent = agentShowing
         pendingAssistant = assistantShowing
@@ -987,8 +987,9 @@ class MainActivity : Activity(), AssistantApp {
             // find bar. Then the screen before this one, and out of the app from the start screen.
             termuxShowing && termuxFiles.back() -> Unit
             explorerShowing && explorer.back() -> Unit
+            assistantShowing && assistantSection.back() -> Unit
             currentTool() == Tool.EDITOR && findBar.isShown -> findBar.hide()
-            else -> history.back(launchScreen, Tools::on)?.let(::showScreen) ?: confirmExit()
+            else -> Tools.history.back(Tools.launch, Tools::on)?.let(::showScreen) ?: confirmExit()
         }
     }
 
@@ -1458,6 +1459,9 @@ class MainActivity : Activity(), AssistantApp {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Back from the start screen of a tool with a screen of its own.
+        if (intent.getBooleanExtra(Tools.EXTRA_EXIT, false)) return confirmExit()
+        intent.getStringExtra(Tools.EXTRA_SCREEN)?.let { key -> Tool.values().firstOrNull { it.key == key }?.let(::showScreen) }
         if (intent.getBooleanExtra(EXTRA_ASSISTANT, false) && ::assistantSection.isInitialized) openAssistantSection()
     }
 
@@ -1504,6 +1508,14 @@ class MainActivity : Activity(), AssistantApp {
         override fun showAssistant() = openAssistantSection()
 
         override fun assistantShowing(): Boolean = this@MainActivity.assistantShowing
+
+        override fun assistantPages(): List<Int> = if (::assistantSection.isInitialized) assistantSection.pages else emptyList()
+
+        override fun assistantPage(): Int = if (::assistantSection.isInitialized) assistantSection.page else 0
+
+        override fun showAssistantPage(index: Int) {
+            assistantSection.showPage(index)
+        }
 
         override fun pickAgentModel(small: Boolean) = agentScreen.pickModel(small)
 
@@ -1963,7 +1975,7 @@ class MainActivity : Activity(), AssistantApp {
             LayoutMotion.reveal(assistantSection.view, assistantOn)
             if (assistantOn) assistantSection.show()
         }
-        history.show(currentTool())
+        Tools.history.show(currentTool())
         Tools.used(this, currentTool())
         if (::sidebar.isInitialized) sidebar.syncScreen()
         com.whatcode.plugins.PluginScreenLayer.refresh()
@@ -1986,6 +1998,7 @@ class MainActivity : Activity(), AssistantApp {
             Tool.TERMUX -> openTermuxFilesScreen()
             Tool.AGENT -> openAgentScreen()
             Tool.ASSISTANT -> openAssistantSection()
+            Tool.API, Tool.SQL, Tool.PLUGINS -> Tools.go(this, tool)
             else -> {}
         }
     }
@@ -3539,7 +3552,7 @@ class MainActivity : Activity(), AssistantApp {
     private fun confirmExit() {
         val dirty = tabs.filter { isModified(it) }
         if (dirty.isEmpty()) {
-            finish()
+            finishAffinity()
             return
         }
         AppTheme.dialogBuilder(this)
@@ -3548,7 +3561,7 @@ class MainActivity : Activity(), AssistantApp {
             .setPositiveButton(getString(R.string.main_discard)) { _, _ ->
                 discardingOnExit = true
                 CrashRecovery.clearAll(recoveryDir)
-                finish()
+                finishAffinity()
             }
             .setNegativeButton(getString(R.string.common_cancel), null)
             .show().also { AppTheme.styleDialog(it, this) }

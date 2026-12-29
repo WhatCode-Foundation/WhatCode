@@ -10,6 +10,10 @@ class ScreenHistory {
         screens.add(screen)
     }
 
+    fun remove(screen: Tool) {
+        screens.remove(screen)
+    }
+
     fun all(): List<Tool> = screens.toList()
 
     fun restore(saved: List<Tool>) {

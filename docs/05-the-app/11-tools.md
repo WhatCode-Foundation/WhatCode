@@ -32,6 +32,17 @@ Under **Start screen**, pick the screen WhatCode opens on, or **Last used**. If 
 
 With only one tool left, the arrow that opens the tool list is hidden.
 
+## Tools with their own pages
+
+The API tester, SQL editor, Plugins and Assistant list their pages in the side bar, which opens from the menu button. The arrow at its top lists your tools, and **Settings** is at the bottom. Switching away keeps the screen as you left it.
+
+| Tool | Pages |
+| --- | --- |
+| API tester | Request, Collections, History, Environments |
+| SQL editor | Tables, Diagram, SQL, Connections |
+| Plugins | Installed, Find, Developer |
+| Assistant | Today, Chats, To-dos, Notes, Apps and websites, Actions, About you |
+
 ## Order and the side bar
 
 Use the arrows beside a tool to move it in the side bar's tool list. **Code editor side bar** lists the buttons of the editor's side bar, which you can hide or move. At least one stays.

@@ -27,9 +27,9 @@ class ToolListTest {
     fun oneScreenStays() {
         var choices = ToolChoices()
         for (tool in Tool.values()) choices = choices.set(tool, false)
-        assertEquals(listOf(Tool.ASSISTANT), Tool.values().filter { it.screen && choices.on(it) })
+        assertEquals(listOf(Tool.SQL), Tool.values().filter { it.screen && choices.on(it) })
         assertTrue(choices.single())
-        assertTrue(ToolChoices.read(null, "editor,explorer,terminal,termux,agent,assistant", null, null).on(Tool.EXPLORER))
+        assertTrue(ToolChoices.read(null, "editor,explorer,terminal,termux,agent,assistant,plugins,api,sql", null, null).on(Tool.EXPLORER))
     }
 
     @Test
@@ -84,5 +84,21 @@ class ToolListTest {
         assertEquals(Tool.values().size, choices.order.size)
         assertEquals(RailButton.SEARCH, choices.rail().first())
         assertEquals(Tool.EDITOR, choices.move(Tool.EDITOR, -5).order.first())
+    }
+
+    @Test
+    fun aToolWithItsOwnScreenCanBeTheStartScreen() {
+        val choices = ToolChoices(start = Tool.API)
+        assertEquals(Tool.API, choices.startScreen(null))
+        assertEquals(Tool.EDITOR, choices.set(Tool.API, false).startScreen(null))
+    }
+
+    @Test
+    fun aClosedScreenLeavesTheHistory() {
+        val history = ScreenHistory()
+        history.show(Tool.EXPLORER)
+        history.show(Tool.SQL)
+        history.remove(Tool.SQL)
+        assertEquals(listOf(Tool.EXPLORER), history.all())
     }
 }

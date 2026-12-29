@@ -2,6 +2,7 @@ package com.whatcode.ui
 
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
+import com.whatcode.tools.ToolFrame
 import android.app.Activity
 import android.content.Context
 import android.graphics.Color
@@ -106,6 +107,12 @@ abstract class SettingsPage(private val title: String) : Activity() {
 
     /** The tool this screen belongs to, when it can be removed. It offers to turn the tool on before it opens. */
     protected open val tool: Tool? get() = null
+
+    /** The side bar, for a page that is a tool with pages of its own; it replaces the back arrow. */
+    protected open fun makeFrame(): ToolFrame? = null
+
+    protected var frame: ToolFrame? = null
+        private set
 
     /** Fills [content] from the saved settings. Starts by removing everything that is there. */
     protected abstract fun render()
@@ -614,7 +621,8 @@ abstract class SettingsPage(private val title: String) : Activity() {
             setBackgroundColor(colorBar)
             setPadding(dp(8), dp(6), dp(16), dp(6))
         }
-        val back = Icons.button(this, Icon.BACK, getString(R.string.common_back), colorText) { finish() }
+        frame = makeFrame()
+        val back = frame?.menuButton() ?: Icons.button(this, Icon.BACK, getString(R.string.common_back), colorText) { finish() }
         bar.addView(back, LinearLayout.LayoutParams(dp(48), dp(44)))
         bar.addView(TextView(this).apply {
             text = pageTitle
@@ -644,6 +652,6 @@ abstract class SettingsPage(private val title: String) : Activity() {
         scroll.addView(column, AppTheme.scrollContentParams(this))
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        setContentView(root)
+        setContentView(frame?.wrap(root) ?: root)
     }
 }

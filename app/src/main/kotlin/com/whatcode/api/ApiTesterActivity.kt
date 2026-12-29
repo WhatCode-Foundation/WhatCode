@@ -2,6 +2,7 @@ package com.whatcode.api
 
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
+import com.whatcode.tools.ToolFrame
 import com.whatcode.files.isSafeToOpen
 import com.whatcode.ui.ui
 import android.app.Activity
@@ -49,6 +50,10 @@ class ApiTesterActivity : Activity() {
     private lateinit var response: TextView
     private lateinit var status: TextView
     private lateinit var scroll: ScrollView
+    private lateinit var saved: LinearLayout
+    private lateinit var savedScroll: ScrollView
+    private var frame: ToolFrame? = null
+    private var shownPage = 0
 
     private var method = "GET"
     private var graphql = false
@@ -66,9 +71,25 @@ class ApiTesterActivity : Activity() {
         palette = AppTheme.palette(this)
         store = ApiStore(preferences())
         build()
-        val saved = savedInstanceState?.getString(STATE)
-        val last = saved?.let { runCatching { ApiRequest.fromMap(com.whatcode.lsp.Json.parse(it) as Map<*, *>) }.getOrNull() }
+        val kept = savedInstanceState?.getString(STATE)
+        val last = kept?.let { runCatching { ApiRequest.fromMap(com.whatcode.lsp.Json.parse(it) as Map<*, *>) }.getOrNull() }
         show(last ?: store.history().firstOrNull() ?: ApiRequest())
+    }
+
+    override fun onResume() {
+        super.onResume()
+        frame?.resume()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        frame?.newIntent(intent)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        val side = frame ?: return finish()
+        if (side.isOpen) side.close() else if (shownPage != 0) showPage(0) else side.back()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -127,7 +148,13 @@ class ApiTesterActivity : Activity() {
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(8), dp(4))
         }
-        bar.addView(Icons.button(this, Icon.CLOSE, getString(R.string.common_close), palette.text) { finish() }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        val side = ToolFrame(
+            this, Tool.API,
+            listOf(R.string.api_page_request, R.string.api_menu_collections, R.string.api_menu_history, R.string.api_menu_environments),
+            { shownPage }, ::showPage,
+        )
+        frame = side
+        bar.addView(side.menuButton(), LinearLayout.LayoutParams(dp(42), dp(42)))
         bar.addView(TextView(this).apply {
             text = getString(R.string.api_title)
             textSize = 16f
@@ -192,8 +219,42 @@ class ApiTesterActivity : Activity() {
 
         scroll = ScrollView(this).apply { addView(page) }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        saved = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(24))
+        }
+        savedScroll = ScrollView(this).apply {
+            addView(saved)
+            visibility = View.GONE
+        }
+        root.addView(savedScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         AppTheme.fitSystemBars(root)
-        setContentView(root)
+        setContentView(side.wrap(root))
+    }
+
+    // ------------------------------------------------------------------ the side bar's pages
+
+    /** 0 is the request; the others list what is saved. */
+    private fun showPage(index: Int) {
+        shownPage = index
+        scroll.visibility = if (index == 0) View.VISIBLE else View.GONE
+        savedScroll.visibility = if (index == 0) View.GONE else View.VISIBLE
+        saved.removeAllViews()
+        when (index) {
+            1 -> collections()
+            2 -> history()
+            3 -> environments()
+        }
+    }
+
+    private fun entry(words: String, tap: () -> Unit) {
+        saved.addView(TextView(this).apply {
+            text = words
+            textSize = 14f
+            setTextColor(palette.text)
+            setPadding(0, dp(12), 0, dp(12))
+            setOnClickListener { tap() }
+        })
     }
 
     // ------------------------------------------------------------------ the request
@@ -305,10 +366,10 @@ class ApiTesterActivity : Activity() {
     private fun menu() {
         val items = listOf<Pair<String, () -> Unit>>(
             getString(R.string.api_menu_new) to { show(ApiRequest()) },
-            getString(R.string.api_menu_collections) to { collections() },
+            getString(R.string.api_menu_collections) to { showPage(1) },
             getString(R.string.api_menu_save_collection) to { saveToCollection() },
-            getString(R.string.api_menu_history) to { history() },
-            getString(R.string.api_menu_environments) to { environments() },
+            getString(R.string.api_menu_history) to { showPage(2) },
+            getString(R.string.api_menu_environments) to { showPage(3) },
             getString(R.string.api_menu_import_curl) to { importCurl() },
             getString(R.string.api_menu_import_postman) to { pickFile(PICK_POSTMAN) },
             getString(R.string.api_menu_open_http) to { pickFile(PICK_HTTP) },
@@ -321,20 +382,31 @@ class ApiTesterActivity : Activity() {
 
     private fun collections() {
         val all = store.collections()
-        if (all.isEmpty()) return GitUi.toast(this, getString(R.string.api_nothing_saved))
-        val names = all.keys.toList()
-        GitUi.choose(this, getString(R.string.api_menu_collections), names.map { "$it (${all.getValue(it).size})" }) { i ->
-            val collection = names[i]
-            val requests = all.getValue(collection)
-            GitUi.choose(this, collection, requests.map { label(it) } + getString(R.string.api_delete_collection)) { k ->
-                val r = requests.getOrNull(k)
-                if (r == null) {
-                    GitUi.confirm(this, getString(R.string.api_delete_collection_title, collection), getString(R.string.api_delete_collection_msg), getString(R.string.common_delete), danger = true) { store.delete(collection) }
-                } else {
-                    GitUi.choose(this, label(r), listOf(getString(R.string.common_open), getString(R.string.common_delete))) { a -> if (a == 0) show(r) else store.delete(collection, r) }
+        if (all.isEmpty()) saved.addView(heading(getString(R.string.api_nothing_saved)))
+        for ((collection, requests) in all) {
+            saved.addView(heading(collection))
+            for (r in requests) {
+                entry(label(r)) {
+                    GitUi.choose(this, label(r), listOf(getString(R.string.common_open), getString(R.string.common_delete))) { a ->
+                        if (a == 0) open(r) else {
+                            store.delete(collection, r)
+                            showPage(1)
+                        }
+                    }
                 }
             }
+            saved.addView(tap(getString(R.string.api_delete_collection)) {
+                GitUi.confirm(this, getString(R.string.api_delete_collection_title, collection), getString(R.string.api_delete_collection_msg), getString(R.string.common_delete), danger = true) {
+                    store.delete(collection)
+                    showPage(1)
+                }
+            })
         }
+    }
+
+    private fun open(r: ApiRequest) {
+        showPage(0)
+        show(r)
     }
 
     private fun saveToCollection() {
@@ -351,16 +423,18 @@ class ApiTesterActivity : Activity() {
 
     private fun history() {
         val all = store.history()
-        if (all.isEmpty()) return GitUi.toast(this, getString(R.string.api_nothing_sent))
-        GitUi.choose(this, getString(R.string.api_menu_history), all.map { label(it) } + getString(R.string.api_clear_history)) { i ->
-            all.getOrNull(i)?.let { show(it) } ?: store.clearHistory()
-        }
+        if (all.isEmpty()) return saved.addView(heading(getString(R.string.api_nothing_sent)))
+        for (r in all) entry(label(r)) { open(r) }
+        saved.addView(tap(getString(R.string.api_clear_history)) {
+            store.clearHistory()
+            showPage(2)
+        })
     }
 
     private fun chooseEnvironment() {
         val names = store.environments().keys.toList()
         GitUi.choose(this, getString(R.string.api_environment), listOf(getString(R.string.api_no_env)) + names + getString(R.string.api_edit_environments)) { i ->
-            if (i == names.size + 1) return@choose environments()
+            if (i == names.size + 1) return@choose showPage(3)
             store.select(if (i == 0) null else names[i - 1])
             envButton.text = store.environment() ?: getString(R.string.api_no_env)
         }
@@ -368,23 +442,23 @@ class ApiTesterActivity : Activity() {
 
     private fun environments() {
         val all = store.environments()
-        val names = all.keys.toList()
-        GitUi.choose(this, getString(R.string.api_menu_environments), names + getString(R.string.api_new_environment_ellipsis)) { i ->
-            val existing = names.getOrNull(i)
-            if (existing == null) {
-                GitUi.ask(this, getString(R.string.api_new_environment), listOf(Triple(getString(R.string.api_env_name_hint), "", false)), getString(R.string.api_next)) { v ->
-                    v[0].trim().takeIf { it.isNotEmpty() }?.let { editEnvironment(it, "base=https://") }
-                }
-            } else {
-                GitUi.choose(this, existing, listOf(getString(R.string.api_edit), getString(R.string.common_delete))) { a ->
-                    if (a == 0) editEnvironment(existing, all.getValue(existing))
+        for ((env, lines) in all) {
+            entry(if (env == store.environment()) "✓ $env" else env) {
+                GitUi.choose(this, env, listOf(getString(R.string.api_edit), getString(R.string.common_delete))) { a ->
+                    if (a == 0) editEnvironment(env, lines)
                     else {
-                        store.setEnvironment(existing, null)
+                        store.setEnvironment(env, null)
                         envButton.text = store.environment() ?: getString(R.string.api_no_env)
+                        showPage(3)
                     }
                 }
             }
         }
+        saved.addView(tap(getString(R.string.api_new_environment_ellipsis)) {
+            GitUi.ask(this, getString(R.string.api_new_environment), listOf(Triple(getString(R.string.api_env_name_hint), "", false)), getString(R.string.api_next)) { v ->
+                v[0].trim().takeIf { it.isNotEmpty() }?.let { editEnvironment(it, "base=https://") }
+            }
+        })
     }
 
     private fun editEnvironment(env: String, lines: String) {
@@ -392,6 +466,7 @@ class ApiTesterActivity : Activity() {
             store.setEnvironment(env, it)
             store.select(env)
             envButton.text = env
+            if (shownPage == 3) showPage(3)
         }
     }
 

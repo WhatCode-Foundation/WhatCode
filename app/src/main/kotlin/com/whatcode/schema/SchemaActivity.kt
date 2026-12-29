@@ -2,6 +2,7 @@ package com.whatcode.schema
 
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
+import com.whatcode.tools.ToolFrame
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
@@ -28,18 +29,21 @@ class SchemaActivity : Activity() {
 
     private lateinit var palette: AppTheme.Palette
     private lateinit var title: TextView
-    private lateinit var viewButton: TextView
     private lateinit var applyButton: TextView
     private lateinit var list: LinearLayout
     private lateinit var listScroll: ScrollView
     private lateinit var diagram: SchemaDiagramView
+    private lateinit var tools: LinearLayout
+    private var frame: ToolFrame? = null
+
+    /** The side bar's page: tables, diagram, SQL or connections. */
+    private var shownPage = 0
 
     private var schema = Schema()
     /** What the database holds, when one is open. */
     private var baseline: Schema? = null
     private var target: SchemaTarget? = null
     private var dialect = Dialect.SQLITE
-    private var drawing = false
     private var busy = false
     private val handler = Handler(Looper.getMainLooper())
 
@@ -73,8 +77,26 @@ class SchemaActivity : Activity() {
         else GitUi.confirm(this, getString(R.string.schema_discard_title), getString(R.string.schema_discard_msg), getString(R.string.schema_discard), danger = true, then = then)
     }
 
+    override fun onResume() {
+        super.onResume()
+        frame?.resume()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        frame?.newIntent(intent)
+    }
+
     @Deprecated("Deprecated in Java")
-    override fun onBackPressed() = leaving { finish() }
+    override fun onBackPressed() {
+        val side = frame ?: return finish()
+        if (side.isOpen) side.close() else if (shownPage != 0) showPage(0) else side.back(::leaving)
+    }
+
+    private fun showPage(index: Int) {
+        shownPage = index
+        refresh()
+    }
 
     private fun dp(v: Int) = GitUi.dp(this, v)
 
@@ -88,7 +110,13 @@ class SchemaActivity : Activity() {
             setBackgroundColor(palette.surface)
             setPadding(dp(4), dp(4), dp(8), dp(4))
         }
-        bar.addView(Icons.button(this, Icon.CLOSE, getString(R.string.common_close), palette.text) { leaving { finish() } }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        val side = ToolFrame(
+            this, Tool.SQL,
+            listOf(R.string.schema_page_tables, R.string.schema_diagram, R.string.schema_page_sql, R.string.schema_page_connections),
+            { shownPage }, ::showPage,
+        )
+        frame = side
+        bar.addView(side.menuButton(), LinearLayout.LayoutParams(dp(42), dp(42)))
         title = TextView(this).apply {
             textSize = 15f
             maxLines = 1
@@ -100,14 +128,9 @@ class SchemaActivity : Activity() {
         bar.addView(Icons.button(this, Icon.MORE_VERT, getString(R.string.schema_more_desc), palette.text) { menu() }, LinearLayout.LayoutParams(dp(42), dp(42)))
         root.addView(bar)
 
-        val tools = LinearLayout(this).apply { setPadding(dp(8), dp(4), dp(8), dp(4)) }
-        viewButton = GitUi.smallButton(this, palette, getString(R.string.schema_diagram)) {
-            drawing = !drawing
-            refresh()
-        }
+        tools = LinearLayout(this).apply { setPadding(dp(8), dp(4), dp(8), dp(4)) }
         applyButton = GitUi.smallButton(this, palette, getString(R.string.schema_review_changes), true) { review() }
         tools.addView(GitUi.smallButton(this, palette, getString(R.string.schema_add_table)) { addTable() })
-        tools.addView(viewButton, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
         tools.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         tools.addView(applyButton)
         root.addView(tools)
@@ -124,18 +147,20 @@ class SchemaActivity : Activity() {
         }, { name -> schema.table(name)?.let { tableMenu(it) } })
         root.addView(diagram, LinearLayout.LayoutParams(-1, 0, 1f))
         AppTheme.fitSystemBars(root)
-        setContentView(root)
+        setContentView(side.wrap(root))
     }
 
     private fun refresh() {
         schema = schema.laidOut()
         title.text = target?.label ?: getString(R.string.schema_title_default, dialect.label)
-        viewButton.text = getString(if (drawing) R.string.schema_list else R.string.schema_diagram)
         applyButton.text = getString(if (target == null) R.string.schema_view_sql else R.string.schema_review_changes)
-        listScroll.visibility = if (drawing) View.GONE else View.VISIBLE
-        diagram.visibility = if (drawing) View.VISIBLE else View.GONE
+        tools.visibility = if (shownPage < 2) View.VISIBLE else View.GONE
+        listScroll.visibility = if (shownPage == 1) View.GONE else View.VISIBLE
+        diagram.visibility = if (shownPage == 1) View.VISIBLE else View.GONE
         diagram.schema = schema
         list.removeAllViews()
+        if (shownPage == 2) return sqlPage()
+        if (shownPage == 3) return connectionsPage()
         if (schema.tables.isEmpty()) list.addView(line(getString(R.string.schema_empty), palette.muted) {})
         for (t in schema.tables) {
             list.addView(line(t.name, palette.text) { tableMenu(t) }.apply { setTypeface(Typeface.DEFAULT, Typeface.BOLD) })
@@ -275,8 +300,8 @@ class SchemaActivity : Activity() {
         val items = arrayListOf<Pair<String, () -> Unit>>(
             getString(R.string.schema_menu_new) to { leaving { start(Schema(), dialect, null) } },
             getString(R.string.schema_menu_open_file) to { leaving { openFile() } },
-            getString(R.string.schema_menu_connect) to { leaving { connect() } },
-            getString(R.string.schema_menu_view_sql) to { showSql() },
+            getString(R.string.schema_menu_connect) to { showPage(3) },
+            getString(R.string.schema_menu_view_sql) to { showPage(2) },
         )
         if (target == null) items += getString(R.string.schema_menu_dialect, dialect.label) to {
             GitUi.choose(this, getString(R.string.schema_dialect), Dialect.entries.map { it.label }) {
@@ -291,6 +316,8 @@ class SchemaActivity : Activity() {
         // The draft is kept aside before a database takes its place on screen.
         if (target == null && from != null) prefs.edit().putString("draft", schema.toJson()).putInt("dialect", dialect.ordinal).apply()
         target = from
+        // What was opened or started shows on the Tables or Diagram page.
+        if (shownPage > 1) shownPage = 0
         baseline = if (from == null) null else next
         dialect = d
         set(next)
@@ -361,21 +388,29 @@ class SchemaActivity : Activity() {
         background(getString(R.string.schema_reading), { readText(contentResolver.openInputStream(uri)!!) }) { script(it) }
     }
 
-    private fun connect() {
+    private fun connectionsPage() {
         val saved = runCatching { (Json.parse(prefs.getString("servers", "[]")!!) as List<*>).filterIsInstance<Map<*, *>>().map { server(it) } }
             .getOrDefault(emptyList())
-        GitUi.choose(this, getString(R.string.schema_servers), saved.map { "${it.dialect.label}: ${it.label}" } + getString(R.string.schema_new_postgres) + getString(R.string.schema_new_mysql)) { i ->
-            val known = saved.getOrNull(i)
-            val d = known?.dialect ?: if (i == saved.size) Dialect.POSTGRES else Dialect.MYSQL
-            if (known == null) return@choose details(Server(d, "", if (d == Dialect.POSTGRES) 5432 else 3306, "", "", "require"), saved)
-            GitUi.choose(this, known.label, listOf(getString(R.string.schema_connect), getString(R.string.schema_edit), getString(R.string.schema_forget))) { a ->
-                when (a) {
-                    0 -> password(known)
-                    1 -> details(known, saved - known)
-                    else -> save(saved - known)
+        for (known in saved) {
+            list.addView(line("${known.dialect.label}: ${known.label}", palette.text) {
+                GitUi.choose(this, known.label, listOf(getString(R.string.schema_connect), getString(R.string.schema_edit), getString(R.string.schema_forget))) { a ->
+                    when (a) {
+                        0 -> leaving { password(known) }
+                        1 -> leaving { details(known, saved - known) }
+                        else -> {
+                            save(saved - known)
+                            refresh()
+                        }
+                    }
                 }
-            }
+            })
         }
+        for ((words, d) in listOf(R.string.schema_new_postgres to Dialect.POSTGRES, R.string.schema_new_mysql to Dialect.MYSQL)) {
+            list.addView(line(getString(words), palette.accent) {
+                leaving { details(Server(d, "", if (d == Dialect.POSTGRES) 5432 else 3306, "", "", "require"), saved) }
+            })
+        }
+        list.addView(line(getString(R.string.schema_menu_open_file), palette.accent) { leaving { openFile() } })
     }
 
     private fun server(m: Map<*, *>) = Server(
@@ -408,33 +443,41 @@ class SchemaActivity : Activity() {
 
     // ------------------------------------------------------------------ SQL and applying
 
-    private fun showSql() {
-        val sql = runCatching { SchemaSql.create(schema, dialect) }.getOrElse { return GitUi.showMessage(this, getString(R.string.schema_not_ready), it.message.orEmpty()) }
+    private fun sqlPage() {
+        val sql = runCatching { SchemaSql.create(schema, dialect) }.getOrElse {
+            list.addView(line(getString(R.string.schema_not_ready) + "\n" + it.message.orEmpty(), palette.muted) {})
+            return
+        }
         val root = folder
-        val actions = listOf(getString(R.string.schema_read_it), getString(R.string.schema_copy_it)) + listOfNotNull(getString(R.string.schema_save_to_project).takeIf { root != null })
-        GitUi.choose(this, getString(R.string.schema_sql_for, dialect.label), actions) { i ->
-            when (i) {
-                0 -> GitUi.showMessage(this, dialect.label, sql)
-                1 -> GitUi.copy(this, "SQL", sql)
-                else -> GitUi.ask(this, getString(R.string.schema_save_as), listOf(Triple(getString(R.string.schema_file_name), "schema.sql", false)), getString(R.string.common_save)) { v ->
-                    val name = v[0].trim()
-                    if (name.isEmpty() || '/' in name) return@ask GitUi.toast(this, getString(R.string.schema_filename_only))
-                    val file = File(root, name)
-                    val write = {
-                        runCatching { file.writeText(sql) }
-                            .onSuccess { GitUi.toast(this, getString(R.string.schema_saved_file, name)) }
-                            .onFailure { GitUi.showMessage(this, getString(R.string.schema_could_not_save), it.message.orEmpty()) }
-                        Unit
-                    }
-                    if (file.exists()) GitUi.confirm(this, getString(R.string.schema_replace_title, name), getString(R.string.schema_replace_msg), getString(R.string.schema_replace), danger = true, then = write)
-                    else write()
-                }
+        list.addView(line(getString(R.string.schema_copy_it), palette.accent) { GitUi.copy(this, "SQL", sql) })
+        if (root != null) list.addView(line(getString(R.string.schema_save_to_project), palette.accent) { saveSql(root, sql) })
+        list.addView(TextView(this).apply {
+            text = sql
+            textSize = 12f
+            typeface = Typeface.MONOSPACE
+            setTextColor(palette.text)
+            setTextIsSelectable(true)
+        })
+    }
+
+    private fun saveSql(root: File, sql: String) {
+        GitUi.ask(this, getString(R.string.schema_save_as), listOf(Triple(getString(R.string.schema_file_name), "schema.sql", false)), getString(R.string.common_save)) { v ->
+            val name = v[0].trim()
+            if (name.isEmpty() || '/' in name) return@ask GitUi.toast(this, getString(R.string.schema_filename_only))
+            val file = File(root, name)
+            val write = {
+                runCatching { file.writeText(sql) }
+                    .onSuccess { GitUi.toast(this, getString(R.string.schema_saved_file, name)) }
+                    .onFailure { GitUi.showMessage(this, getString(R.string.schema_could_not_save), it.message.orEmpty()) }
+                Unit
             }
+            if (file.exists()) GitUi.confirm(this, getString(R.string.schema_replace_title, name), getString(R.string.schema_replace_msg), getString(R.string.schema_replace), danger = true, then = write)
+            else write()
         }
     }
 
     private fun review() {
-        val to = target ?: return showSql()
+        val to = target ?: return showPage(2)
         val old = baseline ?: return
         val plan = runCatching { SchemaSql.migrate(old, schema, dialect) }.getOrElse { return GitUi.showMessage(this, getString(R.string.schema_cannot_do_that), it.message.orEmpty()) }
         if (plan.statements.isEmpty()) return GitUi.toast(this, getString(R.string.schema_nothing_to_apply))

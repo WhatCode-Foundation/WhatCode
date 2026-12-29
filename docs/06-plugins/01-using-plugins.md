@@ -8,7 +8,7 @@ Plugins are small programs, written in JavaScript, that add to WhatCode: command
 - Open **Settings** and tap **Plugins** under **Tools**.
 - Run **Settings: Plugins** from the [command palette](../02-editing/09-command-palette.md).
 
-The screen has two tabs. **Installed** lists your plugins, with how many there are. **Explore** is the public list of plugins; see [Finding and updating plugins](./03-finding-and-updating-plugins.md). With nothing installed, **Installed** says **No plugins yet** and offers **Explore plugins**.
+The screen has three pages in its side bar. **Installed** lists your plugins. **Find** is the public list of plugins; see [Finding and updating plugins](./03-finding-and-updating-plugins.md). With nothing installed, **Installed** says **No plugins yet** and offers **Explore plugins**.
 
 Each installed plugin is a card with its name, version, author, a short description and a switch. Under it you may see **Update available**, **Update waits for you** or **1 strong warning** (or **2 strong warnings** and so on). Turn the switch off and the plugin stops and cannot use any permission; turn it on and it starts again. Tap the card for the plugin's own page.
 
@@ -20,13 +20,13 @@ A plugin with prerequisites stays off until they are installed and on. You canno
 
 ## Installing a plugin
 
-On the **Installed** tab, **Add plugin** offers three ways:
+On the **Installed** page, **Add plugin** offers three ways:
 
 - **From a zip file** opens Android's file picker. The zip must hold a `plugin.json` at its top.
 - **From GitHub or a link** asks for the address of a GitHub repository (`github.com/owner/name`, or just `owner/name`) or of a zip file (an `https` address that ends in `.zip`). For a repository the next screen lists its versions. See [Finding and updating plugins](./03-finding-and-updating-plugins.md#installing-from-github).
 - **Write your own** explains how to load a folder as a plugin. See [Writing plugins](./04-writing-plugins.md).
 
-You can also install from the **Explore** tab, from the sidebar's **Find plugins** panel, or from the website's [Plugins page](/plugins), whose install button opens the same review in the app.
+You can also install from the **Find** page, from the sidebar's **Find plugins** panel, or from the website's [Plugins page](/plugins), whose install button opens the same review in the app.
 
 Whichever way you choose, the plugin is only downloaded and unpacked first. Then the **Review plugin** screen shows:
 
@@ -40,7 +40,7 @@ A plugin whose source is built on your phone shows the exact build command in a 
 
 ## A plugin's page
 
-Tap a plugin on the **Installed** tab. The page has these sections:
+Tap a plugin on the **Installed** page. The page has these sections:
 
 - **About**: **Readme**, **Changelog** and **Contributors**. They come from the plugin's files or its GitHub repository, with pictures and raw HTML left out, and links that open outside the app.
 - **State**: the **On** switch.

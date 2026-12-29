@@ -226,7 +226,7 @@ The key is excluded from JSON exports ([Import and export](../05-the-app/04-impo
 
 ## Actions
 
-The **Actions** tab holds things you want done by themselves. It takes the place of routines, which are converted the first time you open it.
+The **Actions** page holds things you want done by themselves. It takes the place of routines, which are converted the first time you open it.
 
 - Build one as blocks, as JSON, or with **Describe it**, and approve it when you save. A changed or imported action needs approval again.
 - It can start from:
