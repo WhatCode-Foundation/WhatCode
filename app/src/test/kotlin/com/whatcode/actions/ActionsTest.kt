@@ -95,4 +95,25 @@ class ActionsTest {
     fun aTakenNameGetsANumber() {
         assertEquals("a 3", ActionBlocks.freeName("a") { it == "a" || it == "a 2" })
     }
+
+    @Test
+    fun aPhraseOrTheNameCallsAnAction() {
+        val made = ActionFormat.parse("""{"name":"Lights","triggers":[{"type":"phrase","say":"good night"}],"steps":[]}""")
+        assertTrue(ActionTriggers.said(made, "Good night."))
+        assertTrue(ActionTriggers.said(made, "run lights"))
+        assertFalse(ActionTriggers.said(made, "lights"))
+    }
+
+    @Test
+    fun aBatteryTriggerFiresOnceAtTheCrossing() {
+        val low = Trigger("battery", mapOf("below" to "20"))
+        assertTrue(ActionTriggers.matches(low, "battery", mapOf("before" to "20", "level" to "19")))
+        assertFalse(ActionTriggers.matches(low, "battery", mapOf("before" to "19", "level" to "18")))
+    }
+
+    @Test
+    fun aBadTimeHasNoNextMoment() {
+        assertNull(ActionTriggers.nextTime("25:00", "", 0))
+        assertNotNull(ActionTriggers.nextTime("07:30", "mon", 0))
+    }
 }

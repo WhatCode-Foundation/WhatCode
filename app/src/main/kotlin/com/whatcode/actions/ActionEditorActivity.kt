@@ -114,7 +114,55 @@ class ActionEditorActivity : SettingsPage("Action") {
         add(wide(getString(R.string.action_name, name)) {
             ask(getString(R.string.action_name_hint), name) { draft["name"] = it.trim() }
         })
+        add(sectionTitle(getString(R.string.action_when)))
+        triggers(list(draft, "triggers"))
+        add(sectionTitle(getString(R.string.action_do)))
         blocks(list(draft, "steps"), 0)
+    }
+
+    private fun triggers(triggers: MutableList<Any?>) {
+        triggers.forEachIndexed { i, entry ->
+            val trigger = map(entry)
+            val rest = trigger.filterKeys { it != "type" }.entries.joinToString { "${it.key} ${it.value}" }
+            block("${trigger["type"]}: $rest", 0) {
+                GitUi.choose(this, null, listOf(getString(R.string.action_delete))) {
+                    triggers.removeAt(i)
+                    render()
+                }
+            }
+        }
+        block(getString(R.string.action_add_trigger), 0) {
+            val types = ActionCatalog.TRIGGERS.map { it.first }
+            GitUi.choose(this, getString(R.string.action_add_trigger), types.map { getString(ActionCatalog.label(it)) }) { pick ->
+                val (type, keys) = ActionCatalog.TRIGGERS[pick]
+                form(getString(ActionCatalog.label(type)), keys) { values ->
+                    triggers.add(LinkedHashMap<String, Any?>().apply {
+                        put("type", type)
+                        putAll(values.filterValues { it.isNotEmpty() })
+                    })
+                    render()
+                }
+            }
+        }
+    }
+
+    /** One text field for each of [keys], with what each may hold as its hint. */
+    private fun form(title: String, keys: List<Pair<String, Int>>, start: Map<*, *> = emptyMap<String, String>(), done: (Map<String, String>) -> Unit) {
+        if (keys.isEmpty()) return done(emptyMap())
+        val fields = keys.map { Triple(getString(it.second), start[it.first]?.toString().orEmpty(), false) }
+        GitUi.ask(this, title, fields, getString(R.string.common_save)) { got ->
+            done(keys.indices.associate { keys[it].first to got[it].trim() })
+        }
+    }
+
+    private fun phoneStep(put: (String, Map<String, String>, String) -> Unit) {
+        val tools = ActionCatalog.TOOLS
+        GitUi.choose(this, getString(R.string.action_step_phone), tools.map { getString(ActionCatalog.label(it.first)) }) { pick ->
+            val (tool, keys) = tools[pick]
+            form(getString(ActionCatalog.label(tool)), keys + ("into" to R.string.action_into_hint)) { values ->
+                put(tool, values.filterKeys { it != "into" }, values["into"].orEmpty())
+            }
+        }
     }
 
     private fun blocks(steps: MutableList<Any?>, depth: Int) {
@@ -179,6 +227,7 @@ class ActionEditorActivity : SettingsPage("Action") {
         val labels = listOf(
             R.string.action_step_ask, R.string.action_step_if, R.string.action_step_repeat, R.string.action_step_while,
             R.string.action_step_wait, R.string.action_step_set, R.string.action_step_run, R.string.action_step_stop,
+            R.string.action_step_phone,
         ).map { getString(it) }
         GitUi.choose(this, getString(R.string.action_add_step), labels) { pick ->
             fun put(vararg pairs: Pair<String, Any?>) {
@@ -193,7 +242,10 @@ class ActionEditorActivity : SettingsPage("Action") {
                 4 -> number(R.string.action_seconds, SECONDS) { put("wait" to it) }
                 5 -> askTwo(R.string.action_variable_hint, "", R.string.action_value_hint, "") { a, b -> put("set" to a.trim(), "to" to b) }
                 6 -> chooseAction { put("run" to it) }
-                else -> put("stop" to true)
+                7 -> put("stop" to true)
+                else -> phoneStep { tool, args, into ->
+                    put("do" to tool, "args" to LinkedHashMap<String, Any?>(args), "into" to into)
+                }
             }
         }
     }
@@ -206,11 +258,10 @@ class ActionEditorActivity : SettingsPage("Action") {
         when {
             "do" in step -> {
                 val args = map(step["args"])
-                if (step["do"] != "ask") return GitUi.toast(this, getString(R.string.action_edit_as_json))
-                ask(getString(R.string.action_request_hint), args["request"]?.toString().orEmpty()) {
-                    args["request"] = it
-                    step["args"] = args
-                }
+                val tool = step["do"].toString()
+                val keys = if (tool == "ask") listOf("request" to R.string.action_request_hint) else ActionCatalog.TOOLS.firstOrNull { it.first == tool }?.second
+                    ?: return GitUi.toast(this, getString(R.string.action_edit_as_json))
+                form(getString(ActionCatalog.label(tool)), keys, args) { values -> change("args", LinkedHashMap<String, Any?>(values)) }
             }
             "if" in step -> editCondition { change("if", it) }
             "while" in step -> editCondition { change("while", it) }
@@ -290,6 +341,7 @@ class ActionEditorActivity : SettingsPage("Action") {
         GitUi.confirm(this, getString(R.string.action_approve), ActionBlocks.outline(action), getString(R.string.action_approve_yes)) {
             store.save(action, approve = true)
             if (renamed) store.delete(original!!)
+            ActionAlarms.sync(this)
             leaving = true
             finish()
         }

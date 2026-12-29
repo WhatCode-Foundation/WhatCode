@@ -16,6 +16,9 @@ interface ActionHost {
 
     fun sleep(millis: Long)
     fun stopped(): Boolean
+
+    /** Asked before each block, with its words; false stops the run. A test run uses this. */
+    fun step(label: String): Boolean = true
 }
 
 /** How one run went, step by step. */
@@ -55,6 +58,7 @@ class ActionRunner(private val host: ActionHost) {
         for (step in steps) {
             if (host.stopped()) throw Halt()
             if (++count > MAX_STEPS) throw Failed("More than $MAX_STEPS steps, so it was stopped.")
+            if (!host.step(ActionBlocks.describe(ActionFormat.stepMap(step)))) throw Halt()
             step(step, chain)
         }
     }
@@ -107,7 +111,10 @@ class ActionRunner(private val host: ActionHost) {
         if (step.tool in COMMAND_TOOLS && step.args.values.any { text -> used(text).any { it in outside } }) {
             throw Failed("Text from outside is never put into a command.")
         }
-        val result = host.perform(step.tool, step.args.mapValues { fill(it.value) })
+        // A request with outside text in it is only answered, never acted on.
+        val tool = if (step.tool == "ask" && step.args.values.any { text -> used(text).any { it in outside } }) "ai" else step.tool
+        val args = step.args.mapValues { fill(it.value) }
+        val result = host.perform(tool, if (tool == "ai" && step.tool == "ask") mapOf("prompt" to args["request"].orEmpty()) else args)
         log.add(step.tool + if (result.isEmpty()) "" else ": " + result.take(MAX_SHOWN))
         step.into?.let {
             values[it] = result
@@ -159,6 +166,6 @@ class ActionRunner(private val host: ActionHost) {
         val COMMAND_TOOLS = setOf("termux")
 
         /** Tools whose results are written by someone else. */
-        val OUTSIDE_TOOLS = setOf("web", "ai", "termux", "read_screen")
+        val OUTSIDE_TOOLS = setOf("web", "ai", "ask", "termux", "read_screen")
     }
 }

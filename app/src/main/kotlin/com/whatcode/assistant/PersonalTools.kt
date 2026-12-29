@@ -3,6 +3,9 @@ package com.whatcode.assistant
 import android.content.Context
 import android.content.Intent
 import com.whatcode.actions.ActionBlocks
+import com.whatcode.actions.ActionAlarms
+import com.whatcode.actions.ActionEngine
+import com.whatcode.actions.ActionTriggers
 import com.whatcode.actions.Actions
 import android.net.Uri
 
@@ -84,15 +87,21 @@ object PersonalTools {
     }
 
     /**
-     * The request to send when [request] names an approved action made only of plain requests, such as a converted
-     * routine; null otherwise.
+     * What a spoken or typed [request] does when it calls an approved action. One made only of plain requests is sent
+     * to the Assistant as those requests; any other is run, and the answer says so. Null when no action is called.
      */
-    fun routineRequest(context: Context, request: String): String? {
-        val words = request.trim().trimEnd('.', '!').removePrefix("run ").removePrefix("Run ")
-        val action = Actions.of(context).approved(words) ?: return null
-        val lines = ActionBlocks.requests(action) ?: return null
-        return "Do these steps, which I saved as \"${action.name}\":\n${lines.joinToString("\n")}"
+    fun calledAction(context: Context, request: String): Called? {
+        val store = Actions.of(context)
+        val action = store.all().firstOrNull { ActionTriggers.said(it, request) && store.approved(it.name) != null } ?: return null
+        val lines = ActionBlocks.requests(action) ?: run {
+            ActionEngine.start(context, action)
+            return Called(null, context.getString(com.whatcode.R.string.action_running, action.name))
+        }
+        return Called("Do these steps, which I saved as \"${action.name}\":\n${lines.joinToString("\n")}", null)
     }
+
+    /** Either a [request] to send on, or what to [say] because the action already runs. */
+    class Called(val request: String?, val say: String?)
 
     /** Opens a saved entry: its app when one is installed, else its website. */
     fun open(context: Context, entry: PersonalStore.Entry): String {
@@ -183,6 +192,7 @@ object PersonalTools {
                 val action = ActionBlocks.fromRoutine(name, steps) ?: throw ToolError("routine_add needs \"steps\".")
                 asked(context.getString(com.whatcode.R.string.personal_ask_routine_add), "${action.name}\n$steps") {
                     Actions.of(context).save(action, approve = true)
+                    ActionAlarms.sync(context)
                     "Saved."
                 }
             }

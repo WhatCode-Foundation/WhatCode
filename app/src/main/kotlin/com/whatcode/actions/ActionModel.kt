@@ -133,6 +133,8 @@ object ActionFormat {
 
     fun write(action: Action): String = Json.write(toMap(action))
 
+    fun stepMap(step: Step): Map<String, kotlin.Any> = write(step)
+
     private fun write(step: Step): Map<String, kotlin.Any> = when (step) {
         is Step.Do -> linkedMapOf<String, kotlin.Any>("do" to step.tool, "args" to step.args).apply { step.into?.let { put("into", it) } }
         is Step.If -> linkedMapOf<String, kotlin.Any>(

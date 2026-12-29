@@ -11,6 +11,7 @@ import android.widget.EditText
 import android.widget.Toast
 import com.whatcode.R
 import com.whatcode.actions.ActionFormat
+import com.whatcode.actions.ActionAlarms
 import com.whatcode.actions.Actions
 import com.whatcode.ui.AppTheme
 import org.json.JSONArray
@@ -129,7 +130,7 @@ class PersonalTransferActivity : Activity() {
                 }
             }
         }
-        Actions.of(this)
+        ActionAlarms.sync(this)
         Reminders.sync(this)
         return added
     }

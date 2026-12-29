@@ -671,7 +671,8 @@ class AssistPanel(private val context: Context, private val host: Host) {
         val wanted = if (saved != null) PersonalTools.appName(context, saved) else name
         val found = wanted?.let { apps(it) }.orEmpty()
         val sites = if (found.isNotEmpty()) emptyList() else saved?.let { listOf(it) } ?: name?.let { PersonalTools.sites(context, it) }.orEmpty()
-        val routine = PersonalTools.routineRequest(context, request)
+        val called = if (found.isEmpty() && sites.isEmpty()) PersonalTools.calledAction(context, request) else null
+        val routine = called?.request
         when {
             sites.size == 1 -> {
                 val site = sites[0]
@@ -679,6 +680,7 @@ class AssistPanel(private val context: Context, private val host: Host) {
                     confirm(context.getString(R.string.asst_phone_open, site.name)) { browse(site) }
                 }
             }
+            called?.say != null -> tell(called.say)
             found.isEmpty() && routine != null -> next(routine, mutableListOf())
             found.isEmpty() -> next(request, mutableListOf())
             found.size > 1 -> choose(found) { go(it) }

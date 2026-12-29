@@ -17,6 +17,9 @@ import android.widget.TextView
 import com.whatcode.R
 import com.whatcode.actions.ActionBlocks
 import com.whatcode.actions.ActionEditorActivity
+import com.whatcode.actions.ActionAlarms
+import com.whatcode.actions.ActionEngine
+import com.whatcode.actions.ActionRunActivity
 import com.whatcode.actions.Actions
 import com.whatcode.git.GitUi
 import com.whatcode.settings.AssistantActivity
@@ -180,13 +183,40 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
     private fun actions(body: LinearLayout) {
         val actions = Actions.of(activity)
         body.put(button(activity.getString(R.string.action_add), true) { ActionEditorActivity.open(activity, null) })
+        ActionAlarms.sync(activity)
+        body.put(button(activity.getString(R.string.action_history)) { history() })
         for (action in actions.all()) {
             val detail = if (actions.approved(action.name) == null) activity.getString(R.string.action_needs_approval) else ActionBlocks.outline(action)
             body.put(card(action.name, detail, { ActionEditorActivity.open(activity, action.name) }, {
-                confirm(action.name) { actions.delete(action.name) }
+                menu(action.name)
             }))
         }
         body.put(words(activity.getString(R.string.personal_hold), 13f, palette.muted))
+    }
+
+    private fun menu(name: String) {
+        val labels = listOf(R.string.action_run, R.string.action_pin, R.string.action_stop, R.string.personal_delete).map { activity.getString(it) }
+        GitUi.choose(activity, name, labels) { pick ->
+            when (pick) {
+                0 -> Actions.of(activity).approved(name)?.let { ActionEngine.start(activity, it) }
+                    ?: GitUi.toast(activity, activity.getString(R.string.action_needs_approval))
+                1 -> ActionRunActivity.pin(activity, name)
+                2 -> ActionEngine.stop(name)
+                else -> confirm(name) {
+                    Actions.of(activity).delete(name)
+                    ActionAlarms.sync(activity)
+                }
+            }
+        }
+    }
+
+    private fun history() {
+        val runs = Actions.of(activity).runs()
+        if (runs.isEmpty()) return GitUi.toast(activity, activity.getString(R.string.action_no_runs))
+        val labels = runs.map { (if (it.ok) "\u2713 " else "\u2717 ") + it.action + " · " + android.text.format.DateUtils.getRelativeTimeSpanString(activity, it.time) }
+        GitUi.choose(activity, activity.getString(R.string.action_history), labels) { i ->
+            GitUi.confirm(activity, runs[i].action, runs[i].log.joinToString("\n"), activity.getString(android.R.string.ok)) {}
+        }
     }
 
     private fun open(action: String) {
