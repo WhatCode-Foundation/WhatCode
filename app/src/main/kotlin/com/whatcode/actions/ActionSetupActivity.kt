@@ -2,6 +2,8 @@ package com.whatcode.actions
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -21,6 +23,12 @@ class ActionSetupActivity : Activity() {
 
     private val asked = HashSet<String>()
 
+    /** The dialog that asks which way is open. */
+    private var choosing = false
+
+    /** Wireless debugging was picked. */
+    private var wireless = false
+
     private val answered = Shizuku.OnRequestPermissionResultListener { _, _ -> next() }
 
     private val action: Action? by lazy {
@@ -31,7 +39,14 @@ class ActionSetupActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Shizuku.addRequestPermissionResultListener(answered)
-        savedInstanceState?.getStringArrayList(STATE)?.let { asked.addAll(it); return }
+        savedInstanceState?.getStringArrayList(STATE)?.let {
+            asked.addAll(it)
+            wireless = savedInstanceState.getBoolean(STATE_WIRELESS)
+            // A dialog does not come back with a new screen.
+            if (savedInstanceState.getBoolean(STATE_CHOOSING)) choose()
+            return
+        }
+        if (intent.getBooleanExtra(EXTRA_CONNECT, false)) return connectShell()
         next()
     }
 
@@ -43,6 +58,8 @@ class ActionSetupActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putStringArrayList(STATE, ArrayList(asked))
+        outState.putBoolean(STATE_WIRELESS, wireless)
+        outState.putBoolean(STATE_CHOOSING, choosing)
     }
 
     /** Back from a page of the system settings. */
@@ -54,6 +71,10 @@ class ActionSetupActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) = next()
 
     private fun next() {
+        if (choosing) return
+        if (wireless) return pair()
+        // Only here to connect: nothing else is asked for.
+        if (intent.getBooleanExtra(EXTRA_CONNECT, false)) return finish()
         val wanted = action ?: return finish()
         val runtime = permissions(wanted).filter { !granted(this, it) }
         if (runtime.isNotEmpty() && asked.add("runtime")) return requestPermissions(runtime.toTypedArray(), 1)
@@ -66,11 +87,57 @@ class ActionSetupActivity : Activity() {
                 if (runCatching { startActivity(page) }.isSuccess) return
             }
         }
-        if (needsShell(wanted) && !ActionShell.ready() && asked.add("shizuku")) {
-            if (ActionShell.running()) return Shizuku.requestPermission(3)
-            if (setUpShizuku(this)) return
-        }
+        if (needsShell(wanted) && !ActionShell.ready(this) && asked.add("shell")) return connectShell()
         done(wanted)
+    }
+
+    private fun connectShell() {
+        when {
+            // Someone who has Shizuku running is only asked to allow WhatCode there.
+            ActionShell.shizukuRunning() -> Shizuku.requestPermission(3)
+            ActionAdb.supported -> choose()
+            else -> if (!setUpShizuku(this)) next()
+        }
+    }
+
+    private fun choose() {
+        choosing = true
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.action_connect)
+            .setMessage(R.string.action_connect_about)
+            .setPositiveButton(R.string.action_use_wireless) { _, _ ->
+                choosing = false
+                wireless = true
+                pair()
+            }
+            .setNeutralButton(R.string.action_use_shizuku) { _, _ ->
+                choosing = false
+                if (!setUpShizuku(this)) next()
+            }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
+            .setOnCancelListener { finish() }
+            .show()
+    }
+
+    /** The code is typed into a notification, so that comes first. */
+    private fun pair() {
+        if (Build.VERSION.SDK_INT < 30) return finish()
+        if (!getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
+            if (Build.VERSION.SDK_INT >= 33 && asked.add("pair_notifications")) {
+                return requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4)
+            }
+            Toast.makeText(this, R.string.action_pair_notifications, Toast.LENGTH_LONG).show()
+            return finish()
+        }
+        ActionPairService.start(this)
+        val developer = Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
+        if (!developer) Toast.makeText(this, R.string.action_pair_developer, Toast.LENGTH_LONG).show()
+        val page = if (developer) Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS else Settings.ACTION_DEVICE_INFO_SETTINGS
+        runCatching { startActivity(Intent(page)) }
+        // A saved action is set up now; one that was only to run has to be run again once paired.
+        val saved = action?.takeIf { !intent.hasExtra(EXTRA_RUN) }
+        wireless = false
+        if (saved != null) done(saved) else finish()
     }
 
     private fun done(wanted: Action) {
@@ -88,7 +155,10 @@ class ActionSetupActivity : Activity() {
     companion object {
         private const val EXTRA_NAME = "name"
         private const val EXTRA_RUN = "run"
+        private const val EXTRA_CONNECT = "connect"
         private const val STATE = "asked"
+        private const val STATE_WIRELESS = "wireless"
+        private const val STATE_CHOOSING = "choosing"
         private val FILES = setOf("file_read", "file_write", "file_append", "file_delete", "file_list")
 
         private fun granted(context: Context, permission: String) =
@@ -139,11 +209,16 @@ class ActionSetupActivity : Activity() {
         }
 
         private fun needed(context: Context, action: Action): Boolean =
-            needsShell(action) && !ActionShell.ready() || permissions(action).any { !granted(context, it) } || pages(context, action).isNotEmpty() ||
+            needsShell(action) && !ActionShell.ready(context) || permissions(action).any { !granted(context, it) } || pages(context, action).isNotEmpty() ||
                 Build.VERSION.SDK_INT >= 29 && needsBackground(action) && !granted(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
 
         private fun open(context: Context, extra: String, value: String) = context.startActivity(
             Intent(context, ActionSetupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(extra, value),
+        )
+
+        /** Only connects Wireless debugging or Shizuku. */
+        fun connect(context: Context) = context.startActivity(
+            Intent(context, ActionSetupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(EXTRA_CONNECT, true),
         )
 
         /** For an action that was just saved. */

@@ -3,7 +3,7 @@ package com.whatcode.actions
 import android.content.Context
 import android.os.PowerManager
 
-/** "app", "notification" and "sms" triggers: looks every few seconds, through Shizuku, for what is new. */
+/** "app", "notification" and "sms" triggers: looks every few seconds, with [ActionShell], for what is new. */
 class ActionShellWatch(private val context: Context) {
 
     @Volatile private var wanted: Set<String> = emptySet()
@@ -22,7 +22,7 @@ class ActionShellWatch(private val context: Context) {
             try {
                 while (!Thread.currentThread().isInterrupted) {
                     // A failed look is tried again with the next one.
-                    if (ActionShell.ready()) runCatching { look() }
+                    if (ActionShell.ready(context)) runCatching { look() }
                     Thread.sleep(EVERY)
                 }
             } catch (_: InterruptedException) {

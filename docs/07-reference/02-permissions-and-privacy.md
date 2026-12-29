@@ -63,4 +63,4 @@ Apart from remote language servers, plain FTP connections and database connectio
 
 ## Actions
 
-Actions you make may use Shizuku (optional, to read and control the screen and to see notifications, text messages and opened apps), phone state and the call log, location, Bluetooth (to know which device connected) and the network state. Each is used only for the triggers and blocks of your approved actions.
+Actions you make may use Wireless debugging or the Shizuku app (optional, with the rights of adb, to read and control the screen and to see notifications, text messages and opened apps; WhatCode then grants itself permission to turn Wireless debugging on again), phone state and the call log, location, Bluetooth (to know which device connected) and the network state. Each is used only for the triggers and blocks of your approved actions.

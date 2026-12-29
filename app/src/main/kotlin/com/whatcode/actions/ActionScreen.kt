@@ -6,7 +6,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 
-/** Reads and controls what is on screen, through Shizuku. Called on a run's thread. */
+/** Reads and controls what is on screen, with [ActionShell]. Called on a run's thread. */
 class ActionScreen(private val context: Context) {
 
     private fun sh(vararg command: String) = ActionShell.run(context, *command)

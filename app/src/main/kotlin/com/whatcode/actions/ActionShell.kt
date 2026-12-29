@@ -19,34 +19,15 @@ class ActionShellService : IActionShell.Stub() {
 
     /** The exit code on the first line, then the output. */
     override fun run(command: Array<String>): String {
-        val process = ProcessBuilder(*command).redirectErrorStream(true).start()
-        val watchdog = Thread {
-            if (!runCatching { process.waitFor(TIMEOUT, TimeUnit.SECONDS) }.getOrDefault(true)) process.destroyForcibly()
-        }.apply { start() }
-        val output = StringBuilder()
-        process.inputStream.bufferedReader().use { reader ->
-            val buffer = CharArray(8_192)
-            while (true) {
-                val size = reader.read(buffer)
-                if (size < 0) break
-                // Read to the end, but keep only what fits through to the app.
-                if (output.length < MAX_CHARS) output.append(buffer, 0, minOf(size, MAX_CHARS - output.length))
-            }
-        }
-        val code = process.waitFor()
-        watchdog.interrupt()
+        val (code, output) = ActionCommand.run(command)
         return "$code\n$output"
-    }
-
-    private companion object {
-        const val TIMEOUT = 30L
-        const val MAX_CHARS = 200_000
     }
 }
 
 /**
- * The optional way to control the screen and to notice notifications, messages and opened apps: through the Shizuku
- * app, so that WhatCode itself declares none of the permissions that get an installation blocked.
+ * The way to control the screen and to notice notifications, messages and opened apps with the rights of adb, so that
+ * WhatCode itself declares none of the permissions that get an installation blocked. Its own pairing with Wireless
+ * debugging ([ActionAdb]) comes first, the Shizuku app second.
  */
 object ActionShell {
 
@@ -66,19 +47,34 @@ object ActionShell {
         }
     }
 
-    fun running(): Boolean = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+    fun shizukuRunning(): Boolean = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
 
-    fun ready(): Boolean =
-        running() && runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }.getOrDefault(false)
+    private fun shizukuReady(): Boolean =
+        shizukuRunning() && runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }.getOrDefault(false)
+
+    /** Cheap enough for the main thread: a paired helper is only started when something runs. */
+    fun ready(context: Context): Boolean = ActionAdb.paired(context) || shizukuReady()
 
     /** Blocks; never call it on the main thread. */
     @Synchronized
     fun run(context: Context, vararg command: String): String {
-        check(ready()) { "This needs Shizuku: start it and allow WhatCode." }
+        if (ActionAdb.paired(context)) {
+            val helper = runCatching { ActionAdb.ensure(context) }
+            if (helper.isSuccess) {
+                val reply = ActionAdb.run(context, command.toList())
+                return checked(reply.code.toString(), reply.output)
+            }
+            // Shizuku only when the helper could not be started, so that nothing runs twice.
+            if (!shizukuReady()) throw helper.exceptionOrNull()!!
+        }
+        check(shizukuReady()) { "Connect Wireless debugging or Shizuku for actions first." }
         val service = shell?.takeIf { it.asBinder().pingBinder() } ?: bind(context)
         val answer = service.run(arrayOf(*command))
-        val output = answer.substringAfter('\n')
-        check(answer.substringBefore('\n') == "0") { output.trim().take(300).ifEmpty { "The command failed." } }
+        return checked(answer.substringBefore('\n'), answer.substringAfter('\n'))
+    }
+
+    private fun checked(code: String, output: String): String {
+        check(code == "0") { output.trim().take(300).ifEmpty { "The command failed." } }
         return output
     }
 

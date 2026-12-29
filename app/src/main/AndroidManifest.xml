@@ -50,6 +50,11 @@
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
+    <!--
+      Only granted by WhatCode's own helper after the person has paired it with Wireless debugging: turns that on again
+      after a restart.
+    -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
@@ -305,6 +310,14 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Waits for the battery, charging, Wi-Fi, Bluetooth, headphone, unlock and location events that start actions the person made" />
+        </service>
+        <service
+            android:name=".actions.ActionPairService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Waits for the pairing code of Wireless debugging while the person is in the system settings" />
         </service>
         <activity
             android:name=".actions.ActionSetupActivity"

@@ -177,7 +177,23 @@
     <string name="action_retries">Retries</string>
     <string name="action_with_hint">Values to pass: a=1; b={x}</string>
     <string name="action_answer">Answer</string>
-    <string name="action_need_shizuku">This action needs Shizuku. Install it, start it, then allow WhatCode.</string>
-    <string name="action_set_up_shizuku">Set up Shizuku</string>
-    <string name="action_shizuku_about">Some of your actions tap or read the screen, or wait for a notification, a message or an opened app. Those work through the free Shizuku app.</string>
+    <string name="action_need_shizuku">Install Shizuku, start it, then allow WhatCode.</string>
+    <string name="action_connect">Connect screen control</string>
+    <string name="action_connect_about">Tapping and reading the screen, and waiting for a notification, a message or an opened app, need more access. Pair with Wireless debugging (Android 11 and later), or use the free Shizuku app.</string>
+    <string name="action_use_wireless">Wireless debugging</string>
+    <string name="action_use_shizuku">Shizuku</string>
+    <string name="action_disconnect">Disconnect Wireless debugging</string>
+    <string name="action_disconnect_about">Stops the helper. To remove the pairing from the phone too, remove WhatCode under Wireless debugging.</string>
+    <string name="action_disconnected">Disconnected</string>
+    <string name="action_pair_title">Pair with Wireless debugging</string>
+    <string name="action_pair_open">In Developer options, turn on USB debugging and Wireless debugging, then tap \"Pair device with pairing code\".</string>
+    <string name="action_pair_code">Enter the pairing code shown on screen.</string>
+    <string name="action_pair_code_hint">6-digit code</string>
+    <string name="action_pair_enter">Enter code</string>
+    <string name="action_pair_cancel">Cancel</string>
+    <string name="action_pairing">Pairing…</string>
+    <string name="action_paired">Paired. Actions can now use the screen and their triggers.</string>
+    <string name="action_pair_failed">Pairing failed. Open the pairing dialog again and enter the new code.</string>
+    <string name="action_pair_notifications">Allow notifications for WhatCode: the pairing code is typed into one.</string>
+    <string name="action_pair_developer">Turn on Developer options first: tap the build number seven times.</string>
 </resources>

@@ -72,6 +72,8 @@ android {
     sourceSets.getByName("main").assets.directories.add(helpDir.absolutePath)
 
     packaging {
+        // Each Bouncy Castle jar has its own copy.
+        resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
         jniLibs {
             useLegacyPackaging = true
         }
@@ -116,7 +118,10 @@ dependencies {
     // The wake phrase, heard on the phone itself (Vosk, which calls its native library through JNA).
     implementation("com.alphacephei:vosk-android:0.3.75@aar")
     implementation("net.java.dev.jna:jna:5.18.1@aar")
-    // Actions can control the screen through the optional Shizuku app.
+    // Actions pair with the phone's Wireless debugging: TLS with exported keying material, and a certificate.
+    implementation("org.bouncycastle:bctls-jdk18on:1.80.2")
+    implementation("org.bouncycastle:bcpkix-jdk18on:1.80.2")
+    // The optional Shizuku app is the other way.
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     // Unit tests in app/src/test (./gradlew test).
