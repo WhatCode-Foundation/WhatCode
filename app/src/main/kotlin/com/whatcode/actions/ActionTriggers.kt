@@ -28,6 +28,18 @@ object ActionTriggers {
         return null
     }
 
+    /** The moment of an "at" trigger, "yyyy-MM-dd HH:mm" on the clock of the phone. */
+    fun moment(at: String): Long? = runCatching {
+        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { isLenient = false }.parse(at.trim())?.time
+    }.getOrNull()
+
+    /**
+     * Whether the phone is at a place now. [was] is what was known before. Leaving takes a margin, so that a shaky
+     * position does not go in and out again and again.
+     */
+    fun inside(was: Boolean?, distance: Float, radius: Float, accuracy: Float): Boolean =
+        distance <= radius || was == true && distance <= radius + minOf(accuracy, radius)
+
     private fun plain(words: String) = words.trim().trimEnd('.', '!', '?').lowercase()
 
     /** Whether [said] calls [action]: one of its phrases, or "run" and its name. */
@@ -53,7 +65,10 @@ object ActionTriggers {
                 val above = want("above").toIntOrNull()
                 below != null && before >= below && level < below || above != null && before <= above && level > above
             }
-            "charging", "wifi" -> want("state") == event["state"]
+            "charging", "wifi", "headphones" -> want("state") == event["state"]
+            "unlock", "boot" -> true
+            "call" -> holds("from", event["from"].orEmpty())
+            "sms" -> holds("from", event["from"].orEmpty()) && holds("contains", event["text"].orEmpty())
             "bluetooth" -> want("state") == event["state"] && holds("name", event["name"].orEmpty())
             // One with neither would run for every notification of the phone.
             "notification" -> (want("app") + want("contains")).isNotEmpty() && holds("app", event["app"].orEmpty()) &&

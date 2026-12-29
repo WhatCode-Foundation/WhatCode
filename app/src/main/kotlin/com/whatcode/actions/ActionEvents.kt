@@ -42,6 +42,7 @@ class ActionListenerService : Service() {
 
     private var level = -1
     private var wifi: Boolean? = null
+    private val watch by lazy { ActionWatch(this) }
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -55,6 +56,7 @@ class ActionListenerService : Service() {
                 }
                 Intent.ACTION_POWER_CONNECTED -> ActionSignals.send(context, "charging", mapOf("state" to "on"))
                 Intent.ACTION_POWER_DISCONNECTED -> ActionSignals.send(context, "charging", mapOf("state" to "off"))
+                Intent.ACTION_USER_PRESENT -> ActionSignals.send(context, "unlock", emptyMap())
                 BluetoothDevice.ACTION_ACL_CONNECTED -> bluetooth(context, intent, "connected")
                 BluetoothDevice.ACTION_ACL_DISCONNECTED -> bluetooth(context, intent, "disconnected")
             }
@@ -85,15 +87,10 @@ class ActionListenerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        val note = Notification.Builder(this, ActionPhone.channel(this))
-            .setSmallIcon(android.R.drawable.ic_popup_sync)
-            .setContentTitle(getString(R.string.action_listening))
-            .setOngoing(true)
-            .build()
-        if (Build.VERSION.SDK_INT >= 34) startForeground(ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        else startForeground(ID, note)
+        foreground(false)
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_BATTERY_CHANGED)
+            addAction(Intent.ACTION_USER_PRESENT)
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_POWER_DISCONNECTED)
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
@@ -109,9 +106,30 @@ class ActionListenerService : Service() {
         )
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val store = Actions.of(this)
+        val located = store.all().any { action -> store.approved(action.name) != null && action.triggers.any { it.type == "location" } }
+        foreground(located)
+        watch.start()
+        watch.locate(located)
+        return START_STICKY
+    }
+
+    private fun foreground(located: Boolean) {
+        val note = Notification.Builder(this, ActionPhone.channel(this))
+            .setSmallIcon(android.R.drawable.ic_popup_sync)
+            .setContentTitle(getString(R.string.action_listening))
+            .setOngoing(true)
+            .build()
+        if (Build.VERSION.SDK_INT < 34) return startForeground(ID, note)
+        val plain = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        // Android refuses the location type while the permission for it is missing.
+        val typed = located && runCatching { startForeground(ID, note, plain or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) }.isSuccess
+        if (!typed) startForeground(ID, note, plain)
+    }
 
     override fun onDestroy() {
+        watch.stop()
         runCatching { unregisterReceiver(receiver) }
         runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networks) }
         super.onDestroy()
@@ -119,7 +137,7 @@ class ActionListenerService : Service() {
 
     companion object {
         private const val ID = 7431
-        private val LISTENED = setOf("battery", "charging", "wifi", "bluetooth")
+        private val LISTENED = setOf("battery", "charging", "wifi", "bluetooth", "headphones", "location", "unlock")
 
         /** Runs the service exactly while an approved action needs it. */
         fun sync(context: Context) {

@@ -23,6 +23,7 @@ import com.whatcode.actions.ActionEngine
 import com.whatcode.actions.ActionFormat
 import com.whatcode.actions.ActionIdeas
 import com.whatcode.actions.ActionRunActivity
+import com.whatcode.actions.ActionSetupActivity
 import com.whatcode.actions.Actions
 import com.whatcode.git.GitUi
 import com.whatcode.settings.AssistantActivity
@@ -220,7 +221,7 @@ class AssistantSection(private val activity: Activity, private val onMenu: () ->
         val labels = listOf(R.string.action_run, R.string.action_pin, R.string.action_stop, R.string.action_share, R.string.personal_delete).map { activity.getString(it) }
         GitUi.choose(activity, name, labels) { pick ->
             when (pick) {
-                0 -> Actions.of(activity).approved(name)?.let { ActionEngine.start(activity, it) }
+                0 -> Actions.of(activity).approved(name)?.let { ActionSetupActivity.run(activity, it) }
                     ?: GitUi.toast(activity, activity.getString(R.string.action_needs_approval))
                 1 -> ActionRunActivity.pin(activity, name)
                 2 -> ActionEngine.stop(name)

@@ -8,6 +8,7 @@ import com.whatcode.actions.ActionFormat
 import com.whatcode.actions.ActionIdeas
 import com.whatcode.actions.ActionAlarms
 import com.whatcode.actions.ActionEngine
+import com.whatcode.actions.ActionSetupActivity
 import com.whatcode.actions.ActionTriggers
 import com.whatcode.actions.Actions
 import android.net.Uri
@@ -215,7 +216,7 @@ object PersonalTools {
                     if (ActionEngine.running(action.name)) {
                         "Not started: an action with this name is already running."
                     } else {
-                        ActionEngine.start(context, action)
+                        ActionSetupActivity.run(context, action)
                         "Started. It runs in the background and its result does not come back here."
                     }
                 }
@@ -230,6 +231,7 @@ object PersonalTools {
                 asked(context.getString(title), ActionBlocks.preview(action)) {
                     Actions.of(context).save(action, approve = true)
                     ActionAlarms.sync(context)
+                    ActionSetupActivity.saved(context, action)
                     "Saved."
                 }
             }
@@ -240,6 +242,7 @@ object PersonalTools {
                 asked(context.getString(com.whatcode.R.string.personal_ask_routine_add), ActionBlocks.preview(action)) {
                     Actions.of(context).save(action, approve = true)
                     ActionAlarms.sync(context)
+                    ActionSetupActivity.saved(context, action)
                     "Saved."
                 }
             }

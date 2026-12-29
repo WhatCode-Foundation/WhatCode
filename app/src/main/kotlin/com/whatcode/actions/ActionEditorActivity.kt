@@ -247,7 +247,12 @@ class ActionEditorActivity : SettingsPage("Action") {
                     block(getString(R.string.action_else), depth, null)
                     blocks(list(step, "else"), depth + 1)
                 }
-                "repeat" in step || "while" in step -> blocks(list(step, "steps"), depth + 1)
+                "repeat" in step || "while" in step || "each" in step -> blocks(list(step, "steps"), depth + 1)
+                "try" in step -> {
+                    blocks(list(step, "try"), depth + 1)
+                    block(getString(R.string.action_if_fails), depth, null)
+                    blocks(list(step, "catch"), depth + 1)
+                }
             }
         }
         block(getString(R.string.action_add_step), depth) { addStep(steps) }
@@ -283,7 +288,8 @@ class ActionEditorActivity : SettingsPage("Action") {
         val labels = listOf(
             R.string.action_step_ask, R.string.action_step_if, R.string.action_step_repeat, R.string.action_step_while,
             R.string.action_step_wait, R.string.action_step_set, R.string.action_step_run, R.string.action_step_stop,
-            R.string.action_step_phone,
+            R.string.action_step_phone, R.string.action_step_calc, R.string.action_step_each, R.string.action_step_try,
+            R.string.action_step_return, R.string.action_step_break, R.string.action_step_continue,
         ).map { getString(it) }
         GitUi.choose(this, getString(R.string.action_add_step), labels) { pick ->
             fun put(vararg pairs: Pair<String, Any?>) {
@@ -297,11 +303,19 @@ class ActionEditorActivity : SettingsPage("Action") {
                 3 -> editCondition(null) { put("while" to it, "steps" to mutableListOf<Any?>()) }
                 4 -> number(R.string.action_seconds, SECONDS) { put("wait" to it) }
                 5 -> askTwo(R.string.action_variable_hint, "", R.string.action_value_hint, "") { a, b -> put("set" to a.trim(), "to" to b) }
-                6 -> chooseAction { put("run" to it) }
+                6 -> chooseAction { name -> askRun(emptyMap<String, Any?>(), "") { with, into -> put("run" to name, "with" to with, "into" to into) } }
                 7 -> put("stop" to true)
-                else -> phoneStep { tool, args, into ->
+                8 -> phoneStep { tool, args, into ->
                     put("do" to tool, "args" to LinkedHashMap<String, Any?>(args), "into" to into)
                 }
+                9 -> askTwo(R.string.action_variable_hint, "", R.string.action_calc_hint, "") { a, b -> put("calc" to a.trim(), "is" to b) }
+                10 -> askTwo(R.string.action_list_hint, "", R.string.action_item_hint, "item") { a, b ->
+                    put("each" to a, "as" to b.trim(), "steps" to mutableListOf<Any?>())
+                }
+                11 -> number(R.string.action_retries, RETRIES) { put("try" to mutableListOf<Any?>(), "catch" to mutableListOf<Any?>(), "retries" to it) }
+                12 -> ask(getString(R.string.action_value_hint), "") { put("return" to it) }
+                13 -> put("break" to true)
+                else -> put("continue" to true)
             }
         }
     }
@@ -317,7 +331,11 @@ class ActionEditorActivity : SettingsPage("Action") {
                 val tool = step["do"].toString()
                 val keys = if (tool == "ask") listOf("request" to R.string.action_request_hint) else ActionCatalog.TOOLS.firstOrNull { it.first == tool }?.second
                     ?: return GitUi.toast(this, getString(R.string.action_edit_as_json))
-                form(getString(ActionCatalog.label(tool)), keys, args) { values -> change("args", LinkedHashMap<String, Any?>(values)) }
+                val old = LinkedHashMap<String, Any?>(args).apply { put("into", step["into"]?.toString().orEmpty()) }
+                form(getString(ActionCatalog.label(tool)), keys + ("into" to R.string.action_into_hint), old) { values ->
+                    step["into"] = values["into"].orEmpty()
+                    change("args", LinkedHashMap<String, Any?>(values.filterKeys { it != "into" }))
+                }
             }
             "if" in step -> editCondition(step["if"]) { change("if", it) }
             "while" in step -> editCondition(step["while"]) { change("while", it) }
@@ -327,7 +345,23 @@ class ActionEditorActivity : SettingsPage("Action") {
                 step["set"] = a.trim()
                 change("to", b)
             }
-            "run" in step -> chooseAction { change("run", it) }
+            "run" in step -> chooseAction { name ->
+                askRun(map(step["with"] ?: emptyMap<String, Any?>()), step["into"]?.toString().orEmpty()) { with, into ->
+                    step["run"] = name
+                    step["with"] = with
+                    change("into", into)
+                }
+            }
+            "calc" in step -> askTwo(R.string.action_variable_hint, step["calc"]?.toString().orEmpty(), R.string.action_calc_hint, step["is"]?.toString().orEmpty()) { a, b ->
+                step["calc"] = a.trim()
+                change("is", b)
+            }
+            "each" in step -> askTwo(R.string.action_list_hint, step["each"]?.toString().orEmpty(), R.string.action_item_hint, step["as"]?.toString().orEmpty()) { a, b ->
+                step["each"] = a
+                change("as", b.trim())
+            }
+            "try" in step -> number(R.string.action_retries, RETRIES) { change("retries", it) }
+            "return" in step -> ask(getString(R.string.action_value_hint), step["return"]?.toString().orEmpty()) { step["return"] = it }
         }
     }
 
@@ -445,6 +479,16 @@ class ActionEditorActivity : SettingsPage("Action") {
         }
     }
 
+    /** The values passed to another action, written as "a=1; b={x}", and where its result goes. */
+    private fun askRun(with: Map<*, *>, into: String, done: (LinkedHashMap<String, Any?>, String) -> Unit) {
+        val written = with.entries.joinToString("; ") { "${it.key}=${it.value}" }
+        askTwo(R.string.action_with_hint, written, R.string.action_into_hint, into) { values, result ->
+            val passed = LinkedHashMap<String, Any?>()
+            values.split(';').filter { '=' in it }.forEach { passed[it.substringBefore('=').trim()] = it.substringAfter('=').trim() }
+            done(passed, result.trim())
+        }
+    }
+
     private fun describe() {
         if (!takeJson()) return
         GitUi.ask(this, getString(R.string.action_describe), listOf(Triple(getString(R.string.action_describe_hint), "", false)), getString(R.string.common_save), multiline = true) {
@@ -484,11 +528,6 @@ class ActionEditorActivity : SettingsPage("Action") {
         })
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        ActionAlarms.sync(this)
-        finish()
-    }
-
     private fun save() {
         if (!takeJson()) return
         val action = try {
@@ -507,9 +546,8 @@ class ActionEditorActivity : SettingsPage("Action") {
             if (renamed) store.delete(original!!)
             ActionAlarms.sync(this)
             leaving = true
-            if (action.triggers.any { it.type == "bluetooth" } && !ActionListenerService.bluetoothAllowed(this)) {
-                requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 1)
-            } else finish()
+            ActionSetupActivity.saved(this, action)
+            finish()
         }
     }
 
@@ -518,6 +556,7 @@ class ActionEditorActivity : SettingsPage("Action") {
         private const val EXTRA_TEMPLATE = "template"
         private const val STATE_DRAFT = "draft"
         private const val STATE_JSON = "json"
+        private val RETRIES = listOf("0", "1", "2", "3")
         private val TIMES = listOf("2", "3", "5", "10")
         private val SECONDS = listOf("1", "5", "30", "60", "300")
 

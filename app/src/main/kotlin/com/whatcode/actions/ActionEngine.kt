@@ -32,6 +32,12 @@ object ActionEngine {
         val now = System.currentTimeMillis()
         if (now - (last[key] ?: 0L) < TweakSettings(context)[Tweaks.ACTION_COOLDOWN] * 1000L) return
         last[key] = now
+        startTriggered(context, action, given)
+    }
+
+    /** A run that a trigger set off; a one-time action is deleted as it starts. */
+    fun startTriggered(context: Context, action: Action, given: Map<String, String> = emptyMap()) {
+        if (action.once) Actions.of(context).delete(action.name)
         start(context, action, given)
     }
 

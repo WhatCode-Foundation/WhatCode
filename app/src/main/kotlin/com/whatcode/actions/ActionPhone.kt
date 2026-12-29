@@ -57,6 +57,25 @@ class ActionPhone(
             "press" -> "".also { screen().press(arg("button")) }
             "web" -> Web.fetch(Web.address(arg("url")).toString()) { halted() }.take(MAX_RESULT)
             "termux" -> termux(arg("command"))
+            "input" -> ActionPrompt.askText(context, arg("question"), emptyList(), halted) ?: error("Nothing was answered.")
+            "choose" -> {
+                val choices = arg("options").split('\n', ',').map { it.trim().trim('[', ']', '"') }.filter { it.isNotEmpty() }
+                ActionPrompt.askText(context, arg("question"), choices, halted) ?: error("Nothing was picked.")
+            }
+            "confirm" -> if (ActionPrompt.ask(context, arg("question"), "", halted)) "yes" else "no"
+            "scroll" -> "".also { screen().scroll(arg("direction")) }
+            "swipe" -> "".also { screen().swipe(arg("direction")) }
+            "long_press" -> "".also { screen().longPress(arg("text")) }
+            "volume" -> "".also { ActionDevice.volume(context, arg("level"), args["stream"].orEmpty()) }
+            "flashlight" -> "".also { ActionDevice.flashlight(context, args["state"].orEmpty()) }
+            "brightness" -> "".also { ActionDevice.brightness(context, arg("level")) }
+            "file_read" -> ActionDevice.read(context, arg("path"))
+            "file_write" -> "".also { ActionDevice.write(context, arg("path"), args["text"].orEmpty(), append = false) }
+            "file_append" -> "".also { ActionDevice.write(context, arg("path"), args["text"].orEmpty(), append = true) }
+            "file_delete" -> "".also { ActionDevice.delete(context, arg("path")) }
+            "file_list" -> ActionDevice.list(context, arg("path"))
+            "clipboard" -> ActionDevice.clipboard(context, halted)
+            "http" -> ActionDevice.http(arg("url"), args["method"].orEmpty(), args["body"].orEmpty(), args["type"].orEmpty()).take(MAX_RESULT)
             else -> error("There is no step called $tool.")
         }
     }

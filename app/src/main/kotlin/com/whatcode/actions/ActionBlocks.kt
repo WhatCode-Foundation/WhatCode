@@ -29,6 +29,8 @@ object ActionBlocks {
                 is Step.If -> step.branches.any { within(it.second) } || within(step.otherwise)
                 is Step.Repeat -> within(step.steps)
                 is Step.While -> within(step.steps)
+                is Step.Each -> within(step.steps)
+                is Step.Try -> within(step.steps) || within(step.failed)
                 else -> false
             }
         }
@@ -59,7 +61,15 @@ object ActionBlocks {
         "while" in step -> "While ${condition(step["while"])}"
         "wait" in step -> "Wait ${step["wait"]} seconds"
         "set" in step -> "Set ${step["set"]} to ${step["to"].orEmpty()}"
-        "run" in step -> "Run \"${step["run"]}\""
+        "run" in step -> "Run \"${step["run"]}\"" +
+            (step["with"] as? Map<*, *>)?.entries?.joinToString(prefix = " with ") { "${it.key}=${it.value}" }.orEmpty() +
+            step["into"]?.let { " → $it" }.orEmpty()
+        "calc" in step -> "Calculate ${step["calc"]} = ${step["is"].orEmpty()}"
+        "each" in step -> "For each ${step["as"].orEmpty()} in ${step["each"]}"
+        "try" in step -> "Try" + step["retries"]?.let { ", retrying $it times" }.orEmpty()
+        "return" in step -> "Return ${step["return"]}"
+        "break" in step -> "Leave the loop"
+        "continue" in step -> "Next turn of the loop"
         else -> "Stop"
     }
 
@@ -82,6 +92,7 @@ object ActionBlocks {
         }
         val whenRun = when {
             temporary -> "Runs once, now. It is not saved."
+            action.once -> "Runs one time, then deletes itself. Starts on:\n$starts"
             starts.isEmpty() -> "Starts only when you run it."
             else -> "Starts on:\n$starts"
         }
@@ -106,6 +117,12 @@ object ActionBlocks {
                     walk(otherwise, depth + 1)
                 }
                 walk((step["steps"] as? List<*>).orEmpty(), depth + 1)
+                walk((step["try"] as? List<*>).orEmpty(), depth + 1)
+                val failed = (step["catch"] as? List<*>).orEmpty()
+                if (failed.isNotEmpty()) {
+                    out.append(pad).append("If it fails\n")
+                    walk(failed, depth + 1)
+                }
             }
         }
         walk(ActionFormat.toMap(action)["steps"] as List<*>, 0)

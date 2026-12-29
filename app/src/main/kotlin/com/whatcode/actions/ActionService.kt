@@ -51,9 +51,20 @@ object ActionAlarms {
         val now = System.currentTimeMillis()
         for (action in store.all()) {
             if (store.approved(action.name) == null) continue
-            val at = action.triggers.filter { it.type == "time" }
-                .mapNotNull { ActionTriggers.nextTime(it.args["at"].orEmpty(), it.args["days"].orEmpty(), now) }
-                .minOrNull() ?: continue
+            // A one-time action whose moment passed while the phone was off runs now.
+            val missed = action.once && action.triggers.any { it.type == "at" && ActionTriggers.moment(it.args["at"].orEmpty())?.let { t -> t <= now } == true }
+            if (missed) {
+                ActionEngine.startTriggered(app, action)
+                continue
+            }
+            val at = action.triggers.mapNotNull {
+                when (it.type) {
+                    "time" -> ActionTriggers.nextTime(it.args["at"].orEmpty(), it.args["days"].orEmpty(), now)
+                    "at" -> ActionTriggers.moment(it.args["at"].orEmpty())?.takeIf { t -> t > now }
+                    "sun" -> ActionSun.next(it.args, now)
+                    else -> null
+                }
+            }.minOrNull() ?: continue
             val pending = intent(app, action.name)
             if (android.os.Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
@@ -73,8 +84,15 @@ class ActionReceiver : BroadcastReceiver() {
         when (intent.action) {
             STOP -> ActionEngine.stop(name)
             ANSWER -> ActionPrompt.answer(intent.getIntExtra(ID, 0), intent.getBooleanExtra(YES, false))
+            REPLY -> ActionPrompt.reply(
+                intent.getIntExtra(ID, 0), android.app.RemoteInput.getResultsFromIntent(intent)?.getCharSequence(TEXT)?.toString().orEmpty(),
+            )
+            Intent.ACTION_BOOT_COMPLETED -> {
+                ActionSignals.send(context, "boot", emptyMap())
+                ActionAlarms.sync(context)
+            }
             TIME -> {
-                Actions.of(context).approved(name)?.let { ActionEngine.start(context, it) }
+                Actions.of(context).approved(name)?.let { ActionEngine.startTriggered(context, it) }
                 ActionAlarms.sync(context)
             }
             else -> ActionAlarms.sync(context)
@@ -88,5 +106,7 @@ class ActionReceiver : BroadcastReceiver() {
         const val ANSWER = "com.whatcode.action.ANSWER"
         const val STOP = "com.whatcode.action.STOP"
         const val TIME = "com.whatcode.action.TIME"
+        const val REPLY = "com.whatcode.action.REPLY"
+        const val TEXT = "text"
     }
 }

@@ -4,9 +4,9 @@ import com.whatcode.lsp.Json
 import java.security.MessageDigest
 
 /** An action the person built: what starts it and what it does. No Android here (unit tested). */
-data class Action(val name: String, val triggers: List<Trigger>, val steps: List<Step>)
+data class Action(val name: String, val triggers: List<Trigger>, val steps: List<Step>, val once: Boolean = false)
 
-/** [type] is phrase, button, time, battery, charging, wifi, bluetooth, notification or app. */
+/** [type] is one of [ActionFormat.TRIGGERS]. */
 data class Trigger(val type: String, val args: Map<String, String> = emptyMap())
 
 sealed class Step {
@@ -19,7 +19,15 @@ sealed class Step {
     data class While(val condition: Condition, val steps: List<Step>) : Step()
     data class Wait(val seconds: String) : Step()
     data class Set(val name: String, val value: String) : Step()
-    data class Run(val action: String) : Step()
+    data class Run(val action: String, val args: Map<String, String> = emptyMap(), val into: String? = null) : Step()
+    data class Calc(val name: String, val expression: String) : Step()
+    data class Each(val list: String, val name: String, val steps: List<Step>) : Step()
+
+    /** [steps] are tried, again up to [retries] times; [failed] runs when the last try fails too. */
+    data class Try(val steps: List<Step>, val failed: List<Step>, val retries: String) : Step()
+    data class Return(val value: String) : Step()
+    object Break : Step()
+    object Continue : Step()
     object Stop : Step()
 }
 
@@ -38,7 +46,7 @@ object ActionFormat {
     class Invalid(message: String) : Exception(message)
 
     val OPERATORS = listOf("=", "!=", "<", "<=", ">", ">=", "contains", "starts", "ends", "empty")
-    val TRIGGERS = listOf("phrase", "button", "time", "battery", "charging", "wifi", "bluetooth", "notification", "app")
+    val TRIGGERS = listOf("phrase", "button", "time", "battery", "charging", "wifi", "bluetooth", "notification", "app", "at", "sun", "unlock", "boot", "headphones", "location", "call", "sms")
     const val MAX_NAME = 60
     private const val MAX_NESTING = 12
 
@@ -61,7 +69,7 @@ object ActionFormat {
             if (type !in TRIGGERS) throw Invalid("A trigger is one of: ${TRIGGERS.joinToString()}.")
             Trigger(type, strings(trigger - "type"))
         }
-        return Action(name, triggers, steps(map["steps"], 0))
+        return Action(name, triggers, steps(map["steps"], 0), text(map["once"]) == "true")
     }
 
     private fun steps(value: kotlin.Any?, depth: Int): List<Step> {
@@ -88,9 +96,18 @@ object ActionFormat {
             "while" in map -> Step.While(condition(map["while"], 0), steps(map["steps"], depth + 1))
             "wait" in map -> Step.Wait(text(map["wait"]))
             "set" in map -> Step.Set(text(map["set"]), text(map["to"]))
-            "run" in map -> Step.Run(text(map["run"]))
+            "run" in map -> Step.Run(
+                text(map["run"]), strings(map["with"] as? Map<*, *> ?: emptyMap<String, String>()),
+                text(map["into"]).ifEmpty { null },
+            )
+            "calc" in map -> Step.Calc(text(map["calc"]), text(map["is"]))
+            "each" in map -> Step.Each(text(map["each"]), text(map["as"]).ifEmpty { "item" }, steps(map["steps"], depth + 1))
+            "try" in map -> Step.Try(steps(map["try"], depth + 1), steps(map["catch"], depth + 1), text(map["retries"]))
+            "return" in map -> Step.Return(text(map["return"]))
+            "break" in map -> Step.Break
+            "continue" in map -> Step.Continue
             "stop" in map -> Step.Stop
-            else -> throw Invalid("A step has one of: do, if, repeat, while, wait, set, run, stop.")
+            else -> throw Invalid("A step has one of: do, if, repeat, while, wait, set, run, calc, each, try, return, break, continue, stop.")
         }
     }
 
@@ -125,11 +142,11 @@ object ActionFormat {
 
     private fun strings(map: Map<*, *>): Map<String, String> = map.entries.associate { it.key.toString() to text(it.value) }
 
-    fun toMap(action: Action): Map<String, kotlin.Any> = linkedMapOf(
+    fun toMap(action: Action): Map<String, kotlin.Any> = linkedMapOf<String, kotlin.Any>(
         "name" to action.name,
         "triggers" to action.triggers.map { linkedMapOf<String, kotlin.Any>("type" to it.type).apply { putAll(it.args) } },
         "steps" to action.steps.map(::write),
-    )
+    ).apply { if (action.once) put("once", true) }
 
     fun write(action: Action): String = Json.write(toMap(action))
 
@@ -147,7 +164,18 @@ object ActionFormat {
         is Step.While -> linkedMapOf("while" to write(step.condition), "steps" to step.steps.map(::write))
         is Step.Wait -> mapOf("wait" to step.seconds)
         is Step.Set -> linkedMapOf("set" to step.name, "to" to step.value)
-        is Step.Run -> mapOf("run" to step.action)
+        is Step.Run -> linkedMapOf<String, kotlin.Any>("run" to step.action).apply {
+            if (step.args.isNotEmpty()) put("with", step.args)
+            step.into?.let { put("into", it) }
+        }
+        is Step.Calc -> linkedMapOf("calc" to step.name, "is" to step.expression)
+        is Step.Each -> linkedMapOf("each" to step.list, "as" to step.name, "steps" to step.steps.map(::write))
+        is Step.Try -> linkedMapOf<String, kotlin.Any>("try" to step.steps.map(::write), "catch" to step.failed.map(::write)).apply {
+            if (step.retries.isNotEmpty()) put("retries", step.retries)
+        }
+        is Step.Return -> mapOf("return" to step.value)
+        Step.Break -> mapOf("break" to true)
+        Step.Continue -> mapOf("continue" to true)
         Step.Stop -> mapOf("stop" to true)
     }
 

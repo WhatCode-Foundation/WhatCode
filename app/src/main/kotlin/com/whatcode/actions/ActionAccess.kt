@@ -1,6 +1,8 @@
 package com.whatcode.actions
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.graphics.Path
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -69,6 +71,36 @@ class ActionAccess : AccessibilityService() {
         else AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
         val list = find { it.isScrollable } ?: error("Nothing on screen scrolls.")
         if (!list.performAction(action)) error("It cannot scroll further.")
+    }
+
+    fun longPress(words: String) {
+        var node: AccessibilityNodeInfo? = find { says(it).equals(words, ignoreCase = true) }
+            ?: find { says(it).contains(words, ignoreCase = true) }
+            ?: error("Nothing on screen says \"$words\".")
+        while (node != null && !node.isLongClickable) node = node.parent
+        if (node?.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK) != true) error("\"$words\" cannot be long pressed.")
+    }
+
+    /** Moves a finger across the middle of the screen. */
+    fun swipe(direction: String) {
+        val (dx, dy) = when (direction.trim().lowercase()) {
+            "up" -> 0f to -1f
+            "down" -> 0f to 1f
+            "left" -> -1f to 0f
+            "right" -> 1f to 0f
+            else -> error("The direction is up, down, left or right.")
+        }
+        val screen = resources.displayMetrics
+        val x = screen.widthPixels / 2f
+        val y = screen.heightPixels / 2f
+        val reachX = screen.widthPixels * 0.35f
+        val reachY = screen.heightPixels * 0.25f
+        val path = Path().apply {
+            moveTo(x - dx * reachX, y - dy * reachY)
+            lineTo(x + dx * reachX, y + dy * reachY)
+        }
+        val gesture = GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 300)).build()
+        if (!dispatchGesture(gesture, null, null)) error("The swipe could not be made.")
     }
 
     fun press(button: String) {
