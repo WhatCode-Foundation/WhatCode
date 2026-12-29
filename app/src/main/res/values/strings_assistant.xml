@@ -254,7 +254,7 @@
     <string name="asst_wake_note">Say \"%1$s\" to open the bubble, also with the screen off. It is heard on this phone and uses more battery.</string>
     <string name="asst_wake_download">Download the speech model (about 40 MB)</string>
     <string name="asst_wake_downloading">Downloading the speech model…</string>
-    <string name="asst_wake_download_failed">The speech model could not be downloaded.</string>
+    <string name="asst_wake_download_failed">The speech model could not be downloaded. Tap Download to continue where it stopped.</string>
     <string name="asst_wake_allow_mic">Allow the microphone</string>
     <string name="asst_wake_add">Add your own phrases</string>
     <string name="asst_wake_add_hint">Separate with commas. Use words from the dictionary.</string>

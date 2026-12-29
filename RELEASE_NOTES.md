@@ -61,6 +61,7 @@
 
 ## 🧩 Bug fixes
 
+- The wake phrase speech model download carries on where it stopped when the connection drops
 - The **Assistant** says why it cannot read the screen, and no longer fills the chat with the same message ([`918ca52`](https://github.com/WhatCode-Foundation/WhatCode/commit/918ca52df269311410ab006de2d8f55984c6872b))
 - Circling something with the **Assistant** outside WhatCode no longer crashes the app ([`50df944`](https://github.com/WhatCode-Foundation/WhatCode/commit/50df944324f06951adc629f2c2b0abbad28ed7ca))
 
