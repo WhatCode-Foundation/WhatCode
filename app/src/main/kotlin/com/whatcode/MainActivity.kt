@@ -1584,6 +1584,8 @@ class MainActivity : Activity(), AssistantApp {
 
         override fun newTerminalTab() = this@MainActivity.newTerminalTabShown()
 
+        override fun sidePanels(): com.whatcode.explorer.SidePanelHost = sidePanelHost
+
         override fun gitFolder(): String? = workspace.localPath
 
         override fun folderOpen(): Boolean = workspace.hasFolder
@@ -2194,6 +2196,40 @@ class MainActivity : Activity(), AssistantApp {
             if (!termuxShowing && !agentShowing && !assistantShowing) termuxFromExplorer = explorerShowing || (terminalShowing && terminalFromExplorer)
             setScreen(explorerOn = false, terminalOn = false, termuxOn = true)
         }
+    }
+
+    /** What the side bar's Terminal and Termux files panels ask of this screen. */
+    private val sidePanelHost = object : com.whatcode.explorer.SidePanelHost {
+        override fun showTerminalTab(index: Int) {
+            TerminalHub.select(index)
+            openTerminalScreen()
+        }
+
+        override fun newTerminalTab() = this@MainActivity.newTerminalTabShown()
+
+        override fun typeInTerminal(command: String) {
+            openTerminal {
+                val tab = TerminalHub.current ?: TerminalHub.newTab(terminalFolder())
+                tab.sendWhenConnected("$command\r".toByteArray())
+                openTerminalScreen()
+            }
+        }
+
+        override fun checkTerminalSetup() = terminalSetup.run { openTerminalScreen() }
+
+        override fun openTermuxApp() = terminalSetup.openTermux()
+
+        override fun termuxFolder(): String = termuxFiles.folder
+
+        override fun termuxPins(): List<String> = termuxFiles.pins
+
+        override fun setTermuxPin(path: String, pinned: Boolean) = termuxFiles.setPin(path, pinned)
+
+        override fun termuxRecent(): List<String> = termuxFiles.recent
+
+        override fun openTermuxFolder(path: String) = termuxFiles.goTo(path)
+
+        override fun openTermuxRecent(path: String) = termuxFiles.openRecent(path)
     }
 
     /** What the Termux files screen asks of this screen. */

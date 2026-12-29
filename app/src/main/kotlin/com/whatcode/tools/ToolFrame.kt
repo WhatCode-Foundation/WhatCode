@@ -20,7 +20,7 @@ import com.whatcode.ui.Icon
 import com.whatcode.ui.Icons
 
 /**
- * The side bar of a tool that has a screen of its own: its pages, an arrow to the list of tools, and Settings.
+ * The side bar of a tool that has a screen of its own: the strip of tools, its pages and Settings.
  * [pages] are the pages' names, [selected] the one that shows and [show] switches to another.
  */
 class ToolFrame(
@@ -37,11 +37,13 @@ class ToolFrame(
 ) {
     private val palette = AppTheme.palette(activity)
     private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-    private val drawer = ScrollView(activity).apply {
-        setBackgroundColor(palette.surface)
+    private val pageList = ScrollView(activity).apply {
         isFillViewport = true
-        isClickable = true
         addView(rows)
+    }
+    private val drawer = LinearLayout(activity).apply {
+        setBackgroundColor(palette.surface)
+        isClickable = true
     }
     private val layer = FrameLayout(activity).apply { visibility = View.GONE }
 
@@ -62,7 +64,9 @@ class ToolFrame(
             setOnClickListener { close() }
         })
         AppTheme.fitSystemBars(drawer)
-        layer.addView(drawer, FrameLayout.LayoutParams(dp(260), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START))
+        val screen = activity.resources.displayMetrics.widthPixels
+        val width = minOf((screen * 0.8f).toInt(), dp(380)).coerceAtLeast(minOf(screen, dp(280)))
+        layer.addView(drawer, FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START))
         return FrameLayout(activity).apply {
             addView(content)
             addView(layer)
@@ -100,15 +104,13 @@ class ToolFrame(
 
     private fun showPages() {
         rows.removeAllViews()
-        val header = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
+        drawer.removeAllViews()
+        // With one tool left there is nothing to switch to.
         if (!Tools.single(activity)) {
-            header.addView(
-                Icons.button(activity, Icon.PREVIOUS, activity.getString(R.string.tools_switch), palette.muted) { showTools() },
-                LinearLayout.LayoutParams(dp(48), dp(50)),
-            )
+            drawer.addView(ToolStrip.view(activity, tool, plugin) { close() }, LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.MATCH_PARENT))
         }
-        header.addView(row(title ?: activity.getString(tool?.let(Tools::label) ?: R.string.main_settings), false) {}.apply { typeface = Typeface.DEFAULT_BOLD })
-        add(header)
+        drawer.addView(pageList, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        add(row(title ?: activity.getString(tool?.let(Tools::label) ?: R.string.main_settings), false) {}.apply { typeface = Typeface.DEFAULT_BOLD })
         (names ?: pages.map { activity.getString(it) }).forEachIndexed { i, name ->
             add(row(name, i == selected()) {
                 close()
@@ -121,27 +123,6 @@ class ToolFrame(
             close()
             activity.startActivity(Intent(activity, SettingsActivity::class.java))
         })
-    }
-
-    private fun showTools() {
-        rows.removeAllViews()
-        add(row(activity.getString(R.string.common_back), false) { showPages() })
-        val choices = Tools.choices
-        val screens = Tools.pluginScreens(activity)
-        for (key in choices.shownScreens(screens.keys.toList())) {
-            val other = Tool.values().firstOrNull { it.key == key }
-            val id = key.removePrefix(ToolChoices.PLUGIN)
-            val name = other?.let { activity.getString(Tools.label(it)) } ?: screens[id]?.title ?: continue
-            val here = if (other != null) other == tool else id == plugin
-            add(row(name, here) {
-                close()
-                when {
-                    here -> Unit
-                    other != null -> Tools.go(activity, other)
-                    else -> Tools.openPlugin(activity, id)
-                }
-            })
-        }
     }
 
     /** Call from onResume: notes the screen for Back, and leaves if the tool was removed meanwhile. */

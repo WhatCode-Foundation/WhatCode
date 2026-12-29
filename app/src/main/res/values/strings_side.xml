@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="side_sessions">Open sessions</string>
+    <string name="side_new_session">+ New session</string>
+    <string name="side_saved">Saved commands</string>
+    <string name="side_add_command">+ Save a command</string>
+    <string name="side_setup">Setup and packages</string>
+    <string name="side_check_setup">Check terminal setup</string>
+    <string name="side_open_termux">Open Termux</string>
+    <string name="side_update_packages">Update packages</string>
+    <string name="side_install_package">Install a package</string>
+    <string name="side_shortcuts">Folder shortcuts</string>
+    <string name="side_add_folder">+ Add this folder</string>
+    <string name="side_recent">Recent files</string>
+    <string name="side_no_recent">No files opened yet</string>
+    <string name="side_hold_remove">Hold one to remove it</string>
+    <string name="side_remove">Remove</string>
+    <string name="side_ok">OK</string>
+</resources>

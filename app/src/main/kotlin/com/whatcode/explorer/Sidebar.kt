@@ -176,6 +176,9 @@ interface SidebarHost : GitHost {
     /** Opens a new terminal tab in the open file's folder. */
     fun newTerminalTab()
 
+    /** For the Terminal and Termux files panels. */
+    fun sidePanels(): SidePanelHost
+
 }
 
 /** The rows of the options the sidebar shows in the file explorer. New file and New folder are on its + button. */
@@ -300,7 +303,7 @@ class Sidebar(
     }
 
     /** The panel beside the strip on the terminal's screen. */
-    private val terminalPanel = simplePanel(activity.getString(R.string.exp_terminal))
+    private val terminalPanel = TerminalSidePanel(activity, palette, host.sidePanels(), { close() }) { host.explorerAction(ExplorerAction.SETTINGS) }
 
     /** The panel beside the strip on the Assistant screen. */
     private val assistantPanel = simplePanel(activity.getString(R.string.personal_title))
@@ -333,7 +336,7 @@ class Sidebar(
     }
 
     /** The panel beside the strip on the Termux files screen. */
-    private val termuxPanel = simplePanel(activity.getString(R.string.exp_termux_files))
+    private val termuxPanel = TermuxSidePanel(activity, palette, host.sidePanels(), { close() }) { host.explorerAction(ExplorerAction.SETTINGS) }
     private val agentModel = panelRow { host.pickAgentModel(false) }
     private val agentSmallModel = panelRow { host.pickAgentModel(true) }
     private val agentHelpers = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -398,10 +401,10 @@ class Sidebar(
         panels.addView(registryPanel.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         panels.addView(pluginView.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         panels.addView(explorerPanel.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        panels.addView(terminalPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        panels.addView(terminalPanel.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         panels.addView(assistantPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         panels.addView(agentPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        panels.addView(termuxPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        panels.addView(termuxPanel.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         drawer.addView(panels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
 
         showPanel(Panel.FILES)
@@ -823,8 +826,8 @@ class Sidebar(
         LayoutMotion.reveal(gitPanel.view, panel == Panel.GIT)
         LayoutMotion.reveal(registryPanel.view, panel == Panel.REGISTRY)
         LayoutMotion.reveal(explorerPanel.view, panel == Panel.EXPLORER)
-        LayoutMotion.reveal(terminalPanel, panel == Panel.TERMINAL)
-        LayoutMotion.reveal(termuxPanel, panel == Panel.TERMUX)
+        LayoutMotion.reveal(terminalPanel.view, panel == Panel.TERMINAL)
+        LayoutMotion.reveal(termuxPanel.view, panel == Panel.TERMUX)
         LayoutMotion.reveal(agentPanel, panel == Panel.AGENT)
         if (panel == Panel.ASSISTANT) showAssistantPages()
         LayoutMotion.reveal(assistantPanel, panel == Panel.ASSISTANT)
@@ -842,6 +845,7 @@ class Sidebar(
             explorerPanel.render()
         } else if (panel == Panel.TERMINAL || panel == Panel.TERMUX) {
             hideKeyboard()
+            if (panel == Panel.TERMINAL) terminalPanel.render() else termuxPanel.render()
         } else if (panel == Panel.RUN) {
             hideKeyboard()
             runPanel.render()

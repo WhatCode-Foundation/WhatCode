@@ -135,6 +135,28 @@ internal class TermuxFilesScreen(
         get() = prefs.getString("last", "").orEmpty()
         set(v) = prefs.edit().putString("last", v).apply()
 
+    // ------------------------------------------------------------------ for the side bar
+
+    /** The folder that shows. */
+    val folder: String get() = path
+
+    var pins: List<String>
+        get() = prefs.getString("pins", "").orEmpty().split('\n').filter { it.isNotEmpty() }
+        private set(v) = prefs.edit().putString("pins", v.joinToString("\n")).apply()
+
+    /** The files opened last, newest first. */
+    var recent: List<String>
+        get() = prefs.getString("recent", "").orEmpty().split('\n').filter { it.isNotEmpty() }
+        private set(v) = prefs.edit().putString("recent", v.joinToString("\n")).apply()
+
+    fun setPin(target: String, pinned: Boolean) {
+        pins = if (pinned) (pins - target) + target else pins - target
+    }
+
+    fun goTo(target: String) = open(target)
+
+    fun openRecent(target: String) = read(Row(target.substringAfterLast('/'), target, isDir = false, up = false))
+
     private fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
 
     // ------------------------------------------------------------------ the views
@@ -587,6 +609,7 @@ internal class TermuxFilesScreen(
                     }
                     is FsResult.Ok -> {
                         val file = result.value
+                        recent = (listOf(row.path) + (recent - row.path)).take(15)
                         when (val opened = TermuxDocument.open(file)) {
                             is TermuxDocument.Opened.Binary ->
                                 notice(row.name, activity.getString(R.string.termux_binary_file, ExplorerSort.sizeLabel(file.size)))
