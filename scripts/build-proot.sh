@@ -14,7 +14,7 @@ tools=""
 if [[ -n "${ANDROID_NDK_HOME:-}" ]]; then
   tools="$(echo "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin)/"
 fi
-for t in clang llvm-objcopy llvm-objdump llvm-strip readelf make; do
+for t in clang llvm-objcopy llvm-objdump llvm-strip llvm-readelf make; do
   command -v "${tools}$t" > /dev/null || command -v "$t" > /dev/null || { echo "Missing $t: set ANDROID_NDK_HOME to an NDK." >&2; exit 1; }
 done
 tool() { if [[ -x "${tools}$1" ]]; then echo "${tools}$1"; else echo "$1"; fi; }
@@ -28,6 +28,10 @@ targets=(
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+# proot's makefile calls plain "readelf", which a machine without binutils (F-Droid's) lacks: give it the NDK's.
+mkdir "$work/bin"
+ln -s "$(command -v "$(tool llvm-readelf)")" "$work/bin/readelf"
+export PATH="$work/bin:$PATH"
 page="-Wl,-z,max-page-size=16384"
 
 for t in "${targets[@]}"; do
