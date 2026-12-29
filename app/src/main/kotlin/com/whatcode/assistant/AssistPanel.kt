@@ -184,8 +184,13 @@ class AssistPanel(private val context: Context, private val host: Host) {
         speechReady = null
     }
 
+    /** What the system did about the screen, shown with the message when there is no text, to find out why. */
+    var screenNote = ""
+    private var assistNote = "no screen data arrived"
+
     fun assist(structure: AssistStructure?) {
         seen = structure?.let { ScreenText.read(it) }.orEmpty()
+        assistNote = if (structure == null) "the system sent nothing" else "${structure.windowNodeCount} windows, ${seen.size} texts"
     }
 
     private fun close() {
@@ -910,7 +915,7 @@ class AssistPanel(private val context: Context, private val host: Host) {
         spoken = false
         if (seen.isEmpty()) {
             // Shown and not saved to the chat, so trying again does not pile up the same message.
-            show(context.getString(noScreen()))
+            show(context.getString(noScreen()) + "\n\n[$assistNote; $screenNote]")
             return
         }
         root?.windowToken?.let { context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it, 0) }

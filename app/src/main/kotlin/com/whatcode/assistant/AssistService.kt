@@ -138,8 +138,19 @@ class AssistSession(context: Context) : VoiceInteractionSession(context), Assist
 
     override fun onCreateContentView(): View = panel.view()
 
+    /** Whether the screen was already asked for again, so that it happens only once. */
+    private var askedAgain = false
+
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
+        // Some phones open the assistant without asking for the screen, although the person allows it.
+        val missed = showFlags and SHOW_WITH_ASSIST == 0 && args?.getBoolean(AssistService.WOKEN) != true
+        if (missed && !askedAgain) {
+            askedAgain = true
+            show(args, showFlags or SHOW_WITH_ASSIST or SHOW_WITH_SCREENSHOT)
+            return
+        }
+        panel.screenNote = "flags $showFlags" + if (askedAgain) ", asked again" else ""
         woken = args?.getBoolean(AssistService.WOKEN) == true
         window?.window?.let {
             it.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -149,6 +160,7 @@ class AssistSession(context: Context) : VoiceInteractionSession(context), Assist
     }
 
     override fun onHide() {
+        askedAgain = false
         panel.hidden()
         super.onHide()
     }
