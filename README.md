@@ -92,3 +92,14 @@ Release builds make a universal APK and one APK for each processor type. No nati
 committed: Gradle builds the missing ones with `scripts/build-native.sh`, which needs an Android NDK and Go (see
 [CONTRIBUTING.md](CONTRIBUTING.md)). After changing `js-engine/`, run `scripts/build-js-engine.sh`. `./gradlew test`
 runs the unit tests, which also check that `plugin-sdk/whatcode.d.ts` matches the plugin API.
+
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=whatcode-foundation%2Fwhatcode&type=date&legend=bottom-right">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=whatcode-foundation/whatcode&type=date&theme=dark&legend=bottom-right" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=whatcode-foundation/whatcode&type=date&legend=bottom-right" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=whatcode-foundation/whatcode&type=date&legend=bottom-right" />
+ </picture>
+</a>
