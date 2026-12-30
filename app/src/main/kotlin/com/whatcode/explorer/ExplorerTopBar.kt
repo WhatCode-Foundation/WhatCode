@@ -142,16 +142,14 @@ internal class ExplorerTopBar(
             R.string.exp_kind_folder, R.string.exp_kind_apk, R.string.exp_kind_archive, R.string.exp_kind_audio,
             R.string.exp_kind_document, R.string.exp_kind_image, R.string.exp_kind_video,
         )
-        val colors = longArrayOf(0xFFF44336, 0xFFFF7A30, 0xFFF59300, 0xFFD500F9, 0xFF2979FF, 0xFF00BFA5, 0xFF7C4DFF)
         SearchKind.values().forEachIndexed { i, k ->
-            val color = colors[i].toInt()
             val chip = TextView(activity).apply {
                 text = activity.getString(labels[i])
                 textSize = 14f
                 gravity = Gravity.CENTER
                 setPadding(dp(14), 0, dp(14), 0)
-                setTextColor(if (kind == k) Color.WHITE else palette.text)
-                background = AppTheme.pressable(activity, if (kind == k) color else Color.TRANSPARENT, palette.ripple, 18f, color)
+                setTextColor(if (kind == k) palette.onAccent else palette.text)
+                background = AppTheme.pressable(activity, if (kind == k) palette.accent else Color.TRANSPARENT, palette.ripple, 18f, palette.accent)
                 setOnClickListener {
                     kind = if (kind == k) null else k
                     paintChips()

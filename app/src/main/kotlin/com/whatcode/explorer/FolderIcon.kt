@@ -1,22 +1,24 @@
 package com.whatcode.explorer
 
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
+import com.whatcode.ui.AppTheme
 import kotlin.math.min
 
 /**
- * ZArchiver's orange folder, with a white mark for the well-known folders of a phone, or a green arrow for the way up.
+ * ZArchiver's folder in the theme's accent, with a mark for the well-known folders of a phone, or an arrow for the way up.
  * [name] is the folder's name, and null is the way up.
  */
-internal class FolderIcon(private val name: String?, private val sizePx: Int) : Drawable() {
+internal class FolderIcon(private val name: String?, private val sizePx: Int, private val palette: AppTheme.Palette) : Drawable() {
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val mark = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFFFFFFF.toInt()
+        color = palette.onAccent
         strokeWidth = 1.5f
         strokeCap = Paint.Cap.ROUND
     }
@@ -29,18 +31,21 @@ internal class FolderIcon(private val name: String?, private val sizePx: Int) : 
         canvas.save()
         canvas.translate(bounds.left + (bounds.width() - 24 * s) / 2f, bounds.top + (bounds.height() - 24 * s) / 2f)
         canvas.scale(s, s)
-        fill.color = 0xFFEF6C00.toInt()
+        fill.color = darker(palette.accent)
         canvas.drawRoundRect(1f, 3f, 12f, 12f, 1f, 1f, fill)
         canvas.drawRoundRect(1f, 5f, 23f, 21f, 1f, 1f, fill)
-        fill.color = 0xFFFFA726.toInt()
+        fill.color = palette.accent
         canvas.drawRoundRect(1f, 8f, 23f, 21f, 1f, 1f, fill)
         canvas.drawRect(2.5f, 6f, 11f, 7.5f, mark)
         if (name == null) arrowUp(canvas) else mark(canvas, name.lowercase())
         canvas.restore()
     }
 
+    private fun darker(color: Int): Int =
+        Color.rgb(Color.red(color) * 4 / 5, Color.green(color) * 4 / 5, Color.blue(color) * 4 / 5)
+
     private fun arrowUp(canvas: Canvas) {
-        fill.color = 0xFF7CB342.toInt()
+        fill.color = palette.onAccent
         val arrow = Path().apply {
             moveTo(15f, 7f)
             lineTo(21f, 13f)
@@ -55,7 +60,7 @@ internal class FolderIcon(private val name: String?, private val sizePx: Int) : 
     }
 
     private fun mark(canvas: Canvas, folder: String) {
-        fill.color = 0xFFFFA726.toInt()
+        fill.color = palette.accent
         when (folder) {
             "download", "downloads" -> {
                 canvas.drawRect(15.5f, 11f, 17.5f, 15f, mark)

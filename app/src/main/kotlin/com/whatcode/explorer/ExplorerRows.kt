@@ -89,7 +89,7 @@ internal class ExplorerRows(
         clearColorFilter()
         val apkIcon = entry?.let { apkMeta(it, look)?.icon }
         when {
-            entry == null || entry.isDir -> setImageDrawable(FolderIcon(entry?.name, size))
+            entry == null || entry.isDir -> setImageDrawable(FolderIcon(entry?.name, size, palette))
             apkIcon != null -> setImageBitmap(apkIcon)
             look.fileIcons -> setImageDrawable(FileIcons.drawable(entry.name, size, palette.muted))
             else -> {

@@ -59,7 +59,7 @@ internal class PlacesPopup(private val activity: Activity, private val palette: 
         for (place in places) {
             val row = line { open(place.path) }
             row.addView(
-                ImageView(activity).apply { setImageDrawable(FolderIcon(place.path.substringAfterLast('/'), dp(32))) },
+                ImageView(activity).apply { setImageDrawable(FolderIcon(place.path.substringAfterLast('/'), dp(32), palette)) },
                 LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginEnd = dp(12) },
             )
             val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
