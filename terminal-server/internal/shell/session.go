@@ -46,6 +46,8 @@ type Session struct {
 	exitedAt   time.Time
 	detachedAt time.Time
 	gone       bool
+	// ended is closed when a closed session has no process left to kill.
+	ended chan struct{}
 }
 
 func (m *Manager) spawn(id string, o spawnOpts) (*Session, error) {
@@ -55,7 +57,7 @@ func (m *Manager) spawn(id string, o spawnOpts) (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Session{id: id, mgr: m, ptmx: ptmx, cmd: cmd, ring: newRing(ringSize), detachedAt: m.now(), started: m.now()}
+	s := &Session{id: id, mgr: m, ptmx: ptmx, cmd: cmd, ring: newRing(ringSize), ended: make(chan struct{}), detachedAt: m.now(), started: m.now()}
 	go s.pump()
 	return s, nil
 }
@@ -171,12 +173,22 @@ func (s *Session) hasClient() bool {
 	return s.client != nil
 }
 
-// close ends the shell and forgets the session.
-func (s *Session) close() {
+// hangupGrace is how long the processes of a closed session have to end by themselves.
+const hangupGrace = time.Second
+
+// kill ends every process of the session.
+func (s *Session) kill() {
+	KillGroup(s.cmd, syscall.SIGKILL)
+	signalSession(s.cmd.Process.Pid, syscall.SIGKILL)
+}
+
+// close ends the shell and everything started in it, and forgets the session. The channel it returns is closed once
+// nothing is left to do.
+func (s *Session) close() <-chan struct{} {
 	s.mu.Lock()
 	if s.gone {
 		s.mu.Unlock()
-		return
+		return s.ended
 	}
 	s.gone = true
 	c := s.client
@@ -187,13 +199,23 @@ func (s *Session) close() {
 	if c != nil {
 		go c.Close()
 	}
-	if !exited {
-		KillGroup(s.cmd, syscall.SIGHUP)
-		go func() {
-			time.Sleep(time.Second)
-			KillGroup(s.cmd, syscall.SIGKILL)
-		}()
+	if exited {
+		close(s.ended)
+		return s.ended
 	}
+	KillGroup(s.cmd, syscall.SIGHUP)
+	signalSession(s.cmd.Process.Pid, syscall.SIGHUP)
+	go func() {
+		defer close(s.ended)
+		for deadline := time.Now().Add(hangupGrace); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+			// Signal 0 only counts them.
+			if signalSession(s.cmd.Process.Pid, 0) == 0 {
+				return
+			}
+		}
+		s.kill()
+	}()
+	return s.ended
 }
 
 // Manager holds the sessions.
@@ -284,7 +306,7 @@ func (m *Manager) CloseSession(id string, force bool) bool {
 		return false
 	}
 	if force {
-		KillGroup(s.cmd, syscall.SIGKILL)
+		s.kill()
 	}
 	s.close()
 	return true
@@ -308,7 +330,8 @@ func (m *Manager) Count() int {
 	return len(m.sessions)
 }
 
-// CloseAll ends every session and says how many there were.
+// CloseAll ends every session and says how many there were. It returns when their processes have been killed, as the
+// server may exit right after.
 func (m *Manager) CloseAll() int {
 	m.mu.Lock()
 	list := make([]*Session, 0, len(m.sessions))
@@ -316,8 +339,12 @@ func (m *Manager) CloseAll() int {
 		list = append(list, s)
 	}
 	m.mu.Unlock()
+	ended := make([]<-chan struct{}, 0, len(list))
 	for _, s := range list {
-		s.close()
+		ended = append(ended, s.close())
+	}
+	for _, done := range ended {
+		<-done
 	}
 	return len(list)
 }

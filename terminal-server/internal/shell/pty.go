@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"strconv"
+	"strings"
 	"syscall"
 	"unsafe"
 )
@@ -128,6 +129,36 @@ func KillGroup(cmd *exec.Cmd, sig syscall.Signal) {
 			_ = cmd.Process.Signal(sig)
 		}
 	}
+}
+
+// signalSession sends sig to every process of the terminal session that the shell [leader] started, and says how
+// many there were. A command has a process group of its own, so signalling the shell's group does not reach it.
+// Only a process that began a session of its own, to run as a daemon, is not found.
+func signalSession(leader int, sig syscall.Signal) int {
+	entries, err := os.ReadDir("/proc")
+	if err != nil {
+		return 0
+	}
+	n := 0
+	for _, e := range entries {
+		pid, err := strconv.Atoi(e.Name())
+		if err != nil {
+			continue
+		}
+		b, err := os.ReadFile("/proc/" + e.Name() + "/stat")
+		if err != nil {
+			continue
+		}
+		// The name, in brackets, may hold anything. After it: state, parent, group, session.
+		f := strings.Fields(string(b[strings.LastIndexByte(string(b), ')')+1:]))
+		if len(f) < 4 || f[0] == "Z" || f[3] != strconv.Itoa(leader) {
+			continue
+		}
+		if syscall.Kill(pid, sig) == nil {
+			n++
+		}
+	}
+	return n
 }
 
 const tiocgpgrp = 0x540F

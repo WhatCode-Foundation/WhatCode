@@ -45,7 +45,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "wcterm:", err)
 		os.Exit(1)
 	}
-	signal.Ignore(syscall.SIGHUP)
+	catchHangup()
 	mgr := shell.NewManager(os.Environ())
 	mgr.KeepSecs.Store(int64(*keep))
 	srv := newServer(*token, ln.Addr().(*net.TCPAddr).Port, mgr)
@@ -76,4 +76,10 @@ func main() {
 			os.Exit(1)
 		}
 	}
+}
+
+// catchHangup keeps the server running when the terminal that started it closes. The signal is caught, not ignored:
+// an ignored signal stays ignored in every program started from here, which would then outlive its terminal.
+func catchHangup() {
+	signal.Notify(make(chan os.Signal, 1), syscall.SIGHUP)
 }
