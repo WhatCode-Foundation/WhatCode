@@ -419,4 +419,8 @@
     <string name="transfer_not_done">Not everything was transferred</string>
     <string name="transfer_copy">Copy</string>
     <string name="transfer_move">Move</string>
+    <string name="exp_view_and_sort">View and sort</string>
+    <string name="exp_go_up">Up one folder</string>
+    <string name="exp_type_path">Type a path…</string>
+    <string name="exp_multi_select">Multi-select</string>
 </resources>

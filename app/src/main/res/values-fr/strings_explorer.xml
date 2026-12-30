@@ -419,4 +419,8 @@
     <string name="transfer_not_done">Tout n\'a pas été transféré</string>
     <string name="transfer_copy">Copier</string>
     <string name="transfer_move">Déplacer</string>
+    <string name="exp_view_and_sort">Affichage et tri</string>
+    <string name="exp_go_up">Dossier parent</string>
+    <string name="exp_type_path">Saisir un chemin…</string>
+    <string name="exp_multi_select">Sélection multiple</string>
 </resources>

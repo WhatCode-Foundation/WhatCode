@@ -1,5 +1,11 @@
 package com.whatcode.explorer
 
+import com.whatcode.settings.SettingsActivity
+import com.whatcode.ui.VectorIcon
+import android.text.TextUtils
+import android.widget.PopupWindow
+import android.widget.ImageView
+import android.content.Intent
 import com.whatcode.files.transfer.FileClipboard
 import com.whatcode.files.transfer.Held
 import com.whatcode.files.transfer.PhoneStore
@@ -28,7 +34,6 @@ import android.widget.EditText
 import android.widget.BaseAdapter
 import android.widget.FrameLayout
 import android.widget.GridView
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
@@ -66,7 +71,6 @@ import com.whatcode.files.SharedFiles
 import com.whatcode.files.TextFile
 import com.whatcode.files.StorageAccess
 import com.whatcode.plugins.dev.PluginDevHost
-import com.whatcode.tools.SingleToolMenu
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
 import com.whatcode.settings.ApkSettings
@@ -176,8 +180,10 @@ class FileExplorer(
     private var archivePath: String = ""
 
     private val ui = Handler(Looper.getMainLooper())
-    private val crumbs = LinearLayout(activity)
-    private val crumbScroll = HorizontalScrollView(activity)
+    private val leading = ImageView(activity).apply { scaleType = ImageView.ScaleType.CENTER }
+    private val titles = LinearLayout(activity)
+    private val heading = TextView(activity)
+    private val below = TextView(activity)
 
     /** The box that takes the place of the path while a folder is typed in it (see [ExplorerSettings.pathBox]). */
     private val pathField = EditText(activity)
@@ -215,6 +221,10 @@ class FileExplorer(
     /** The folder that was asked for while the access to all files was not yet given; opened when it is. */
     private var waiting: String? = null
 
+    /** True after Multi-select, when a tap picks even though nothing is picked yet. */
+    private var picking = false
+    private val sheet = ExplorerSheet(activity, palette)
+
     private val rows = ExplorerRows(activity, palette, font)
     private val add = ExplorerAddButton(activity, palette, { newFolder() }, { newFile() })
 
@@ -237,23 +247,36 @@ class FileExplorer(
             setBackgroundColor(palette.surface)
             setPadding(dp(8), dp(6), dp(8), dp(6))
         }
-        bar.addView(
-            Icons.button(activity, Icon.MENU, activity.getString(R.string.exp_menu), palette.text) { host.openMenu() },
-            LinearLayout.LayoutParams(dp(44), dp(40))
-        )
-        crumbs.orientation = LinearLayout.HORIZONTAL
-        crumbs.gravity = Gravity.CENTER_VERTICAL
-        crumbScroll.isHorizontalScrollBarEnabled = false
-        crumbScroll.overScrollMode = View.OVER_SCROLL_NEVER
-        crumbScroll.addView(crumbs, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        bar.addView(crumbScroll, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(6) })
+        bar.addView(leading, LinearLayout.LayoutParams(dp(44), dp(44)))
+        heading.textSize = 17f
+        heading.typeface = font
+        heading.setTextColor(palette.text)
+        below.textSize = 13f
+        below.typeface = font
+        below.setTextColor(palette.muted)
+        for (line in listOf(heading, below)) {
+            line.maxLines = 1
+            line.ellipsize = TextUtils.TruncateAt.START
+        }
+        titles.orientation = LinearLayout.VERTICAL
+        titles.addView(heading)
+        titles.addView(below)
+        titles.background = AppTheme.pressable(activity, Color.TRANSPARENT, palette.ripple, 8f)
+        titles.setOnClickListener { placesMenu(it) }
+        bar.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
         buildPathField()
-        bar.addView(pathField, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(6) })
+        bar.addView(pathField, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(8) })
         bar.addView(
-            Icons.button(activity, Icon.COMMANDS, activity.getString(R.string.exp_command_palette), palette.text) { host.openCommands() },
-            LinearLayout.LayoutParams(dp(44), dp(40))
+            Icons.button(activity, Icon.FIND, activity.getString(R.string.exp_find_file), palette.text) { findFile() },
+            LinearLayout.LayoutParams(dp(44), dp(44))
         )
-        bar.addView(SingleToolMenu(activity, palette.text), LinearLayout.LayoutParams(dp(40), dp(40)))
+        bar.addView(
+            Icons.button(activity, Icon.VIEW_COMPACT, activity.getString(R.string.exp_view_and_sort), palette.text) { viewMenu(bar) },
+            LinearLayout.LayoutParams(dp(44), dp(44))
+        )
+        val more = Icons.button(activity, Icon.MORE_VERT, activity.getString(R.string.exp_menu), palette.text) {}
+        more.setOnClickListener { moreMenu(it) }
+        bar.addView(more, LinearLayout.LayoutParams(dp(40), dp(44)))
         page.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         // A thin line under the bar, as under the editor's.
         page.addView(View(activity).apply { setBackgroundColor(palette.outline) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
@@ -278,8 +301,8 @@ class FileExplorer(
         page.addView(note, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
 
-        listView.divider = ColorDrawable(palette.outline)
-        listView.dividerHeight = 1
+        listView.divider = null
+        listView.dividerHeight = 0
         // Room under the last row, so the add button never covers it.
         listView.setPadding(0, 0, 0, dp(88))
         listView.clipToPadding = false
@@ -362,76 +385,94 @@ class FileExplorer(
 
     private fun rootFor(folder: String): String = volumeFor(folder)?.path ?: "/"
 
+    /** The folder showing in large letters with the folder above it, and the way back (or the menu) on the left. */
     private fun renderCrumbs() {
-        crumbs.removeAllViews()
-        val vol = volumeFor(path)
-        val root = vol?.path ?: "/"
-        val rootLabel = vol?.label ?: "/"
-        val steps = ExplorerPaths.crumbs(path, root, rootLabel)
-        steps.forEachIndexed { i, step ->
-            val last = i == steps.lastIndex
-            if (i > 0) {
-                crumbs.addView(
-                    TextView(activity).apply {
-                        text = "\u203A"
-                        setTextColor(palette.muted)
-                        textSize = 16f
-                    }
-                )
-            }
-            crumbs.addView(
-                TextView(activity).apply {
-                    text = context.ui(step.label)
-                    val inArch = archiveFile != null
-                    typeface = if (last && !inArch) Typeface.create(font, Typeface.BOLD) else font
-                    setTextColor(if (last && !inArch) palette.accent else palette.text)
-                    textSize = 15f
-                    maxLines = 1
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(8), 0, dp(8), 0)
-                    background = AppTheme.pressable(activity, Color.TRANSPARENT, palette.ripple, 8f)
-                    setOnClickListener {
-                        if (inArch || !last) goTo(step.path) else if (settings.pathBox) editPath()
-                    }
-                },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            )
-        }
+        val root = volumeFor(path)
         val arch = archiveFile
-        if (arch != null) {
-            val parts = archivePath.trim('/').split('/').filter { it.isNotEmpty() }
-            fun addArchStep(label: String, sub: String, bold: Boolean) {
-                crumbs.addView(
-                    TextView(activity).apply {
-                        text = "\u203A"
-                        setTextColor(palette.muted)
-                        textSize = 16f
-                    },
-                )
-                crumbs.addView(
-                    TextView(activity).apply {
-                        text = context.ui(label)
-                        typeface = if (bold) Typeface.create(font, Typeface.BOLD) else font
-                        setTextColor(if (bold) palette.accent else palette.text)
-                        textSize = 15f
-                        maxLines = 1
-                        gravity = Gravity.CENTER_VERTICAL
-                        setPadding(dp(8), 0, dp(8), 0)
-                        background = AppTheme.pressable(activity, Color.TRANSPARENT, palette.ripple, 8f)
-                        setOnClickListener { if (!bold) goToArchive(arch, sub) }
-                    },
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT),
-                )
-            }
-            addArchStep(arch.name, "", parts.isEmpty())
-            val built = StringBuilder()
-            parts.forEachIndexed { idx, part ->
-                built.append(part).append('/')
-                val sub = built.toString()
-                addArchStep(part, sub, idx == parts.lastIndex)
+        val top = arch == null && ExplorerPaths.parent(path, rootFor(path)) == null
+        heading.text = when {
+            arch != null -> archivePath.trimEnd('/').substringAfterLast('/').ifEmpty { arch.name }
+            top -> root?.label ?: "/"
+            else -> ExplorerPaths.name(path)
+        }
+        below.text = when {
+            arch != null -> arch.path
+            top -> path
+            else -> File(path).parent ?: "/"
+        }
+        leading.setImageDrawable(VectorIcon(if (top) Icon.MENU else Icon.BACK, dp(22)))
+        leading.setColorFilter(palette.text)
+        leading.contentDescription = activity.getString(if (top) R.string.exp_menu else R.string.exp_go_up)
+        leading.setOnClickListener {
+            when {
+                top -> host.openMenu()
+                arch != null -> tap(Item(up = if (archivePath.isEmpty()) "" else archivePath.trimEnd('/').substringBeforeLast('/', "").let { if (it.isEmpty()) "" else "$it/" }))
+                else -> ExplorerPaths.parent(path, rootFor(path))?.let { goTo(it) }
             }
         }
-        crumbScroll.post { crumbScroll.fullScroll(View.FOCUS_RIGHT) }
+    }
+
+    /** The places a tap on the title offers. */
+    private fun placesMenu(anchor: View) {
+        val places = ArrayList<Pair<String, String>>()
+        for (r in StorageRoots.list(activity)) places.add(r.label to r.path)
+        for (name in listOf(Environment.DIRECTORY_DOWNLOADS, Environment.DIRECTORY_MUSIC, Environment.DIRECTORY_DOCUMENTS)) {
+            val folder = File(sharedRoot, name)
+            if (folder.isDirectory) places.add(name to folder.path)
+        }
+        for (b in settings.bookmarks) places.add(b.label to b.path)
+        val popup = AppTheme.popup(activity, anchor, Gravity.START)
+        places.forEachIndexed { i, place -> popup.menu.add(0, i, i, "${place.first}  \u00B7  ${place.second}") }
+        if (settings.pathBox) popup.menu.add(0, places.size, places.size, activity.getString(R.string.exp_type_path))
+        popup.setOnMenuItemClickListener { item ->
+            val place = places.getOrNull(item.itemId)
+            if (place != null) openPathFromSidebar(place.second) else editPath()
+            true
+        }
+        popup.show()
+    }
+
+    private fun viewMenu(anchor: View) {
+        val rows = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(8))
+            background = AppTheme.rounded(activity, palette.surface, 10f, palette.outline)
+        }
+        fun draw() {
+            rows.removeAllViews()
+            addViewAndSort(activity, palette, options, rows, ::draw)
+        }
+        draw()
+        val width = minOf(dp(340), activity.resources.displayMetrics.widthPixels)
+        val window = PopupWindow(rows, width, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        window.elevation = dp(8).toFloat()
+        window.showAsDropDown(anchor, anchor.width - width, 0)
+    }
+
+    private fun moreMenu(anchor: View) {
+        val popup = AppTheme.popup(activity, anchor, Gravity.END)
+        val labels = listOf(
+            R.string.exp_multi_select,
+            R.string.exp_new_folder,
+            R.string.exp_new_file,
+            R.string.exp_command_palette,
+            R.string.exp_settings,
+        )
+        labels.forEachIndexed { i, label -> popup.menu.add(0, label, i, activity.getString(label)) }
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.string.exp_multi_select -> if (archiveFile == null) {
+                    picking = true
+                    selectionChanged()
+                }
+                R.string.exp_new_folder -> if (archiveFile == null) newFolder()
+                R.string.exp_new_file -> if (archiveFile == null) newFile()
+                R.string.exp_command_palette -> host.openCommands()
+                else -> activity.startActivity(Intent(activity, SettingsActivity::class.java))
+            }
+            true
+        }
+        popup.show()
     }
 
     // ------------------------------------------------------------------ the list
@@ -456,7 +497,7 @@ class FileExplorer(
         when {
             up != null -> goTo(up)
             entry == null -> Unit
-            selected.isNotEmpty() -> toggle(entry)
+            picking || selected.isNotEmpty() -> toggle(entry)
             entry.isDir -> goTo(entry.path)
             reachable(entry.path) -> openTapped(File(entry.path))
         }
@@ -843,7 +884,7 @@ class FileExplorer(
     /** Turns the path into a box with the folder's path in it, to type another one. */
     private fun editPath() {
         pathField.setText(path)
-        crumbScroll.visibility = View.GONE
+        titles.visibility = View.GONE
         pathField.visibility = View.VISIBLE
         pathField.requestFocus()
         pathField.setSelection(pathField.text.length)
@@ -853,7 +894,7 @@ class FileExplorer(
     private fun closePath() {
         if (pathField.visibility != View.VISIBLE) return
         pathField.visibility = View.GONE
-        crumbScroll.visibility = View.VISIBLE
+        titles.visibility = View.VISIBLE
         keyboard().hideSoftInputFromWindow(pathField.windowToken, 0)
     }
 
@@ -886,7 +927,7 @@ class FileExplorer(
             closePath()
             return true
         }
-        if (selected.isNotEmpty()) {
+        if (picking || selected.isNotEmpty()) {
             clearSelection()
             return true
         }
@@ -963,7 +1004,8 @@ class FileExplorer(
     }
 
     private fun clearSelection() {
-        if (selected.isEmpty()) return
+        if (!picking && selected.isEmpty()) return
+        picking = false
         selected.clear()
         selectionChanged()
     }
@@ -983,18 +1025,29 @@ class FileExplorer(
     private fun offered(action: RowMenu.Action) = action != RowMenu.Action.PLUGIN_DEV || Tools.on(Tool.PLUGINS)
 
     /** The menu of the selection: Select all, then the actions of the row menu that work on many things. */
-    private fun selectionMenu(anchor: View) {
+    private fun selectionMenu() {
         val chosen = selected.values.toList()
-        val popup = AppTheme.popup(activity, anchor, Gravity.END)
-        popup.menu.add(0, SELECT_ALL, 0, activity.getString(R.string.exp_select_all))
-        RowMenu.actionsFor(settings.rowMenu, chosen.size, chosen.count { it.isDir }).filter(::offered).forEachIndexed { i, action ->
-            popup.menu.add(0, action.ordinal + 1, i + 1, action.label)
+        val items = arrayListOf(ExplorerSheet.Item(Icon.MATCH, activity.getString(R.string.exp_select_all)) { selectAll() })
+        RowMenu.actionsFor(settings.rowMenu, chosen.size, chosen.count { it.isDir }).filter(::offered).forEach { action ->
+            items.add(ExplorerSheet.Item(iconFor(action), action.label) { act(action, chosen) })
         }
-        popup.setOnMenuItemClickListener { item ->
-            if (item.itemId == SELECT_ALL) selectAll() else act(RowMenu.Action.values()[item.itemId - 1], chosen)
-            true
-        }
-        popup.show()
+        sheet.show(activity.getString(R.string.exp_note_selected, chosen.size), items)
+    }
+
+    private fun iconFor(action: RowMenu.Action): Icon = when (action) {
+        RowMenu.Action.RENAME -> Icon.RENAME
+        RowMenu.Action.COPY, RowMenu.Action.COPY_PATH -> Icon.COPY
+        RowMenu.Action.MOVE -> Icon.CUT
+        RowMenu.Action.DELETE, RowMenu.Action.TRASH -> Icon.TRASH
+        RowMenu.Action.SHARE -> Icon.SHARE
+        RowMenu.Action.PROPERTIES, RowMenu.Action.APK_INFO -> Icon.INFO
+        RowMenu.Action.COMPRESS_ZIP, RowMenu.Action.COMPRESS_7Z, RowMenu.Action.COMPRESS,
+        RowMenu.Action.EXTRACT, RowMenu.Action.APK_INSTALL -> Icon.COMPRESS
+        RowMenu.Action.BOOKMARK -> Icon.BOOKMARK
+        RowMenu.Action.OPEN_IN_EDITOR -> Icon.CODE
+        RowMenu.Action.PLUGIN_DEV -> Icon.PLUGINS
+        RowMenu.Action.OPEN_WITH, RowMenu.Action.OPEN_VIEWER, RowMenu.Action.HEX_VIEWER,
+        RowMenu.Action.BROWSE_CONTENTS -> Icon.EYE
     }
 
     // ------------------------------------------------------------------ the row menu and what it does
@@ -1025,13 +1078,7 @@ class FileExplorer(
             toast(activity.getString(R.string.exp_row_menu_empty))
             return
         }
-        val popup = AppTheme.popup(activity, anchor, Gravity.END)
-        actions.forEachIndexed { i, action -> popup.menu.add(0, action.ordinal, i, action.label) }
-        popup.setOnMenuItemClickListener { item ->
-            act(RowMenu.Action.values()[item.itemId], listOf(entry))
-            true
-        }
-        popup.show()
+        sheet.show(entry.name, actions.map { action -> ExplorerSheet.Item(iconFor(action), action.label) { act(action, listOf(entry)) } })
     }
 
     /** Does [action] on [chosen], from the row menu (one thing) or the selection (one or more). */
@@ -1489,11 +1536,11 @@ class FileExplorer(
             noteCancel.setOnClickListener { exitArchive() }
             return
         }
-        if (selected.isNotEmpty()) {
+        if (picking || selected.isNotEmpty()) {
             note.visibility = View.VISIBLE
             noteText.text = activity.getString(R.string.exp_note_selected, selected.size)
             noteAction.text = activity.getString(R.string.exp_actions)
-            noteAction.setOnClickListener { selectionMenu(it) }
+            noteAction.setOnClickListener { selectionMenu() }
             noteCancel.text = activity.getString(R.string.common_cancel)
             noteCancel.visibility = View.VISIBLE
             noteCancel.setOnClickListener { clearSelection() }

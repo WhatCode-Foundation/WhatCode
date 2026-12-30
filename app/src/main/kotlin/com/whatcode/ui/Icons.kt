@@ -55,6 +55,9 @@ enum class Icon {
 
     // key rows: set a bookmark, and go to the next or previous one
     BOOKMARK, BOOKMARK_NEXT, BOOKMARK_PREVIOUS,
+
+    // the file explorer's action sheet
+    COPY, CUT, TRASH, RENAME, INFO, SHARE, COMPRESS, EYE,
 }
 
 /**
@@ -143,6 +146,47 @@ class VectorIcon(private val icon: Icon, private val sizePx: Int) : Drawable() {
             Icon.BOOKMARK -> ribbon(canvas, 7f, 17f)
             Icon.BOOKMARK_NEXT -> bookmarkStep(canvas, forward = true)
             Icon.BOOKMARK_PREVIOUS -> bookmarkStep(canvas, forward = false)
+            Icon.COPY -> {
+                canvas.drawRoundRect(8f, 7f, 19f, 21f, 1.5f, 1.5f, line)
+                canvas.drawLine(5f, 17f, 5f, 3f, line)
+                canvas.drawLine(5f, 3f, 16f, 3f, line)
+            }
+            Icon.CUT -> {
+                canvas.drawCircle(6f, 7f, 2.5f, line)
+                canvas.drawCircle(6f, 17f, 2.5f, line)
+                canvas.drawLine(8f, 8.5f, 20f, 17f, line)
+                canvas.drawLine(8f, 15.5f, 20f, 7f, line)
+            }
+            Icon.TRASH -> trash(canvas)
+            Icon.RENAME -> {
+                canvas.drawLine(5f, 19f, 8.5f, 18f, line)
+                canvas.drawLine(8.5f, 18f, 19f, 7.5f, line)
+                canvas.drawLine(19f, 7.5f, 16.5f, 5f, line)
+                canvas.drawLine(16.5f, 5f, 6f, 15.5f, line)
+                canvas.drawLine(6f, 15.5f, 5f, 19f, line)
+            }
+            Icon.INFO -> {
+                canvas.drawCircle(12f, 12f, 9f, line)
+                canvas.drawLine(12f, 11f, 12f, 16.5f, line)
+                canvas.drawCircle(12f, 7.8f, 1.1f, solid)
+            }
+            Icon.SHARE -> {
+                canvas.drawLine(4f, 4f, 21f, 12f, line)
+                canvas.drawLine(21f, 12f, 4f, 20f, line)
+                canvas.drawLine(4f, 20f, 7f, 12f, line)
+                canvas.drawLine(7f, 12f, 4f, 4f, line)
+                canvas.drawLine(7f, 12f, 21f, 12f, line)
+            }
+            Icon.COMPRESS -> {
+                canvas.drawLine(12f, 4f, 12f, 15f, line)
+                canvas.drawLine(7f, 10f, 12f, 15f, line)
+                canvas.drawLine(17f, 10f, 12f, 15f, line)
+                canvas.drawLine(5f, 20f, 19f, 20f, line)
+            }
+            Icon.EYE -> {
+                canvas.drawOval(3f, 6f, 21f, 18f, line)
+                canvas.drawCircle(12f, 12f, 3f, solid)
+            }
         }
         canvas.restore()
     }

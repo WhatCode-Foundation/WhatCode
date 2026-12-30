@@ -60,11 +60,11 @@ class ExplorerSettings(context: Context) {
 
     /** The **⋮** button at the end of each row, for its menu. A long press opens the same menu either way. */
     var menuButton: Boolean
-        get() = prefs.getBoolean(KEY_MENU_BUTTON, true)
+        get() = prefs.getBoolean(KEY_MENU_BUTTON, false)
         set(v) = prefs.edit().putBoolean(KEY_MENU_BUTTON, v).apply()
 
     var longPress: LongPress
-        get() = read(KEY_LONG_PRESS, LongPress.values(), LongPress.SELECT)
+        get() = read(KEY_LONG_PRESS, LongPress.values(), LongPress.MENU)
         set(v) = prefs.edit().putString(KEY_LONG_PRESS, v.name).apply()
 
     /** Ask before deleting. */

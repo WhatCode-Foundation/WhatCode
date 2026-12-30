@@ -91,23 +91,24 @@ internal class ExplorerRows(
     private fun label(entry: ExplorerSort.Entry?, look: Look): String =
         entry?.let { ExplorerFormat.name(it.name, it.isDir, look.showExtensions) } ?: ".."
 
-    /** The left of the line under a name: an APK app name (if cached) and the date. */
+    /** The left of the line under a name: an APK app name (if cached), then a file's size or a folder's item count. */
     private fun detail(entry: ExplorerSort.Entry, look: Look): String {
         val apkLabel = if (!look.inArchive && !entry.isDir && look.apkRowMeta && ApkNames.isApkFile(entry.name)) {
             ApkRowCache.peek(entry.path, entry.modified, entry.size)?.label
         } else {
             null
         }
-        val date = if (look.showDate) ExplorerFormat.date(entry.modified, look.now, look.dateStyle, look.hour24) else ""
-        return listOfNotNull(apkLabel, date.ifEmpty { null }).joinToString("  \u00B7  ")
+        val size = when {
+            entry.isDir -> ExplorerFormat.count(entry.count)
+            look.showSize -> ExplorerSort.sizeLabel(entry.size, look.decimalSizes)
+            else -> ""
+        }
+        return listOfNotNull(apkLabel, size.ifEmpty { null }).joinToString("  \u00B7  ")
     }
 
-    /** The right of that line: a file's size, or a folder's item count. */
-    private fun side(entry: ExplorerSort.Entry, look: Look): String = when {
-        entry.isDir -> ExplorerFormat.count(entry.count)
-        look.showSize -> ExplorerSort.sizeLabel(entry.size, look.decimalSizes)
-        else -> ""
-    }
+    /** The right of that line: the date. */
+    private fun side(entry: ExplorerSort.Entry, look: Look): String =
+        if (look.showDate) ExplorerFormat.date(entry.modified, look.now, look.dateStyle, look.hour24) else ""
 
     /** The parts of a tile, kept on it so that a view scrolled out of sight is filled again instead of rebuilt. */
     private class TileHolder(val icon: ImageView, val name: TextView) {
@@ -182,7 +183,7 @@ internal class ExplorerRows(
             line.background = AppTheme.pressable(activity, backdrop, palette.ripple, 0f)
         }
         val iconPad = dp(4)
-        val iconSize = dp(if (compact) 32 else 44)
+        val iconSize = dp(if (compact) 32 else 52)
         if (holder.iconSize != iconSize) {
             holder.iconSize = iconSize
             holder.icon.layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(10) }
@@ -222,7 +223,7 @@ internal class ExplorerRows(
             ExplorerOptions.Density.NORMAL -> 0
             ExplorerOptions.Density.DENSE -> -8
         }
-        line.minimumHeight = dp((if (compact) 40 else 60) + if (compact) extra * 3 / 4 else extra)
+        line.minimumHeight = dp((if (compact) 40 else 64) + if (compact) extra * 3 / 4 else extra)
         return line
     }
 
@@ -235,19 +236,19 @@ internal class ExplorerRows(
         val name = TextView(activity).apply {
             typeface = font
             setTextColor(palette.text)
-            textSize = 14f
+            textSize = 16f
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.MIDDLE
         }
         val detail = TextView(activity).apply {
             setTextColor(palette.muted)
-            textSize = 11f
+            textSize = 12f
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
         val side = TextView(activity).apply {
             setTextColor(palette.muted)
-            textSize = 11f
+            textSize = 12f
             maxLines = 1
             setPadding(dp(8), 0, 0, 0)
         }

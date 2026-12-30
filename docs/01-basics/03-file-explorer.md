@@ -2,7 +2,7 @@
 
 The file explorer is the first screen of the app: a list of the folders and files on your phone, where you pick the file to open in the editor.
 
-Each row shows the date on the left and the size (or a folder’s item count) on the right. Tap a row’s icon to select it, and the icons of others to add them.
+Each row shows the size (or a folder’s item count) on the left and the date on the right. Tap a row’s icon to select it, and the icons of others to add them.
 
 ## Starting the app
 
@@ -14,7 +14,7 @@ Back returns to the screen you came from, and leaves the app from the start scre
 
 ## The list
 
-The path of the folder you are in is at the top, starting with **Phone storage**. Tap a step of the path to go to that folder. Tap the last step, the folder you are in, to type a path instead: the path turns into a box, and **Go** on the keyboard goes there. A path that does not start with `/` is read from the folder you are in, and `..` goes up. A file's path opens the file. Back, or tapping elsewhere, closes the box. At the right end of the top bar, the command icon opens the [command palette](../02-editing/09-command-palette.md) (**Ctrl+Shift+P**).
+The top bar shows the folder you are in, with the folder above it underneath. The arrow goes up one folder; at the top of a storage it is the three-bar button that opens [the menu](#the-menu). Tap the folder’s name for the storages, **Download**, **Music**, **Documents**, your bookmarks and **Type a path…**. On the right are **Find file**, **View and sort**, and **⋮** with **Multi-select**, **New folder**, **New file**, **Command palette** and **Settings**.
 
 Pull the top of the list down and let go to read the folder again.
 
@@ -27,7 +27,7 @@ The names use the font from **Settings > Appearance**, and the colors are those 
 
 ## The menu
 
-Tap the three-bar button at the top left to open the menu. The strip of icons on its left edge has these options: **File explorer**, **Code editor**, **Terminal** (when enabled; see [Terminal](./05-terminal.md)) and **Plugins** (see [Plugins](../06-plugins/01-using-plugins.md)), **API** (the [API tester](../04-online-tools/03-api-tester.md)) and **SQL** (the [schema editor](../04-online-tools/04-schema-editor.md)); see [Going to the editor and back](#going-to-the-editor-and-back). Next to it are the explorer's options:
+At the top of a storage, tap the three-bar button at the top left to open the menu. The strip of icons on its left edge has these options: **File explorer**, **Code editor**, **Terminal** (when enabled; see [Terminal](./05-terminal.md)) and **Plugins** (see [Plugins](../06-plugins/01-using-plugins.md)), **API** (the [API tester](../04-online-tools/03-api-tester.md)) and **SQL** (the [schema editor](../04-online-tools/04-schema-editor.md)); see [Going to the editor and back](#going-to-the-editor-and-back). Next to it are the explorer's options:
 
 - **View** sets how the list looks: **Detailed** (the name with its size and date), **Compact** (the name alone, in thinner rows) or **Grid** (tiles). **Hidden** shows or hides the files and folders whose names start with a dot; it is on until you turn it off.
 - **Sort** sets the order: **Name**, **Size**, **Date** or **Type** (the ending of the name, such as `.kt`). **Desc** turns the order round, so Z comes first, and the newest and biggest do. Folders stay before files. The choices are kept for the next time you open the app, and are the same as on the explorer's settings pages.
@@ -50,7 +50,7 @@ In the editor, **+ New** at the top of the sidebar's **Files** tree makes a **Ne
 
 ## Working with files and folders
 
-Tap the **⋮** at the end of a row for its menu (the **⋮** can be hidden in **Settings > Tools > File explorer > Taps**). The menu has these actions, and **Settings > Tools > File explorer > Row menu** chooses which of them show and in what order:
+Press and hold a row (or tap its **⋮**, which **Settings > Tools > File explorer > Taps** can turn on) for its menu, which comes up from the bottom. The menu has these actions, and **Settings > Tools > File explorer > Row menu** chooses which of them show and in what order:
 
 - **Rename** asks for a new name. The same name again changes nothing. A name that is empty or has a `/` in it is explained under the field, and a name that is already taken is reported in a message.
 - **Copy** and **Move** put the file or folder on hold. A line under the path says what is waiting, with **Paste here** and **Cancel**. Multi-file and folder pastes show a progress dialog with **Cancel**. Go to the folder you want, as far as you like, and tap **Paste here**. A folder is copied with everything in it. A copy keeps the date of the original. Moving items shows an **Undo** banner afterwards.
@@ -78,7 +78,7 @@ When what you paste has the same name as something in the folder, the explorer a
 
 ### Selecting several
 
-Press and hold a row to start a selection (or, if **Settings > Tools > File explorer > Taps** says so, to open the row's menu instead). Tap more rows to add them or take them out. A line under the path says how many are selected, with **Cancel** and **Actions**. **Actions** offers **Select all** and the actions that work on many things: **Copy**, **Move**, **Delete**, **Move to Trash**, **Compress to \*.zip**, **Compress to \*.7z**, **Compress…** and **Share** (the last when no folder is picked). Copy and Move put everything on hold together, and **Paste here** brings it all. If one of them fails, the ones before it are done and the rest keep waiting. Back, or **Cancel**, ends the selection, and so does going to another folder.
+Tap a row’s icon, or choose **⋮ > Multi-select**, to start a selection. Tap more rows to add them or take them out. A line under the path says how many are selected, with **Cancel** and **Actions**. **Actions** offers **Select all** and the actions that work on many things: **Copy**, **Move**, **Delete**, **Move to Trash**, **Compress to \*.zip**, **Compress to \*.7z**, **Compress…** and **Share** (the last when no folder is picked). Copy and Move put everything on hold together, and **Paste here** brings it all. If one of them fails, the ones before it are done and the rest keep waiting. Back, or **Cancel**, ends the selection, and so does going to another folder.
 
 If something goes wrong, for example a folder that can only be changed with access to all files, a message says what could not be done and the list is read again.
 

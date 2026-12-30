@@ -38,14 +38,14 @@ The **View** and **Sort** choices in [the explorer's menu](../01-basics/03-file-
 What the explorer's sidebar lists is chosen in **Settings > Tools > Code editor > Layout and sidebar**.
 
 - **Start in**: where the explorer opens when the app starts. **Phone storage** (as at first), **The last folder** it showed, or **A folder I choose**. For the last one, type the folder's full path in the box (it starts with `/`, for example `/storage/emulated/0/Projects`) and tap **Use this folder**, or tap **Use the last folder shown**. A path that is not a folder is not accepted. If the folder is gone when the app starts, the explorer opens **Phone storage** instead.
-- **Type a path in the path bar**: tapping the last step of the path, the folder you are in, turns the path into a box to type where to go. See [The list](../01-basics/03-file-explorer.md#the-list).
+- **Type a path in the path bar**: the folder’s name at the top offers **Type a path…**. See [The list](../01-basics/03-file-explorer.md#the-list).
 - **Pull down to refresh**: pulling the top of the list down and letting go reads the folder again.
 - **Back goes up a folder**: on, Back goes up one folder and leaves the app only from the top of the path. Off, Back leaves the app from any folder.
 
 ## Taps
 
-- **Show the ⋮ button on rows**: off hides the button at the end of each row.
-- **Pressing and holding a row**: **Start selecting** (as at first) picks the row and lets you tap more; see [Selecting several](../01-basics/03-file-explorer.md#selecting-several). **Open the row menu** opens the menu of that row instead.
+- **Show the ⋮ button on rows**: off (as at first) leaves the rows without the button.
+- **Pressing and holding a row**: **Open the row menu** (as at first) opens the menu of that row. **Start selecting** picks the row and lets you tap more; see [Selecting several](../01-basics/03-file-explorer.md#selecting-several).
 - **Tapping a text file**: **Open it in the code editor** (as at first), or **Ask what to do**, which offers **In the code editor** and **With another app**.
 - **Tapping a file that isn't text**, such as an image, a zip or an app: **Say that it isn't text** (as at first), or **Open it with another app**, which shows Android's list of the apps that can open it.
 
