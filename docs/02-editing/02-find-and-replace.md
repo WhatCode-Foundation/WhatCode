@@ -58,7 +58,7 @@ A text of 200,000 characters or more is searched on another thread, so typing an
 
 To search or replace across an entire project folder rather than one file, open the **Search in files** panel in [the sidebar](./03-files-and-folders.md#the-sidebar) (the magnifying glass icon), press **Ctrl+Alt+F** (search) or **Ctrl+Alt+R** (replace) on a hardware keyboard, or run **Search in files** or **Replace in files** from the [command palette](./09-command-palette.md).
 
-**Search in files** works only in a folder on your phone. In Termux or remote server folders, it shows a message explaining that it is not available there.
+**Search in files** and replace work in a folder on your phone, in Termux and on a server. In Termux and on a server every file is fetched to be read, so a large folder takes longer; **Files to include** and **Files to leave out** narrow it.
 
 ### Searching a folder
 

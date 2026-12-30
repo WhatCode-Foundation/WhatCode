@@ -6,7 +6,6 @@ import android.os.Looper
 import com.whatcode.R
 import com.whatcode.files.TextEncoding
 import com.whatcode.files.Workspace
-import java.io.InputStream
 import java.util.Locale
 import java.util.regex.Pattern
 import java.util.regex.PatternSyntaxException
@@ -84,7 +83,12 @@ class FileSearch(private val activity: Activity, private val workspace: Workspac
                 val (id, prefix) = stack.removeAt(stack.size - 1)
                 val kids = try {
                     workspace.listChildren(id)
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    // A server that cannot be reached must not read as "nothing found".
+                    if (id == root) {
+                        ui.post { if (!cancelled) listener.onError(e.message ?: e.javaClass.simpleName) }
+                        return@Thread
+                    }
                     continue // an unreadable folder is skipped, the rest is still searched
                 }
                 val sorted = kids.sortedBy { it.name.lowercase(Locale.ROOT) }
@@ -152,28 +156,11 @@ class FileSearch(private val activity: Activity, private val workspace: Workspac
         val none = Read(emptyList(), null)
         if (room <= 0 || SearchLogic.isBinaryName(k.name) || SearchLogic.isTooBig(k.size)) return none
         val uri = workspace.uriFor(k.id) ?: return none
-        val bytes = try {
-            activity.contentResolver.openInputStream(uri)?.use { readCapped(it) }
-        } catch (_: Exception) {
-            null
-        } ?: return none
+        val bytes = workspace.readBytes(uri, SearchLogic.MAX_BYTES.toLong()) ?: return none
         if (SearchLogic.looksBinary(bytes)) return none
         // Decoded as the editor and a replace decode it, so a line has the same number and columns in all three.
         val text = TextEncoding.detectAndDecode(bytes).text
         val lines = SearchLogic.findLines(text, pattern, minOf(SearchLogic.MAX_PER_FILE, room)) { cancelled }
         return Read(lines, if (lines.isEmpty()) null else Stamp.of(bytes))
-    }
-
-    /** All of the stream, or null if it is longer than [SearchLogic.MAX_BYTES]. */
-    private fun readCapped(input: InputStream): ByteArray? {
-        val out = java.io.ByteArrayOutputStream()
-        val buf = ByteArray(16 * 1024)
-        while (true) {
-            val n = input.read(buf)
-            if (n < 0) break
-            out.write(buf, 0, n)
-            if (out.size() > SearchLogic.MAX_BYTES) return null
-        }
-        return out.toByteArray()
     }
 }

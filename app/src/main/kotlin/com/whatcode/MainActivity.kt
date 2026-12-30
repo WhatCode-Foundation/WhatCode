@@ -565,6 +565,7 @@ class MainActivity : Activity(), AssistantApp {
         AppTheme.applyWindow(this)
         workspace = Workspace(this, REQ_FOLDER) { uri -> openUri(uri) }
         workspace.listerFor = ::folderLister
+        workspace.sourceFiles = SourceAccess(this) { termuxFiles }
         autosave = AutosaveSettings(this)
         largeFiles = LargeFileSettings(this)
         largeConfig = largeFiles.config()
@@ -1655,13 +1656,21 @@ class MainActivity : Activity(), AssistantApp {
     /** The tabs that show [file], also when they know it by another address for the same path. */
     private fun tabsOf(file: Uri): List<Tab> {
         val path = pathOf(file)
+        if (FolderAddress.parse(file.toString()) != null) {
+            return tabs.filter { t -> termuxOf(t)?.let { addressOfRef(it) } == file.toString() }
+        }
         return tabs.filter { t -> uriOf(t)?.let { it == file || (path != null && pathOf(it) == path) } == true }
     }
 
     /** Reads again the tabs of a file that a replace in files (or its undo) wrote, unless they have unsaved changes. */
     private fun reloadReplaced(file: Uri) {
+        val source = FolderAddress.parse(file.toString())
         for (tab in tabsOf(file)) {
             if (isModified(tab)) continue
+            if (source != null) {
+                reloadFromSource(tab, source)
+                continue
+            }
             val uri = uriOf(tab) ?: continue
             val active = isActive(tab)
             if (active) storeActive()
@@ -1673,6 +1682,20 @@ class MainActivity : Activity(), AssistantApp {
             } catch (e: Exception) {
                 ErrorLog.log(this, "reload", e)
             }
+            if (active) showTab(activeTab)
+        }
+    }
+
+    /** Reads again an unchanged tab of a file in Termux or on a server. */
+    private fun reloadFromSource(tab: Tab, target: FolderAddress.Target) {
+        readFolderFile(target, java.util.concurrent.atomic.AtomicBoolean()) { read ->
+            if (read !is FolderRead.Editable || tab !in tabs || isModified(tab)) return@readFolderFile
+            val active = isActive(tab)
+            if (active) storeActive()
+            val before = tab.text
+            tab.takeFromDisk(read.text, 0L, 0L)
+            tab.termux = read.ref
+            if (tab.text != before) pluginReloaded(tab)
             if (active) showTab(activeTab)
         }
     }

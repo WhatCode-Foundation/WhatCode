@@ -149,7 +149,6 @@
     <string name="exp_search_files_changed">Les fichiers ont changé. Relancez la recherche pour les voir.</string>
     <string name="exp_search_stopped">Arrêté.  %1$s</string>
     <string name="exp_search_no_folder">Ouvrez d\'abord un dossier pour rechercher dans ses fichiers.</string>
-    <string name="exp_search_unavailable">La recherche dans les fichiers lit les fichiers de ce téléphone ; elle ne fonctionne pas dans un dossier Termux ni sur un serveur.</string>
     <string name="exp_search_empty_query">Saisissez le texte à rechercher.</string>
     <string name="exp_search_progress_hits">Recherche…  %1$s dans %2$s</string>
     <string name="exp_search_progress_scanned">Recherche…  %1$d fichiers parcourus  ·  %2$s</string>

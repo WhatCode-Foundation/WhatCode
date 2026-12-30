@@ -45,7 +45,7 @@ A file opened from Termux files keeps its location inside the active terminal en
 
 ## As the editor's folder
 
-**Open in code editor** in a folder's row menu shows the editor with that folder in the sidebar's **Files** tree, where a tap on a file opens it as a tab that saves back to the environment, with the same check for external changes. The folder is remembered for the next start. **Git** works there through the terminal server and the environment's `git` (see [Git](./07-git.md)), **Run** does not work in a terminal-environment folder, **Search in files** says it only reads the phone's own files, and the tree needs the terminal server to be running. See [Files and folders](../02-editing/03-files-and-folders.md#a-folder-on-a-server-or-in-termux).
+**Open in code editor** in a folder's row menu shows the editor with that folder in the sidebar's **Files** tree, where a tap on a file opens it as a tab that saves back to the environment, with the same check for external changes. The folder is remembered for the next start. **Git** works there through the terminal server and the environment's `git` (see [Git](./07-git.md)), **Run** does not work in a terminal-environment folder, **Search in files** (with replace) and **Find file** work, and the tree needs the terminal server to be running. See [Files and folders](../02-editing/03-files-and-folders.md#a-folder-on-a-server-or-in-termux).
 
 ## What it can see
 

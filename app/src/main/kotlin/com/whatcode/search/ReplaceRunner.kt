@@ -7,6 +7,8 @@ import android.os.Looper
 import com.whatcode.ErrorLog
 import com.whatcode.R
 import com.whatcode.files.DocumentIo
+import com.whatcode.files.FolderAddress
+import com.whatcode.files.SourceFiles
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.concurrent.CancellationException
@@ -35,7 +37,11 @@ class UndoResult(val restored: Int, val skipped: List<Skip>)
  * one to the [ReplaceUndoStore]) and [undo]. A file is only ever written when it still has the bytes it had when it
  * was searched, and the bytes are read again after the write to check them. Make a new one for each step.
  */
-class ReplaceRunner(private val activity: Activity, private val store: ReplaceUndoStore) {
+class ReplaceRunner(
+    private val activity: Activity,
+    private val store: ReplaceUndoStore,
+    private val sources: SourceFiles?,
+) {
 
     interface PlanListener {
         fun onFile(plan: FilePlan)
@@ -250,7 +256,9 @@ class ReplaceRunner(private val activity: Activity, private val store: ReplaceUn
     }
 
     /** The bytes of the file, or null if it cannot be read or is bigger than a replace may make it. */
-    private fun read(uri: Uri): ByteArray? = try {
+    private fun read(uri: Uri): ByteArray? = if (FolderAddress.parse(uri.toString()) != null) {
+        sources?.read(uri.toString(), ReplaceFile.MAX_AFTER.toLong())
+    } else try {
         activity.contentResolver.openInputStream(uri)?.use { readCapped(it) }
     } catch (_: Exception) {
         null
@@ -270,7 +278,11 @@ class ReplaceRunner(private val activity: Activity, private val store: ReplaceUn
 
     /** Writes [bytes] over the file and reads them back; true when the file now has the bytes of [expected]. */
     private fun write(uri: Uri, bytes: ByteArray, expected: Stamp): Boolean = try {
-        io.openForWrite(uri).use { it.write(bytes) }
+        if (FolderAddress.parse(uri.toString()) != null) {
+            check(sources?.write(uri.toString(), bytes) == true) { "The file was not written" }
+        } else {
+            io.openForWrite(uri).use { it.write(bytes) }
+        }
         read(uri)?.let { Stamp.of(it) } == expected
     } catch (e: Exception) {
         ErrorLog.log(activity, "Writing a replaced file", e)

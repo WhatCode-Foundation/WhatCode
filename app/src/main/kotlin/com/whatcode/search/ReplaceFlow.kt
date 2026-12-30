@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import com.whatcode.R
+import com.whatcode.files.SourceFiles
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.BusyDialog
 import java.io.File
@@ -22,6 +23,7 @@ class SearchRun(val query: String, val pattern: Pattern, val regex: Boolean, val
 internal class ReplaceFlow(
     private val activity: Activity,
     private val uriFor: (String) -> Uri?,
+    private val sources: () -> SourceFiles?,
     private val unsaved: (Uri) -> Boolean,
     private val written: (List<Uri>) -> Unit,
     private val changed: () -> Unit,
@@ -39,7 +41,7 @@ internal class ReplaceFlow(
         if (writing) return
         val template = ReplaceLogic.template(replacement, run.regex)
         val ids = run.hits.filter { hit -> uriFor(hit.id)?.let(unsaved) == true }.map { it.id }.toSet()
-        val planner = ReplaceRunner(activity, store)
+        val planner = ReplaceRunner(activity, store, sources())
         lateinit var dialog: ReplacePreviewDialog
         dialog = ReplacePreviewDialog(
             activity,
@@ -72,7 +74,7 @@ internal class ReplaceFlow(
     private fun apply(items: List<ReplaceRunner.Item>, run: SearchRun, template: String) {
         if (writing) return
         writing = true
-        val runner = ReplaceRunner(activity, store)
+        val runner = ReplaceRunner(activity, store, sources())
         val box = BusyDialog(activity, handler, activity.getString(R.string.srch_replacing)) { runner.cancel() }
         box.start()
         val unsavedIds = items.filter { unsaved(it.plan.uri) }.map { it.plan.id }.toSet()
@@ -119,7 +121,7 @@ internal class ReplaceFlow(
     private fun restore(files: List<Uri>) {
         if (writing) return
         writing = true
-        val runner = ReplaceRunner(activity, store)
+        val runner = ReplaceRunner(activity, store, sources())
         val box = BusyDialog(activity, handler, activity.getString(R.string.srch_putting_files_back)) { runner.cancel() }
         box.start()
         fun finish() {

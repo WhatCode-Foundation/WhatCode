@@ -57,6 +57,7 @@ internal class SearchPanel(
     private val replaceFlow = ReplaceFlow(
         activity,
         uriFor = { workspace.uriFor(it) },
+        sources = { workspace.sourceFiles },
         unsaved = { host.hasUnsavedChanges(it) },
         written = { host.filesReplaced(it) },
         changed = { filesWritten() },
@@ -252,10 +253,6 @@ internal class SearchPanel(
         if (!workspace.hasFolder) {
             status.text = ""
             resultsBox.addView(noFolderView(activity, palette, workspace, activity.getString(R.string.exp_search_no_folder)))
-            return
-        }
-        if (!workspace.canSearch) {
-            status.text = activity.getString(R.string.exp_search_unavailable)
             return
         }
         if (q.isEmpty()) {

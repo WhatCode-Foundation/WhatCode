@@ -58,6 +58,9 @@ class Workspace(
     /** How the folders of a source are read; set by the screen, which knows Termux and the saved connections. */
     var listerFor: ((FolderSource) -> FolderLister?)? = null
 
+    /** How files in Termux and on servers are read and written; set by the screen. */
+    var sourceFiles: SourceFiles? = null
+
     /** Called after another folder has been opened. */
     var onFolderChanged: (() -> Unit)? = null
 
@@ -76,12 +79,6 @@ class Workspace(
             return runCatching { TerminalFolders.fromDocumentId(id) }.getOrNull()
         }
 
-    /** False for a folder whose files are not on this phone, so Search in files cannot read them. */
-    val canSearch: Boolean get() = source?.searchable ?: true
-
-    /** False for a folder on a server, where walking every folder to find a file would be slow. */
-    val canWalk: Boolean get() = source?.walkable ?: true
-
     /** The address of a file or folder inside the opened folder, from its document id. */
     fun uriFor(id: String): Uri? {
         val s = source
@@ -91,6 +88,25 @@ class Workspace(
 
     /** What is directly inside a folder of the opened folder. Reads from storage, so call it off the main thread. */
     fun listChildren(parentId: String): List<Entry> = kids(parentId)
+
+    /** The bytes of the file at [uri], or null when it cannot be read or is longer than [max]. Off the main thread. */
+    fun readBytes(uri: Uri, max: Long): ByteArray? {
+        if (FolderAddress.parse(uri.toString()) != null) return sourceFiles?.read(uri.toString(), max)
+        return try {
+            activity.contentResolver.openInputStream(uri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(16 * 1024)
+                while (out.size() <= max) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                }
+                if (out.size() > max) null else out.toByteArray()
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     private fun kids(parentId: String): List<Entry> {
         val s = source
@@ -104,14 +120,19 @@ class Workspace(
     }
 
     /**
-     * Makes an empty file or folder inside [parentId] and gives back its address. Only for folders of this phone.
+     * Makes an empty file or folder inside [parentId] and gives back its address.
      * Writes to storage, so call it off the main thread.
      */
     fun create(parentId: String, name: String, isDir: Boolean): Uri? {
         FileNames.problem(name)?.let { throw FileOpException(it) }
         val s = source
         if (s != null) {
-            if (s !is FolderSource.Phone) throw FileOpException(activity.getString(com.whatcode.R.string.ws_create_elsewhere))
+            if (s !is FolderSource.Phone) {
+                val path = parentId.trimEnd('/') + "/" + name
+                val files = sourceFiles ?: throw FileOpException(activity.getString(com.whatcode.R.string.ws_unreadable))
+                files.create(s, path, isDir)
+                return uriFor(path)
+            }
             val made = if (isDir) FileOps.createFolder(File(parentId), name) else FileOps.createFile(File(parentId), name)
             return uriFor(made.absolutePath)
         }
@@ -366,7 +387,7 @@ class Workspace(
     /** Walks the whole folder tree, however deep, and streams what it finds to the main thread. */
     private fun startIndex() {
         val rootId = rootId ?: return
-        if (!canWalk) return
+        val remote = source is FolderSource.Remote
         val gen = ++indexGen
         index.clear()
         indexing = true
@@ -402,6 +423,8 @@ class Workspace(
                 }
                 for (k in kids) {
                     if (k.isDir) {
+                        // Over a network these folders cost far more than they are worth.
+                        if (remote && (k.name == ".git" || k.name == "node_modules")) continue
                         if (visited.add(k.id)) stack.add(k.id to "$prefix${k.name}/")
                     } else {
                         batch.add(Found(k.id, k.name, "$prefix${k.name}"))
@@ -418,7 +441,6 @@ class Workspace(
 
     fun showFind() {
         if (needFolder()) return
-        if (!canWalk) return toast(activity.getString(com.whatcode.R.string.ws_no_find))
         val stale = indexedAt != 0L && System.currentTimeMillis() - indexedAt > 10 * 60_000L
         if (!indexing && (indexedAt == 0L || stale)) startIndex()
 
@@ -490,7 +512,15 @@ class Workspace(
                 uriFor(it.id)?.let(onOpenFile)
             }
         }
-        dialog.setOnDismissListener { onIndexChanged = null }
+        dialog.setOnDismissListener {
+            onIndexChanged = null
+            // A server is not left being read for a box that is closed.
+            if (indexing && source is FolderSource.Remote) {
+                indexGen++
+                indexing = false
+                indexedAt = 0L
+            }
+        }
         onIndexChanged = { if (alive()) refresh() }
 
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)

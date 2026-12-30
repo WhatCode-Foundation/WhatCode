@@ -4,7 +4,6 @@
     <string name="ws_heading_list">LA LISTE</string>
     <string name="ws_heading_using">UTILISATION</string>
     <string name="ws_unreadable">Ce dossier ne peut pas être lu pour le moment.</string>
-    <string name="ws_create_elsewhere">Utilisez l\'écran Termux ou Fichiers distants pour le créer là-bas.</string>
     <string name="ws_exists">%1$s existe déjà</string>
     <string name="ws_cannot_create">Impossible de créer %1$s</string>
     <string name="ws_folder">Dossier</string>
@@ -17,7 +16,6 @@
     <string name="ws_close">Fermer</string>
     <string name="ws_read_error">Impossible de lire ce dossier : %1$s</string>
     <string name="ws_empty">(dossier vide)</string>
-    <string name="ws_no_find">Rechercher un fichier ne fonctionne pas sur un dossier situé sur un serveur. Parcourez-le plutôt dans le panneau latéral.</string>
     <string name="ws_find_hint">Partie d\'un nom de fichier ou d\'un chemin</string>
     <string name="ws_find_title">Rechercher un fichier dans %1$s</string>
     <string name="ws_rescan">Réanalyser</string>

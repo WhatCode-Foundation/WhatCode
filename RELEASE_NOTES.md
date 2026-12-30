@@ -18,6 +18,8 @@
 
 ## 🚀 Improved
 
+- Search and replace in files now work in Termux and server folders, Find file works on servers, and new files and folders can be made in both from the sidebar
+
 
 
 ## ⚙️ Changed

@@ -705,6 +705,39 @@ internal class TermuxFilesScreen(
         }
     }
 
+    /** The whole file at [path], or null when it cannot be read or is longer than [max]. Waits; not for the main thread. */
+    fun readNow(path: String, max: Long): ByteArray? {
+        val result = await<FsFileBytes> { client.read(path, max, AtomicBoolean(false), it) }
+        return (result as? FsResult.Ok)?.value?.takeIf { it.complete && it.data.size <= max }?.data
+    }
+
+    /** Replaces the file at [path] with [data]. Waits; not for the main thread. */
+    fun writeNow(path: String, data: ByteArray): Boolean =
+        await<FsSaved> { client.save(path, data, 0, AtomicBoolean(false), it) } is FsResult.Ok
+
+    /** Makes an empty file or folder at [path], or throws why not. Waits; not for the main thread. */
+    fun createNow(path: String, dir: Boolean) {
+        val result = await<String> { client.create(path, dir, it) }
+        if (result is FsResult.Failed) throw java.io.IOException(result.failure.words())
+    }
+
+    private fun <T> await(ask: ((FsResult<T>) -> Unit) -> Unit): FsResult<T> {
+        ui.post { jobs++ }
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var answer: FsResult<T>? = null
+        ask {
+            answer = it
+            latch.countDown()
+        }
+        val arrived = latch.await(60, java.util.concurrent.TimeUnit.SECONDS)
+        ui.post {
+            jobs--
+            if (!visible && jobs == 0) client.close()
+        }
+        return answer?.takeIf { arrived }
+            ?: throw java.io.IOException(activity.getString(R.string.termux_did_not_answer))
+    }
+
     /** Reads the file at [path] again for the editor, all of it up to the limit the screen opens files to. */
     fun readFile(path: String, cancelled: AtomicBoolean, done: (FsResult<FsFileBytes>) -> Unit) {
         jobs++

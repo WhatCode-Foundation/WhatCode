@@ -29,12 +29,6 @@ sealed class FolderSource {
 
     /** The folder's path on the phone, for Git and Run, or null when it is on a server and nothing here can run in it. */
     val localPath: String? get() = if (this is Remote) null else path
-
-    /** True when the files can be read as text on this phone, so that Search in files can look through them. */
-    val searchable: Boolean get() = this is Phone
-
-    /** True when a walk of the whole folder (Find file) is cheap enough to do. */
-    val walkable: Boolean get() = this !is Remote
 }
 
 /** The addresses of files in the folders of a [FolderSource], and how a source is written down to be remembered. */

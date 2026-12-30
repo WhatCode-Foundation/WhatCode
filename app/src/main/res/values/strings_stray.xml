@@ -4,7 +4,6 @@
     <string name="ws_heading_list">THE LIST</string>
     <string name="ws_heading_using">USING IT</string>
     <string name="ws_unreadable">This folder cannot be read right now.</string>
-    <string name="ws_create_elsewhere">Use the Termux or Remote files screen to create it there.</string>
     <string name="ws_exists">%1$s already exists</string>
     <string name="ws_cannot_create">Couldn\'t create %1$s</string>
     <string name="ws_folder">Folder</string>
@@ -17,7 +16,6 @@
     <string name="ws_close">Close</string>
     <string name="ws_read_error">Couldn\'t read this folder: %1$s</string>
     <string name="ws_empty">(empty folder)</string>
-    <string name="ws_no_find">Find file does not work on a folder on a server. Browse it in the sidebar instead.</string>
     <string name="ws_find_hint">Part of a file name or path</string>
     <string name="ws_find_title">Find file in %1$s</string>
     <string name="ws_rescan">Rescan</string>

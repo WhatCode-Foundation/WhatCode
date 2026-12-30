@@ -25,14 +25,6 @@ class FolderSourceTest {
         assertNull(FolderSource.Remote("c1", "web", "/var/www").localPath)
     }
 
-    @Test
-    fun searchAndWalkingDependOnWhereTheFilesAre() {
-        assertTrue(FolderSource.Phone("/a").searchable)
-        assertFalse(FolderSource.Termux("/a").searchable)
-        assertFalse(FolderSource.Remote("c", "n", "/a").searchable)
-        assertTrue(FolderSource.Termux("/a").walkable)
-        assertFalse(FolderSource.Remote("c", "n", "/a").walkable)
-    }
 
     @Test
     fun anAddressInTermuxComesBackAsTheSamePath() {

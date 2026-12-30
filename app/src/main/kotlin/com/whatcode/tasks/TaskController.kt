@@ -39,7 +39,7 @@ class TaskController(
     }
 
     /** The open folder's path when it can have tasks: a folder of this phone that the terminal can reach. */
-    fun root(): String? = workspace.localPath?.takeIf { workspace.hasFolder && workspace.canSearch }?.trimEnd('/')
+    fun root(): String? = workspace.localPath?.takeIf { workspace.hasFolder && (workspace.folderSource == null || workspace.folderSource is com.whatcode.files.FolderSource.Phone) }?.trimEnd('/')
 
     private fun fileUri(): Uri? {
         val id = workspace.rootId ?: return null

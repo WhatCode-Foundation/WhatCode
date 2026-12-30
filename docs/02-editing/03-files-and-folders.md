@@ -37,8 +37,8 @@ The editor's folder can also be a folder of Termux or on a server, not only one 
 A file you tap in the tree opens as a normal tab and **Save** writes it back to the same place, with the same check for a change made meanwhile. What is different from a folder on the phone:
 
 - **Run** works only in a folder on the phone (and **Git** works in folders on the phone and Termux folders, not on remote servers).
-- **Search in files** works only in a folder on the phone; in the others it says so.
-- **Find file** is off for a folder on a server, because reading a whole server is slow. Browse it in the tree instead.
+- **Search in files**, replace, **New file** and **New folder** work in all three. In Termux and on a server each file is fetched to be searched, so a large folder takes longer.
+- **Find file** on a server leaves out `.git` and `node_modules`, and stops reading when you close it.
 - The tree cannot ask for a password or a trust question. Connect once in Remote files first, even for a connection that asks for its password each time, then tap **Refresh**.
 
 ## The sidebar
@@ -49,7 +49,7 @@ A narrow strip of icons on the sidebar's left edge switches between five built-i
 
 **Files** shows the opened folder as a tree. Folders have a folder icon, text files a page with lines of text, and other files their own icon, such as **GO**, **JS**, **PY**, `<>` for HTML or `{}` for JSON. Tap a folder to open or close it, or a file to open it. The file that is open now is highlighted. **Refresh** reads the folder again. With no folder open, the panel has **Open folder** and **New project** buttons.
 
-**Search in files** searches file names and text across the opened local folder in the background, with **aA** (match case), **a-z** (whole word) and **.\*** (regular expression) toggles, **Stop** to halt and keep partial results, and a collapsible **Replace and filters** section for include/exclude globs, **Preview replace** and **Undo last replace**. See [Searching and replacing in a folder](./02-find-and-replace.md#searching-and-replacing-in-a-folder).
+**Search in files** searches file names and text across the opened folder in the background, with **aA** (match case), **a-z** (whole word) and **.\*** (regular expression) toggles, **Stop** to halt and keep partial results, and a collapsible **Replace and filters** section for include/exclude globs, **Preview replace** and **Undo last replace**. See [Searching and replacing in a folder](./02-find-and-replace.md#searching-and-replacing-in-a-folder).
 
 **Run and terminal** (the terminal icon) runs the open file, opens the terminal, shows saved project **TASKS** (for running tasks, viewing task output, checking task problems and editing `whatcode.tasks.json`; see [Project tasks](../03-running-code/04-project-tasks.md)) and lists the tools of the file's project, such as installing packages, building and testing. See [Project tools](../03-running-code/03-project-tools.md).
 

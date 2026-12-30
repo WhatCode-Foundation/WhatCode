@@ -20,7 +20,6 @@ import android.widget.Toast
 import com.whatcode.R
 import com.whatcode.apk.ApkDialogs
 import com.whatcode.apk.BuildOutputLocator
-import com.whatcode.files.FolderSource
 import com.whatcode.files.Workspace
 import com.whatcode.settings.ApkSettings
 import com.whatcode.ui.AppTheme
@@ -130,8 +129,7 @@ internal class FilesPanel(
     /** New file and New folder inside [parentId] (when a folder is open), and New project. */
     private fun addMenu(anchor: View, parentId: String?) {
         val popup = AppTheme.popup(activity, anchor, Gravity.END)
-        val source = workspace.folderSource
-        if (workspace.hasFolder && parentId != null && (source == null || source is FolderSource.Phone)) {
+        if (workspace.hasFolder && parentId != null) {
             popup.menu.add(0, 1, 0, activity.getString(R.string.exp_new_file))
             popup.menu.add(0, 2, 1, activity.getString(R.string.exp_new_folder))
         }
