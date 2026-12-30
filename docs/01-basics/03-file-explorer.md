@@ -2,6 +2,8 @@
 
 The file explorer is the first screen of the app: a list of the folders and files on your phone, where you pick the file to open in the editor.
 
+Each row shows the date on the left and the size (or a folder’s item count) on the right. Tap a row’s icon to select it, and the icons of others to add them.
+
 ## Starting the app
 
 The app starts on the file explorer unless you pick another [start screen](../05-the-app/11-tools.md#start-screen-and-back). It opens in **Phone storage** unless you pick another start folder in [the explorer's settings](../05-the-app/05-file-explorer-settings.md#start-and-navigation). It goes straight to the editor instead only when you open it with a file from another app (**Open with** or **Share**). The files that were open the last time you used it are brought back in the editor's tabs (see [Tabs](../02-editing/06-tabs.md#settings)), and wait there until you switch to the editor.

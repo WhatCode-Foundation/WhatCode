@@ -278,8 +278,8 @@ class FileExplorer(
         page.addView(note, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
 
-        listView.divider = null
-        listView.dividerHeight = 0
+        listView.divider = ColorDrawable(palette.outline)
+        listView.dividerHeight = 1
         // Room under the last row, so the add button never covers it.
         listView.setPadding(0, 0, 0, dp(88))
         listView.clipToPadding = false
@@ -347,7 +347,7 @@ class FileExplorer(
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View =
             items[position].let { item ->
                 if (options.mode == ExplorerSort.Mode.GRID) rows.tile(item.entry, look, convertView)
-                else rows.row(item.entry, look, convertView) { entry, anchor -> rowMenu(entry, anchor) }
+                else rows.row(item.entry, look, convertView, ::toggle) { entry, anchor -> rowMenu(entry, anchor) }
             }
     }
 

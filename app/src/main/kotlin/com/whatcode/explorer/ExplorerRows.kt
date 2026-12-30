@@ -91,7 +91,7 @@ internal class ExplorerRows(
     private fun label(entry: ExplorerSort.Entry?, look: Look): String =
         entry?.let { ExplorerFormat.name(it.name, it.isDir, look.showExtensions) } ?: ".."
 
-    /** The line under a name: an APK app name (if cached), a file's size and date, or a folder's item count and date. */
+    /** The left of the line under a name: an APK app name (if cached) and the date. */
     private fun detail(entry: ExplorerSort.Entry, look: Look): String {
         val apkLabel = if (!look.inArchive && !entry.isDir && look.apkRowMeta && ApkNames.isApkFile(entry.name)) {
             ApkRowCache.peek(entry.path, entry.modified, entry.size)?.label
@@ -99,12 +99,14 @@ internal class ExplorerRows(
             null
         }
         val date = if (look.showDate) ExplorerFormat.date(entry.modified, look.now, look.dateStyle, look.hour24) else ""
-        val first = when {
-            entry.isDir -> ExplorerFormat.count(entry.count)
-            look.showSize -> ExplorerSort.sizeLabel(entry.size, look.decimalSizes)
-            else -> ""
-        }
-        return listOfNotNull(apkLabel, first.ifEmpty { null }, date.ifEmpty { null }).joinToString("  \u00B7  ")
+        return listOfNotNull(apkLabel, date.ifEmpty { null }).joinToString("  \u00B7  ")
+    }
+
+    /** The right of that line: a file's size, or a folder's item count. */
+    private fun side(entry: ExplorerSort.Entry, look: Look): String = when {
+        entry.isDir -> ExplorerFormat.count(entry.count)
+        look.showSize -> ExplorerSort.sizeLabel(entry.size, look.decimalSizes)
+        else -> ""
     }
 
     /** The parts of a tile, kept on it so that a view scrolled out of sight is filled again instead of rebuilt. */
@@ -114,7 +116,7 @@ internal class ExplorerRows(
     }
 
     /** The parts of a row, kept the same way as those of a tile. */
-    private class RowHolder(val icon: ImageView, val name: TextView, val detail: TextView, val menu: TextView) {
+    private class RowHolder(val icon: ImageView, val name: TextView, val detail: TextView, val side: TextView, val menu: TextView) {
         var iconSize = 0
         var menuHeight = 0
         var backdrop: Int? = null
@@ -164,7 +166,13 @@ internal class ExplorerRows(
         return box
     }
 
-    fun row(entry: ExplorerSort.Entry?, look: Look, reuse: View?, onMenu: (ExplorerSort.Entry, View) -> Unit): View {
+    fun row(
+        entry: ExplorerSort.Entry?,
+        look: Look,
+        reuse: View?,
+        onIcon: (ExplorerSort.Entry) -> Unit,
+        onMenu: (ExplorerSort.Entry, View) -> Unit,
+    ): View {
         val line = reuse?.takeIf { it.tag is RowHolder } ?: newRow()
         val holder = line.tag as RowHolder
         val compact = look.compact
@@ -173,17 +181,28 @@ internal class ExplorerRows(
             holder.backdrop = backdrop
             line.background = AppTheme.pressable(activity, backdrop, palette.ripple, 0f)
         }
-        val iconSize = dp(if (compact) 20 else 24)
+        val iconPad = dp(4)
+        val iconSize = dp(if (compact) 32 else 44)
         if (holder.iconSize != iconSize) {
             holder.iconSize = iconSize
-            holder.icon.layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(14) }
+            holder.icon.layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(10) }
+            holder.icon.setPadding(iconPad, iconPad, iconPad, iconPad)
         }
-        setIcon(holder.icon, entry, iconSize, look)
+        setIcon(holder.icon, entry, iconSize - 2 * iconPad, look)
+        // As in ZArchiver, the icon picks the file while a tap on the rest of the row opens it.
+        if (entry != null && !look.inArchive) {
+            holder.icon.setOnClickListener { onIcon(entry) }
+        } else {
+            holder.icon.setOnClickListener(null)
+            holder.icon.isClickable = false
+        }
         val name = label(entry, look)
         holder.name.text = name
         val detail = if (entry != null && !compact) detail(entry, look) else ""
+        val side = if (entry != null && !compact) side(entry, look) else ""
         holder.detail.text = holder.detail.context.ui(detail)
-        holder.detail.visibility = if (detail.isEmpty()) View.GONE else View.VISIBLE
+        holder.side.text = holder.side.context.ui(side)
+        (holder.detail.parent as View).visibility = if (detail.isEmpty() && side.isEmpty()) View.GONE else View.VISIBLE
         val menu = entry != null && look.menuButton
         holder.menu.visibility = if (menu) View.VISIBLE else View.GONE
         if (entry != null && menu) {
@@ -203,7 +222,7 @@ internal class ExplorerRows(
             ExplorerOptions.Density.NORMAL -> 0
             ExplorerOptions.Density.DENSE -> -8
         }
-        line.minimumHeight = dp((if (compact) 40 else 54) + if (compact) extra * 3 / 4 else extra)
+        line.minimumHeight = dp((if (compact) 40 else 60) + if (compact) extra * 3 / 4 else extra)
         return line
     }
 
@@ -224,7 +243,17 @@ internal class ExplorerRows(
             setTextColor(palette.muted)
             textSize = 11f
             maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
         }
+        val side = TextView(activity).apply {
+            setTextColor(palette.muted)
+            textSize = 11f
+            maxLines = 1
+            setPadding(dp(8), 0, 0, 0)
+        }
+        val under = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        under.addView(detail, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        under.addView(side)
         val menu = TextView(activity).apply {
             text = "\u22EE"
             textSize = 20f
@@ -233,11 +262,11 @@ internal class ExplorerRows(
         }
         val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         column.addView(name)
-        column.addView(detail)
+        column.addView(under)
         line.addView(icon)
         line.addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         line.addView(menu)
-        line.tag = RowHolder(icon, name, detail, menu)
+        line.tag = RowHolder(icon, name, detail, side, menu)
         return line
     }
 }

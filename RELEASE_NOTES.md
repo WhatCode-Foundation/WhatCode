@@ -18,6 +18,8 @@
 
 ## 🚀 Improved
 
+- The file explorer’s list looks and picks like ZArchiver’s: bigger icons you tap to select, the date on the left, the size on the right and lines between rows
+
 - Search and replace in files now work in Termux and server folders, Find file works on servers, and new files and folders can be made in both from the sidebar
 
 
