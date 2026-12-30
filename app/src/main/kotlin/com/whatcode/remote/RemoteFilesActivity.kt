@@ -1,5 +1,13 @@
 package com.whatcode.remote
 
+import com.whatcode.ui.Icon
+import com.whatcode.explorer.logic.SearchKind
+import com.whatcode.explorer.logic.ExplorerSort
+import com.whatcode.explorer.PlacesPopup
+import com.whatcode.explorer.ExplorerTopBar
+import com.whatcode.explorer.ExplorerSheet
+import com.whatcode.explorer.ExplorerRows
+import com.whatcode.explorer.ExplorerOptions
 import java.io.OutputStream
 import java.io.FilterOutputStream
 import com.whatcode.files.JobProgress
@@ -150,43 +158,85 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
     // ---------------------------------------------------------------- a folder
 
     private fun renderFolder(c: RemoteConnection) {
-        content.addView(TextView(this).apply {
-            text = "${c.name}  $path"
-            setTextColor(colorText)
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.MIDDLE
-            setPadding(0, dp(4), 0, dp(8))
-        })
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        fun add(label: String, onClick: () -> Unit) =
-            bar.addView(button(label) { onClick() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
-        add(getString(R.string.remote_new_file)) { askNew(false) }
-        add(getString(R.string.remote_new_folder)) { askNew(true) }
-        add(getString(R.string.remote_upload)) { pickUpload() }
-        add(getString(R.string.remote_refresh)) { load() }
-        content.addView(bar)
-        val bar2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        bar2.addView(button(getString(R.string.remote_open_folder)) { openFolder(c, path) }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(2), dp(4), dp(2), 0) })
-        if (c.protocol.usesSsh) {
-            bar2.addView(button(getString(R.string.remote_ssh_shell)) { startShell(c) }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(2), dp(4), dp(2), 0) })
+        val up = RemotePaths.parent(path)
+        val top = ExplorerTopBar(
+            this, palette,
+            onTitle = { PlacesPopup(this, palette).show(it, listOf(PlacesPopup.Place(c.name, c.startFolder), PlacesPopup.Place("/", "/")), null, {}) { to -> path = to; load() } },
+            onView = { viewMenu(it) },
+            onMore = { folderSheet(c) },
+            onSearch = { query, kind -> listRows(c, query, kind) },
+            onSearchClosed = { listRows(c, "", null) },
+        )
+        top.set(if (up == null) c.name else path.trimEnd('/').substringAfterLast('/'), up ?: path, false) {
+            if (up == null) innerBack() else { path = up; load() }
         }
-        bar2.addView(button(getString(R.string.remote_disconnect)) { disconnect(c) }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(2), dp(4), dp(2), 0) })
-        content.addView(bar2)
+        content.addView(top.view)
         RemoteConnection.plainWarning(c)?.let { content.addView(TextView(this).apply { text = getString(R.string.remote_not_encrypted); setTextColor(colorAccent); textSize = 12f; setPadding(0, dp(6), 0, 0) }) }
         FileClipboard.held?.let { held -> addPaste(c, held) }
         note?.let { content.addView(TextView(this).apply { text = it; setTextColor(colorAccent); textSize = 13f; setPadding(0, dp(8), 0, dp(4)) }) }
         if (loading) content.addView(muted(getString(R.string.remote_loading)))
-        RemotePaths.parent(path)?.let { up -> content.addView(row("..", getString(R.string.remote_up_one_folder), folder = true) { path = up; load() }) }
-        val sorted = entries.sortedWith(compareBy({ !it.isFolder }, { it.name.lowercase() }))
-        for (e in sorted) {
-            val meta = (if (e.isFolder) getString(R.string.remote_folder) else com.whatcode.explorer.logic.ExplorerSort.sizeLabel(e.size)) + (if (e.isLink) getString(R.string.remote_link_suffix) else "")
-            content.addView(row(e.name, meta, folder = e.isFolder, onLong = { menu(c, e) }) {
-                if (e.isFolder) { path = e.path; load() } else openFile(c, e)
-            })
-        }
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        remoteRows = list
+        content.addView(list)
+        listRows(c, "", null)
         if (!loading && entries.isEmpty() && note == null) content.addView(muted(getString(R.string.remote_folder_empty)))
+    }
+
+    private var remoteRows: LinearLayout? = null
+    private var newestFirst = false
+    private var sortKey = ExplorerSort.Key.NAME
+
+    /** Draws the rows of the folder that fit the search, without redrawing the bar above them. */
+    private fun listRows(c: RemoteConnection, query: String, kind: SearchKind?) {
+        val list = remoteRows ?: return
+        list.removeAllViews()
+        val options = ExplorerOptions(this)
+        val painter = ExplorerRows(this, palette, Typeface.DEFAULT)
+        val look = painter.remoteLook(options, emptySet(), selectable = false)
+        fun add(entry: ExplorerSort.Entry?, onClick: () -> Unit, onLong: (() -> Unit)?) {
+            val line = painter.row(entry, look, null, {}, { _, _ -> })
+            line.setOnClickListener { onClick() }
+            if (onLong != null) line.setOnLongClickListener { onLong(); true }
+            list.addView(line)
+        }
+        val searched = query.isNotBlank() || kind != null
+        val up = RemotePaths.parent(path)
+        if (up != null && !searched) add(null, { path = up; load() }, null)
+        val byPath = entries.associateBy { it.path }
+        val shown = entries
+            .filter { it.name.contains(query.trim(), ignoreCase = true) && (kind == null || kind.matches(it.name, it.isFolder)) }
+            .map { ExplorerSort.Entry(it.name, it.path, it.isFolder, it.size, it.modified) }
+        for (entry in ExplorerSort.arrange(shown, sortKey, newestFirst, true)) {
+            val e = byPath.getValue(entry.path)
+            add(entry, { if (e.isFolder) { path = e.path; load() } else openFile(c, e) }, { menu(c, e) })
+        }
+    }
+
+    private fun viewMenu(anchor: android.view.View) {
+        val popup = AppTheme.popup(this, anchor, android.view.Gravity.END)
+        val keys = listOf(ExplorerSort.Key.NAME, ExplorerSort.Key.SIZE, ExplorerSort.Key.DATE)
+        val labels = listOf(R.string.termux_sort_name, R.string.termux_sort_size, R.string.termux_sort_date)
+        labels.forEachIndexed { i, label -> popup.menu.add(0, i, i, getString(label)) }
+        popup.menu.add(0, 3, 3, getString(R.string.termux_reverse_order))
+        popup.setOnMenuItemClickListener { item ->
+            if (item.itemId == 3) newestFirst = !newestFirst else sortKey = keys[item.itemId]
+            render()
+            true
+        }
+        popup.show()
+    }
+
+    private fun folderSheet(c: RemoteConnection) {
+        val items = arrayListOf(
+            ExplorerSheet.Item(Icon.FILE, getString(R.string.remote_new_file)) { askNew(false) },
+            ExplorerSheet.Item(Icon.FOLDER, getString(R.string.remote_new_folder)) { askNew(true) },
+            ExplorerSheet.Item(Icon.UP, getString(R.string.remote_upload)) { pickUpload() },
+            ExplorerSheet.Item(Icon.REDO, getString(R.string.remote_refresh)) { load() },
+            ExplorerSheet.Item(Icon.CODE, getString(R.string.remote_open_folder)) { openFolder(c, path) },
+        )
+        if (c.protocol.usesSsh) items.add(ExplorerSheet.Item(Icon.TERMINAL, getString(R.string.remote_ssh_shell)) { startShell(c) })
+        items.add(ExplorerSheet.Item(Icon.CLOSE, getString(R.string.remote_disconnect)) { disconnect(c) })
+        ExplorerSheet(this, palette).show(c.name, items)
     }
 
     /** The line that offers to paste what was copied or moved, here or on another screen. */
@@ -237,10 +287,17 @@ class RemoteFilesActivity : SettingsPage("Remote files") {
         items.add(getString(R.string.transfer_move) to { hold(c, e, move = true) })
         if (!e.isFolder) items.add(getString(R.string.remote_download) to { pickDownload(e) })
         items.add(getString(R.string.common_delete) to { askDelete(e) })
-        val d = AppTheme.dialogBuilder(this).setTitle(e.name)
-            .setItems(items.map { it.first }.toTypedArray()) { _, i -> items[i].second() }
-            .setNegativeButton(getString(R.string.common_cancel), null).show()
-        AppTheme.styleDialog(d, this)
+        val icons = items.map { (label, _) ->
+            when (label) {
+                getString(R.string.common_rename) -> Icon.RENAME
+                getString(R.string.transfer_copy) -> Icon.COPY
+                getString(R.string.transfer_move) -> Icon.CUT
+                getString(R.string.common_delete) -> Icon.TRASH
+                getString(R.string.remote_download) -> Icon.COMPRESS
+                else -> Icon.CODE
+            }
+        }
+        ExplorerSheet(this, palette).show(e.name, items.mapIndexed { n, item -> ExplorerSheet.Item(icons[n], item.first, item.second) })
     }
 
     // ---------------------------------------------------------------- jobs

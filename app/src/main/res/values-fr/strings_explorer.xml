@@ -423,4 +423,15 @@
     <string name="exp_go_up">Dossier parent</string>
     <string name="exp_type_path">Saisir un chemin…</string>
     <string name="exp_multi_select">Sélection multiple</string>
+    <string name="exp_kind_folder">Dossier</string>
+    <string name="exp_kind_apk">APK</string>
+    <string name="exp_kind_archive">Archive</string>
+    <string name="exp_kind_audio">Audio</string>
+    <string name="exp_kind_document">Document</string>
+    <string name="exp_kind_image">Image</string>
+    <string name="exp_kind_video">Vidéo</string>
+    <string name="exp_create">Créer</string>
+    <string name="exp_find_filters">Recherche avec filtres</string>
+    <string name="exp_about">À propos</string>
+    <string name="exp_quit">Quitter</string>
 </resources>

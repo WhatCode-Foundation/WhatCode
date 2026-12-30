@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.explorer.logic.RowMenu
 import android.app.Activity
 import android.app.Dialog
 import android.graphics.Color
@@ -85,4 +86,20 @@ internal class ExplorerSheet(private val activity: Activity, private val palette
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, minOf(most, wanted))
         }
     }
+}
+
+internal fun iconFor(action: RowMenu.Action): Icon = when (action) {
+    RowMenu.Action.RENAME -> Icon.RENAME
+    RowMenu.Action.COPY, RowMenu.Action.COPY_PATH -> Icon.COPY
+    RowMenu.Action.MOVE -> Icon.CUT
+    RowMenu.Action.DELETE, RowMenu.Action.TRASH -> Icon.TRASH
+    RowMenu.Action.SHARE -> Icon.SHARE
+    RowMenu.Action.PROPERTIES, RowMenu.Action.APK_INFO -> Icon.INFO
+    RowMenu.Action.COMPRESS_ZIP, RowMenu.Action.COMPRESS_7Z, RowMenu.Action.COMPRESS,
+    RowMenu.Action.EXTRACT, RowMenu.Action.APK_INSTALL -> Icon.COMPRESS
+    RowMenu.Action.BOOKMARK -> Icon.BOOKMARK
+    RowMenu.Action.OPEN_IN_EDITOR -> Icon.CODE
+    RowMenu.Action.PLUGIN_DEV -> Icon.PLUGINS
+    RowMenu.Action.OPEN_WITH, RowMenu.Action.OPEN_VIEWER, RowMenu.Action.HEX_VIEWER,
+    RowMenu.Action.BROWSE_CONTENTS -> Icon.EYE
 }

@@ -57,6 +57,24 @@ internal class ExplorerRows(
 
     private fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
 
+    /** How rows look on the Termux and server screens, from the same View settings as the phone's explorer. */
+    fun remoteLook(options: ExplorerOptions, selected: Set<String>, selectable: Boolean): Look = Look(
+        compact = false,
+        density = options.density,
+        tileDp = options.tileSize.dp,
+        showSize = true,
+        showDate = true,
+        dateStyle = options.dateStyle,
+        hour24 = android.text.format.DateFormat.is24HourFormat(activity),
+        decimalSizes = options.decimalSizes,
+        showExtensions = true,
+        fileIcons = options.fileIcons,
+        menuButton = false,
+        now = System.currentTimeMillis(),
+        selected = selected,
+        inArchive = !selectable,
+    )
+
     private fun apkMeta(entry: ExplorerSort.Entry, look: Look): ApkRowCache.Meta? {
         if (look.inArchive || !look.apkRowMeta || entry.isDir || !ApkNames.isApkFile(entry.name)) return null
         val cached = ApkRowCache.peek(entry.path, entry.modified, entry.size)
@@ -71,10 +89,7 @@ internal class ExplorerRows(
         clearColorFilter()
         val apkIcon = entry?.let { apkMeta(it, look)?.icon }
         when {
-            entry == null || entry.isDir -> {
-                setImageDrawable(VectorIcon(Icon.FOLDER, size))
-                setColorFilter(palette.accent)
-            }
+            entry == null || entry.isDir -> setImageDrawable(FolderIcon(entry?.name, size))
             apkIcon != null -> setImageBitmap(apkIcon)
             look.fileIcons -> setImageDrawable(FileIcons.drawable(entry.name, size, palette.muted))
             else -> {

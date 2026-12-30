@@ -1,5 +1,13 @@
 package com.whatcode.termuxfiles
 
+import com.whatcode.explorer.logic.SearchKind
+import com.whatcode.explorer.iconFor
+import com.whatcode.explorer.PlacesPopup
+import com.whatcode.explorer.ExplorerTopBar
+import com.whatcode.explorer.ExplorerSheet
+import com.whatcode.explorer.ExplorerRows
+import com.whatcode.explorer.ExplorerOptions
+import com.whatcode.explorer.ExplorerAddButton
 import com.whatcode.ui.ui
 import android.view.MotionEvent
 import com.whatcode.explorer.PullToRefresh
@@ -22,7 +30,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -30,7 +37,6 @@ import android.widget.TextView
 import android.widget.Toast
 import com.whatcode.R
 import com.whatcode.explorer.ExplorerSettings
-import com.whatcode.explorer.FileIcons
 import com.whatcode.explorer.askName
 import com.whatcode.explorer.askNewFile
 import com.whatcode.explorer.logic.FileTemplates
@@ -53,13 +59,11 @@ import com.whatcode.terminal.TerminalHub
 import com.whatcode.ui.AppTheme
 import com.whatcode.ui.BusyDialog
 import com.whatcode.ui.Icon
-import com.whatcode.ui.Icons
-import com.whatcode.ui.VectorIcon
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The Termux files screen: the files and folders of Termux, which the terminal server there lists and changes over a
- * WebSocket (see [FsClient]). It shows the places Termux starts from, the path as steps to tap, and the folder as a
+ * WebSocket (see [FsClient]). It shows the places Termux starts from, the folder above under its name, and the folder as a
  * list; a tap opens a folder, or opens a file in a tab of the editor that saves back to Termux. A long press starts a
  * selection (or opens the row menu, as the explorer setting says); the menus make, rename, copy, move and delete
  * things, one or many; deleting moves them to a Trash in Termux's home folder.
@@ -179,13 +183,20 @@ internal class TermuxFilesScreen(
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(palette.background)
     }
-    private val places = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-    private val crumbs = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-    private val crumbScroll = HorizontalScrollView(activity).apply {
-        isHorizontalScrollBarEnabled = false
-        overScrollMode = View.OVER_SCROLL_NEVER
-        addView(crumbs)
-    }
+    private val top: ExplorerTopBar = ExplorerTopBar(
+        activity, palette,
+        onTitle = { placesMenu(it) },
+        onView = { viewMenu(it) },
+        onMore = { showMenu(it) },
+        onSearch = { query, kind -> search(query, kind) },
+        onSearchClosed = { restore() },
+    )
+    private val painter = ExplorerRows(activity, palette, font)
+    private val options = ExplorerOptions(activity)
+    private val add = ExplorerAddButton(activity, palette, { make(dir = true) }, { make(dir = false) })
+
+    /** Every row of the folder, which a search filters. */
+    private val all = ArrayList<Row>()
     private val list = ListView(activity).apply {
         divider = null
         setBackgroundColor(palette.background)
@@ -221,7 +232,6 @@ internal class TermuxFilesScreen(
         setPadding(dp(14), 0, dp(4), 0)
         visibility = View.GONE
     }
-    private lateinit var title: TextView
 
     /** Reads the folder again when the list is pulled down. */
     private val pull = PullToRefresh(activity, palette) { reload() }
@@ -231,56 +241,25 @@ internal class TermuxFilesScreen(
         override fun getItem(position: Int): Any = rows[position]
         override fun getItemId(position: Int) = position.toLong()
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-            val line = convertView ?: newRow()
-            bind(line, rows[position])
-            return line
+            val row = rows[position]
+            val entry = byPath[row.path]?.let { ExplorerSort.Entry(row.name, row.path, row.isDir, it.size, it.modified) }
+            val look = painter.remoteLook(options, selected, selectable = true)
+            return painter.row(if (row.up) null else entry, look, convertView, { toggle(row) }, { _, anchor -> rowMenu(row, anchor) })
         }
     }
 
     init {
-        val bar = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(palette.surface)
-            setPadding(dp(8), dp(6), dp(8), dp(6))
-        }
-        bar.addView(
-            Icons.button(activity, Icon.MENU, activity.getString(R.string.termux_sidebar), palette.text) { host.openMenu() },
-            LinearLayout.LayoutParams(dp(44), dp(40)),
-        )
-        title = TextView(activity).apply {
-            text = activity.getString(R.string.termux_title)
-            setTextColor(palette.accent)
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(6), 0, 0, 0)
-        }
-        bar.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val more = TextView(activity).apply {
-            text = "\u22EE"
-            textSize = 22f
-            setTextColor(palette.text)
-            gravity = Gravity.CENTER
-            contentDescription = activity.getString(R.string.termux_menu_desc)
-        }
-        more.setOnClickListener { showMenu(more) }
-        bar.addView(more, LinearLayout.LayoutParams(dp(44), dp(40)))
-        view.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-
-        val placeScroll = HorizontalScrollView(activity).apply {
-            isHorizontalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-            setBackgroundColor(palette.surface)
-            addView(places)
-        }
-        view.addView(placeScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36)))
-        crumbScroll.setBackgroundColor(palette.background)
-        view.addView(crumbScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36)))
+        view.addView(top.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         val middle = FrameLayout(activity)
         middle.addView(list, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         middle.addView(message, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         middle.addView(pull.view, pull.layoutParams())
+        middle.addView(
+            add.view,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END)
+                .apply { setMargins(0, 0, dp(16), dp(16)) },
+        )
         view.addView(middle, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         note.addView(noteText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         note.addView(noteAction, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)))
@@ -306,9 +285,8 @@ internal class TermuxFilesScreen(
             }
             row != null && !row.up
         }
-        renderPlaces()
         renderCrumbs()
-        status.text = ""
+        status.visibility = View.GONE
     }
 
     private fun chip(text: String, onClick: () -> Unit): TextView = TextView(activity).apply {
@@ -323,111 +301,33 @@ internal class TermuxFilesScreen(
         setOnClickListener { onClick() }
     }
 
-    private fun renderPlaces() {
-        places.removeAllViews()
+    private fun renderCrumbs() {
+        val up = if (path.isEmpty()) null else TermuxPaths.parent(path)
+        val name = if (path.isEmpty()) activity.getString(R.string.termux_title) else TermuxDocument.nameOf(path)
+        top.set(name, up ?: path, up == null) { if (up == null) host.openMenu() else open(up) }
+    }
+
+    /** Home, programs, temporary files, the root and the pinned folders, from a tap on the title. */
+    private fun placesMenu(anchor: View) {
         val i = info ?: return
-        val items = listOf(
+        val places = listOf(
             activity.getString(R.string.termux_place_home) to i.home,
             activity.getString(R.string.termux_place_programs) to i.prefix,
             activity.getString(R.string.termux_place_temp) to i.tmp,
             activity.getString(R.string.termux_place_root) to "/",
-        ).filter { it.second.isNotEmpty() }
-        for ((label, target) in items) {
-            places.addView(chip(label) { open(target) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        }
+        ).filter { it.second.isNotEmpty() } + pins.map { TermuxDocument.nameOf(it) to it }
+        PlacesPopup(activity, palette).show(anchor, places.map { PlacesPopup.Place(it.first, it.second) }, null, {}) { open(it) }
     }
 
-    private fun renderCrumbs() {
-        crumbs.removeAllViews()
-        if (path.isEmpty()) return
-        val steps = TermuxPaths.crumbs(path)
-        steps.forEachIndexed { index, step ->
-            val last = index == steps.lastIndex
-            val c = chip(step.label) { if (!last) open(step.path) }
-            c.setTextColor(if (last) palette.accent else palette.muted)
-            if (index > 0) {
-                crumbs.addView(
-                    TextView(activity).apply {
-                        text = "\u203A"
-                        setTextColor(palette.muted)
-                        gravity = Gravity.CENTER
-                    },
-                    LinearLayout.LayoutParams(dp(8), ViewGroup.LayoutParams.MATCH_PARENT),
-                )
-            }
-            crumbs.addView(c, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    /** Lists the folder's entries that fit the search; the folders below are not searched. */
+    private fun search(query: String, kind: SearchKind?) {
+        rows.clear()
+        val words = query.trim()
+        for (row in all) {
+            if (row.up) continue
+            if (row.name.contains(words, ignoreCase = true) && (kind == null || kind.matches(row.name, row.isDir))) rows.add(row)
         }
-        crumbScroll.post { crumbScroll.fullScroll(View.FOCUS_RIGHT) }
-    }
-
-    private class Holder(val icon: ImageView, val name: TextView, val detail: TextView)
-
-    private fun newRow(): View {
-        val line = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(54)
-            setPadding(dp(14), 0, dp(14), 0)
-            background = AppTheme.pressable(activity, android.graphics.Color.TRANSPARENT, palette.ripple, 0f)
-        }
-        val icon = ImageView(activity)
-        line.addView(icon, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(14) })
-        val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        val name = TextView(activity).apply {
-            typeface = font
-            setTextColor(palette.text)
-            textSize = 14f
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.MIDDLE
-        }
-        val detail = TextView(activity).apply {
-            setTextColor(palette.muted)
-            textSize = 11f
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        }
-        column.addView(name)
-        column.addView(detail)
-        line.addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        line.tag = Holder(icon, name, detail)
-        return line
-    }
-
-    private fun bind(line: View, row: Row) {
-        val h = line.tag as Holder
-        val entry = byPath[row.path]
-        val size = dp(24)
-        when {
-            row.up || row.isDir -> {
-                h.icon.setImageDrawable(VectorIcon(Icon.FOLDER, size))
-                h.icon.setColorFilter(palette.accent)
-            }
-            else -> {
-                h.icon.clearColorFilter()
-                h.icon.setImageDrawable(FileIcons.drawable(row.name, size, palette.muted))
-            }
-        }
-        line.background = AppTheme.pressable(
-            activity,
-            if (row.path in selected && !row.up) palette.accentSoft else android.graphics.Color.TRANSPARENT,
-            palette.ripple, 0f,
-        )
-        h.name.text = if (row.up) ".." else row.name
-        h.detail.text = if (row.up || entry == null) "" else detail(entry)
-        h.detail.visibility = if (h.detail.text.isEmpty()) View.GONE else View.VISIBLE
-    }
-
-    private fun detail(e: FsEntry): String {
-        val parts = ArrayList<String>()
-        if (e.isLink) parts.add("\u2192 " + (e.target ?: "?"))
-        if (e.isFile) parts.add(ExplorerSort.sizeLabel(e.size))
-        val date = ExplorerFormat.date(
-            e.modified, System.currentTimeMillis(), ExplorerFormat.DateStyle.RELATIVE,
-            android.text.format.DateFormat.is24HourFormat(activity),
-        )
-        if (date.isNotEmpty()) parts.add(date)
-        if (e.mode.isNotEmpty()) parts.add(e.mode)
-        return parts.joinToString("  \u00B7  ")
+        adapter.notifyDataSetChanged()
     }
 
     // ------------------------------------------------------------------ showing and hiding
@@ -448,6 +348,10 @@ internal class TermuxFilesScreen(
 
     /** Goes up a folder. False at the top, or when no folder is showing, so that Back leaves the screen. */
     fun back(): Boolean {
+        if (top.searching) {
+            top.closeSearch()
+            return true
+        }
         if (selected.isNotEmpty()) {
             clearSelection()
             return true
@@ -468,7 +372,6 @@ internal class TermuxFilesScreen(
                     is FsResult.Failed -> failed(result.failure, "")
                     is FsResult.Ok -> {
                         info = result.value
-                        renderPlaces()
                         open(lastPath.ifEmpty { result.value.home })
                     }
                 }
@@ -525,14 +428,12 @@ internal class TermuxFilesScreen(
         for (e in ExplorerSort.arrange(entries, sortKey, descending, showHidden)) rows.add(Row(e.name, e.path, e.isDir, up = false))
         adapter.notifyDataSetChanged()
         renderCrumbs()
-        val shownCount = rows.count { !it.up }
-        val hiddenCount = l.entries.size - shownCount
-        status.text = buildString {
-            append(ExplorerFormat.count(shownCount).ifEmpty { activity.getString(R.string.termux_zero_items) })
-            if (hiddenCount > 0) append(activity.getString(R.string.termux_hidden_suffix, hiddenCount))
-            if (truncated) append(activity.getString(R.string.termux_truncated_suffix))
-        }
+        status.text = activity.getString(R.string.termux_truncated_suffix).trim(' ', ',', '\u00B7')
+        status.visibility = if (truncated) View.VISIBLE else View.GONE
         showList()
+        all.clear()
+        all.addAll(rows)
+        top.closeSearch()
         list.setSelection(scrollAt[path] ?: 0)
         selectionChanged()
         showNote()
@@ -541,11 +442,13 @@ internal class TermuxFilesScreen(
     private fun showList() {
         message.visibility = View.GONE
         list.visibility = View.VISIBLE
+        add.view.visibility = View.VISIBLE
     }
 
     private fun showLoading(text: String) = showMessage(text)
 
     private fun showMessage(text: String, vararg actions: Pair<String, () -> Unit>) {
+        add.view.visibility = View.GONE
         message.removeAllViews()
         message.addView(
             TextView(activity).apply {
@@ -760,6 +663,32 @@ internal class TermuxFilesScreen(
     }
 
     /** The menu of one row: the actions of Settings > Tools > File explorer > Row menu that fit Termux, in its order. */
+    private fun restore() {
+        rows.clear()
+        rows.addAll(all)
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun viewMenu(anchor: View) {
+        val popup = AppTheme.popup(activity, anchor, Gravity.END)
+        val keys = listOf(ExplorerSort.Key.NAME, ExplorerSort.Key.SIZE, ExplorerSort.Key.DATE)
+        val labels = listOf(R.string.termux_sort_name, R.string.termux_sort_size, R.string.termux_sort_date)
+        labels.forEachIndexed { i, label ->
+            popup.menu.add(0, i, i, activity.getString(label)).apply { isCheckable = true; isChecked = sortKey == keys[i] }
+        }
+        popup.menu.add(0, 3, 3, activity.getString(R.string.termux_reverse_order)).apply { isCheckable = true; isChecked = descending }
+        popup.menu.add(0, 4, 4, activity.getString(R.string.termux_show_hidden)).apply { isCheckable = true; isChecked = showHidden }
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                3 -> { descending = !descending; reload() }
+                4 -> { showHidden = !showHidden; reload() }
+                else -> sortBy(keys[item.itemId])
+            }
+            true
+        }
+        popup.show()
+    }
+
     private fun rowMenu(row: Row, anchor: View) {
         val actions = TermuxMenu.actionsFor(explorerSettings.rowMenu, 1, if (row.isDir) 1 else 0)
         val terminal = row.isDir && host.terminalOn()
@@ -767,14 +696,12 @@ internal class TermuxFilesScreen(
             toast(activity.getString(R.string.termux_row_menu_empty))
             return
         }
-        val popup = AppTheme.popup(activity, anchor, Gravity.END)
-        actions.forEachIndexed { i, action -> popup.menu.add(0, action.ordinal + 1, i, action.label) }
-        if (terminal) popup.menu.add(0, OPEN_TERMINAL, actions.size, activity.getString(R.string.termux_open_terminal_here))
-        popup.setOnMenuItemClickListener { item ->
-            if (item.itemId == OPEN_TERMINAL) host.openTerminalHere(row.path) else act(RowMenu.Action.values()[item.itemId - 1], listOf(row))
-            true
+        val items = ArrayList<ExplorerSheet.Item>()
+        actions.forEach { action -> items.add(ExplorerSheet.Item(iconFor(action), action.label) { act(action, listOf(row)) }) }
+        if (terminal) {
+            items.add(ExplorerSheet.Item(Icon.TERMINAL, activity.getString(R.string.termux_open_terminal_here)) { host.openTerminalHere(row.path) })
         }
-        popup.show()
+        ExplorerSheet(activity, palette).show(row.name, items)
     }
 
     // ------------------------------------------------------------------ the selection
@@ -796,7 +723,11 @@ internal class TermuxFilesScreen(
     }
 
     private fun selectionChanged() {
-        title.text = if (selected.isEmpty()) activity.getString(R.string.termux_title) else activity.getString(R.string.termux_selected_count, selected.size)
+        if (selected.isEmpty()) {
+            renderCrumbs()
+        } else {
+            top.set(activity.getString(R.string.termux_selected_count, selected.size), path, false) { clearSelection() }
+        }
         adapter.notifyDataSetChanged()
     }
 
@@ -1119,17 +1050,7 @@ internal class TermuxFilesScreen(
         }
         val popup = AppTheme.popup(activity, anchor, Gravity.END)
         popup.menu.add(0, 1, 0, activity.getString(R.string.termux_refresh))
-        popup.menu.add(0, 2, 1, activity.getString(R.string.termux_show_hidden)).apply {
-            isCheckable = true
-            isChecked = showHidden
-        }
-        popup.menu.add(1, 10, 2, activity.getString(R.string.termux_sort_name)).apply { isCheckable = true; isChecked = sortKey == ExplorerSort.Key.NAME }
-        popup.menu.add(1, 11, 3, activity.getString(R.string.termux_sort_size)).apply { isCheckable = true; isChecked = sortKey == ExplorerSort.Key.SIZE }
-        popup.menu.add(1, 12, 4, activity.getString(R.string.termux_sort_date)).apply { isCheckable = true; isChecked = sortKey == ExplorerSort.Key.DATE }
-        popup.menu.add(0, 13, 5, activity.getString(R.string.termux_reverse_order)).apply {
-            isCheckable = true
-            isChecked = descending
-        }
+        popup.menu.add(0, 8, 1, activity.getString(R.string.exp_multi_select))
         popup.menu.add(0, 3, 6, activity.getString(R.string.termux_copy_path))
         popup.menu.add(0, 7, 7, activity.getString(R.string.termux_trash))
         if (com.whatcode.tools.Tools.single(activity)) popup.menu.add(0, 99, 10, activity.getString(R.string.main_settings))
@@ -1143,17 +1064,7 @@ internal class TermuxFilesScreen(
                 5 -> make(dir = false)
                 6 -> make(dir = true)
                 1 -> reload()
-                2 -> {
-                    showHidden = !showHidden
-                    reload()
-                }
-                10 -> sortBy(ExplorerSort.Key.NAME)
-                11 -> sortBy(ExplorerSort.Key.SIZE)
-                12 -> sortBy(ExplorerSort.Key.DATE)
-                13 -> {
-                    descending = !descending
-                    reload()
-                }
+                8 -> selectAll()
                 3 -> copy(path)
                 4 -> host.openTerminalHere(path)
                 99 -> activity.startActivity(android.content.Intent(activity, com.whatcode.settings.SettingsActivity::class.java))

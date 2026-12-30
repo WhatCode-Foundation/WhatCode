@@ -14,7 +14,7 @@ Back returns to the screen you came from, and leaves the app from the start scre
 
 ## The list
 
-The top bar shows the folder you are in, with the folder above it underneath. The arrow goes up one folder; at the top of a storage it is the three-bar button that opens [the menu](#the-menu). Tap the folder’s name for the storages, **Download**, **Music**, **Documents**, your bookmarks and **Type a path…**. On the right are **Find file**, **View and sort**, and **⋮** with **Multi-select**, **New folder**, **New file**, **Command palette** and **Settings**.
+The top bar shows the folder you are in, with the folder above it underneath. The arrow goes up one folder; at the top of a storage it is the three-bar button that opens [the menu](#the-menu). Tap the folder’s name for the storages, **Download**, **Music**, **Documents**, your bookmarks and **Type a path…**. On the right are search, **View and sort**, and **⋮** with **Multi-select**, **Create**, **Find with filters**, **Command palette**, **Settings**, **About** and **Exit**. Search turns the folder’s name into a field and lists what matches below it, however deep; the chips under it keep only folders, APKs, archives, audio, documents, images or videos.
 
 Pull the top of the list down and let go to read the folder again.
 

@@ -423,4 +423,15 @@
     <string name="exp_go_up">Up one folder</string>
     <string name="exp_type_path">Type a path…</string>
     <string name="exp_multi_select">Multi-select</string>
+    <string name="exp_kind_folder">Folder</string>
+    <string name="exp_kind_apk">APK</string>
+    <string name="exp_kind_archive">Archive</string>
+    <string name="exp_kind_audio">Audio</string>
+    <string name="exp_kind_document">Document</string>
+    <string name="exp_kind_image">Image</string>
+    <string name="exp_kind_video">Video</string>
+    <string name="exp_create">Create</string>
+    <string name="exp_find_filters">Find with filters</string>
+    <string name="exp_about">About</string>
+    <string name="exp_quit">Exit</string>
 </resources>

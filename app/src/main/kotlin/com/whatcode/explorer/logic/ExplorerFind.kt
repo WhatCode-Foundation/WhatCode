@@ -16,9 +16,10 @@ object ExplorerFind {
         val minBytes: Long = 0L,
         val maxBytes: Long = Long.MAX_VALUE,
         val modifiedAfterMs: Long = 0L,
+        val kind: SearchKind? = null,
     ) {
         val active: Boolean
-            get() = extensions.isNotEmpty() || minBytes > 0L || maxBytes < Long.MAX_VALUE || modifiedAfterMs > 0L
+            get() = extensions.isNotEmpty() || minBytes > 0L || maxBytes < Long.MAX_VALUE || modifiedAfterMs > 0L || kind != null
 
         companion object {
             fun parseExtensions(raw: String): Set<String> =
@@ -72,6 +73,7 @@ object ExplorerFind {
 
     fun matchesFilter(file: File, filter: Filter): Boolean {
         if (!filter.active) return true
+        if (filter.kind != null && !filter.kind.matches(file.name, file.isDirectory)) return false
         if (filter.extensions.isNotEmpty()) {
             if (file.isDirectory) return false
             val ext = file.name.substringAfterLast('.', "").lowercase(Locale.ROOT)

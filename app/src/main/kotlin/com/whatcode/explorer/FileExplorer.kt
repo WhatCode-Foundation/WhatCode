@@ -1,5 +1,7 @@
 package com.whatcode.explorer
 
+import com.whatcode.explorer.logic.ExplorerFind
+import com.whatcode.explorer.logic.SearchKind
 import com.whatcode.settings.SettingsActivity
 import com.whatcode.ui.VectorIcon
 import android.text.TextUtils
@@ -180,10 +182,18 @@ class FileExplorer(
     private var archivePath: String = ""
 
     private val ui = Handler(Looper.getMainLooper())
-    private val leading = ImageView(activity).apply { scaleType = ImageView.ScaleType.CENTER }
-    private val titles = LinearLayout(activity)
-    private val heading = TextView(activity)
-    private val below = TextView(activity)
+    private val top: ExplorerTopBar = ExplorerTopBar(
+        activity, palette,
+        onTitle = { placesMenu(it) },
+        onView = { viewMenu(it) },
+        onMore = { moreMenu(it) },
+        onSearch = { query, kind -> search(query, kind) },
+        onSearchClosed = { found = null; render() },
+    )
+
+    /** What the search has found, in place of the folder's list; null while not searching. */
+    private var found: List<ExplorerSort.Entry>? = null
+    private var searchRun = 0
 
     /** The box that takes the place of the path while a folder is typed in it (see [ExplorerSettings.pathBox]). */
     private val pathField = EditText(activity)
@@ -241,43 +251,9 @@ class FileExplorer(
         page.orientation = LinearLayout.VERTICAL
         view.addView(page, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
-        val bar = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(palette.surface)
-            setPadding(dp(8), dp(6), dp(8), dp(6))
-        }
-        bar.addView(leading, LinearLayout.LayoutParams(dp(44), dp(44)))
-        heading.textSize = 17f
-        heading.typeface = font
-        heading.setTextColor(palette.text)
-        below.textSize = 13f
-        below.typeface = font
-        below.setTextColor(palette.muted)
-        for (line in listOf(heading, below)) {
-            line.maxLines = 1
-            line.ellipsize = TextUtils.TruncateAt.START
-        }
-        titles.orientation = LinearLayout.VERTICAL
-        titles.addView(heading)
-        titles.addView(below)
-        titles.background = AppTheme.pressable(activity, Color.TRANSPARENT, palette.ripple, 8f)
-        titles.setOnClickListener { placesMenu(it) }
-        bar.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
         buildPathField()
-        bar.addView(pathField, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(8) })
-        bar.addView(
-            Icons.button(activity, Icon.FIND, activity.getString(R.string.exp_find_file), palette.text) { findFile() },
-            LinearLayout.LayoutParams(dp(44), dp(44))
-        )
-        bar.addView(
-            Icons.button(activity, Icon.VIEW_COMPACT, activity.getString(R.string.exp_view_and_sort), palette.text) { viewMenu(bar) },
-            LinearLayout.LayoutParams(dp(44), dp(44))
-        )
-        val more = Icons.button(activity, Icon.MORE_VERT, activity.getString(R.string.exp_menu), palette.text) {}
-        more.setOnClickListener { moreMenu(it) }
-        bar.addView(more, LinearLayout.LayoutParams(dp(40), dp(44)))
-        page.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        page.addView(top.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        page.addView(pathField, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
         // A thin line under the bar, as under the editor's.
         page.addView(View(activity).apply { setBackgroundColor(palette.outline) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
 
@@ -369,7 +345,7 @@ class FileExplorer(
         override fun getItemId(position: Int) = position.toLong()
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View =
             items[position].let { item ->
-                if (options.mode == ExplorerSort.Mode.GRID) rows.tile(item.entry, look, convertView)
+                if (found == null && options.mode == ExplorerSort.Mode.GRID) rows.tile(item.entry, look, convertView)
                 else rows.row(item.entry, look, convertView, ::toggle) { entry, anchor -> rowMenu(entry, anchor) }
             }
     }
@@ -389,47 +365,37 @@ class FileExplorer(
     private fun renderCrumbs() {
         val root = volumeFor(path)
         val arch = archiveFile
-        val top = arch == null && ExplorerPaths.parent(path, rootFor(path)) == null
-        heading.text = when {
+        val atTop = arch == null && ExplorerPaths.parent(path, rootFor(path)) == null
+        val name = when {
             arch != null -> archivePath.trimEnd('/').substringAfterLast('/').ifEmpty { arch.name }
-            top -> root?.label ?: "/"
+            atTop -> root?.label ?: "/"
             else -> ExplorerPaths.name(path)
         }
-        below.text = when {
+        val parent = when {
             arch != null -> arch.path
-            top -> path
+            atTop -> path
             else -> File(path).parent ?: "/"
         }
-        leading.setImageDrawable(VectorIcon(if (top) Icon.MENU else Icon.BACK, dp(22)))
-        leading.setColorFilter(palette.text)
-        leading.contentDescription = activity.getString(if (top) R.string.exp_menu else R.string.exp_go_up)
-        leading.setOnClickListener {
+        top.set(name, parent, atTop) {
             when {
-                top -> host.openMenu()
+                atTop -> host.openMenu()
                 arch != null -> tap(Item(up = if (archivePath.isEmpty()) "" else archivePath.trimEnd('/').substringBeforeLast('/', "").let { if (it.isEmpty()) "" else "$it/" }))
                 else -> ExplorerPaths.parent(path, rootFor(path))?.let { goTo(it) }
             }
         }
     }
 
-    /** The places a tap on the title offers. */
+    /** The places a tap on the title offers, with the space used on each storage. */
     private fun placesMenu(anchor: View) {
-        val places = ArrayList<Pair<String, String>>()
-        for (r in StorageRoots.list(activity)) places.add(r.label to r.path)
+        val places = ArrayList<PlacesPopup.Place>()
+        for (r in StorageRoots.list(activity)) places.add(PlacesPopup.Place(r.label, r.path, storage = true))
         for (name in listOf(Environment.DIRECTORY_DOWNLOADS, Environment.DIRECTORY_MUSIC, Environment.DIRECTORY_DOCUMENTS)) {
             val folder = File(sharedRoot, name)
-            if (folder.isDirectory) places.add(name to folder.path)
+            if (folder.isDirectory) places.add(PlacesPopup.Place(name, folder.path))
         }
-        for (b in settings.bookmarks) places.add(b.label to b.path)
-        val popup = AppTheme.popup(activity, anchor, Gravity.START)
-        places.forEachIndexed { i, place -> popup.menu.add(0, i, i, "${place.first}  \u00B7  ${place.second}") }
-        if (settings.pathBox) popup.menu.add(0, places.size, places.size, activity.getString(R.string.exp_type_path))
-        popup.setOnMenuItemClickListener { item ->
-            val place = places.getOrNull(item.itemId)
-            if (place != null) openPathFromSidebar(place.second) else editPath()
-            true
-        }
-        popup.show()
+        for (b in settings.bookmarks) places.add(PlacesPopup.Place(b.label, b.path))
+        val typed = if (settings.pathBox) activity.getString(R.string.exp_type_path) else null
+        PlacesPopup(activity, palette).show(anchor, places, typed, ::editPath) { openPathFromSidebar(it) }
     }
 
     private fun viewMenu(anchor: View) {
@@ -452,11 +418,8 @@ class FileExplorer(
     private fun moreMenu(anchor: View) {
         val popup = AppTheme.popup(activity, anchor, Gravity.END)
         val labels = listOf(
-            R.string.exp_multi_select,
-            R.string.exp_new_folder,
-            R.string.exp_new_file,
-            R.string.exp_command_palette,
-            R.string.exp_settings,
+            R.string.exp_multi_select, R.string.exp_create, R.string.exp_find_filters,
+            R.string.exp_command_palette, R.string.exp_settings, R.string.exp_about, R.string.exp_quit,
         )
         labels.forEachIndexed { i, label -> popup.menu.add(0, label, i, activity.getString(label)) }
         popup.setOnMenuItemClickListener { item ->
@@ -465,14 +428,60 @@ class FileExplorer(
                     picking = true
                     selectionChanged()
                 }
-                R.string.exp_new_folder -> if (archiveFile == null) newFolder()
-                R.string.exp_new_file -> if (archiveFile == null) newFile()
+                R.string.exp_create -> if (archiveFile == null) createSheet()
+                R.string.exp_find_filters -> findWithFilters()
                 R.string.exp_command_palette -> host.openCommands()
+                R.string.exp_about -> about()
+                // The app is only left, not closed, so unsaved tabs are kept.
+                R.string.exp_quit -> activity.moveTaskToBack(true)
                 else -> activity.startActivity(Intent(activity, SettingsActivity::class.java))
             }
             true
         }
         popup.show()
+    }
+
+    private fun createSheet() {
+        sheet.show(
+            activity.getString(R.string.exp_create),
+            listOf(
+                ExplorerSheet.Item(Icon.FOLDER, activity.getString(R.string.exp_new_folder)) { newFolder() },
+                ExplorerSheet.Item(Icon.FILE, activity.getString(R.string.exp_new_file)) { newFile() },
+            ),
+        )
+    }
+
+    private fun about() {
+        val version = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
+        val dialog = AppTheme.dialogBuilder(activity)
+            .setTitle(activity.applicationInfo.loadLabel(activity.packageManager))
+            .setMessage(version)
+            .setPositiveButton(activity.getString(R.string.common_close), null)
+            .show()
+        AppTheme.styleDialog(dialog, activity)
+    }
+
+    /** Looks below the folder showing for what was typed and picked, and lists it in place of the folder. */
+    private fun search(query: String, kind: SearchKind?) {
+        val run = ++searchRun
+        found = emptyList()
+        render()
+        if (query.isBlank() && kind == null) return
+        val from = File(path)
+        ui.postDelayed({
+            if (run != searchRun) return@postDelayed
+            Thread {
+                val result = ExplorerFind.search(from, query, 200, ExplorerFind.Filter(kind = kind)) { run != searchRun }
+                val entries = result.files.map {
+                    ExplorerSort.Entry(it.name, it.path, it.isDirectory, if (it.isFile) it.length() else 0L, it.lastModified())
+                }
+                ui.post {
+                    if (run != searchRun || !top.searching || !alive()) return@post
+                    found = entries
+                    render()
+                }
+            }.start()
+        }, 200)
     }
 
     // ------------------------------------------------------------------ the list
@@ -622,6 +631,7 @@ class FileExplorer(
     fun goTo(target: String) {
         val folder = ExplorerPaths.normalize(target)
         if (!reachable(folder)) return
+        top.closeSearch()
         add.setOpen(false)
         closePath()
         archiveFile = null
@@ -789,6 +799,16 @@ class FileExplorer(
         val entries = loaded
         val list = ArrayList<Item>()
         val arch = archiveFile
+        val hits = found
+        if (hits != null) {
+            look = makeLook()
+            items = hits.map { Item(entry = it) }
+            empty.view.visibility = View.GONE
+            listView.visibility = View.VISIBLE
+            gridView.visibility = View.GONE
+            adapter.notifyDataSetChanged()
+            return
+        }
         if (arch != null) {
             val up = if (archivePath.isEmpty()) "" else archivePath.trimEnd('/').substringBeforeLast('/', "").let {
                 if (it.isEmpty()) "" else "$it/"
@@ -884,7 +904,7 @@ class FileExplorer(
     /** Turns the path into a box with the folder's path in it, to type another one. */
     private fun editPath() {
         pathField.setText(path)
-        titles.visibility = View.GONE
+        top.view.visibility = View.GONE
         pathField.visibility = View.VISIBLE
         pathField.requestFocus()
         pathField.setSelection(pathField.text.length)
@@ -894,7 +914,7 @@ class FileExplorer(
     private fun closePath() {
         if (pathField.visibility != View.VISIBLE) return
         pathField.visibility = View.GONE
-        titles.visibility = View.VISIBLE
+        top.view.visibility = View.VISIBLE
         keyboard().hideSoftInputFromWindow(pathField.windowToken, 0)
     }
 
@@ -925,6 +945,10 @@ class FileExplorer(
     fun back(): Boolean {
         if (pathField.visibility == View.VISIBLE) {
             closePath()
+            return true
+        }
+        if (top.searching) {
+            top.closeSearch()
             return true
         }
         if (picking || selected.isNotEmpty()) {
@@ -1032,22 +1056,6 @@ class FileExplorer(
             items.add(ExplorerSheet.Item(iconFor(action), action.label) { act(action, chosen) })
         }
         sheet.show(activity.getString(R.string.exp_note_selected, chosen.size), items)
-    }
-
-    private fun iconFor(action: RowMenu.Action): Icon = when (action) {
-        RowMenu.Action.RENAME -> Icon.RENAME
-        RowMenu.Action.COPY, RowMenu.Action.COPY_PATH -> Icon.COPY
-        RowMenu.Action.MOVE -> Icon.CUT
-        RowMenu.Action.DELETE, RowMenu.Action.TRASH -> Icon.TRASH
-        RowMenu.Action.SHARE -> Icon.SHARE
-        RowMenu.Action.PROPERTIES, RowMenu.Action.APK_INFO -> Icon.INFO
-        RowMenu.Action.COMPRESS_ZIP, RowMenu.Action.COMPRESS_7Z, RowMenu.Action.COMPRESS,
-        RowMenu.Action.EXTRACT, RowMenu.Action.APK_INSTALL -> Icon.COMPRESS
-        RowMenu.Action.BOOKMARK -> Icon.BOOKMARK
-        RowMenu.Action.OPEN_IN_EDITOR -> Icon.CODE
-        RowMenu.Action.PLUGIN_DEV -> Icon.PLUGINS
-        RowMenu.Action.OPEN_WITH, RowMenu.Action.OPEN_VIEWER, RowMenu.Action.HEX_VIEWER,
-        RowMenu.Action.BROWSE_CONTENTS -> Icon.EYE
     }
 
     // ------------------------------------------------------------------ the row menu and what it does
@@ -1483,6 +1491,10 @@ class FileExplorer(
 
     /** Find file: a box to type part of a name in, and the files and folders below this one that match. */
     fun findFile() {
+        if (archiveFile == null) top.openSearch() else findWithFilters()
+    }
+
+    private fun findWithFilters() {
         FindFileDialog(activity, palette, font).show(File(path)) { file ->
             if (file.isDirectory) goTo(file.path) else if (reachable(file.path)) {
                 recordOpened(file)
