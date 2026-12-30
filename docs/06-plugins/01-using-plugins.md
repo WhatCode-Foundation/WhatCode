@@ -14,7 +14,7 @@ Each installed plugin is a card with its name, version, author, a short descript
 
 ### Plugins that cannot run together
 
-Two plugins that draw on the same screen cannot both be on, unless one names the other as a prerequisite. The app says which one to turn off first, and a clashing plugin installs switched off.
+Two plugins that draw on the same screen, or replace the same icon, cannot both be on, unless one names the other as a prerequisite. The app says which one to turn off first, and a clashing plugin installs switched off.
 
 A plugin with prerequisites stays off until they are installed and on. You cannot turn off a plugin while another that needs it is on, and removing one switches off the plugins that need it.
 

@@ -1,5 +1,6 @@
 package com.whatcode.actions
 
+import com.whatcode.ui.setPackSmallIcon
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
 import android.app.AlarmManager
@@ -22,7 +23,7 @@ object ActionService {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val note = Notification.Builder(context, ActionPhone.channel(context))
-            .setSmallIcon(android.R.drawable.ic_popup_sync)
+            .setPackSmallIcon(android.R.drawable.ic_popup_sync)
             .setContentTitle(context.getString(R.string.action_running, name))
             .setOngoing(true)
             .addAction(Notification.Action.Builder(null, context.getString(R.string.action_stop), stop).build())

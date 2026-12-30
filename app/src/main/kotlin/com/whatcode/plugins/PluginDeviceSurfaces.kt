@@ -1,5 +1,6 @@
 package com.whatcode.plugins
 
+import com.whatcode.ui.setPackSmallIcon
 import android.Manifest
 import android.app.Activity
 import android.app.Notification
@@ -161,7 +162,7 @@ class PluginNotify(private val context: Context, private val ask: () -> Unit) : 
             PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(com.whatcode.R.drawable.ic_notification)
+            .setPackSmallIcon(com.whatcode.R.drawable.ic_notification)
             .setContentTitle("$pluginName: $title")
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))

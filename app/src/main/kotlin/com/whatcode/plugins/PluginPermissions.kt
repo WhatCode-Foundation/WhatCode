@@ -159,7 +159,7 @@ object PermissionCatalog {
         ) { "Show a page of its own inside the app, kept apart from the rest of the app" },
         PermissionDef("ui.keys", "Add key row buttons") { "Add buttons to the row of keys above the keyboard" },
         PermissionDef("ui.status", "Add status items") { "Show items in the status bar" },
-        PermissionDef("ui.theme", "Change colors") { "Add themes and syntax colors" },
+        PermissionDef("ui.theme", "Change colors") { "Add themes, syntax colors and icons" },
         PermissionDef("settings.read", "Read the app's settings", ScopeKind.SECTIONS) { s ->
             if (APP in s) "Read the settings of the app" else "Read these settings: ${sectionNames(s)}"
         },

@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.setPackSmallIcon
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
 import android.Manifest
@@ -115,7 +116,7 @@ object Reminders {
         fun action(label: Int, name: String) =
             Notification.Action.Builder(null, context.getString(label), pending(context, id, name)).build()
         val notification = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setPackSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(context.getString(R.string.personal_reminder))
             .setContentText(todo.text)
             .setStyle(Notification.BigTextStyle().bigText(todo.text))

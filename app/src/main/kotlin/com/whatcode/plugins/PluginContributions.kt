@@ -1,5 +1,6 @@
 package com.whatcode.plugins
 
+import com.whatcode.ui.IconPack
 import android.content.Context
 import com.whatcode.lsp.LspCatalog
 import com.whatcode.ui.AccentRegistry
@@ -41,6 +42,7 @@ object PluginContributions {
         }
         if (!changed) return
         AccentRegistry.setExtra(set.themes.map { it.accent }, set.themes.associate { it.accent.key to it.syntax })
+        IconPack.set(set.icons)
         LspCatalog.setPluginServers(set.approvedServers().map { it.def() })
         listeners.forEach { it() }
     }

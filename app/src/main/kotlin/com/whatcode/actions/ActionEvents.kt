@@ -1,5 +1,6 @@
 package com.whatcode.actions
 
+import com.whatcode.ui.setPackSmallIcon
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
 import android.Manifest
@@ -121,7 +122,7 @@ class ActionListenerService : Service() {
 
     private fun foreground(located: Boolean) {
         val note = Notification.Builder(this, ActionPhone.channel(this))
-            .setSmallIcon(android.R.drawable.ic_popup_sync)
+            .setPackSmallIcon(android.R.drawable.ic_popup_sync)
             .setContentTitle(getString(R.string.action_listening))
             .setOngoing(true)
             .build()

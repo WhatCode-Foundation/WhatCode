@@ -5,6 +5,7 @@ All notable changes to `whatcode-plugin-sdk`, the TypeScript definitions and sta
 ## 0.9.0 (2026-12-30)
 
 - **Icons**: `copy`, `cut`, `trash`, `rename`, `info`, `share`, `compress` and `eye` added to `IconName`
+- **Plugin icons**: `contributes.icons` in `plugin.json` replaces the app's icons
 
 These are additions only.
 

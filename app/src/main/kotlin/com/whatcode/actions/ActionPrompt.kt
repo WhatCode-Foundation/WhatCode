@@ -1,5 +1,6 @@
 package com.whatcode.actions
 
+import com.whatcode.ui.setPackSmallIcon
 import android.app.AlertDialog
 import android.app.KeyguardManager
 import android.app.Notification
@@ -119,7 +120,7 @@ object ActionPrompt {
             .addRemoteInput(input.build()).build()
         val words = choices.joinToString("\n")
         val note = Notification.Builder(context, ActionPhone.channel(context))
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setPackSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title)
             .setContentText(words)
             .setStyle(Notification.BigTextStyle().bigText(words))
@@ -176,7 +177,7 @@ object ActionPrompt {
             return Notification.Action.Builder(null, context.getString(label), pending).build()
         }
         val note = Notification.Builder(context, ActionPhone.channel(context))
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setPackSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(Notification.BigTextStyle().bigText(message))

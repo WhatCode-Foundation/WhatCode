@@ -159,7 +159,7 @@
     <string name="plg_settings_set">Set</string>
 
     <!-- PluginConflict -->
-    <string name="plg_conflict_clash">%1$s changes the same screens. Turn off %1$s first.</string>
+    <string name="plg_conflict_clash">%1$s changes the same screens or icons. Turn off %1$s first.</string>
     <string name="plg_conflict_needs">%1$s needs %2$s installed and on.</string>
     <string name="plg_conflict_dependents">%1$s needs %2$s. Turn off %1$s first.</string>
     <string name="plg_conflict_title_off">%1$s is off</string>

@@ -106,6 +106,7 @@ Static data contributions work even when the plugin's JavaScript is not running:
 
 | Key | Required permission | Cap |
 | --- | --- | --- |
+| `icons` | `ui.theme` | `200` icons; see the plugin manifest page |
 | `themes` | `ui.theme` | `50` themes (increased from `10` in SDK `0.4.0`) |
 | `snippets` | `config.snippets` | `200` snippets |
 | `tasks` | `config.tasks` | Same rules as `whatcode.tasks.json` |

@@ -96,6 +96,12 @@ class VectorIcon(private val icon: Icon, private val sizePx: Int) : Drawable() {
         canvas.save()
         canvas.translate(b.left + (b.width() - 24 * s) / 2f, b.top + (b.height() - 24 * s) / 2f)
         canvas.scale(s, s)
+        val replaced = IconPack.find(icon.name.lowercase())
+        if (replaced != null) {
+            canvas.drawPath(replaced.toPath(), if (replaced.stroke) line else solid)
+            canvas.restore()
+            return
+        }
         when (icon) {
             Icon.PLUGINS -> plug(canvas)
             Icon.API -> exchange(canvas)

@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.setPackSmallIcon
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -48,7 +49,7 @@ class WakeService : Service() {
         val page = PendingIntent.getActivity(this, 0, Intent(this, AssistantActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, WakeService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.asst_ic_mic)
+            .setPackSmallIcon(R.drawable.asst_ic_mic)
             .setContentTitle(getString(R.string.asst_wake_listening))
             .setContentIntent(page)
             .addAction(Notification.Action.Builder(null, getString(R.string.asst_wake_stop), stop).build())

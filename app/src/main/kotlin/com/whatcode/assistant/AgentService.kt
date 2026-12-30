@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.setPackSmallIcon
 import android.Manifest
 import android.app.ActivityManager
 import android.app.Notification
@@ -135,7 +136,7 @@ class AgentService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             return Notification.Builder(context, channel)
-                .setSmallIcon(com.whatcode.R.drawable.ic_notification)
+                .setPackSmallIcon(com.whatcode.R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setContentIntent(open)

@@ -103,6 +103,9 @@ fun Contributions.reviewLines(): List<ContributionLine> = buildList {
             ),
         )
     }
+    if (icons.isNotEmpty()) {
+        add(ContributionLine("Icons", listOf(icons.keys.sorted().joinToString(", ")), strong = false))
+    }
     if (snippets.isNotEmpty()) {
         val words = snippets.joinToString(", ") { it.prefix }
         add(ContributionLine("Snippets", listOf(if (snippets.size == 1) "1 snippet: $words" else "${snippets.size} snippets: $words"), strong = false))

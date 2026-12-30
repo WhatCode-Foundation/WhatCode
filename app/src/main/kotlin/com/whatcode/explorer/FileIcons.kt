@@ -7,6 +7,8 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import com.whatcode.ui.IconPack
+import com.whatcode.ui.PackDrawable
 import java.util.Locale
 import kotlin.math.min
 
@@ -80,8 +82,12 @@ object FileIcons {
     }
 
     /** The icon for a file called [fileName], [sizePx] square. It brings its own colours, so do not tint it. */
-    fun drawable(fileName: String, sizePx: Int, fallbackColor: Int = TEXT.color): Drawable =
-        FileIconDrawable(lookFor(fileName, fallbackColor), sizePx)
+    fun drawable(fileName: String, sizePx: Int, fallbackColor: Int = TEXT.color): Drawable {
+        val look = lookFor(fileName, fallbackColor)
+        val ext = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        val replaced = IconPack.find("file_$ext", "file") ?: return FileIconDrawable(look, sizePx)
+        return PackDrawable(replaced, sizePx, look.color)
+    }
 }
 
 /** One file icon, drawn with paths on a 24 x 24 grid. */

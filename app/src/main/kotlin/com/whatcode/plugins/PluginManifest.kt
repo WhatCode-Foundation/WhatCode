@@ -93,10 +93,13 @@ data class PluginManifest(
     val screen: PluginToolScreen? = null,
     val setup: PluginSetupPage? = null,
 ) {
-    /** Whether the two change a screen in common and neither names the other as a prerequisite. */
+    /** Whether the two change a screen or an icon in common and neither names the other as a prerequisite. */
     fun conflictsWith(other: PluginManifest): Boolean =
         id != other.id && other.id !in prerequisites && id !in other.prerequisites &&
-            alters.isNotEmpty() && other.alters.isNotEmpty() &&
+            (screensClash(other) || contributes.icons.keys.any { it in other.contributes.icons })
+
+    private fun screensClash(other: PluginManifest): Boolean =
+        alters.isNotEmpty() && other.alters.isNotEmpty() &&
             ("*" in alters || "*" in other.alters || alters.any { it in other.alters })
 
     /** A plugin holding one of these can make a program run, so whoever can write the sync file must not feed it. */

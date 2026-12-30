@@ -3,6 +3,7 @@ package com.whatcode.plugins
 import com.whatcode.editor.snippets.Snippet
 import com.whatcode.lsp.ServerDef
 import com.whatcode.tasks.ProjectTask
+import com.whatcode.ui.IconShape
 import com.whatcode.ui.AccentColor
 import com.whatcode.ui.PluginAccent
 import com.whatcode.ui.ThemeSyntax
@@ -34,6 +35,7 @@ class ContributionSet(
     val tasks: List<TaskEntry> = emptyList(),
     val servers: List<ServerEntry> = emptyList(),
     val pending: List<PendingApproval> = emptyList(),
+    val icons: Map<String, IconShape> = emptyMap(),
 ) {
     /** The servers the app may start. */
     fun approvedServers(): List<ServerEntry> = servers.filter { it.approved }
@@ -47,6 +49,7 @@ class ContributionSet(
         snippets.forEach { append("S|${it.prefix}|${it.name}|${it.lang}|${it.body}\n") }
         tasks.forEach { append("K|${it.plugin}|${it.task}|${it.approved}\n") }
         servers.forEach { append("L|${it.key}|${it.server.command}|${it.server.languages.sorted()}|${it.approved}\n") }
+        icons.toSortedMap().forEach { append("I|${it.key}|${it.value}\n") }
         pending.forEach { append("P|${it.plugin}|${it.permission.name}\n") }
     }
 
@@ -79,7 +82,10 @@ object ContributionSets {
         val taskNames = HashSet<String>()
         val serverKeys = HashSet<String>()
 
-        for (p in plugins) {
+        val icons = HashMap<String, IconShape>()
+
+        // A plugin's prerequisites come before it, so that its icons take the place of theirs.
+        for (p in prerequisitesFirst(plugins)) {
             val c = p.manifest.contributes
             if (c.isEmpty || !p.state.enabled) continue
             val id = p.manifest.id
@@ -104,6 +110,7 @@ object ContributionSets {
                     themes.add(ThemeEntry(id, name, t, accent, ThemeSyntax(t.syntaxLight, t.syntaxDark)))
                 }
             }
+            if (inForce(ContributesFile.THEMES, "Icons", c.icons.isNotEmpty(), listed = false) == true) icons.putAll(c.icons)
             if (inForce(ContributesFile.SNIPPETS, "Snippets", c.snippets.isNotEmpty(), listed = false) == true) snippets.addAll(c.snippets)
             inForce(ContributesFile.TASKS, "Tasks", c.tasks.isNotEmpty(), listed = true)?.let { approved ->
                 for (t in c.tasks) {
@@ -118,6 +125,19 @@ object ContributionSets {
                 }
             }
         }
-        return ContributionSet(themes, snippets, tasks, servers, pending)
+        return ContributionSet(themes, snippets, tasks, servers, pending, icons)
+    }
+
+    private fun prerequisitesFirst(plugins: List<InstalledPlugin>): List<InstalledPlugin> {
+        val byId = plugins.associateBy { it.manifest.id }
+        val seen = HashSet<String>()
+        val out = ArrayList<InstalledPlugin>()
+        fun visit(p: InstalledPlugin) {
+            if (!seen.add(p.manifest.id)) return
+            p.manifest.prerequisites.forEach { id -> byId[id]?.let { visit(it) } }
+            out.add(p)
+        }
+        plugins.forEach { visit(it) }
+        return out
     }
 }

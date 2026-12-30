@@ -1,5 +1,6 @@
 package com.whatcode.background
 
+import com.whatcode.ui.setPackSmallIcon
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -144,7 +145,7 @@ class BackgroundService : Service() {
         )
         val share = PreviewShare.share
         val builder = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(com.whatcode.R.drawable.ic_notification)
+            .setPackSmallIcon(com.whatcode.R.drawable.ic_notification)
             .setContentTitle(getString(R.string.bg_notif_title))
             .setContentText(share?.url ?: getString(R.string.bg_notif_keeping, text))
             .setContentIntent(open)

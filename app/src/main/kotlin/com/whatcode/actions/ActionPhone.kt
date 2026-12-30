@@ -1,5 +1,6 @@
 package com.whatcode.actions
 
+import com.whatcode.ui.setPackSmallIcon
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -149,7 +150,7 @@ class ActionPhone(
 
         fun notify(context: Context, words: String, tap: PendingIntent? = null) {
             val note = Notification.Builder(context, channel(context))
-                .setSmallIcon(android.R.drawable.ic_popup_reminder)
+                .setPackSmallIcon(android.R.drawable.ic_popup_reminder)
                 .setContentTitle(context.getString(R.string.personal_routines))
                 .setContentText(words)
                 .setStyle(Notification.BigTextStyle().bigText(words))

@@ -14,6 +14,8 @@
 
 ## ✨ Newly added
 
+- Plugins can replace the app’s icons, including folder, file, assistant and notification icons. Two that replace the same icon can only both be on if one lists the other as a prerequisite
+
 
 
 ## 🚀 Improved

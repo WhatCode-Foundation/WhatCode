@@ -159,7 +159,7 @@
     <string name="plg_settings_set">Définir</string>
 
     <!-- PluginConflict -->
-    <string name="plg_conflict_clash">%1$s modifie les mêmes écrans. Désactivez d\'abord %1$s.</string>
+    <string name="plg_conflict_clash">%1$s modifie les mêmes écrans ou icônes. Désactivez d\'abord %1$s.</string>
     <string name="plg_conflict_needs">%1$s nécessite que %2$s soit installé et activé.</string>
     <string name="plg_conflict_dependents">%1$s nécessite %2$s. Désactivez d\'abord %1$s.</string>
     <string name="plg_conflict_title_off">%1$s est désactivé</string>

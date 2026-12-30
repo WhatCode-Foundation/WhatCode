@@ -8,6 +8,8 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import com.whatcode.ui.AppTheme
+import com.whatcode.ui.IconPack
+import com.whatcode.ui.toPath
 import kotlin.math.min
 
 /**
@@ -31,6 +33,15 @@ internal class FolderIcon(private val name: String?, private val sizePx: Int, pr
         canvas.save()
         canvas.translate(bounds.left + (bounds.width() - 24 * s) / 2f, bounds.top + (bounds.height() - 24 * s) / 2f)
         canvas.scale(s, s)
+        val replaced = IconPack.find(if (name == null) "folder_up" else "folder_" + name.lowercase(), "folder")
+        if (replaced != null) {
+            fill.color = palette.accent
+            fill.style = if (replaced.stroke) Paint.Style.STROKE else Paint.Style.FILL
+            fill.strokeWidth = 1.7f
+            canvas.drawPath(replaced.toPath(), fill)
+            canvas.restore()
+            return
+        }
         fill.color = darker(palette.accent)
         canvas.drawRoundRect(1f, 3f, 12f, 12f, 1f, 1f, fill)
         canvas.drawRoundRect(1f, 5f, 23f, 21f, 1f, 1f, fill)

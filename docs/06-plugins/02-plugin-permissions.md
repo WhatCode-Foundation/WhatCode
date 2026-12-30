@@ -73,7 +73,7 @@ Some calls are asked about **every** time, whatever you answered before: running
 | `ui.webview` | none | Show a page of its own in a sandboxed web view | Always |
 | `ui.keys` | none | Add buttons to the row of keys above the keyboard | No |
 | `ui.status` | none | Show items in the status bar | No |
-| `ui.theme` | none | Add themes and syntax colors | No |
+| `ui.theme` | none | Add themes, syntax colors and icons | No |
 | `settings.read` | `app` or a list of sections | Read the app's settings | No |
 | `settings.write` | `app` or a list of sections | Change the app's settings | Always |
 | `config.snippets` | none | Add and change snippets | No |

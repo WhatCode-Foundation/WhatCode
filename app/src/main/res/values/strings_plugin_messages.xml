@@ -77,7 +77,7 @@
     <string name="pm_add_status_items">Add status items</string>
     <string name="pm_show_items_in_the_status_bar">Show items in the status bar</string>
     <string name="pm_change_colors">Change colors</string>
-    <string name="pm_add_themes_and_syntax_colors">Add themes and syntax colors</string>
+    <string name="pm_add_themes_and_syntax_colors">Add themes, syntax colors and icons</string>
     <string name="pm_read_the_app_s_settings">Read the app\'s settings</string>
     <string name="pm_read_the_settings_of_the_app">Read the settings of the app</string>
     <string name="pm_read_these_settings">Read these settings: %1$s</string>
@@ -348,4 +348,5 @@
     <string name="pm_denied_push">You did not allow the push.</string>
     <string name="pm_denied_command">You did not allow the command.</string>
     <string name="pm_needs_approval_no_screen">\"%1$s\" still has to be approved, and there was no screen to ask on.</string>
+    <string name="pm_icons">Icons</string>
 </resources>

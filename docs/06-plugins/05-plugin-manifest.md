@@ -95,6 +95,7 @@ Ask for as little as the plugin needs, and mark a permission `"slack"` whenever 
 | Key | Needs | What it adds |
 | --- | --- | --- |
 | `themes` | `ui.theme` | Up to 50 themes |
+| `icons` | `ui.theme` | Up to 200 icons in place of the app's own |
 | `snippets` | `config.snippets` | Up to 200 snippets |
 | `tasks` | `config.tasks` | Tasks for the Run panel |
 | `servers` | `config.lsp` | Up to 10 language servers |
@@ -117,6 +118,21 @@ Ask for as little as the plugin needs, and mark a permission `"slack"` whenever 
 - `colors` sets the colors of the screens, always as `{ "light": {...}, "dark": {...} }`. The names and the readability rules are those of [your own themes](../05-the-app/03-appearance.md#theme-json). Versions of the app without screen colors ignore them, and refuse a theme that has nothing else.
 - Colors are written `#RRGGBB`. A theme needs at least one color.
 - A theme is listed under **Settings > Appearance** with the accents. See [Appearance](../05-the-app/03-appearance.md).
+
+### Icons
+
+```json
+"icons": {
+  "save": "M4 4h16v16H4z",
+  "find": { "path": "M4 4l16 16", "stroke": true }
+}
+```
+
+- Each value is the `d` of an SVG path on a 24 by 24 grid, filled unless `stroke` is true. The app gives it its color.
+- Names: any `IconName` of the plugin SDK; `folder_<name>` and `folder_up` for folders in the explorer; `file_<extension>` for files; `notification`; and `assistant_mic`, `assistant_send`, `assistant_circle`, `assistant_history` and `assistant_keyboard`.
+- Two plugins that replace the same icon cannot both be on, unless one names the other in `prerequisites`. The icons of the one that names the other win.
+- The icon on the home screen cannot be replaced.
+- A screen that is already open may show the new icons only after it is opened again.
 
 ### Snippets
 

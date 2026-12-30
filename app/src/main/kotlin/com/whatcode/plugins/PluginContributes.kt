@@ -9,6 +9,9 @@ import com.whatcode.lsp.ServerSpec
 import com.whatcode.settings.TerminalSettings
 import com.whatcode.tasks.ProjectTask
 import com.whatcode.tasks.TasksFile
+import com.whatcode.ui.IconPack
+import com.whatcode.ui.IconShape
+import com.whatcode.ui.PathData
 import com.whatcode.ui.ThemeColor
 
 /** A theme a plugin brings: an accent for each of the light and dark themes, colours for kinds of code and colours of the screens. */
@@ -55,8 +58,10 @@ class Contributions(
     val snippets: List<Snippet> = emptyList(),
     val tasks: List<ProjectTask> = emptyList(),
     val servers: List<PluginServer> = emptyList(),
+    /** Icons that take the place of the app's own, by name. */
+    val icons: Map<String, IconShape> = emptyMap(),
 ) {
-    val isEmpty: Boolean get() = themes.isEmpty() && snippets.isEmpty() && tasks.isEmpty() && servers.isEmpty()
+    val isEmpty: Boolean get() = themes.isEmpty() && snippets.isEmpty() && tasks.isEmpty() && servers.isEmpty() && icons.isEmpty()
 
     companion object {
         val NONE = Contributions()
@@ -84,6 +89,7 @@ object ContributesFile {
     const val MAX_THEMES = 50
     const val MAX_SNIPPETS = 200
     const val MAX_SERVERS = 10
+    const val MAX_ICONS = 200
     private const val MAX_COMMAND_WORDS = 20
     private const val MAX_COMMAND_WORD = 300
     private const val MAX_MARKERS = 10
@@ -114,7 +120,25 @@ object ContributesFile {
             parsed.tasks
         }
         val servers = list(m, "servers").also { if (it.isNotEmpty()) need("servers", SERVERS) }.let { servers(it) }
-        return Contributions(themes, snippets, tasks, servers)
+        val icons = icons(m["icons"])
+        if (icons.isNotEmpty()) need("icons", THEMES)
+        return Contributions(themes, snippets, tasks, servers, icons)
+    }
+
+    /** `"icons": { "save": "M4 4h16v16H4z", "find": { "path": "M4 4l16 16", "stroke": true } }` */
+    private fun icons(v: Any?): Map<String, IconShape> {
+        if (v == null) return emptyMap()
+        val m = v as? Map<*, *> ?: throw ContributesError("\"contributes.icons\" must be an object.")
+        if (m.size > MAX_ICONS) throw ContributesError("\"contributes.icons\" has more than $MAX_ICONS icons.")
+        return m.entries.associate { (key, value) ->
+            val name = key.toString()
+            if (!IconPack.isName(name)) throw ContributesError("\"contributes.icons\": there is no icon called \"${name.take(30)}\".")
+            val path = if (value is Map<*, *>) value["path"] else value
+            val stroke = (value as? Map<*, *>)?.get("stroke") == true
+            val steps = (path as? String)?.let { PathData.parse(it) }
+                ?: throw ContributesError("\"contributes.icons.$name\" is not SVG path data of at most ${PathData.MAX_LENGTH} characters.")
+            name to IconShape(steps, stroke)
+        }
     }
 
     private fun list(m: Map<*, *>, key: String): List<*> = when (val v = m[key]) {

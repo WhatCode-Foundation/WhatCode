@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.setPackImage
 import android.Manifest
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
@@ -438,7 +439,8 @@ class AssistPanel(private val context: Context, private val host: Host) {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 val empty = s.isNullOrBlank()
-                action.setImageResource(if (empty) R.drawable.asst_ic_mic else R.drawable.asst_ic_send)
+                if (empty) action.setPackImage("assistant_mic", R.drawable.asst_ic_mic)
+                else action.setPackImage("assistant_send", R.drawable.asst_ic_send)
                 action.contentDescription = context.getString(if (empty) R.string.asst_phone_speak else R.string.asst_phone_ask)
             }
         })
@@ -778,7 +780,14 @@ class AssistPanel(private val context: Context, private val host: Host) {
     }
 
     private fun icon(drawable: Int, label: Int, click: () -> Unit) = ImageButton(context).apply {
-        setImageResource(drawable)
+        val pack = when (drawable) {
+            R.drawable.asst_ic_mic -> "assistant_mic"
+            R.drawable.asst_ic_send -> "assistant_send"
+            R.drawable.asst_ic_circle -> "assistant_circle"
+            R.drawable.asst_ic_history -> "assistant_history"
+            else -> "assistant_keyboard"
+        }
+        setPackImage(pack, drawable)
         imageTintList = ColorStateList.valueOf(palette.text)
         background = AppTheme.rounded(context, palette.key, 24f)
         contentDescription = context.getString(label)

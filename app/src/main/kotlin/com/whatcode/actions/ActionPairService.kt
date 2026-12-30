@@ -1,5 +1,6 @@
 package com.whatcode.actions
 
+import com.whatcode.ui.setPackSmallIcon
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -85,7 +86,7 @@ class ActionPairService : Service() {
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.action_pair_title), NotificationManager.IMPORTANCE_HIGH))
         val builder = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_popup_sync)
+            .setPackSmallIcon(android.R.drawable.ic_popup_sync)
             .setContentTitle(getString(R.string.action_pair_title))
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
