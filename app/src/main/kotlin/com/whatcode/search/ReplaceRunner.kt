@@ -279,7 +279,7 @@ class ReplaceRunner(
     /** Writes [bytes] over the file and reads them back; true when the file now has the bytes of [expected]. */
     private fun write(uri: Uri, bytes: ByteArray, expected: Stamp): Boolean = try {
         if (FolderAddress.parse(uri.toString()) != null) {
-            check(sources?.write(uri.toString(), bytes) == true) { "The file was not written" }
+            check(sources?.write(uri.toString(), bytes) == true) { activity.getString(R.string.exp_file_not_written) }
         } else {
             io.openForWrite(uri).use { it.write(bytes) }
         }

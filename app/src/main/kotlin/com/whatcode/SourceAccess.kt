@@ -47,7 +47,7 @@ internal class SourceAccess(private val context: Context, private val termux: ()
 
     override fun create(source: FolderSource, path: String, isDir: Boolean) {
         when (source) {
-            is FolderSource.Phone -> throw IOException("Not a Termux or server folder")
+            is FolderSource.Phone -> throw IOException(context.getString(R.string.exp_not_source_folder))
             is FolderSource.Termux -> termux().createNow(path, isDir)
             is FolderSource.Remote -> try {
                 session(source.connectionId).run { client ->
@@ -63,7 +63,7 @@ internal class SourceAccess(private val context: Context, private val termux: ()
     }
 
     private fun session(connectionId: String): RemoteSession {
-        val connection = remoteStore(context).connection(connectionId) ?: throw IOException("The connection was deleted")
+        val connection = remoteStore(context).connection(connectionId) ?: throw IOException(context.getString(R.string.exp_connection_deleted))
         return remoteLink(context).session(connection)
     }
 }

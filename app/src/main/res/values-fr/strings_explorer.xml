@@ -434,4 +434,7 @@
     <string name="exp_find_filters">Recherche avec filtres</string>
     <string name="exp_about">À propos</string>
     <string name="exp_quit">Quitter</string>
+    <string name="exp_not_source_folder">Ce n’est pas un dossier Termux ou serveur</string>
+    <string name="exp_connection_deleted">La connexion a été supprimée</string>
+    <string name="exp_file_not_written">Le fichier n’a pas été écrit</string>
 </resources>
