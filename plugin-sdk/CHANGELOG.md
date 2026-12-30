@@ -2,6 +2,12 @@
 
 All notable changes to `whatcode-plugin-sdk`, the TypeScript definitions and starter template for [WhatCode](https://github.com/WhatCode-Foundation/WhatCode) plugins. Every release describes API version 1.
 
+## 0.9.0 (2026-12-30)
+
+- **Icons**: `copy`, `cut`, `trash`, `rename`, `info`, `share`, `compress` and `eye` added to `IconName`
+
+These are additions only.
+
 ## 0.8.0 (2026-12-29)
 
 - **Own screen**: `screen` in `plugin.json` adds a screen with side bar pages to the list of tools

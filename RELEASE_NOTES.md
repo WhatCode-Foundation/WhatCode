@@ -18,7 +18,7 @@
 
 ## 🚀 Improved
 
-- The file explorer’s list looks and picks like ZArchiver’s: bigger icons you tap to select, size on the left and date on the right, orange folder icons, a new top bar with in-bar search, kind chips, places with storage space, view, sort and more, and a menu that comes up from the bottom when you press and hold
+- The file explorer’s list looks and picks like ZArchiver’s: bigger icons you tap to select, size on the left and date on the right, orange folder icons, a new top bar with in-bar search, kind chips, places with storage space, view, sort and more, and a menu that comes up from the bottom when you press and hold. **Termux files** and **Remote files** get the same search, folder icons and menus
 
 - Search and replace in files now work in Termux and server folders, Find file works on servers, and new files and folders can be made in both from the sidebar
 
@@ -37,5 +37,7 @@
 
 
 ## 🔧 Under the hood
+
+- Plugins can use eight new icons: `copy`, `cut`, `trash`, `rename`, `info`, `share`, `compress` and `eye` (`whatcode-plugin-sdk` 0.9.0)
 
 

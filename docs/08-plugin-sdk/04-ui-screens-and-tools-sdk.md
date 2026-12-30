@@ -66,9 +66,9 @@ Plugins never pass raw colors for UI nodes; WhatCode maps these enums to the act
 
 ### `IconName` values
 
-All 49 icon names verified against `UiParser.ICONS` and `whatcode.d.ts`:
+All 57 icon names verified against `UiParser.ICONS` and `whatcode.d.ts`:
 
-`spark`, `previous`, `next`, `close`, `settings`, `replace`, `replace_all`, `up`, `down`, `tab`, `find`, `undo`, `redo`, `save`, `move_up`, `move_down`, `copy_down`, `delete_line`, `match`, `expand`, `wrap_tag`, `menu`, `files`, `folder`, `file`, `code`, `terminal`, `run`, `git`, `commands`, `plugins`, `api`, `schema`, `plus`, `view_detailed`, `view_compact`, `view_grid`, `hidden`, `sort_name`, `sort_size`, `sort_date`, `sort_desc`, `more_vert`, `back`, `chevron_right`, `chevron_down`, `bookmark`, `bookmark_next`, `bookmark_previous`.
+`spark`, `previous`, `next`, `close`, `settings`, `replace`, `replace_all`, `up`, `down`, `tab`, `find`, `undo`, `redo`, `save`, `move_up`, `move_down`, `copy_down`, `delete_line`, `match`, `expand`, `wrap_tag`, `menu`, `files`, `folder`, `file`, `code`, `terminal`, `run`, `git`, `commands`, `plugins`, `api`, `schema`, `plus`, `view_detailed`, `view_compact`, `view_grid`, `hidden`, `sort_name`, `sort_size`, `sort_date`, `sort_desc`, `more_vert`, `back`, `chevron_right`, `chevron_down`, `bookmark`, `bookmark_next`, `bookmark_previous`, `copy`, `cut`, `trash`, `rename`, `info`, `share`, `compress`, `eye`.
 
 ## Handling UI actions
 

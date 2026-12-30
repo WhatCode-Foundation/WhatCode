@@ -4,7 +4,7 @@ The `whatcode-plugin-sdk` package provides TypeScript definitions (`whatcode.d.t
 
 ## Package contents
 
-The SDK lives in `plugin-sdk/` and is published on npm as `whatcode-plugin-sdk` (currently version `0.8.0`, MIT licensed). It describes the API version `1` runtime rather than the app's release number.
+The SDK lives in `plugin-sdk/` and is published on npm as `whatcode-plugin-sdk` (currently version `0.9.0`, MIT licensed). It describes the API version `1` runtime rather than the app's release number.
 
 | Path | Purpose |
 | --- | --- |
@@ -12,7 +12,7 @@ The SDK lives in `plugin-sdk/` and is published on npm as `whatcode-plugin-sdk` 
 | `template/plugin.json` | Starter manifest with commands, strict and slack permissions, settings, a tool `screen`, and a `setup` page |
 | `template/main.js` | Starter script showing storage, commands, `file.saved` events, panels, screens, and permission-aware fallbacks |
 | `template/jsconfig.json` | Type-checking config with `checkJs`, `strictNullChecks`, and no DOM library |
-| `CHANGELOG.md` | History of SDK additions from `0.1.0` through `0.8.0` |
+| `CHANGELOG.md` | History of SDK additions from `0.1.0` through `0.9.0` |
 | `package.json` | npm package metadata (`types: "whatcode.d.ts"`) |
 
 ## Setting up type checking
