@@ -1,5 +1,6 @@
 package com.whatcode.terminal
 
+import com.whatcode.ui.Glyph
 import com.whatcode.settings.Tweaks
 import com.whatcode.settings.TweakSettings
 import android.content.Context
@@ -48,7 +49,7 @@ class ExtraKeys(
         for (i in state.indices) if (MOD_NAMES[i] !in keys) state[i] = 0
         for (id in keys) {
             val key = TextView(context).apply {
-                text = if (id == "PASTE") context.getString(R.string.term_paste) else (LABELS[id] ?: id)
+                text = if (id == "PASTE") context.getString(R.string.term_paste) else Glyph.of(LABELS[id] ?: id)
                 contentDescription = id
                 textSize = tweaks[Tweaks.TERM_KEY_TEXT].toFloat()
                 gravity = Gravity.CENTER

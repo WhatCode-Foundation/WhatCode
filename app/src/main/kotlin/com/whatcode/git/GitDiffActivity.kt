@@ -1,5 +1,6 @@
 package com.whatcode.git
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import com.whatcode.settings.TweakSettings
 import com.whatcode.adaptive.savedWidths
@@ -218,7 +219,7 @@ class GitDiffActivity : Activity() {
         col.addView(subtitleView)
         bar.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(4) })
         sideButton = TextView(this).apply {
-            text = "\u21C6"
+            text = Glyph.of("\u21C6")
             textSize = 20f
             gravity = Gravity.CENTER
             setTextColor(palette.text)
@@ -233,7 +234,7 @@ class GitDiffActivity : Activity() {
         }
         bar.addView(sideButton, LinearLayout.LayoutParams(dp(42), dp(42)))
         val more = TextView(this).apply {
-            text = "\u22EE"
+            text = Glyph.of("\u22EE")
             textSize = 22f
             gravity = Gravity.CENTER
             setTextColor(palette.text)

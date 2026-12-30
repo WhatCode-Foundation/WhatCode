@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.content.res.ColorStateList
 import android.graphics.Typeface
@@ -82,7 +83,7 @@ abstract class SettingsHubPage(title: String) : SettingsPage(title) {
         })
         row.addView(labels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(TextView(this).apply {
-            text = "›"
+            text = Glyph.of("›")
             textSize = 26f
             gravity = Gravity.CENTER
             setTextColor(p.muted)

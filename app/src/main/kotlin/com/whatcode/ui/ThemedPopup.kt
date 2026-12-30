@@ -95,7 +95,7 @@ class ThemedPopup(
                 }
                 if (anyCheckable) {
                     val mark = TextView(context).apply {
-                        text = "\u2713"
+                        text = Glyph.of("\u2713")
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                         setTextColor(palette.accent)
                         visibility = if (item.isCheckable && item.isChecked) View.VISIBLE else View.INVISIBLE

@@ -1,5 +1,6 @@
 package com.whatcode.settings
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.content.Context
 import android.content.Intent
@@ -370,7 +371,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
                 }
             }
             row.addView(TextView(this).apply {
-                text = if (chosen) "✓" else ""
+                text = Glyph.of(if (chosen) "✓" else "")
                 textSize = 16f
                 gravity = Gravity.CENTER
                 typeface = Typeface.DEFAULT_BOLD
@@ -419,7 +420,7 @@ class AppearanceActivity : SettingsPage("Appearance") {
             val color = if (p.isLight) accent.light else accent.dark
             val chosen = settings.accent.key == accent.key
             val dot = TextView(this).apply {
-                text = if (chosen) "✓" else ""
+                text = Glyph.of(if (chosen) "✓" else "")
                 textSize = 18f
                 gravity = Gravity.CENTER
                 typeface = Typeface.DEFAULT_BOLD

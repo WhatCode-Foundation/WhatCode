@@ -8,7 +8,7 @@ import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import com.whatcode.ui.IconPack
-import com.whatcode.ui.PackDrawable
+import com.whatcode.ui.toPath
 import java.util.Locale
 import kotlin.math.min
 
@@ -85,13 +85,12 @@ object FileIcons {
     fun drawable(fileName: String, sizePx: Int, fallbackColor: Int = TEXT.color): Drawable {
         val look = lookFor(fileName, fallbackColor)
         val ext = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        val replaced = IconPack.find("file_$ext", "file") ?: return FileIconDrawable(look, sizePx)
-        return PackDrawable(replaced, sizePx, look.color)
+        return FileIconDrawable(look, sizePx, ext)
     }
 }
 
 /** One file icon, drawn with paths on a 24 x 24 grid. */
-private class FileIconDrawable(private val look: FileLook, private val sizePx: Int) : Drawable() {
+private class FileIconDrawable(private val look: FileLook, private val sizePx: Int, private val ext: String) : Drawable() {
 
     private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -125,6 +124,14 @@ private class FileIconDrawable(private val look: FileLook, private val sizePx: I
         canvas.save()
         canvas.translate(b.left + (b.width() - 24 * s) / 2f, b.top + (b.height() - 24 * s) / 2f)
         canvas.scale(s, s)
+        val replaced = IconPack.find("file_$ext", "file")
+        if (replaced != null) {
+            sun.style = if (replaced.stroke) Paint.Style.STROKE else Paint.Style.FILL
+            sun.strokeWidth = 1.7f
+            canvas.drawPath(replaced.toPath(), sun)
+            canvas.restore()
+            return
+        }
 
         val page = Path().apply {
             moveTo(6f, 3f)

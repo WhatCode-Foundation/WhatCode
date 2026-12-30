@@ -1,5 +1,6 @@
 package com.whatcode.plugins.registry
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
@@ -311,7 +312,7 @@ class RegistryView(
         val facts = listOfNotNull(entry.permissionSummary(), activity.getString(R.string.plg_reg_stale_lower).takeIf { entry.stale })
         labels.addView(text(facts.joinToString(" · "), 12f, if (entry.strongCount > 0 || entry.stale) palette.accent else palette.muted).apply { setPadding(0, dp(6), 0, 0) })
         addView(labels, LinearLayout.LayoutParams(0, wrap, 1f))
-        addView(text("›", 24f, palette.muted).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(28), dp(44)))
+        addView(text("›", 24f, palette.muted).apply { gravity = Gravity.CENTER; text = Glyph.of("›") }, LinearLayout.LayoutParams(dp(28), dp(44)))
         layoutParams = params(fill, wrap, bottom = 10)
     }
 
@@ -431,7 +432,7 @@ class RegistryView(
         setOnClickListener { onClick() }
         addView(text(label, 15f, palette.text), LinearLayout.LayoutParams(0, wrap, 1f))
         if (note != null) addView(text(note, 12f, palette.muted).apply { setPadding(dp(8), 0, 0, 0) })
-        addView(text("›", 24f, palette.muted).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(28), dp(48)))
+        addView(text("›", 24f, palette.muted).apply { gravity = Gravity.CENTER; text = Glyph.of("›") }, LinearLayout.LayoutParams(dp(28), dp(48)))
     }
 
     /** A plugin opened on a screen of its own: who it is, the one button that installs it, then cards. */

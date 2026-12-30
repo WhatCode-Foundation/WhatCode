@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Typeface
@@ -419,7 +420,7 @@ internal class FilesPanel(
         }
         row.addView(
             TextView(activity).apply {
-                text = if (!e.isDir) "" else if (e.id in expanded) "▾" else "▸"
+                text = Glyph.of(if (!e.isDir) "" else if (e.id in expanded) "▾" else "▸")
                 setTextColor(colorMuted)
                 textSize = 12f
                 gravity = Gravity.CENTER

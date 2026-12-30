@@ -22,7 +22,7 @@ object IconPack {
     private var shapes: Map<String, IconShape> = emptyMap()
 
     private val NAME = Regex("(folder|file)_[a-z0-9]{1,12}")
-    private val OTHERS = listOf("notification", "assistant_mic", "assistant_send", "assistant_circle", "assistant_history", "assistant_keyboard")
+    private val OTHERS = listOf("refresh", "check", "minus", "swap", "notification", "assistant_mic", "assistant_send", "assistant_circle", "assistant_history", "assistant_keyboard")
 
     fun isName(name: String): Boolean = NAME.matches(name) || name in OTHERS || Icon.values().any { it.name.lowercase() == name }
 

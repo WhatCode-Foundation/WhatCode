@@ -1,5 +1,6 @@
 package com.whatcode.git
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.ClipData
@@ -152,7 +153,7 @@ class GitRebaseActivity : Activity() {
             setBackgroundColor(palette.background)
         }
         fun button(label: String, says: String, tap: () -> Unit) = TextView(this).apply {
-            text = context.ui(label)
+            text = Glyph.of(context.ui(label))
             textSize = 13f
             gravity = Gravity.CENTER
             minWidth = dp(44)

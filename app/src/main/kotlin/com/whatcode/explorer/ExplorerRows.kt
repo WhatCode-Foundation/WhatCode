@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Color
@@ -271,7 +272,7 @@ internal class ExplorerRows(
         under.addView(detail, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         under.addView(side)
         val menu = TextView(activity).apply {
-            text = "\u22EE"
+            text = Glyph.of("\u22EE")
             textSize = 20f
             setTextColor(palette.muted)
             gravity = Gravity.CENTER

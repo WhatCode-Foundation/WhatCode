@@ -1,5 +1,6 @@
 package com.whatcode.git
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.ClipData
@@ -207,7 +208,7 @@ object GitUi {
 
     fun smallButton(activity: Activity, palette: AppTheme.Palette, label: String, primary: Boolean = false, tap: () -> Unit): Button =
         Button(activity).apply {
-            text = context.ui(label)
+            text = Glyph.of(context.ui(label))
             textSize = 13f
             AppTheme.button(activity, this, palette, primary)
             minHeight = dp(activity, 38)

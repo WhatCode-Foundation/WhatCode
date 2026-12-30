@@ -1,5 +1,6 @@
 package com.whatcode.git
 
+import com.whatcode.ui.Glyph
 import com.whatcode.MainActivity
 import com.whatcode.explorer.ExplorerAction
 import com.whatcode.explorer.GitHost
@@ -157,7 +158,7 @@ class GitScreenActivity : Activity(), GitHost {
         )
         bar.addView(
             TextView(this).apply {
-                text = "\u21BB"
+                text = Glyph.of("\u21BB")
                 textSize = 20f
                 gravity = Gravity.CENTER
                 setTextColor(palette.text)
@@ -569,7 +570,7 @@ class GitScreenActivity : Activity(), GitHost {
             })
             line.addView(
                 TextView(this@GitScreenActivity).apply {
-                    text = "\u22EE"
+                    text = Glyph.of("\u22EE")
                     textSize = 20f
                     gravity = Gravity.CENTER
                     setTextColor(palette.muted)

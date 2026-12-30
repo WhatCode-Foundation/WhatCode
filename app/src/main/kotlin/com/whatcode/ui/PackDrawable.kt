@@ -1,6 +1,7 @@
 package com.whatcode.ui
 
 import android.app.Notification
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -8,6 +9,8 @@ import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon as SystemIcon
 import android.widget.ImageView
@@ -63,9 +66,8 @@ class PackDrawable(private val shape: IconShape, private val sizePx: Int, tint: 
 
 /** A plugin's icon called [name] if there is one, else the app's image [resource]. */
 fun ImageView.setPackImage(name: String, resource: Int) {
-    val shape = IconPack.find(name)
-    if (shape == null) setImageResource(resource)
-    else setImageDrawable(PackDrawable(shape, (24 * resources.displayMetrics.density).toInt()))
+    val px = (24 * resources.displayMetrics.density).toInt()
+    setImageDrawable(LiveIcon(name, context.getDrawable(resource)!!.mutate(), px))
 }
 
 /** The small icon of a notification: a plugin's "notification" icon if there is one, else [resource]. */
@@ -74,4 +76,36 @@ fun Notification.Builder.setPackSmallIcon(resource: Int): Notification.Builder {
     val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
     PackDrawable(shape, 96).apply { setBounds(0, 0, 96, 96) }.draw(Canvas(bitmap))
     return setSmallIcon(SystemIcon.createWithBitmap(bitmap))
+}
+
+/** A plugin's icon called [name], or [own] while no plugin replaces it. It is looked up each time it draws. */
+class LiveIcon(private val name: String, private val own: Drawable, private val sizePx: Int) : Drawable() {
+    private var filter: ColorFilter? = null
+
+    override fun getIntrinsicWidth(): Int = sizePx
+    override fun getIntrinsicHeight(): Int = sizePx
+
+    override fun draw(canvas: Canvas) {
+        val drawn = IconPack.find(name)?.let { PackDrawable(it, sizePx) } ?: own
+        drawn.bounds = bounds
+        drawn.colorFilter = filter
+        drawn.draw(canvas)
+    }
+
+    override fun setAlpha(alpha: Int) {
+        own.alpha = alpha
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+        filter = colorFilter
+        invalidateSelf()
+    }
+
+    // ImageView tints through this, which a Drawable ignores unless it says otherwise.
+    override fun setTintList(tint: ColorStateList?) {
+        setColorFilter(tint?.let { PorterDuffColorFilter(it.defaultColor, PorterDuff.Mode.SRC_IN) })
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }

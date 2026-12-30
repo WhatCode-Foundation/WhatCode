@@ -1,5 +1,6 @@
 package com.whatcode.update
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Intent
@@ -109,7 +110,7 @@ class ReleaseActivity : Activity() {
     // ---------------------------------------------------------------------- UI
 
     private fun button(label: String, primary: Boolean = false, onClick: () -> Unit): Button = Button(this).apply {
-        text = context.ui(label)
+        text = Glyph.of(context.ui(label))
         isAllCaps = false
         textSize = 14f
         setTextColor(if (primary) palette.onAccent else colorText)

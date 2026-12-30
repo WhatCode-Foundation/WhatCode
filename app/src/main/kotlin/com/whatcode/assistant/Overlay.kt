@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.graphics.drawable.GradientDrawable
 import android.widget.TextView
@@ -65,7 +66,7 @@ class Overlay(val activity: Activity) {
 
     /** The X at the bottom, shown while the circle is dragged; letting go on it takes the circle away. */
     private val away = TextView(activity).apply {
-        text = "\u2715"
+        text = Glyph.of("\u2715")
         textSize = 22f
         gravity = Gravity.CENTER
         setTextColor(palette.text)

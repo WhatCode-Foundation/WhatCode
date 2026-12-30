@@ -1,5 +1,6 @@
 package com.whatcode.bigfile
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
@@ -232,7 +233,7 @@ class LargeFileViewerActivity : Activity() {
     }
 
     private fun actionChip(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
-        text = context.ui(label)
+        text = Glyph.of(context.ui(label))
         textSize = 12f
         setTextColor(palette.text)
         gravity = Gravity.CENTER

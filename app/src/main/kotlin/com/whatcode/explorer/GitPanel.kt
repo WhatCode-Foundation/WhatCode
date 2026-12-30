@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
@@ -93,7 +94,7 @@ internal class GitPanel(
         )
         bar.addView(
             TextView(activity).apply {
-                text = "\u21BB"
+                text = Glyph.of("\u21BB")
                 textSize = 20f
                 gravity = Gravity.CENTER
                 setTextColor(palette.text)
@@ -558,7 +559,7 @@ internal class GitPanel(
         }
         bar.addView(
             TextView(activity).apply {
-                text = "\u22EE"
+                text = Glyph.of("\u22EE")
                 textSize = 22f
                 gravity = Gravity.CENTER
                 setTextColor(palette.text)
@@ -886,7 +887,7 @@ internal class GitPanel(
         fun glyph(text: String, description: String, tap: () -> Unit) {
             row.addView(
                 TextView(activity).apply {
-                    this.text = context.ui(text)
+                    this.text = Glyph.of(context.ui(text))
                     textSize = 20f
                     gravity = Gravity.CENTER
                     setTextColor(palette.accent)

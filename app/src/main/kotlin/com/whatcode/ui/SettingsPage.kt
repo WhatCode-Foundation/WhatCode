@@ -184,7 +184,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
 
     /** A button that can be the page's main action ([primary] gives it the accent look). */
     protected fun button(label: String, primary: Boolean, onClick: () -> Unit): Button = Button(this).apply {
-        text = ui(label)
+        text = Glyph.of(ui(label))
         isAllCaps = false
         textSize = 13f
         setTextColor(colorText)
@@ -246,7 +246,7 @@ abstract class SettingsPage(private val title: String) : Activity() {
             setTextColor(if (row.danger) palette.error else colorText)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         addView(TextView(this@SettingsPage).apply {
-            text = "›"
+            text = Glyph.of("›")
             textSize = 22f
             setTextColor(if (row.danger) palette.error else colorMuted)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO

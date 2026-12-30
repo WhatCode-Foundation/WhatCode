@@ -1,5 +1,6 @@
 package com.whatcode.explorer
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.graphics.Color
@@ -140,7 +141,7 @@ internal class ExplorerOptionsPanel(
             if (onRemove != null) {
                 line.addView(
                     TextView(activity).apply {
-                        text = "\u00D7"
+                        text = Glyph.of("\u00D7")
                         setTextColor(colorMuted)
                         textSize = 16f
                         gravity = Gravity.CENTER

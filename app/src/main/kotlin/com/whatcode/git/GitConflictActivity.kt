@@ -1,5 +1,6 @@
 package com.whatcode.git
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.content.Context
@@ -81,7 +82,7 @@ class GitConflictActivity : Activity() {
         bar.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(4) })
         bar.addView(
             TextView(this).apply {
-                text = "\u22EE"
+                text = Glyph.of("\u22EE")
                 textSize = 22f
                 gravity = Gravity.CENTER
                 setTextColor(palette.text)

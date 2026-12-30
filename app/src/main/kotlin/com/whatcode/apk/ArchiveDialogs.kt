@@ -1,5 +1,6 @@
 package com.whatcode.apk
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.app.Activity
 import android.app.AlertDialog
@@ -79,7 +80,7 @@ object ArchiveDialogs {
             view.addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             view.addView(
                 TextView(activity).apply {
-                    this.text = "\u25BE"
+                    this.text = Glyph.of("\u25BE")
                     textSize = 16f
                     setTextColor(palette.muted)
                 },

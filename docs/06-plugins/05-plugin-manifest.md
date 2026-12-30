@@ -129,10 +129,10 @@ Ask for as little as the plugin needs, and mark a permission `"slack"` whenever 
 ```
 
 - Each value is the `d` of an SVG path on a 24 by 24 grid, filled unless `stroke` is true. The app gives it its color.
-- Names: any `IconName` of the plugin SDK; `folder_<name>` and `folder_up` for folders in the explorer; `file_<extension>` for files; `notification`; and `assistant_mic`, `assistant_send`, `assistant_circle`, `assistant_history` and `assistant_keyboard`.
+- Names: any `IconName` of the plugin SDK; `folder_<name>` and `folder_up` for folders in the explorer; `file_<extension>` for files; `notification`; `refresh`, `check`, `minus` and `swap` for buttons written as symbols (other symbol buttons use the `IconName` of what they show); and `assistant_mic`, `assistant_send`, `assistant_circle`, `assistant_history` and `assistant_keyboard`.
 - Two plugins that replace the same icon cannot both be on, unless one names the other in `prerequisites`. The icons of the one that names the other win.
 - The icon on the home screen cannot be replaced.
-- A screen that is already open may show the new icons only after it is opened again.
+- Screens that are open show the new icons at once. Notifications that are already posted keep the old one.
 
 ### Snippets
 

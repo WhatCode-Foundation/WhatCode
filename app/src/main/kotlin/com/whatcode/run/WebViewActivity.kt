@@ -1,5 +1,6 @@
 package com.whatcode.run
 
+import com.whatcode.ui.Glyph
 import com.whatcode.ui.ui
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -216,7 +217,7 @@ class WebViewActivity : Activity() {
         bar.addView(errorBadge, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(26)).apply { marginEnd = dp(4) })
         bar.addView(
             TextView(this).apply {
-                text = "\u21BB"
+                text = Glyph.of("\u21BB")
                 textSize = 20f
                 gravity = Gravity.CENTER
                 setTextColor(palette.text)
@@ -227,7 +228,7 @@ class WebViewActivity : Activity() {
             LinearLayout.LayoutParams(dp(42), dp(42)),
         )
         val more = TextView(this).apply {
-            text = "\u22EE"
+            text = Glyph.of("\u22EE")
             textSize = 22f
             gravity = Gravity.CENTER
             setTextColor(palette.text)

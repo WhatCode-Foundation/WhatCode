@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.ui.Glyph
 import com.whatcode.tools.Tools
 import com.whatcode.tools.Tool
 import com.whatcode.ui.ui
@@ -46,7 +47,7 @@ class InlineSuggest(private val activity: Activity, private val editor: CodeEdit
             ellipsize = TextUtils.TruncateAt.END
         }
         fun button(label: String, run: () -> Unit) = TextView(activity).apply {
-            text = context.ui(label)
+            text = Glyph.of(context.ui(label))
             textSize = 14f
             gravity = Gravity.CENTER
             minWidth = dp(48)
