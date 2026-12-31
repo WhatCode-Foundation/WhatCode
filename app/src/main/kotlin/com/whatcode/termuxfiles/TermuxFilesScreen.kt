@@ -69,10 +69,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * things, one or many; deleting moves them to a Trash in Termux's home folder.
  */
 internal class TermuxFilesScreen(
-    private val activity: Activity,
-    private val palette: AppTheme.Palette,
-    private val font: Typeface,
-    private val host: Host,
+    internal val activity: Activity,
+    internal val palette: AppTheme.Palette,
+    internal val font: Typeface,
+    internal val host: Host,
 ) {
     /** What the screen asks of the screen it sits in. */
     interface Host {
@@ -101,55 +101,55 @@ internal class TermuxFilesScreen(
         fun updateServer(then: () -> Unit)
     }
 
-    private val ui = Handler(Looper.getMainLooper())
-    private val prefs = activity.getSharedPreferences("termux_files", Context.MODE_PRIVATE)
-    private val client = FsClient({ TerminalHub.currentEndpoint() })
+    internal val ui = Handler(Looper.getMainLooper())
+    internal val prefs = activity.getSharedPreferences("termux_files", Context.MODE_PRIVATE)
+    internal val client = FsClient({ TerminalHub.currentEndpoint() })
 
-    private var visible = false
-    private val explorerSettings = ExplorerSettings(activity)
+    internal var visible = false
+    internal val explorerSettings = ExplorerSettings(activity)
 
     /** What waits to be pasted, and whether it is to be moved. */
-    private class Clip(val paths: List<String>, val move: Boolean)
+    internal class Clip(val paths: List<String>, val move: Boolean)
 
     /** What the Undo button would do. */
-    private class Undo(val summary: String, val run: () -> Unit)
+    internal class Undo(val summary: String, val run: () -> Unit)
 
     /** What was copied or moved here; it is kept in the app's one [FileClipboard]. Setting it to null drops it. */
-    private var clip: Clip?
+    internal var clip: Clip?
         get() = FileClipboard.held?.takeIf { it.place.kind == PlaceKind.TERMUX }
             ?.let { held -> Clip(held.items.map { it.path }, held.move) }
         set(value) {
             if (value == null && FileClipboard.held?.place?.kind == PlaceKind.TERMUX) FileClipboard.held = null
         }
-    private var undo: Undo? = null
+    internal var undo: Undo? = null
 
     /** What is picked in the selection, by path, in the order it was picked. Empty when nothing is selected. */
-    private var selected: Set<String> = emptySet()
+    internal var selected: Set<String> = emptySet()
 
     /** Changes still running: the connection is not closed under them. */
-    private var jobs = 0
-    private var info: FsInfo? = null
+    internal var jobs = 0
+    internal var info: FsInfo? = null
 
     /** Counts the lists asked for, so that the answer to an old one never replaces a newer one. */
-    private var generation = 0
-    private var path = ""
-    private val rows = ArrayList<Row>()
-    private val byPath = HashMap<String, FsEntry>()
-    private val scrollAt = HashMap<String, Int>()
-    private var truncated = false
+    internal var generation = 0
+    internal var path = ""
+    internal val rows = ArrayList<Row>()
+    internal val byPath = HashMap<String, FsEntry>()
+    internal val scrollAt = HashMap<String, Int>()
+    internal var truncated = false
 
-    private class Row(val name: String, val path: String, val isDir: Boolean, val up: Boolean)
+    internal class Row(val name: String, val path: String, val isDir: Boolean, val up: Boolean)
 
-    private var showHidden: Boolean
+    internal var showHidden: Boolean
         get() = prefs.getBoolean("hidden", true)
         set(v) = prefs.edit().putBoolean("hidden", v).apply()
-    private var sortKey: ExplorerSort.Key
+    internal var sortKey: ExplorerSort.Key
         get() = runCatching { ExplorerSort.Key.valueOf(prefs.getString("sort", "NAME").orEmpty()) }.getOrDefault(ExplorerSort.Key.NAME)
         set(v) = prefs.edit().putString("sort", v.name).apply()
-    private var descending: Boolean
+    internal var descending: Boolean
         get() = prefs.getBoolean("descending", false)
         set(v) = prefs.edit().putBoolean("descending", v).apply()
-    private var lastPath: String
+    internal var lastPath: String
         get() = prefs.getString("last", "").orEmpty()
         set(v) = prefs.edit().putString("last", v).apply()
 
@@ -175,7 +175,7 @@ internal class TermuxFilesScreen(
 
     fun openRecent(target: String) = read(Row(target.substringAfterLast('/'), target, isDir = false, up = false))
 
-    private fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
+    internal fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
 
     // ------------------------------------------------------------------ the views
 
@@ -183,7 +183,7 @@ internal class TermuxFilesScreen(
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(palette.background)
     }
-    private val top: ExplorerTopBar = ExplorerTopBar(
+    internal val top: ExplorerTopBar = ExplorerTopBar(
         activity, palette,
         onTitle = { placesMenu(it) },
         onView = { viewMenu(it) },
@@ -191,25 +191,25 @@ internal class TermuxFilesScreen(
         onSearch = { query, kind -> search(query, kind) },
         onSearchClosed = { restore() },
     )
-    private val painter = ExplorerRows(activity, palette, font)
-    private val options = ExplorerOptions(activity)
-    private val add = ExplorerAddButton(activity, palette, { make(dir = true) }, { make(dir = false) })
+    internal val painter = ExplorerRows(activity, palette, font)
+    internal val options = ExplorerOptions(activity)
+    internal val add = ExplorerAddButton(activity, palette, { make(dir = true) }, { make(dir = false) })
 
     /** Every row of the folder, which a search filters. */
-    private val all = ArrayList<Row>()
-    private val list = ListView(activity).apply {
+    internal val all = ArrayList<Row>()
+    internal val list = ListView(activity).apply {
         divider = null
         setBackgroundColor(palette.background)
         selector = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
     }
-    private val message = LinearLayout(activity).apply {
+    internal val message = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         setPadding(dp(24), dp(24), dp(24), dp(24))
         setBackgroundColor(palette.background)
         visibility = View.GONE
     }
-    private val status = TextView(activity).apply {
+    internal val status = TextView(activity).apply {
         setTextColor(palette.muted)
         textSize = 12f
         gravity = Gravity.CENTER_VERTICAL
@@ -217,15 +217,15 @@ internal class TermuxFilesScreen(
         setPadding(dp(14), 0, dp(14), 0)
         setBackgroundColor(palette.surface)
     }
-    private val noteText = TextView(activity).apply {
+    internal val noteText = TextView(activity).apply {
         setTextColor(palette.text)
         textSize = 13f
         maxLines = 2
         ellipsize = TextUtils.TruncateAt.MIDDLE
     }
-    private val noteAction = chip("") {}.apply { setTextColor(palette.accent) }
-    private val noteCancel = chip("") {}.apply { setTextColor(palette.muted) }
-    private val note = LinearLayout(activity).apply {
+    internal val noteAction = chip("") {}.apply { setTextColor(palette.accent) }
+    internal val noteCancel = chip("") {}.apply { setTextColor(palette.muted) }
+    internal val note = LinearLayout(activity).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setBackgroundColor(palette.surface)
@@ -234,9 +234,9 @@ internal class TermuxFilesScreen(
     }
 
     /** Reads the folder again when the list is pulled down. */
-    private val pull = PullToRefresh(activity, palette) { reload() }
+    internal val pull = PullToRefresh(activity, palette) { reload() }
 
-    private val adapter = object : BaseAdapter() {
+    internal val adapter = object : BaseAdapter() {
         override fun getCount() = rows.size
         override fun getItem(position: Int): Any = rows[position]
         override fun getItemId(position: Int) = position.toLong()
@@ -289,7 +289,7 @@ internal class TermuxFilesScreen(
         status.visibility = View.GONE
     }
 
-    private fun chip(text: String, onClick: () -> Unit): TextView = TextView(activity).apply {
+    internal fun chip(text: String, onClick: () -> Unit): TextView = TextView(activity).apply {
         this.text = context.ui(text)
         setTextColor(palette.text)
         textSize = 13f
@@ -301,14 +301,14 @@ internal class TermuxFilesScreen(
         setOnClickListener { onClick() }
     }
 
-    private fun renderCrumbs() {
+    internal fun renderCrumbs() {
         val up = if (path.isEmpty()) null else TermuxPaths.parent(path)
         val name = if (path.isEmpty()) activity.getString(R.string.termux_title) else TermuxDocument.nameOf(path)
         top.set(name, up ?: path, up == null) { if (up == null) host.openMenu() else open(up) }
     }
 
     /** Home, programs, temporary files, the root and the pinned folders, from a tap on the title. */
-    private fun placesMenu(anchor: View) {
+    internal fun placesMenu(anchor: View) {
         val i = info ?: return
         val places = listOf(
             activity.getString(R.string.termux_place_home) to i.home,
@@ -320,7 +320,7 @@ internal class TermuxFilesScreen(
     }
 
     /** Lists the folder's entries that fit the search; the folders below are not searched. */
-    private fun search(query: String, kind: SearchKind?) {
+    internal fun search(query: String, kind: SearchKind?) {
         rows.clear()
         val words = query.trim()
         for (row in all) {
@@ -362,7 +362,7 @@ internal class TermuxFilesScreen(
         return true
     }
 
-    private fun start() {
+    internal fun start() {
         val gen = ++generation
         showLoading(activity.getString(R.string.termux_connecting))
         client.info { result ->
@@ -379,13 +379,13 @@ internal class TermuxFilesScreen(
         }
     }
 
-    private fun reload() {
+    internal fun reload() {
         if (info == null) start() else open(path.ifEmpty { info?.home.orEmpty() })
     }
 
     // ------------------------------------------------------------------ folders
 
-    private fun open(target: String) {
+    internal fun open(target: String) {
         if (path.isNotEmpty()) scrollAt[path] = list.firstVisiblePosition
         val gen = ++generation
         val firstLook = rows.isEmpty() && path.isEmpty()
@@ -411,7 +411,7 @@ internal class TermuxFilesScreen(
         }
     }
 
-    private fun shown(l: FsListing) {
+    internal fun shown(l: FsListing) {
         selected = TermuxMenu.kept(selected, sameFolder = l.path == path, listed = l.entries.mapTo(HashSet()) { TermuxPaths.child(l.path, it.name) })
         path = l.path
         lastPath = l.path
@@ -439,15 +439,15 @@ internal class TermuxFilesScreen(
         showNote()
     }
 
-    private fun showList() {
+    internal fun showList() {
         message.visibility = View.GONE
         list.visibility = View.VISIBLE
         add.view.visibility = View.VISIBLE
     }
 
-    private fun showLoading(text: String) = showMessage(text)
+    internal fun showLoading(text: String) = showMessage(text)
 
-    private fun showMessage(text: String, vararg actions: Pair<String, () -> Unit>) {
+    internal fun showMessage(text: String, vararg actions: Pair<String, () -> Unit>) {
         add.view.visibility = View.GONE
         message.removeAllViews()
         message.addView(
@@ -481,7 +481,7 @@ internal class TermuxFilesScreen(
     }
 
     /** The server cannot show this: says why, and offers what may fix it. */
-    private fun failed(f: FsFailure, target: String) {
+    internal fun failed(f: FsFailure, target: String) {
         val where = if (target.isNotEmpty() && f.code != "offline" && f.code != "old") "$target\n\n" else ""
         when (f.code) {
             "old" -> showMessage(
@@ -498,7 +498,7 @@ internal class TermuxFilesScreen(
 
     // ------------------------------------------------------------------ taps and menus
 
-    private fun tapped(row: Row) {
+    internal fun tapped(row: Row) {
         if (selected.isNotEmpty() && !row.up) {
             toggle(row)
             return
@@ -516,7 +516,7 @@ internal class TermuxFilesScreen(
         }
     }
 
-    private fun askPart(row: Row, entry: FsEntry) {
+    internal fun askPart(row: Row, entry: FsEntry) {
         val limit = ExplorerSort.sizeLabel(TermuxPaths.TEXT_LIMIT)
         AppTheme.dialogBuilder(activity)
             .setTitle(row.name)
@@ -526,7 +526,7 @@ internal class TermuxFilesScreen(
             .show().also { AppTheme.styleDialog(it, activity) }
     }
 
-    private fun read(row: Row) {
+    internal fun read(row: Row) {
         val cancelled = AtomicBoolean(false)
         val busy = BusyDialog(activity, ui, activity.getString(R.string.termux_opening_file, row.name), onCancel = { cancelled.set(true) })
         busy.start()
@@ -561,7 +561,7 @@ internal class TermuxFilesScreen(
     }
 
     /** Why a file is shown but cannot be edited. */
-    private fun readOnlyWords(o: TermuxDocument.Opened.ReadOnly): String = when (o.reason) {
+    internal fun readOnlyWords(o: TermuxDocument.Opened.ReadOnly): String = when (o.reason) {
         TermuxDocument.Reason.PARTIAL ->
             activity.getString(R.string.termux_readonly_partial, ExplorerSort.sizeLabel(o.shown), ExplorerSort.sizeLabel(o.size))
         TermuxDocument.Reason.NOT_EXACT ->
@@ -624,7 +624,7 @@ internal class TermuxFilesScreen(
         if (result is FsResult.Failed) throw java.io.IOException(result.failure.words())
     }
 
-    private fun <T> await(ask: ((FsResult<T>) -> Unit) -> Unit): FsResult<T> {
+    internal fun <T> await(ask: ((FsResult<T>) -> Unit) -> Unit): FsResult<T> {
         ui.post { jobs++ }
         val latch = java.util.concurrent.CountDownLatch(1)
         var answer: FsResult<T>? = null
@@ -653,7 +653,7 @@ internal class TermuxFilesScreen(
         }
     }
 
-    private fun notice(title: String, text: String) {
+    internal fun notice(title: String, text: String) {
         if (activity.isFinishing || activity.isDestroyed) return
         AppTheme.dialogBuilder(activity)
             .setTitle(title)
@@ -663,13 +663,13 @@ internal class TermuxFilesScreen(
     }
 
     /** The menu of one row: the actions of Settings > Tools > File explorer > Row menu that fit Termux, in its order. */
-    private fun restore() {
+    internal fun restore() {
         rows.clear()
         rows.addAll(all)
         adapter.notifyDataSetChanged()
     }
 
-    private fun viewMenu(anchor: View) {
+    internal fun viewMenu(anchor: View) {
         val popup = AppTheme.popup(activity, anchor, Gravity.END)
         val keys = listOf(ExplorerSort.Key.NAME, ExplorerSort.Key.SIZE, ExplorerSort.Key.DATE)
         val labels = listOf(R.string.termux_sort_name, R.string.termux_sort_size, R.string.termux_sort_date)
@@ -689,7 +689,7 @@ internal class TermuxFilesScreen(
         popup.show()
     }
 
-    private fun rowMenu(row: Row, anchor: View) {
+    internal fun rowMenu(row: Row, anchor: View) {
         val actions = TermuxMenu.actionsFor(explorerSettings.rowMenu, 1, if (row.isDir) 1 else 0)
         val terminal = row.isDir && host.terminalOn()
         if (actions.isEmpty() && !terminal) {
@@ -706,23 +706,23 @@ internal class TermuxFilesScreen(
 
     // ------------------------------------------------------------------ the selection
 
-    private fun toggle(row: Row) {
+    internal fun toggle(row: Row) {
         selected = TermuxMenu.toggled(selected, row.path)
         selectionChanged()
     }
 
-    private fun clearSelection() {
+    internal fun clearSelection() {
         if (selected.isEmpty()) return
         selected = emptySet()
         selectionChanged()
     }
 
-    private fun selectAll() {
+    internal fun selectAll() {
         selected = rows.filter { !it.up }.mapTo(LinkedHashSet()) { it.path }
         selectionChanged()
     }
 
-    private fun selectionChanged() {
+    internal fun selectionChanged() {
         if (selected.isEmpty()) {
             renderCrumbs()
         } else {
@@ -731,10 +731,10 @@ internal class TermuxFilesScreen(
         adapter.notifyDataSetChanged()
     }
 
-    private fun chosenRows(): List<Row> = rows.filter { !it.up && it.path in selected }
+    internal fun chosenRows(): List<Row> = rows.filter { !it.up && it.path in selected }
 
     /** The menu of the selection: Select all, then the row-menu actions that work on many things. */
-    private fun selectionMenu(anchor: View) {
+    internal fun selectionMenu(anchor: View) {
         val chosen = chosenRows()
         val popup = AppTheme.popup(activity, anchor, Gravity.END)
         popup.menu.add(0, SELECT_ALL, 0, activity.getString(R.string.termux_select_all))
@@ -754,7 +754,7 @@ internal class TermuxFilesScreen(
     }
 
     /** Does [action] on [chosen], from the row menu (one thing) or the selection (one or more). */
-    private fun act(action: RowMenu.Action, chosen: List<Row>) {
+    internal fun act(action: RowMenu.Action, chosen: List<Row>) {
         val one = chosen.singleOrNull()
         val paths = chosen.map { it.path }
         clearSelection()
@@ -773,277 +773,7 @@ internal class TermuxFilesScreen(
 
     // ------------------------------------------------------------------ changing things
 
-    private fun make(dir: Boolean) {
-        val folder = path
-        if (dir) {
-            askName(activity, font, activity.getString(R.string.termux_new_folder), "", activity.getString(R.string.common_create)) { name ->
-                one<String>({ client.create(TermuxPaths.child(folder, name), true, it) }) {}
-            }
-            return
-        }
-        askNewFile(activity, font, palette) { name, template ->
-            one<String>({ client.create(TermuxPaths.child(folder, name), false, it) }) { created ->
-                // The file exists now; the template's text goes in as a normal save. A shell script is made runnable.
-                val body = FileTemplates.render(template.id, TermuxDocument.nameOf(created))
-                if (body.isNotEmpty()) {
-                    one<FsSaved>({ client.save(created, body.toByteArray(Charsets.UTF_8), 0, AtomicBoolean(false), it) }) {}
-                }
-                if (template.id == "shell") one<String>({ client.chmod(created, "755", it) }) {}
-            }
-        }
-    }
-
-    private fun rename(row: Row) {
-        val folder = TermuxPaths.parent(row.path) ?: return
-        askName(activity, font, activity.getString(R.string.common_rename), row.name, activity.getString(R.string.common_rename)) { name ->
-            if (name == row.name) return@askName
-            one<String>({ client.move(row.path, TermuxPaths.child(folder, name), FsClash.FAIL, it) }) {
-                // What waits to be pasted may no longer be where it was.
-                if (clip?.paths?.any { p -> TermuxChanges.isInside(p, row.path) } == true) clip = null
-            }
-        }
-    }
-
-    private fun hold(sources: List<String>, move: Boolean) {
-        val items = sources.mapNotNull { source ->
-            val e = byPath[source] ?: return@mapNotNull null
-            TransferItem(source, e.name, e.isDir, if (e.isFile && !e.isLink) e.size else -1, e.isLink, !e.isDir && !e.isFile)
-        }
-        if (items.isEmpty()) return
-        FileClipboard.held = Held(Place(PlaceKind.TERMUX), items, move)
-        showNote()
-    }
-
-    private fun askTrash(chosen: List<Row>) {
-        if (chosen.isEmpty()) return
-        if (!explorerSettings.confirmDelete) {
-            trash(chosen)
-            return
-        }
-        AppTheme.dialogBuilder(activity)
-            .setTitle(activity.getString(R.string.termux_move_to_trash_title, TermuxMenu.things(chosen.map { it.path })))
-            .setMessage(activity.getString(R.string.termux_move_to_trash_message))
-            .setPositiveButton(activity.getString(R.string.termux_move_to_trash)) { _, _ -> trash(chosen) }
-            .setNegativeButton(activity.getString(R.string.common_cancel), null)
-            .show().also { AppTheme.styleDialog(it, activity) }
-    }
-
-    private fun trash(chosen: List<Row>) {
-        each(activity.getString(R.string.termux_moving_to_trash), chosen.map { it.path }, { path, done -> client.trash(path, done) }) { outcome ->
-            val gone = outcome.done.map { it.first }
-            if (clip?.paths?.any { held -> gone.any { TermuxChanges.isInside(held, it) } } == true) clip = null
-            val items = outcome.done.map { it.second }
-            if (items.isNotEmpty()) {
-                undo = Undo(activity.getString(R.string.termux_moved_to_trash, TermuxMenu.things(gone))) { restore(items) }
-            }
-        }
-    }
-
-    /** Puts [items] back from the Trash where they were, keeping both when a name is taken again. */
-    private fun restore(items: List<FsTrashItem>) {
-        undo = null
-        showNote()
-        each(activity.getString(R.string.termux_restoring), items, { item, done -> client.restore(item.id, "", FsClash.KEEP_BOTH, done) }) {}
-    }
-
-    private fun askDelete(chosen: List<Row>) {
-        if (chosen.isEmpty()) return
-        AppTheme.dialogBuilder(activity)
-            .setTitle(activity.getString(R.string.termux_delete_forever_title, TermuxMenu.things(chosen.map { it.path })))
-            .setMessage(activity.getString(R.string.termux_delete_forever_message))
-            .setPositiveButton(activity.getString(R.string.common_delete)) { _, _ -> delete(chosen) }
-            .setNegativeButton(activity.getString(R.string.common_cancel), null)
-            .show().also { AppTheme.styleDialog(it, activity) }
-    }
-
-    private fun delete(chosen: List<Row>) {
-        each(activity.getString(R.string.termux_deleting), chosen.map { it.path }, { path, done -> client.delete(path, done) }) { outcome ->
-            val gone = outcome.done.map { it.first }
-            if (clip?.paths?.any { held -> gone.any { TermuxChanges.isInside(held, it) } } == true) clip = null
-        }
-    }
-
-    /**
-     * Does [step] for each of [items] in turn behind a box with a Cancel, then reads the folder again and says why
-     * if one failed. [after] sees what worked, before the folder is read again.
-     */
-    private fun <I, O> each(
-        title: String,
-        items: List<I>,
-        step: (I, (FsResult<O>) -> Unit) -> Unit,
-        after: (TermuxChanges.Outcome<I, O>) -> Unit,
-    ) {
-        undo = null
-        showNote()
-        val cancelled = AtomicBoolean(false)
-        val busy = BusyDialog(activity, ui, title, onCancel = { cancelled.set(true) })
-        busy.start()
-        jobs++
-        TermuxChanges.inTurn<I, O>(items, { cancelled.get() }, skipTaken = false, step = step) { outcome ->
-            ui.post {
-                busy.end()
-                after(outcome)
-                finishJob(outcome.failure)
-            }
-        }
-    }
-
-    private fun paste() {
-        val held = clip ?: return
-        val folder = path
-        val chosen = when (explorerSettings.clash) {
-            ExplorerSettings.Clash.ASK -> null
-            ExplorerSettings.Clash.KEEP_BOTH -> FsClash.KEEP_BOTH
-            ExplorerSettings.Clash.REPLACE -> FsClash.REPLACE
-            ExplorerSettings.Clash.SKIP -> FsClash.FAIL
-        }
-        if (chosen != null) {
-            pasteWith(held, folder, chosen)
-            return
-        }
-        val names = byPath.keys.mapTo(HashSet()) { it.substringAfterLast('/') }
-        if (TermuxChanges.taken(held.paths, folder, names) == 0) {
-            // Nothing is in the way as far as the list shows; if something has appeared since, it is left alone.
-            pasteWith(held, folder, FsClash.FAIL)
-            return
-        }
-        AppTheme.dialogBuilder(activity)
-            .setTitle(activity.getString(R.string.termux_name_taken_title))
-            .setMessage(activity.getString(R.string.termux_name_taken_message, held.paths.first().substringAfterLast('/')))
-            .setPositiveButton(activity.getString(R.string.termux_keep_both)) { _, _ -> pasteWith(held, folder, FsClash.KEEP_BOTH) }
-            .setNeutralButton(activity.getString(R.string.termux_replace)) { _, _ -> pasteWith(held, folder, FsClash.REPLACE) }
-            .setNegativeButton(activity.getString(R.string.termux_skip)) { _, _ -> pasteWith(held, folder, FsClash.FAIL) }
-            .show().also { AppTheme.styleDialog(it, activity) }
-    }
-
-    private fun pasteWith(held: Clip, folder: String, chosen: FsClash) {
-        clip = null
-        undo = null
-        showNote()
-        val cancelled = AtomicBoolean(false)
-        val busy = BusyDialog(activity, ui, if (held.move) activity.getString(R.string.termux_moving) else activity.getString(R.string.termux_copying), onCancel = { cancelled.set(true) })
-        busy.start()
-        jobs++
-        TermuxChanges.inTurn<String, String>(
-            held.paths, { cancelled.get() }, skipTaken = chosen == FsClash.FAIL,
-            step = { source, done ->
-                val dest = TermuxPaths.child(folder, source.substringAfterLast('/'))
-                val clash = TermuxChanges.clashFor(source, folder, held.move, chosen)
-                if (held.move) client.move(source, dest, clash, done) else client.copy(source, dest, clash, done)
-            },
-        ) { outcome ->
-            ui.post {
-                busy.end()
-                // Only what really moved, and to another folder, can be moved back.
-                val moved = if (held.move) outcome.done.filter { it.first != it.second } else emptyList()
-                if (moved.isNotEmpty()) {
-                    val what = if (moved.size == 1) moved[0].first.substringAfterLast('/') else activity.resources.getQuantityString(R.plurals.termux_items_count, moved.size, moved.size)
-                    undo = Undo(activity.getString(R.string.termux_moved_summary, what)) {
-                        for ((from, to) in moved) one<String>({ client.move(to, from, FsClash.KEEP_BOTH, it) }) {}
-                    }
-                }
-                if (outcome.skipped > 0) toast(activity.getString(R.string.termux_skipped_taken, outcome.skipped))
-                finishJob(outcome.failure)
-            }
-        }
-    }
-
-    /** Runs one change, says why if it failed, and reads the folder again. [done] runs only when it worked. */
-    private fun <T> one(start: ((FsResult<T>) -> Unit) -> Unit, done: (T) -> Unit) {
-        undo = null
-        showNote()
-        jobs++
-        start { result ->
-            ui.post {
-                if (result is FsResult.Ok) done(result.value)
-                finishJob((result as? FsResult.Failed)?.failure)
-            }
-        }
-    }
-
-    private fun finishJob(failure: FsFailure?) {
-        jobs--
-        if (activity.isFinishing || activity.isDestroyed) return
-        if (!visible) {
-            if (jobs == 0) client.close()
-        } else {
-            reload()
-        }
-        showNote()
-        if (failure != null) {
-            if (failure.code == "old") failed(failure, "") else notice(activity.getString(R.string.termux_not_done), failure.words())
-        }
-    }
-
-    /** The bar above the status line: what waits to be pasted, or else what can be undone. */
-    private fun showNote() {
-        val held = clip
-        val foreign = FileClipboard.held?.takeIf { it.place.kind != PlaceKind.TERMUX }
-        val last = undo
-        note.visibility = if (held == null && foreign == null && last == null) View.GONE else View.VISIBLE
-        if (foreign != null) {
-            noteText.text = TransferPaste.describe(activity, foreign)
-            noteAction.text = activity.getString(R.string.termux_paste_here)
-            noteAction.setOnClickListener {
-                if (list.visibility == View.VISIBLE) {
-                    TransferPaste.paste(activity, foreign, Place(PlaceKind.TERMUX), path) { if (visible) reload() }
-                }
-            }
-            noteCancel.text = activity.getString(R.string.common_cancel)
-            noteCancel.setOnClickListener {
-                FileClipboard.held = null
-                showNote()
-            }
-        } else if (held != null) {
-            val what = TermuxMenu.things(held.paths)
-            noteText.text = if (held.move) activity.getString(R.string.termux_moving_prefix, what) else activity.getString(R.string.termux_copying_prefix, what)
-            noteAction.text = activity.getString(R.string.termux_paste_here)
-            noteAction.setOnClickListener { if (list.visibility == View.VISIBLE) paste() }
-            noteCancel.text = activity.getString(R.string.common_cancel)
-            noteCancel.setOnClickListener {
-                clip = null
-                showNote()
-            }
-        } else if (last != null) {
-            noteText.text = noteText.context.ui(last.summary)
-            noteAction.text = activity.getString(R.string.termux_undo)
-            noteAction.setOnClickListener { last.run() }
-            noteCancel.text = activity.getString(R.string.common_dismiss)
-            noteCancel.setOnClickListener {
-                undo = null
-                showNote()
-            }
-        }
-    }
-
-    private fun properties(row: Row) {
-        val e = byPath[row.path] ?: return
-        val kind = when {
-            e.isLink && e.targetKind == "dir" -> activity.getString(R.string.termux_prop_kind_dir_link)
-            e.isLink && e.targetKind == "file" -> activity.getString(R.string.termux_prop_kind_file_link)
-            e.isLink && e.targetKind == "missing" -> activity.getString(R.string.termux_prop_kind_broken_link)
-            e.isLink -> activity.getString(R.string.termux_prop_kind_link)
-            e.kind == "dir" -> activity.getString(R.string.termux_prop_kind_folder)
-            e.kind == "file" -> activity.getString(R.string.termux_prop_kind_file)
-            else -> activity.getString(R.string.termux_prop_kind_special)
-        }
-        val date = ExplorerFormat.date(
-            e.modified, System.currentTimeMillis(), ExplorerFormat.DateStyle.ABSOLUTE,
-            android.text.format.DateFormat.is24HourFormat(activity),
-        )
-        val text = buildString {
-            append(activity.getString(R.string.termux_prop_path, row.path))
-            append(activity.getString(R.string.termux_prop_kind, kind))
-            if (e.target != null) append(activity.getString(R.string.termux_prop_points_to, e.target))
-            if (e.isFile) append(activity.getString(R.string.termux_prop_size, ExplorerSort.sizeLabel(e.size), e.size))
-            if (date.isNotEmpty()) append(activity.getString(R.string.termux_prop_changed, date))
-            if (e.mode.isNotEmpty()) append(activity.getString(R.string.termux_prop_permissions, e.mode))
-            append(activity.getString(R.string.termux_prop_owner, e.uid.toString()))
-        }
-        notice(row.name, text)
-    }
-
-    private fun showMenu(anchor: View) {
+    internal fun showMenu(anchor: View) {
         if (selected.isNotEmpty()) {
             selectionMenu(anchor)
             return
@@ -1075,21 +805,21 @@ internal class TermuxFilesScreen(
         popup.show()
     }
 
-    private fun sortBy(key: ExplorerSort.Key) {
+    internal fun sortBy(key: ExplorerSort.Key) {
         sortKey = key
         reload()
     }
 
-    private fun copy(text: String) {
+    internal fun copy(text: String) {
         if (text.isEmpty()) return
         val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("path", text))
         toast(if (text.contains('\n')) activity.getString(R.string.termux_paths_copied) else activity.getString(R.string.termux_path_copied))
     }
 
-    private fun toast(text: String) = Toast.makeText(activity, activity.ui(text), Toast.LENGTH_SHORT).show()
+    internal fun toast(text: String) = Toast.makeText(activity, activity.ui(text), Toast.LENGTH_SHORT).show()
 
-    private companion object {
+    internal companion object {
         const val SELECT_ALL = 1000
         const val CLEAR_SELECTION = 1001
         const val OPEN_TERMINAL = 1002
