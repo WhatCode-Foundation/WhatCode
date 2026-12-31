@@ -44,6 +44,7 @@ import com.whatcode.R
 import com.whatcode.apk.ApkDialogs
 import com.whatcode.apk.ApkNames
 import com.whatcode.apk.ArchiveBrowser
+import com.whatcode.apk.RarLockedException
 import com.whatcode.apk.ArchiveDialogs
 import com.whatcode.apk.ArchiveFormat
 import com.whatcode.apk.ArchivePasswords
@@ -645,6 +646,7 @@ class FileExplorer(
     }
 
     private fun browseArchive(file: File) {
+        if (file.name.endsWith(".rar", ignoreCase = true)) toast(activity.getString(R.string.apk_rar_experimental))
         if (!file.isFile || !file.canRead()) {
             toast(activity.getString(R.string.exp_open_failed, file.name))
             return
@@ -737,10 +739,14 @@ class FileExplorer(
             val sub = archivePath
             Thread {
                 var locked: PasswordException? = null
+                var rarLocked = false
                 val entries = try {
                     ArchiveBrowser.listFolder(arch, sub, ArchivePasswords.get(arch))
                 } catch (e: PasswordException) {
                     locked = e
+                    null
+                } catch (_: RarLockedException) {
+                    rarLocked = true
                     null
                 } catch (_: Exception) {
                     null
@@ -748,6 +754,11 @@ class FileExplorer(
                 ui.post {
                     if (mine != token || !alive()) return@post
                     pull.done()
+                    if (rarLocked) {
+                        toast(activity.getString(R.string.apk_rar_locked))
+                        exitArchive()
+                        return@post
+                    }
                     val need = locked
                     if (need != null) {
                         // The names themselves are locked: ask, then read again; Cancel goes back to the folder.

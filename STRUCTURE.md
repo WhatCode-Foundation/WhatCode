@@ -151,7 +151,7 @@ app/src/main/kotlin/com/whatcode/
   setup/               first-time setup: its pages and what each tool needs (SetupFlow; plain logic, unit tested) and the screen
   tools/               which tools are on, their order, the start screen and the side bar's buttons (ToolList) and the screens Back returns to (ScreenHistory), both plain logic, unit tested, what a change stops or restarts (Tools), each tool's name, icon and screen (ToolInfo) and the side bar of tools with screens of their own (ToolFrame)
   termuxfiles/         the Termux files screen (its file actions in TermuxFileActions) and the rules behind it (paths, what a file's bytes are, the row menu, changing things, the Trash; plain logic, unit tested)
-  apk/                 APK metadata/signature inspector, archive readers and writer (zip, 7z, tar and more), the Create archive and password boxes, binary XML decoder, build output locator, hex viewer
+  apk/                 APK metadata/signature inspector, archive readers and writer (zip, 7z, tar and more; RAR is read only), the Create archive and password boxes, binary XML decoder, build output locator, hex viewer
   bigfile/             streaming large-file viewer, sparse line index, search, piece-table overlay editing, atomic save
   settings/            the Settings screens and the saved choices
     SettingsActivity.kt  the settings hub (every settings screen is built on ui/SettingsPage.kt)
@@ -214,7 +214,8 @@ terminal-server/       the small Go server that runs in the built-in Linux or in
 docs/                  user documentation, shown on the website and readable here (sections: basics, editing, running code, online tools, the app, plugins, reference)
 plugin-sdk/            the whatcode-plugin-sdk npm package (MIT): whatcode.d.ts, the types of the plugin API, the template that Load as plugin starts from, and CHANGELOG.md
 js-engine/             the script engine that plugins run in: QuickJS, its bridge to the app (built by scripts/build-js-engine.sh)
-third_party/           the sources of proot, talloc and libandroid-shmem (built by scripts/build-proot.sh)
+rar/                   the RAR reader: the bridge from the app to libarchive (built by scripts/build-rar.sh)
+third_party/           the sources of proot, talloc and libandroid-shmem (built by scripts/build-proot.sh) and of libarchive's RAR readers
 fdroid/                the F-Droid recipe
 site/                  React website (Vite): downloads, docs, Forums, Plugins and Source
 .github/               workflows: nightly.yml (every push to nightly), release.yml (stable, manual),

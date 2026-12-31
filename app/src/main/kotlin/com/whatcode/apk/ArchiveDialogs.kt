@@ -239,6 +239,16 @@ object ArchiveDialogs {
         pair.addView(right, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(activity, 6) })
         root.addView(pair, wide(14))
 
+        root.addView(
+            TextView(activity).apply {
+                text = activity.getString(R.string.apk_arch_rar_create_note)
+                textSize = 12f
+                setTextColor(palette.muted)
+                setPadding(dp(activity, 2), dp(activity, 4), 0, 0)
+            },
+            wide(),
+        )
+
         // Encryption (zip only) and the password (zip and 7z).
         val encryptionField = Dropdown(activity, palette, ZipEncryption.values().toList(), { it.label }, encryption) { encryption = it }
         encryptionBox.addView(caption(activity.getString(R.string.apk_arch_encryption)))
@@ -306,6 +316,10 @@ object ArchiveDialogs {
             val problem = FileNames.problem(typed)
             if (problem != null) {
                 nameInput.error = problem
+                return@setOnClickListener
+            }
+            if (typed.endsWith(".rar", ignoreCase = true)) {
+                nameInput.error = activity.getString(R.string.apk_arch_rar_create_note)
                 return@setOnClickListener
             }
             val name = ArchiveNames.retarget(typed, format)

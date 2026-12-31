@@ -66,7 +66,7 @@ Press and hold a row (or tap its **⋮**, which **Settings > Tools > File explor
 - **Bookmark** pins or unpins any file or folder in the sidebar.
 - **Compress to \*.zip**, **Compress to \*.7z** and **Compress…** pack one or more files and folders into an archive. Each opens the **Create archive** box, with the format already chosen for the first two (see [Making archives](./04-apk-files.md#making-archives)).
 - **APK info** and **Install** (on `.apk` files) show package details and install through Android's installer (see [APK files](./04-apk-files.md)).
-- **Browse contents** and **Extract** (on `.apk`, `.zip`, `.jar`, `.aar`, `.7z`, `.tar` in all its squeezings, `.gz`, `.bz2`, `.xz`, `.zst`, `.lz4`, `.cpio`, `.ar` and `.arj` files) inspect archive entries read-only or extract them safely. A locked archive asks for its password.
+- **Browse contents** and **Extract** (on `.apk`, `.zip`, `.jar`, `.aar`, `.7z`, `.tar` in all its squeezings, `.gz`, `.bz2`, `.xz`, `.zst`, `.lz4`, `.cpio`, `.ar`, `.arj` and `.rar` files; RAR is experimental) inspect archive entries read-only or extract them safely. A locked archive asks for its password.
 
 ### Names that are already taken
 

@@ -75,7 +75,7 @@ data class ArchiveOptions(
 }
 
 /** What an archive is made of, found from its name. */
-enum class ArchiveKind { ZIP, SEVEN_Z, TAR, CPIO, AR, ARJ, SINGLE }
+enum class ArchiveKind { ZIP, SEVEN_Z, TAR, CPIO, AR, ARJ, RAR, SINGLE }
 
 /** The squeezing around a tar stream or a single file. */
 enum class Packing { NONE, GZIP, BZIP2, XZ, LZMA, ZSTD, LZ4 }
@@ -103,7 +103,7 @@ object ArchiveNames {
 
     private val ZIP_ENDINGS = listOf(".zip", ".apk", ".jar", ".aar")
 
-    private val OTHER_ENDINGS = listOf(".7z", ".cpio", ".arj", ".ar")
+    private val OTHER_ENDINGS = listOf(".7z", ".cpio", ".arj", ".ar", ".rar")
 
     /** The numbered end of a piece of a split archive: `.001`, `.002`... */
     private val PIECE = Regex("""\.(\d{3})$""")
@@ -120,6 +120,7 @@ object ArchiveNames {
         val type: ArchiveType = when {
             ZIP_ENDINGS.any { low.endsWith(it) } -> ArchiveType(ArchiveKind.ZIP)
             low.endsWith(".7z") -> ArchiveType(ArchiveKind.SEVEN_Z)
+            low.endsWith(".rar") -> ArchiveType(ArchiveKind.RAR)
             low.endsWith(".cpio") -> ArchiveType(ArchiveKind.CPIO)
             low.endsWith(".arj") -> ArchiveType(ArchiveKind.ARJ)
             low.endsWith(".ar") -> ArchiveType(ArchiveKind.AR)

@@ -180,6 +180,17 @@ object ApkDialogs {
             },
         )
 
+        if (ArchiveNames.detect(archive.name)?.kind == ArchiveKind.RAR) {
+            box.addView(
+                TextView(activity).apply {
+                    text = activity.getString(R.string.apk_rar_experimental)
+                    textSize = 13f
+                    setTextColor(AppTheme.palette(activity).accent)
+                    setPadding(0, dp(activity, 6), 0, 0)
+                },
+            )
+        }
+
         val what = onlySubPath?.trimEnd('/')?.substringAfterLast('/') ?: archive.name
         AppTheme.dialogBuilder(activity)
             .setTitle(activity.getString(R.string.apk_extract_title, what))
@@ -220,6 +231,8 @@ object ApkDialogs {
                                     ArchiveDialogs.askPasswordBlocking(activity, archive.name, wrong, stop)?.also { ArchivePasswords.remember(archive, it) }
                                 },
                             )
+                        } catch (e: RarLockedException) {
+                            error = activity.getString(R.string.apk_rar_locked)
                         } catch (e: PasswordException) {
                             error = activity.getString(R.string.apk_extract_stopped, e.message.orEmpty())
                         } catch (e: SecurityException) {

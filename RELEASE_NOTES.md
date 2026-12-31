@@ -14,6 +14,7 @@
 
 ## ✨ Newly added
 
+- Experimental: browse and extract `.rar` files (RAR 4 and 5). Password-protected and multi-part RAR archives aren't supported yet
 - Plugins can replace the app’s icons, including folder, file, assistant and notification icons and buttons drawn as symbols, on screens that are already open too. Two that replace the same icon can only both be on if one lists the other as a prerequisite ([`476b78a`](https://github.com/WhatCode-Foundation/WhatCode/commit/476b78a72508d34b872fc0fa6641fa7b60f497d7), [`3ee7bdb`](https://github.com/WhatCode-Foundation/WhatCode/commit/3ee7bdb78fe4bfb2771b149a8f40b222ee5ee46a))
 - Search and replace in files now work in Termux and server folders, Find file works on servers, and new files and folders can be made in both from the sidebar ([`6ff77d4`](https://github.com/WhatCode-Foundation/WhatCode/commit/6ff77d4d55cabd2614400aa460080d8b140056c9))
 

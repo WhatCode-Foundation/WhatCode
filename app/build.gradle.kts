@@ -128,7 +128,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
-// The terminal server, the script engine and proot are built from source; only what is missing is built.
+// The terminal server, the script engine, the RAR reader and proot are built from source; only what is missing is built.
 val buildNative = tasks.register<Exec>("buildNative") {
     workingDir = rootProject.projectDir
     commandLine("bash", "scripts/build-native.sh", "--missing")
@@ -140,10 +140,13 @@ val prepareWctermJniLibs = tasks.register("prepareWctermJniLibs") {
     val prootDir = layout.projectDirectory.dir("src/main/assets/proot")
     // The script engine for plugins, built from js-engine/ by scripts/build-js-engine.sh.
     val engineDir = rootProject.layout.projectDirectory.dir("js-engine/prebuilt")
+    // The RAR reader, built from rar/ and third_party/libarchive by scripts/build-rar.sh.
+    val rarDir = rootProject.layout.projectDirectory.dir("rar/prebuilt")
     val outDir = layout.buildDirectory.dir("generated/wctermJniLibs")
     inputs.dir(assetsDir)
     inputs.dir(prootDir)
     inputs.dir(engineDir)
+    inputs.dir(rarDir)
     outputs.dir(outDir)
     doLast {
         val abiMap = mapOf(
@@ -158,6 +161,7 @@ val prepareWctermJniLibs = tasks.register("prepareWctermJniLibs") {
             dst.parentFile.mkdirs()
             src.copyTo(dst, overwrite = true)
             engineDir.file("$srcArch/libwcjs.so").asFile.copyTo(outDir.get().file("$abi/libwcjs.so").asFile, overwrite = true)
+            rarDir.file("$srcArch/libwcrar.so").asFile.copyTo(outDir.get().file("$abi/libwcrar.so").asFile, overwrite = true)
             // proot and its libraries: programs and libraries the app starts, so they ship as native libraries.
             mapOf(
                 "proot" to "libproot.so",

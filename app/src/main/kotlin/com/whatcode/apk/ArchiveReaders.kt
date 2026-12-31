@@ -80,6 +80,7 @@ object ArchiveReaders {
             ArchiveKind.ZIP -> if (pw.isNotEmpty() || isSplitZip(file)) Zip4jReader(file, pw) else openZip(file)
             ArchiveKind.SEVEN_Z -> SevenZReader(volumes(file, type), pw)
             ArchiveKind.SINGLE -> SingleReader(file, type.packing)
+            ArchiveKind.RAR -> RarReader(file)
             ArchiveKind.TAR, ArchiveKind.CPIO, ArchiveKind.AR, ArchiveKind.ARJ -> StreamReader(file, type, volumes(file, type))
         }
     }

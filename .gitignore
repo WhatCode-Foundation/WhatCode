@@ -24,6 +24,7 @@ site/public/source-data/
 site/public/plugin-data/
 # native programs and libraries, built from source by scripts/build-native.sh
 js-engine/prebuilt/
+rar/prebuilt/
 app/src/main/assets/terminal-server/*/
 app/src/main/assets/terminal-server/.sources
 app/src/main/assets/proot/*/

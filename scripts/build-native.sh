@@ -19,6 +19,7 @@ need() {
 }
 
 if need "${1:-}" "$root/js-engine/prebuilt/ARCH/libwcjs.so"; then bash "$root/scripts/build-js-engine.sh"; fi
+if need "${1:-}" "$root/rar/prebuilt/ARCH/libwcrar.so"; then bash "$root/scripts/build-rar.sh"; fi
 # The server is also built again when its sources or version are not the ones its programs were built from.
 server_changed() {
   [[ "$(cat "$root/app/src/main/assets/terminal-server/.sources" 2>/dev/null)" != "$(bash "$root/scripts/terminal-server-stamp.sh")" ]]

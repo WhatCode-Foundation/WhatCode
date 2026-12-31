@@ -37,7 +37,7 @@ A development environment for Android: write, run and manage code on your phone.
 
 - Code editor with highlighting for more than 70 languages, language servers and debugging
 - Built-in Alpine Linux terminal (Termux is optional)
-- File explorer with archives and Trash
+- File explorer with archives (RAR is experimental, extraction only) and Trash
 - Git, with a commit graph
 - Plugins written in JavaScript
 - API tester, SQLite viewer and SQL schema editor

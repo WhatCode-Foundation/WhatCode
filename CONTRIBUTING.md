@@ -73,6 +73,7 @@ The app's code lives in `app/src/main/kotlin/com/whatcode/`, one folder per area
 | the main editor screen, tabs, saving               | `MainActivity.kt`  |
 | the local Go terminal, file, git and job server    | `terminal-server/` |
 | the plugin script engine (QuickJS and its bridge)  | `js-engine/`       |
+| the RAR reader (libarchive and its bridge)         | `rar/`             |
 | plugin API types and the plugin template           | `plugin-sdk/`      |
 | a help page                                        | `docs/` (see `docs/README.md`) |
 | the website                                        | `site/`            |

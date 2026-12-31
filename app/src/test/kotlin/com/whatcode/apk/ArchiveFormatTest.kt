@@ -39,7 +39,7 @@ class ArchiveFormatTest {
         assertEquals(ArchiveKind.ZIP, ArchiveNames.detect("a.zip")?.kind)
         assertEquals(ArchiveKind.ZIP, ArchiveNames.detect("app.APK")?.kind)
         assertEquals(ArchiveKind.SEVEN_Z, ArchiveNames.detect("a.7z")?.kind)
-        assertNull(ArchiveNames.detect("a.rar"))
+        assertEquals(ArchiveKind.RAR, ArchiveNames.detect("a.rar")?.kind)
         assertEquals(ArchiveKind.CPIO, ArchiveNames.detect("a.cpio")?.kind)
         assertEquals(ArchiveKind.AR, ArchiveNames.detect("libx.ar")?.kind)
         assertEquals(ArchiveKind.ARJ, ArchiveNames.detect("a.arj")?.kind)
@@ -164,5 +164,11 @@ class ArchiveFormatTest {
         assertEquals("Books.tar.xz", ArchiveNames.retarget("Books.tar.gz", ArchiveFormat.TAR_XZ))
         assertEquals("my notes.zip", ArchiveNames.retarget("my notes", ArchiveFormat.ZIP))
         assertEquals("", ArchiveNames.retarget("  ", ArchiveFormat.ZIP))
+    }
+
+    @Test
+    fun rarIsKnownByItsName() {
+        assertEquals(ArchiveKind.RAR, ArchiveNames.detect("Books.RAR")?.kind)
+        assertEquals("Books", ArchiveNames.stem("Books.rar"))
     }
 }

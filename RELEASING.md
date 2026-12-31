@@ -40,7 +40,7 @@ Three things change together when the plugin API changes, and none of them is pa
 
 - `plugin-sdk/whatcode.d.ts` holds the TypeScript definitions. A unit test fails when it differs from the app's permissions, events, hooks, icons and error codes, so it cannot be forgotten.
 - `plugin-sdk/package.json` holds the version of the `whatcode-plugin-sdk` package on npm. It has its own number (it is not `VERSION`): raise it when the definitions or the template change, add an entry for it to `plugin-sdk/CHANGELOG.md` (which is published with the package), and publish the `plugin-sdk/` folder with `npm publish`.
-- No native programs or libraries are committed. Gradle builds them from `js-engine/`, `terminal-server/` and `third_party/` with `scripts/build-native.sh`, using the NDK and Go that the GitHub runners have.
+- No native programs or libraries are committed. Gradle builds them from `js-engine/`, `rar/`, `terminal-server/` and `third_party/` with `scripts/build-native.sh`, using the NDK and Go that the GitHub runners have.
 - F-Droid builds from a release tag with [fdroid/com.whatcode.yml](fdroid/com.whatcode.yml). `VERSION_CODE` is the version number of that build; the release workflow sets it with `VERSION`, and **Sync versions** ([version.yml](.github/workflows/version.yml)) keeps it and the recipe in step afterwards. It builds with `githubRepo` empty, which turns the app's own updater off. **Stable release** first builds that recipe with F-Droid's tools ([fdroid.yml](.github/workflows/fdroid.yml)) and stops if it fails.
 
 The documentation for plugins is in `docs/06-plugins/` and should be updated with the API (see `CONTRIBUTING.md`).
