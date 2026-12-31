@@ -647,4 +647,5 @@
     <string name="set_b_ex_view_date_absolute">Date and time (12 Mar 2026, 14:05)</string>
     <string name="set_b_hub_agent_title">Agent (Beta)</string>
     <string name="set_b_hub_agent_desc">The coding agent, suggestions and commit messages, with their own service and key</string>
+    <string name="set_b_term_restart_to_update">Restart to update: server %1$s is running, the app has %2$s. Restarting ends open sessions.</string>
 </resources>

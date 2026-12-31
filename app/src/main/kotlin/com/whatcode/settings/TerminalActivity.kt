@@ -274,6 +274,7 @@ class TerminalActivity : SettingsPage("Terminal") {
         if (failed != null) add(getString(R.string.set_b_term_show_help)) { setup.showHelp(failed) }
         if (s.version != null) add(getString(R.string.set_b_term_open_termux)) { setup.openTermux() }
         content.addView(muted(if (s.running != null) getString(R.string.set_b_term_server_running) else getString(R.string.set_b_term_server_stopped)))
+        restartNotice(s)
         add(getString(R.string.set_b_term_check_again)) { check() }
 
         content.addView(sectionTitle(getString(R.string.set_b_term_section_server)))
@@ -313,6 +314,7 @@ class TerminalActivity : SettingsPage("Terminal") {
         }
         content.addView(muted(if (wctermOk) getString(R.string.set_b_term_binary_ready) else getString(R.string.set_b_term_binary_missing)))
         content.addView(muted(if (running) getString(R.string.set_b_term_server_running) else getString(R.string.set_b_term_server_stopped)))
+        status?.let { restartNotice(it) }
         val error = TerminalHub.lastError
         if (error != null) content.addView(muted(getString(R.string.set_b_term_last_error, error)))
         val doing = busyWith
@@ -333,6 +335,12 @@ class TerminalActivity : SettingsPage("Terminal") {
             }
         }
         add(getString(R.string.set_b_term_restart_ends)) { server(getString(R.string.set_b_term_restarting), restart = true) }
+    }
+
+    /** An older server is left running while it holds shells, so say that a restart is what updates it. */
+    private fun restartNotice(s: Status) {
+        val running = s.running ?: return
+        if (running != s.shipped) content.addView(muted(getString(R.string.set_b_term_restart_to_update, running, s.shipped)))
     }
 
     private fun server(doing: String, reinstall: Boolean = false, restart: Boolean = false) {
