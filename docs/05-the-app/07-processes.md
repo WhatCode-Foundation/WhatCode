@@ -35,6 +35,8 @@ The name, what it belongs to (a project, a file or a server; SSH shells show `SS
 - **View log** shows what the process printed, with **Copy** and **Close** buttons.
 - **Stop all** stops everything running in the list, whatever **Show** is set to, after asking.
 
+Stopping a terminal session also ends what was started in it, including background jobs left by a shell that has already ended.
+
 A terminal session with a command still running asks again before it is stopped, because what the command has not saved is lost. Stopping the terminal server asks too, since the sessions, language servers and installs end with it.
 
 A language server you stop stays stopped while its files stay open. It starts again when you restart it here, or when a file of it is shown after all its files were closed. Stopping an install cancels it and leaves nothing marked as installed.

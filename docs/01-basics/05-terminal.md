@@ -28,6 +28,12 @@ The terminal is a screen and a quick panel.
 
 The editor's **Git** panel and its screens work natively inside WhatCode (using Eclipse JGit), so Git works immediately even without setting up the terminal or Termux. See [Git](./07-git.md).
 
+## Closing a session
+
+Closing a tab ends the shell and everything started in it, including `nohup` and background jobs, even after the shell itself has ended with `exit`. Programs that detach themselves as daemons keep running.
+
+After an app update, a server that still holds open sessions keeps running. The terminal settings then say **Restart to update**; restarting ends the open sessions.
+
 ## Staying connected
 
 Switching between the terminal screen, the quick panel and the editor never closes a session or loses what it printed, and turning the phone is safe too. If the connection drops, a slim **Disconnected** bar appears with **Reconnect**, and WhatCode reconnects by itself, waiting a little longer after each try.

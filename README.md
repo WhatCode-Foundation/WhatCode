@@ -89,7 +89,7 @@ Needs JDK 17 or newer, the Android SDK (platform 35), an Android NDK and Go.
 ```
 Override the version with `-PversionName=1.2.3 -PversionCode=42`.
 Release builds make a universal APK and one APK for each processor type. No native programs or libraries are
-committed: Gradle builds the missing ones with `scripts/build-native.sh`, which needs an Android NDK and Go (see
+committed: Gradle builds the missing ones (and the terminal server again when it changes) with `scripts/build-native.sh`, which needs an Android NDK and Go (see
 [CONTRIBUTING.md](CONTRIBUTING.md)). After changing `js-engine/`, run `scripts/build-js-engine.sh`. `./gradlew test`
 runs the unit tests, which also check that `plugin-sdk/whatcode.d.ts` matches the plugin API.
 

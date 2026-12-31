@@ -95,7 +95,7 @@ Needs JDK 17 or newer and the Android SDK (platform 35).
 If you change the plugin API (a permission, an event, a hook, an icon or an error name), change
 `plugin-sdk/whatcode.d.ts` in the same commit: a unit test fails when they differ. A new permission or a new call
 also needs its page in `docs/06-plugins/` (the table in `02-plugin-permissions.md` and `06-plugin-api.md`). After
-changing `js-engine/`, run `scripts/build-js-engine.sh`. Native files are not committed: Gradle builds the missing ones with `scripts/build-native.sh`, which needs an Android NDK (on Termux, `clang`, `ndk-multilib`, `llvm`, `binutils` and `make`) and Go.
+changing `js-engine/`, run `scripts/build-js-engine.sh`. Native files are not committed: Gradle builds the missing ones (and the terminal server again when its sources or version change) with `scripts/build-native.sh`, which needs an Android NDK (on Termux, `clang`, `ndk-multilib`, `llvm`, `binutils` and `make`) and Go.
 
 Rules that can be tested without a device (typing, highlighting) belong in plain Kotlin classes with a test next to
 them, as `TypingLogic` and `Highlighter` do.
