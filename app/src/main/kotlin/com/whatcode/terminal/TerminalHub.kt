@@ -175,18 +175,11 @@ object TerminalHub {
     fun close(session: TerminalSession) {
         val i = sessions.indexOf(session)
         if (i < 0) return
-        val connected = session.state == SessionState.CONNECTED
         val at = endpoint
         session.close()
-        // With no connection the server still holds the shell: connect once only to end it.
-        if (!session.isLink && !connected && at != null && session.state != SessionState.EXITED) {
-            Thread {
-                runCatching {
-                    val ws = WebSocket.connect(at.port, SessionProtocol.path(at.token, session.id, 80, 24, "", "", null))
-                    ws.sendText(SessionProtocol.CLOSE)
-                    ws.close()
-                }
-            }.start()
+        // Also told over HTTP, which works without a connection, after the shell has ended, and never starts a new one.
+        if (!session.isLink && at != null) {
+            Thread { runCatching { LocalHttp.request(at.port, "POST", "/jobs/stop?id=session:${session.id}", at.token) } }.start()
         }
         sessions.removeAt(i)
         if (active > i || active >= sessions.size) active = maxOf(active - 1, 0)
