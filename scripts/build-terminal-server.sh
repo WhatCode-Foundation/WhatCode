@@ -31,6 +31,8 @@ for t in "${targets[@]}"; do
   (cd "$dir" && sha256sum wcterm > wcterm.sha256)
 done
 
+bash "$root/scripts/terminal-server-stamp.sh" > "$out/.sources"
+
 echo "Terminal server $version:"
 for t in "${targets[@]}"; do
   read -r arch _ <<< "$t"
