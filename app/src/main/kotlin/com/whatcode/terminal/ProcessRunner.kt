@@ -15,6 +15,7 @@ class ProcessRunner(
         val builder = ProcessBuilder(argv).redirectErrorStream(true)
         builder.environment().clear()
         builder.environment().putAll(env)
+        val mark = ProcessTree.tag(builder.environment())
         val process = try {
             builder.start()
         } catch (e: IOException) {
@@ -36,6 +37,7 @@ class ProcessRunner(
         val finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
         if (!finished) {
             process.destroy()
+            ProcessTree.kill(mark)
             if (!process.waitFor(2, TimeUnit.SECONDS)) process.destroyForcibly()
         }
         reader.join(1_000)

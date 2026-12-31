@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.terminal.ProcessTree
 import com.whatcode.plugins.runtime.JsEngineFactory
 import com.whatcode.plugins.runtime.JsStatus
 import com.whatcode.plugins.runtime.PluginLimits
@@ -47,13 +48,18 @@ class Sandbox(private val engines: JsEngineFactory) {
         val builder = ProcessBuilder(argv).redirectErrorStream(true)
         builder.environment().clear()
         builder.environment().putAll(env)
+        val mark = ProcessTree.tag(builder.environment())
         val process = try {
             builder.start()
         } catch (e: IOException) {
             throw ToolError("Could not start: ${e.message}")
         }
-        stopper = { process.destroyForcibly() }
-        if (stopped) process.destroyForcibly()
+        val end = {
+            ProcessTree.kill(mark)
+            process.destroyForcibly()
+        }
+        stopper = { end() }
+        if (stopped) end()
         runCatching { process.outputStream.close() }
         val out = ByteArrayOutputStream()
         val reader = Thread {
@@ -76,7 +82,7 @@ class Sandbox(private val engines: JsEngineFactory) {
         try {
             val done = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
             if (!done) {
-                process.destroyForcibly()
+                end()
                 process.waitFor(2, TimeUnit.SECONDS)
             }
             reader.join(1_000)

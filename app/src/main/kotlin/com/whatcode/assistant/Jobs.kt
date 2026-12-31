@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.terminal.ProcessTree
 import java.io.IOException
 
 /**
@@ -8,7 +9,7 @@ import java.io.IOException
  */
 class Jobs {
 
-    private class Job(val id: Int, val command: String, val process: Process) {
+    private class Job(val id: Int, val command: String, val process: Process, val mark: String) {
         private val out = StringBuilder()
         /** How much of all the output was thrown away, and how much of it the model has read. */
         private var dropped = 0L
@@ -55,13 +56,14 @@ class Jobs {
         val builder = ProcessBuilder(argv).redirectErrorStream(true)
         builder.environment().clear()
         builder.environment().putAll(env)
+        val mark = ProcessTree.tag(builder.environment())
         val process = try {
             builder.start()
         } catch (e: IOException) {
             throw ToolError("Could not start: ${e.message}")
         }
         runCatching { process.outputStream.close() }
-        val job = Job(++last, command, process)
+        val job = Job(++last, command, process, mark)
         jobs[job.id] = job
         Thread {
             val reader = process.inputStream.reader()
@@ -94,7 +96,7 @@ class Jobs {
     fun stop(id: String): String {
         val job = job(id)
         job.told = true
-        job.process.destroyForcibly()
+        end(job)
         return "Command ${job.id} was stopped."
     }
 
@@ -108,8 +110,13 @@ class Jobs {
 
     @Synchronized
     fun stopAll() {
-        jobs.values.forEach { it.process.destroyForcibly() }
+        jobs.values.forEach { end(it) }
         jobs.clear()
+    }
+
+    private fun end(job: Job) {
+        ProcessTree.kill(job.mark)
+        job.process.destroyForcibly()
     }
 
     private companion object {

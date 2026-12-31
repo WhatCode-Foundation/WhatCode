@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.terminal.ProcessTree
 import com.whatcode.lsp.Json
 import java.io.BufferedReader
 import java.io.Closeable
@@ -117,7 +118,7 @@ class McpHttp(private val url: String, private val headers: Map<String, String>)
 }
 
 /** A server that runs as a program and speaks over its input and output, one message to a line. */
-class McpStdio(private val process: Process) : McpWire {
+class McpStdio(private val process: Process, private val mark: String) : McpWire {
 
     private val lines = LinkedBlockingQueue<String>()
     private var last = 0
@@ -172,6 +173,7 @@ class McpStdio(private val process: Process) : McpWire {
     override fun notify(method: String) = send(message(null, method, null))
 
     override fun close() {
+        ProcessTree.kill(mark)
         process.destroyForcibly()
     }
 

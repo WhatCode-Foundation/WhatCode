@@ -1,5 +1,6 @@
 package com.whatcode.assistant
 
+import com.whatcode.terminal.ProcessTree
 import com.whatcode.tools.ToolFolders
 import org.eclipse.jgit.api.Git
 import android.content.Context
@@ -89,7 +90,8 @@ object AgentRun {
                     val builder = ProcessBuilder(launch.argv)
                     builder.environment().clear()
                     builder.environment().putAll(launch.env)
-                    McpStdio(builder.start())
+                    val mark = ProcessTree.tag(builder.environment())
+                    McpStdio(builder.start(), mark)
                 }
                 wires.add(wire)
                 for (tool in McpTool.list(server.name, wire)) stage.servers[tool.id] = tool
