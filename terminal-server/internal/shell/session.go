@@ -195,25 +195,33 @@ func (s *Session) close() <-chan struct{} {
 	s.client = nil
 	exited := s.exited
 	s.mu.Unlock()
-	s.mgr.remove(s)
+	s.mgr.retire(s)
 	if c != nil {
 		go c.Close()
 	}
-	if exited {
-		close(s.ended)
+	// A shell that ended by itself can have left commands running, so they are ended too. Its own number is free by
+	// then: a process that has it now is a stranger, and so is its session.
+	if exited && StartTicks(s.cmd.Process.Pid) != 0 {
+		s.mgr.finished(s)
 		return s.ended
 	}
-	KillGroup(s.cmd, syscall.SIGHUP)
+	if !exited {
+		KillGroup(s.cmd, syscall.SIGHUP)
+	}
 	signalSession(s.cmd.Process.Pid, syscall.SIGHUP)
 	go func() {
-		defer close(s.ended)
+		defer s.mgr.finished(s)
 		for deadline := time.Now().Add(hangupGrace); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
 			// Signal 0 only counts them.
 			if signalSession(s.cmd.Process.Pid, 0) == 0 {
 				return
 			}
 		}
-		s.kill()
+		if exited {
+			signalSession(s.cmd.Process.Pid, syscall.SIGKILL)
+		} else {
+			s.kill()
+		}
 	}()
 	return s.ended
 }
@@ -223,8 +231,10 @@ type Manager struct {
 	baseEnv []string
 	now     func() time.Time
 
-	mu         sync.Mutex
-	sessions   map[string]*Session
+	mu       sync.Mutex
+	sessions map[string]*Session
+	// closing holds the closed sessions whose processes are still ending.
+	closing    map[*Session]struct{}
 	lastActive time.Time
 	// holds counts what keeps the server alive besides a terminal: an open file or git view, a running job.
 	holds atomic.Int32
@@ -234,7 +244,7 @@ type Manager struct {
 
 // NewManager makes a manager whose shells start with env (Termux's own, see BuildEnv).
 func NewManager(env []string) *Manager {
-	m := &Manager{baseEnv: env, now: time.Now, sessions: map[string]*Session{}}
+	m := &Manager{baseEnv: env, now: time.Now, sessions: map[string]*Session{}, closing: map[*Session]struct{}{}}
 	m.lastActive = m.now()
 	return m
 }
@@ -258,13 +268,23 @@ func (m *Manager) getOrCreate(id string, o spawnOpts) (s *Session, created bool,
 	return s, true, nil
 }
 
-func (m *Manager) remove(s *Session) {
+// retire takes a session that is closing out of the list, and remembers it until finished is told about it.
+func (m *Manager) retire(s *Session) {
 	m.mu.Lock()
+	m.closing[s] = struct{}{}
 	if m.sessions[s.id] == s {
 		delete(m.sessions, s.id)
 	}
 	m.lastActive = m.now()
 	m.mu.Unlock()
+}
+
+// finished records that nothing is left of a closed session.
+func (m *Manager) finished(s *Session) {
+	m.mu.Lock()
+	delete(m.closing, s)
+	m.mu.Unlock()
+	close(s.ended)
 }
 
 // SessionInfo is what the list of processes shows about a session.
@@ -338,8 +358,11 @@ func (m *Manager) CloseAll() int {
 	for _, s := range m.sessions {
 		list = append(list, s)
 	}
+	ended := make([]<-chan struct{}, 0, len(list)+len(m.closing))
+	for s := range m.closing {
+		ended = append(ended, s.ended)
+	}
 	m.mu.Unlock()
-	ended := make([]<-chan struct{}, 0, len(list))
 	for _, s := range list {
 		ended = append(ended, s.close())
 	}
@@ -371,7 +394,7 @@ func (m *Manager) Reap(idle time.Duration) bool {
 	for _, s := range list {
 		s.mu.Lock()
 		hasClient := s.client != nil
-		stale := (s.exited && now.Sub(s.exitedAt) > exitedKeep) ||
+		stale := (s.exited && now.Sub(s.exitedAt) > exitedKeep && signalSession(s.cmd.Process.Pid, 0) == 0) ||
 			(keep > 0 && s.client == nil && now.Sub(s.detachedAt) > keep)
 		s.mu.Unlock()
 		if hasClient {

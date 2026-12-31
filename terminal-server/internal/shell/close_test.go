@@ -88,3 +88,39 @@ func pidAfter(t *testing.T, c *wstest.Client, pattern string) int {
 		}
 	}
 }
+
+// A shell that ended by itself may have left commands running; closing its tab ends them.
+func TestClosingAnExitedSessionEndsWhatItLeftRunning(t *testing.T) {
+	mgr, ts := testServer(t)
+	c, _ := dial(t, ts, q("s", "&shell=/bin/bash"), nil)
+	c.TypeText("sh -c 'trap \"\" HUP; exec sleep 60' & echo bg=$!.\n")
+	bg := pidAfter(t, c, `bg=(\d+)\.`)
+	defer func() { _ = syscall.Kill(bg, syscall.SIGKILL) }()
+	time.Sleep(200 * time.Millisecond)
+	c.TypeText("exit\n")
+	time.Sleep(500 * time.Millisecond)
+
+	mgr.CloseSession("s", false)
+	mgr.CloseAll()
+	time.Sleep(50 * time.Millisecond)
+	if !gone(bg) {
+		t.Fatal("still running after its exited session was closed")
+	}
+}
+
+// Stopping the server right after closing a tab must still wait for that tab's processes.
+func TestCloseAllWaitsForASessionThatIsAlreadyClosing(t *testing.T) {
+	mgr, ts := testServer(t)
+	c, _ := dial(t, ts, q("s", "&shell=/bin/bash"), nil)
+	c.TypeText("sh -c 'echo fg=$$.; trap \"\" HUP; exec sleep 60'\n")
+	fg := pidAfter(t, c, `fg=(\d+)\.`)
+	defer func() { _ = syscall.Kill(fg, syscall.SIGKILL) }()
+	time.Sleep(200 * time.Millisecond)
+
+	mgr.CloseSession("s", false)
+	mgr.CloseAll()
+	time.Sleep(50 * time.Millisecond)
+	if !gone(fg) {
+		t.Fatal("still running after CloseAll returned")
+	}
+}
