@@ -3,11 +3,11 @@ package com.whatcode.plugins.registry
 import com.whatcode.plugins.web.RepoClient
 
 /**
- * Where the public plugin registry is: the `data/` folder of the registry repository on GitHub, as GitHub serves its
+ * Where the public plugin registry is: the `data/` folder of the `data` branch of the registry repository on GitHub, as GitHub serves its
  * raw files. A registry repository of another name or owner is one constant away.
  */
 object RegistryAddress {
-    const val BASE = "https://raw.githubusercontent.com/WhatCode-Foundation/whatcode-plugins/main/data/"
+    const val BASE = "https://raw.githubusercontent.com/WhatCode-Foundation/whatcode-plugins/data/data/"
 }
 
 /**
