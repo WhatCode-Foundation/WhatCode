@@ -10,9 +10,13 @@ The public list is kept in the [whatcode-plugins](https://github.com/WhatCode-Fo
 - The sidebar's **Find plugins** panel (the plugins icon on the strip).
 - The [Plugins page](/plugins) of the website.
 
-In the sidebar panel nothing is read until you press **Search** or **Browse the list**; the **Find** page lists the plugins as soon as you open it. Type at least two letters or digits. A word matches the start of a word in a plugin's name, description, author, tags or repository, several words must all match, and a search shows up to 30 plugins, best matches first. On the **Explore** tab, leave the field empty to see the list.
+In the sidebar panel nothing is read until you press **Search** or **Browse the list**; the **Find** page lists the plugins as soon as you open it. Type at least two letters or digits. A word matches the start of a word in a plugin's name, description, author, tags or repository, several words must all match, and a search shows up to 30 plugins, best matches first. On the **Explore** tab, leave the field empty to see the list. Browsing shows the top plugins first, ranked by star ratings and votes together.
 
 Each result shows the plugin's name, author and a short description. Tap one to see its versions and a summary of what it asks for, such as the permissions, the number of strong warnings and whether it is built on your phone from its source. A result marked **Not checked lately** could not be read at the last check, so what is shown may be out of date. The summary is only a summary: **Review and install** opens the full review, which lists every permission and warning. On the **Explore** tab, Back returns from a plugin's details to the list.
+
+## Ratings, votes and reviews
+
+A result shows the plugin's average rating and its up and down votes, and its details list the newest reviews with the reviewer's Discord display name. The app only shows them. To vote, rate or review, use the plugin's post on the WhatCode Discord server. New votes and reviews appear after the plugin list is next rebuilt.
 
 ## Installing from GitHub
 

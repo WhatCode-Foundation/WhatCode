@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "id": "com.d.git-blame",
+  "reviews": [
+    {"date":"2027-01-01","name":"Sam","stars":5,"text":"Does what it says."},
+    {"date":"2026-12-30","name":"Kim","stars":4,"text":""}
+  ]
+}

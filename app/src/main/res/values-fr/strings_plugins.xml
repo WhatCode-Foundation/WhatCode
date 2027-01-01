@@ -227,4 +227,13 @@
     <string name="plg_update_waiting">%1$s %2$s demande plus d\'autorisations : examinez-le dans Plugins</string>
     <string name="plg_update_available">%1$s %2$s est disponible dans Plugins</string>
     <string name="plg_update_none">Aucune nouvelle mise à jour de plugin</string>
+    <plurals name="plg_reg_rating">
+        <item quantity="one">★ %1$s (%2$d note)</item>
+        <item quantity="other">★ %1$s (%2$d notes)</item>
+    </plurals>
+    <string name="plg_reg_votes">%1$d pour, %2$d contre</string>
+    <string name="plg_reg_section_reviews">AVIS</string>
+    <string name="plg_reg_no_ratings">Pas encore de note</string>
+    <string name="plg_reg_reading_reviews">Lecture des avis…</string>
+    <string name="plg_reg_rate_on_discord">Pour voter, noter ou donner un avis, utilisez le message du plugin sur le serveur Discord de WhatCode.</string>
 </resources>

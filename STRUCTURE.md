@@ -90,7 +90,7 @@ app/src/main/kotlin/com/whatcode/
   adaptive/            wide-screen docked sidebar and hardware keyboard shortcuts (AdaptiveLayout, Chord, HardwareKeys, HardwareShortcuts, SavedWidths, SidebarDock, WindowSize)
   accessibility/       48dp touch targets, modal focus and screen reader support for editor, gutter actions, tabs and terminal (AccessibilityText, EditorAccessibility, Modal, TouchTargets, WhatCodeApp)
   diagnostics/         Share diagnostics report combining error log and environment check with redaction (Diagnostics, DiagnosticsRedactor, DiagnosticsReport)
-  plugins/             plugins: the manifest and permissions, installing with its review screen and storage (the folder itself), the sandboxed script engine and its limits (runtime/), the API plugins call (api/, data/), their panels, screens and status items (ui/), installing from GitHub and updates (web/), developer mode (dev/) and search in the public list (registry/)
+  plugins/             plugins: the manifest and permissions, installing with its review screen and storage (the folder itself), the sandboxed script engine and its limits (runtime/), the API plugins call (api/, data/), their panels, screens and status items (ui/), installing from GitHub and updates (web/), developer mode (dev/) and search, ratings and reviews of the public list (registry/)
   processes/           the list of what the app runs, with the rules for stopping each (plain logic, unit tested)
   keys/                the extra keys above the keyboard
     KeyBar.kt            the key rows

@@ -71,6 +71,8 @@ class RegistryView(
     private var opened: RegistryEntry? = null
     private var versions: List<RegistryVersion>? = null
     private var versionsProblem: String? = null
+    private var reviews: List<RegistryReview>? = null
+    private var reviewsProblem: String? = null
     private var searchRun = 0
     private var versionsRun = 0
 
@@ -277,10 +279,11 @@ class RegistryView(
         minimumHeight = dp(48)
         setPadding(dp(12), dp(10), dp(12), dp(10))
         background = AppTheme.pressable(activity, palette.surface, palette.ripple, 12f, palette.outline)
-        contentDescription = "${entry.name}. ${entry.permissionSummary()}"
+        contentDescription = listOfNotNull(entry.name, activity.ratingLine(entry), entry.permissionSummary()).joinToString(". ")
         addView(text(entry.name, 15f, palette.text, bold = true))
         addView(text(context.ui(entry.byline()), 12f, palette.muted))
         if (entry.description.isNotEmpty()) addView(text(entry.description, 13f, palette.text).apply { maxLines = 3; setPadding(0, dp(4), 0, 0) })
+        activity.ratingLine(entry)?.let { addView(text(it, 12f, palette.text).apply { setPadding(0, dp(4), 0, 0) }) }
         addView(text(entry.permissionSummary(), 12f, palette.muted).apply { setPadding(0, dp(4), 0, 0) })
         if (entry.stale) addView(text(activity.getString(R.string.plg_reg_stale_short), 12f, palette.accent))
         setOnClickListener { open(entry) }
@@ -293,7 +296,7 @@ class RegistryView(
         minimumHeight = dp(72)
         setPadding(dp(14), dp(14), dp(8), dp(14))
         background = AppTheme.pressable(activity, palette.surface, palette.ripple, 16f, palette.outline)
-        contentDescription = "${entry.name}. ${entry.permissionSummary()}"
+        contentDescription = listOfNotNull(entry.name, activity.ratingLine(entry), entry.permissionSummary()).joinToString(". ")
         isClickable = true
         isFocusable = true
         setOnClickListener { open(entry) }
@@ -309,6 +312,7 @@ class RegistryView(
                 setPadding(0, dp(6), 0, 0)
             })
         }
+        activity.ratingLine(entry)?.let { labels.addView(text(it, 12f, palette.text).apply { setPadding(0, dp(6), 0, 0) }) }
         val facts = listOfNotNull(entry.permissionSummary(), activity.getString(R.string.plg_reg_stale_lower).takeIf { entry.stale })
         labels.addView(text(facts.joinToString(" · "), 12f, if (entry.strongCount > 0 || entry.stale) palette.accent else palette.muted).apply { setPadding(0, dp(6), 0, 0) })
         addView(labels, LinearLayout.LayoutParams(0, wrap, 1f))
@@ -320,6 +324,8 @@ class RegistryView(
         opened = entry
         versions = null
         versionsProblem = null
+        reviews = null
+        reviewsProblem = null
         val run = ++versionsRun
         render()
         onNavigate()
@@ -328,6 +334,14 @@ class RegistryView(
             versions = found
             versionsProblem = error
             if (opened == entry) render()
+        }
+        if (entry.ratings > 0) {
+            background({ client.reviews(entry) }) { found, error ->
+                if (run != versionsRun) return@background
+                reviews = found
+                reviewsProblem = error
+                if (opened == entry) render()
+            }
         }
     }
 
@@ -380,6 +394,9 @@ class RegistryView(
             setOnClickListener { onInstall(entry, null) }
         }
         body.addView(install, params(fill, dp(48)))
+
+        body.addView(text(activity.getString(R.string.plg_reg_section_reviews), 12f, palette.accent, bold = true).apply { setPadding(0, dp(18), 0, dp(4)); letterSpacing = 0.1f })
+        body.addView(activity.reviewList(palette, entry, reviews, reviewsProblem))
 
         body.addView(text(activity.getString(R.string.plg_section_versions), 12f, palette.accent, bold = true).apply { setPadding(0, dp(18), 0, dp(4)); letterSpacing = 0.1f })
         val list = versions
@@ -478,6 +495,9 @@ class RegistryView(
         }
         if (entry.builds) asks.addView(text(activity.getString(R.string.plg_reg_builds_note), 12f, palette.muted).apply { setPadding(0, dp(10), 0, 0) })
         body.addView(card(listOf(asks)))
+
+        body.addView(heading(activity.getString(R.string.plg_reg_section_reviews)))
+        body.addView(card(listOf(activity.reviewList(palette, entry, reviews, reviewsProblem).apply { setPadding(dp(16), dp(14), dp(16), dp(14)) })))
 
         body.addView(heading(activity.getString(R.string.plg_section_about)))
         body.addView(card(AboutPage.values().map { page ->

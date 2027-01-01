@@ -54,10 +54,42 @@ class RegistryClient(private val source: RegistrySource, private val now: () -> 
         throw RegistryException("The plugin list could not be read. ${e.message.orEmpty()}".trim())
     }
 
-    /** The first plugins of the list in the order of their names, for browsing without typing anything. */
+    /**
+     * The plugins to show without typing anything: the best rated, in the registry's order. A registry without that
+     * list gives the first plugins in the order of their names.
+     */
     @Synchronized
     fun browse(): RegistryResults {
         val idx = index()
+        if (idx.top.isNotEmpty()) return top(idx)
+        return byName(idx)
+    }
+
+    private fun top(idx: RegistryIndex): RegistryResults {
+        val byFile = LinkedHashMap<String, MutableList<String>>()
+        for (id in idx.top.take(RESULT_LIMIT)) {
+            val file = idx.fileFor(id) ?: continue
+            byFile.getOrPut(file.file) { ArrayList() }.add(id)
+        }
+        val found = HashMap<String, RegistryEntry>()
+        for ((file, wanted) in byFile.entries.take(MAX_ENTRY_FILES_READ)) {
+            val here = entries(file).associateBy { it.id }
+            for (id in wanted) here[id]?.let { found[id] = it }
+        }
+        val ranked = idx.top.mapNotNull { found[it] }
+        return RegistryResults(ranked, idx.count > ranked.size, idx.permissionTitles)
+    }
+
+    /** The reviews of [entry], newest first. Nothing is read for a plugin that nobody rated. */
+    @Synchronized
+    fun reviews(entry: RegistryEntry): List<RegistryReview> {
+        if (entry.ratings == 0) return emptyList()
+        val folder = index().reviewsFolder ?: return emptyList()
+        return RegistryFiles.reviews(String(fetch("$folder${entry.id}.json"), Charsets.UTF_8), entry.id)
+    }
+
+    /** The first plugins of the list in the order of their names, for browsing without typing anything. */
+    private fun byName(idx: RegistryIndex): RegistryResults {
         val first = idx.entryFiles.firstOrNull() ?: return RegistryResults(emptyList(), false, idx.permissionTitles)
         val sorted = entries(first.file).sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
         return RegistryResults(sorted.take(RESULT_LIMIT), sorted.size > RESULT_LIMIT || idx.entryFiles.size > 1, idx.permissionTitles)

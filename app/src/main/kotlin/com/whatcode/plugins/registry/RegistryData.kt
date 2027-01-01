@@ -26,6 +26,12 @@ data class RegistryEntry(
     val builds: Boolean,
     /** The repository could not be read at the last check, so this is what was known before. */
     val stale: Boolean,
+    /** Votes from the members of the Discord server. */
+    val up: Int = 0,
+    val down: Int = 0,
+    /** The average of the ratings, 1 to 5, or 0 when there are none. */
+    val stars: Double = 0.0,
+    val ratings: Int = 0,
 ) {
     // A plugin that is built on the device runs commands, whether it declares the permission or not.
     private val buildAdds: Boolean get() = builds && permissions.none { it.name == "terminal.run" }
@@ -58,6 +64,9 @@ data class RegistryVersion(val tag: String, val release: Boolean, val prerelease
         listOfNotNull("newest".takeIf { tag == newest }, "pre-release".takeIf { prerelease }, "tag".takeIf { !release }, date)
 }
 
+/** What one member said about a plugin. [text] may be empty. */
+data class RegistryReview(val name: String, val stars: Int, val text: String, val date: String?)
+
 /** The file of the entries that start with [first] (the id of its first plugin) and hold [count] of them. */
 data class EntryFile(val file: String, val first: String, val count: Int)
 
@@ -75,6 +84,10 @@ class RegistryIndex(
     val permissionTitles: Map<String, String>,
     /** The folder of the files with the versions of one plugin each, ending in a slash. */
     val versionsFolder: String,
+    /** The best rated plugins, best first; empty in a registry without ratings. */
+    val top: List<String> = emptyList(),
+    /** The folder of the files with the reviews of one plugin each, ending in a slash. */
+    val reviewsFolder: String? = null,
 ) {
     /** The entry file that holds [id] if the registry lists it: the last one that starts at or before it. */
     fun fileFor(id: String): EntryFile? {

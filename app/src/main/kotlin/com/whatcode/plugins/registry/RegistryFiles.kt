@@ -32,6 +32,8 @@ object RegistryFiles {
     private const val MAX_VERSIONS = 300
     private const val MAX_PERMISSIONS = 40
     private const val MAX_TAGS = 10
+    private const val MAX_TOP = 100
+    private const val MAX_REVIEWS = 100
     private const val MAX_SCOPE = 20
 
     private val FILE = Regex("""[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.json""")
@@ -98,7 +100,9 @@ object RegistryFiles {
 
         val folder = map["versions"] as? String
         if (folder == null || !FOLDER.matches(folder)) fail("The plugin list is not readable.")
-        return RegistryIndex(count, files, prefixes, titles, folder)
+        val top = list(map["top"]).take(MAX_TOP).mapNotNull { (it as? String)?.takeIf { id -> PluginManifestFile.validId(id) } }.distinct()
+        val reviews = (map["reviews"] as? String)?.takeIf { FOLDER.matches(it) }
+        return RegistryIndex(count, files, prefixes, titles, folder, top, reviews)
     }
 
     /** The plugins of one file of entries; one that does not fit is left out. */
@@ -125,6 +129,8 @@ object RegistryFiles {
                 optional = pm["mode"] == "slack",
             )
         }
+        val ratings = number(m["ratings"])
+        val stars = (m["stars"] as? Number)?.toDouble()?.takeIf { ratings > 0 && it in 1.0..5.0 }
         return RegistryEntry(
             id = id,
             repo = repo,
@@ -137,7 +143,29 @@ object RegistryFiles {
             permissions = permissions,
             builds = m["build"] == true,
             stale = m["stale"] == true,
+            up = number(m["up"]),
+            down = number(m["down"]),
+            stars = stars ?: 0.0,
+            ratings = if (stars == null) 0 else ratings,
         )
+    }
+
+    private fun number(v: Any?): Int = ((v as? Long) ?: 0L).coerceIn(0L, 10_000_000L).toInt()
+
+    /** The reviews of the plugin [id], newest first; one without 1 to 5 stars is left out. */
+    fun reviews(text: String, id: String): List<RegistryReview> {
+        val map = root(text, "A file of reviews")
+        if (map["id"] != id) fail("A file of reviews is for another plugin.")
+        return list(map["reviews"]).take(MAX_REVIEWS).mapNotNull { v ->
+            val m = v as? Map<*, *> ?: return@mapNotNull null
+            val stars = (m["stars"] as? Long)?.takeIf { it in 1L..5L } ?: return@mapNotNull null
+            RegistryReview(
+                text(m["name"], 40).ifEmpty { "Member" },
+                stars.toInt(),
+                text(m["text"], 500),
+                date = (m["date"] as? String)?.takeIf { DATE.matches(it) },
+            )
+        }
     }
 
     /**

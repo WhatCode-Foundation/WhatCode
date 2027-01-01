@@ -14,6 +14,7 @@
 
 ## ✨ Newly added
 
+- The plugin list shows star ratings, votes and reviews from the WhatCode Discord, and browsing it starts with the top plugins.
 
 
 ## 🚀 Improved

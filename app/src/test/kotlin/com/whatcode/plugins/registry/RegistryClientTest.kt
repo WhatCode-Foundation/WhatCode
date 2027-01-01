@@ -95,11 +95,34 @@ class RegistryClientTest {
     }
 
     @Test
-    fun browsingReadsTheIndexAndTheFirstFileOfEntriesInTheOrderOfTheirNames() {
+    fun browsingShowsTheTopPluginsInTheOrderOfTheRegistry() {
         val found = client.browse()
-        assertEquals(listOf("com.c.night-theme", "com.a.todo-lens", "com.b.word-count"), ids(found))
-        assertTrue("there are more files", found.truncated)
-        assertEquals(listOf("index.json", "entries/0001.json"), registry.asked)
+        assertEquals(listOf("com.d.git-blame", "com.c.night-theme", "com.g.old-helper"), ids(found))
+        assertTrue("there are more plugins", found.truncated)
+        assertEquals(listOf("index.json", "entries/0002.json", "entries/0001.json", "entries/0003.json"), registry.asked)
+    }
+
+    @Test
+    fun browsingARegistryWithoutATopListGoesByName() {
+        val old = RegistryClient({ path, _ ->
+            val text = SampleRegistry.text(path)!!
+            (if (path == "index.json") text.replace("\"top\"", "\"unused\"") else text).toByteArray()
+        })
+        assertEquals(listOf("com.c.night-theme", "com.a.todo-lens", "com.b.word-count"), ids(old.browse()))
+    }
+
+    @Test
+    fun ratingsVotesAndReviewsAreReadAndNothingIsAskedForAnUnratedPlugin() {
+        val blame = client.search("blame").entries.single()
+        assertEquals(4.5, blame.stars, 0.001)
+        assertEquals(listOf(2, 3, 1), listOf(blame.ratings, blame.up, blame.down))
+        registry.asked.clear()
+        assertEquals(listOf("Sam", "Kim"), client.reviews(blame).map { it.name })
+        assertEquals(listOf("reviews/com.d.git-blame.json"), registry.asked)
+        val lens = client.search("lens").entries.single()
+        registry.asked.clear()
+        assertEquals(emptyList<RegistryReview>(), client.reviews(lens))
+        assertEquals(emptyList<String>(), registry.asked)
     }
 
     @Test
