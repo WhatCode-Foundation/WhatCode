@@ -112,3 +112,23 @@ function loadDetails(id) {
 
 /** { status: 'loading' | 'ready' | 'error', data } for the readme, changelog and contributors of the plugin `id`. */
 export const useDetails = (id) => useLazy(`details:${id}`, () => loadDetails(id), Boolean(id))
+
+const reviewFiles = new Map()
+
+/** One plugin's reviews: [{ name, stars, text, date }], newest first. Read once and kept. */
+function loadReviews(id) {
+  if (!reviewFiles.has(id)) {
+    reviewFiles.set(
+      id,
+      getJson(`reviews/${encodeURIComponent(id)}.json`).then((data) => {
+        if (!Array.isArray(data?.reviews)) throw new Error('format')
+        return data.reviews.filter((r) => r && typeof r.name === 'string' && Number.isInteger(r.stars) && r.stars >= 1 && r.stars <= 5)
+      }),
+    )
+    reviewFiles.get(id).catch(() => reviewFiles.delete(id))
+  }
+  return reviewFiles.get(id)
+}
+
+/** { status: 'loading' | 'ready' | 'error', data } for the reviews of the plugin `id`; pass null when it has none. */
+export const useReviews = (id) => useLazy(`reviews:${id}`, () => loadReviews(id), Boolean(id))

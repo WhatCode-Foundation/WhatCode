@@ -1,8 +1,8 @@
 import { to } from '../base.js'
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { DISCORD_URL, PLUGIN_REGISTRY_REPO_URL } from '../config.js'
-import { entrySummary, hueOf, installLink, permissionLines, pluginPath, queryWords, repoUrl, searchPlugins, topTags, versionMarks } from '../plugins.js'
-import { useDetails, usePlugins, useVersions } from '../usePlugins.js'
+import { entrySummary, hueOf, installLink, permissionLines, pluginPath, queryWords, ratingText, repoUrl, searchPlugins, topFirst, topTags, versionMarks } from '../plugins.js'
+import { useDetails, usePlugins, useReviews, useVersions } from '../usePlugins.js'
 import PluginMarkdown, { hasHidden } from './PluginMarkdown.jsx'
 
 const PAGE = 20
@@ -66,6 +66,7 @@ function Card({ plugin, words }) {
           {plugin.stale && <span className="pill pill-pin">Not checked lately</span>}
         </h3>
         <p className="muted plugin-by">{byline(plugin)}</p>
+        {ratingText(plugin) && <p className="plugin-rating">{ratingText(plugin)}</p>}
         {plugin.description && (
           <p className="plugin-desc">
             <Mark text={plugin.description} words={words} />
@@ -93,7 +94,7 @@ export function PluginList({ registry, initialQuery = '' }) {
   const [shown, setShown] = useState(PAGE)
   const deferred = useDeferredValue(query)
   const words = useMemo(() => queryWords(deferred), [deferred])
-  const found = useMemo(() => searchPlugins(registry.plugins, deferred), [registry, deferred])
+  const found = useMemo(() => searchPlugins(words.length ? registry.plugins : topFirst(registry.plugins, registry.top), deferred), [registry, deferred, words])
   const tags = useMemo(() => topTags(registry.plugins), [registry])
   useEffect(() => {
     remembered = query
@@ -141,6 +142,7 @@ export function PluginList({ registry, initialQuery = '' }) {
             ? 'No plugin matches. Try other words.'
             : `${found.length.toLocaleString('en')} of ${registry.plugins.length.toLocaleString('en')} ${registry.plugins.length === 1 ? 'plugin' : 'plugins'}`}
       </p>
+      {words.length === 0 && registry.top.length > 0 && <p className="muted">Top plugins first, ranked by star ratings and votes.</p>}
       {found.length > 0 && (
         <ul className="plugin-list">
           {found.slice(0, shown).map((p) => (
@@ -195,6 +197,7 @@ function Versions({ plugin, state }) {
 
 const TABS = [
   ['readme', 'Readme'],
+  ['reviews', 'Reviews'],
   ['changelog', 'Changelog'],
   ['contributors', 'Contributors'],
   ['versions', 'Versions'],
@@ -228,6 +231,28 @@ function Tabs({ tab, onTab }) {
         </button>
       ))}
     </div>
+  )
+}
+
+function Reviews({ plugin, state }) {
+  const none = <p className="muted">No reviews yet. Members rate and review plugins on <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">Discord</a>.</p>
+  if (!plugin.ratings) return none
+  if (state.status === 'loading') return <p className="state" role="status">Loading the reviews…</p>
+  if (state.status === 'error') return <p className="muted">The reviews of this plugin could not be loaded.</p>
+  if (state.data.length === 0) return none
+  return (
+    <ul className="plugin-reviews">
+      {state.data.map((r, i) => (
+        <li key={i}>
+          <p>
+            <strong>{r.name}</strong>{' '}
+            <span role="img" aria-label={`${r.stars} out of 5 stars`}>{'★'.repeat(r.stars) + '☆'.repeat(5 - r.stars)}</span>
+            {r.date && <span className="muted"> {r.date}</span>}
+          </p>
+          {r.text && <p>{r.text}</p>}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -287,7 +312,7 @@ function Contributors({ plugin, state }) {
   )
 }
 
-export function PluginPage({ registry, id, versions, details = { status: 'loading' }, initialTab = 'readme' }) {
+export function PluginPage({ registry, id, versions, details = { status: 'loading' }, reviews = { status: 'loading' }, initialTab = 'readme' }) {
   const plugin = registry.byId.get(id)
   const [tab, setTab] = useState(TABS.some(([key]) => key === initialTab) ? initialTab : 'readme')
   useTitle(plugin ? `${plugin.name} plugin - WhatCode` : 'Plugin not found - WhatCode')
@@ -314,6 +339,7 @@ export function PluginPage({ registry, id, versions, details = { status: 'loadin
         <div className="plugin-head-text">
           <h1>{plugin.name}</h1>
           <p className="muted">{byline(plugin)}</p>
+          {ratingText(plugin) && <p className="plugin-rating">{ratingText(plugin)}</p>}
           {plugin.description && <p className="lede">{plugin.description}</p>}
           {plugin.tags.length > 0 && (
             <p className="plugin-tags">
@@ -341,6 +367,7 @@ export function PluginPage({ registry, id, versions, details = { status: 'loadin
           <Tabs tab={tab} onTab={setTab} />
           <div className="plugin-panel" role="tabpanel" id="plugin-panel" aria-labelledby={`plugin-tab-${tab}`} tabIndex={0}>
             {tab === 'readme' && <About plugin={plugin} state={details} part="readme" />}
+            {tab === 'reviews' && <Reviews plugin={plugin} state={reviews} />}
             {tab === 'changelog' && <About plugin={plugin} state={details} part="changelog" />}
             {tab === 'contributors' && <Contributors plugin={plugin} state={details} />}
             {tab === 'versions' && <Versions plugin={plugin} state={versions} />}
@@ -389,7 +416,8 @@ function Detail({ registry, id }) {
   const known = registry.byId.has(id) ? id : null
   const versions = useVersions(known)
   const details = useDetails(known)
-  return <PluginPage key={id} registry={registry} id={id} versions={versions} details={details} />
+  const reviews = useReviews(registry.byId.get(id)?.ratings ? id : null)
+  return <PluginPage key={id} registry={registry} id={id} versions={versions} details={details} reviews={reviews} />
 }
 
 function Unavailable({ state }) {

@@ -60,7 +60,10 @@ export async function pluginsSmoke(server) {
   assert.deepEqual(index.plugins.map((p) => p.name.toLowerCase()), [...index.plugins.map((p) => p.name.toLowerCase())].sort((a, b) => a.localeCompare(b, 'en')), 'in the order of their names')
   assert.ok(files.has('versions/com.a.todo-lens.json'))
   assert.deepEqual(read(files, 'versions/com.a.todo-lens.json').versions.map((v) => v.tag), ['v2.0.0-beta.1', 'v1.2.0', 'v1.1.0'])
-  assert.equal(files.size, 1 + 7, 'the index and one versions file for each plugin')
+  assert.equal(files.size, 1 + 7 + 1, 'the index, one versions file for each plugin and the reviews of the reviewed one')
+  assert.deepEqual(index.top.slice(0, 1), ['com.d.git-blame'])
+  const reviews = read(files, 'reviews/com.d.git-blame.json').reviews
+  assert.ok(reviews.length > 0)
   assert.ok(asked.every((p) => !p.startsWith('search/')), 'the search files are not read: the site searches the entries itself')
   const todo = index.plugins.find((p) => p.id === 'com.a.todo-lens')
   assert.deepEqual(todo.permissions[0], { name: 'editor.read', scope: ['open'], strong: true, optional: false })
@@ -98,7 +101,7 @@ export async function pluginsSmoke(server) {
   assert.deepEqual(kept.map((p) => p.id).sort(), ['com.g.old-helper', 'com.x.z'], 'entries that do not fit are left out')
   assert.equal(kept.find((p) => p.id === 'com.x.z').name, 'Fine name', 'text that turns other text around is cleaned')
   assert.equal(cleanEntry(null), null)
-  assert.equal(DEFAULT_REGISTRY, 'https://raw.githubusercontent.com/WhatCode-Foundation/whatcode-plugins/main/data/')
+  assert.equal(DEFAULT_REGISTRY, 'https://raw.githubusercontent.com/WhatCode-Foundation/whatcode-plugins/data/data/')
   assert.deepEqual(JSON.parse(unavailable('registry-unreachable', now)), { version: 1, available: false, reason: 'registry-unreachable', generatedAt: '2026-12-15T10:00:00.000Z' })
 
   // ---- readmes, changelogs and contributors, copied from each plugin's repository
@@ -281,6 +284,10 @@ export async function pluginsSmoke(server) {
   const list = renderToStaticMarkup(h(PluginList, { registry }))
   assert.match(list, /<h1>Plugins<\/h1>/)
   assert.match(list, /7 of 7 plugins/)
+  assert.ok(list.indexOf('/plugins/com.d.git-blame') < list.indexOf('/plugins/com.a.todo-lens'), 'the top plugins come first')
+  assert.match(list, /★ \d\.\d \(\d+ ratings?\)/)
+  const reviewed = renderToStaticMarkup(h(PluginPage, { registry, id: 'com.d.git-blame', versions: { status: 'loading' }, reviews: { status: 'ready', data: read(files, 'reviews/com.d.git-blame.json').reviews }, initialTab: 'reviews' }))
+  assert.match(reviewed, /out of 5 stars/)
   assert.match(list, /href="\/plugins\/com\.a\.todo-lens"/)
   assert.match(list, /<label[^>]*>Search plugins<\/label>/)
   assert.match(list, /Not checked lately/, 'a plugin that could not be checked says so')

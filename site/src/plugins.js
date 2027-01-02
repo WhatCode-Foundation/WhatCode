@@ -67,7 +67,25 @@ export function indexPlugins(data) {
     byId: new Map(plugins.map((p) => [p.id, p])),
     titles: data.permissions && typeof data.permissions === 'object' ? data.permissions : {},
     generatedAt: data.generatedAt ?? null,
+    top: Array.isArray(data.top) ? data.top : [],
   }
+}
+
+// ---------- ratings ----------
+
+/** The plugins with the ones in `top` first, in that order; the others keep their order. */
+export function topFirst(plugins, top = []) {
+  const rank = new Map(top.map((id, i) => [id, i]))
+  const at = (p) => rank.get(p.id) ?? rank.size
+  return [...plugins].sort((a, b) => at(a) - at(b))
+}
+
+/** A plugin's totals in words, or '' when nobody voted or rated. */
+export function ratingText({ stars = 0, ratings = 0, up = 0, down = 0 }) {
+  const parts = []
+  if (ratings) parts.push(`★ ${stars.toFixed(1)} (${ratings} ${ratings === 1 ? 'rating' : 'ratings'})`)
+  if (up || down) parts.push(`▲ ${up} ▼ ${down}`)
+  return parts.join(' · ')
 }
 
 // ---------- searching ----------

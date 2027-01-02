@@ -2,6 +2,7 @@
 // the Plugins pages show.
 //
 //   public/plugin-data/index.json          { version, available, generatedAt, permissions, plugins: [...] }
+//   public/plugin-data/reviews/<id>.json   { reviews: [...] }, one plugin's newest reviews, only when it has some
 //   public/plugin-data/versions/<id>.json  { versions: [...] }, one plugin's releases and tags, read when its page opens
 //   public/plugin-data/details/<id>.json   { readme, changelog, contributors, ... }, copied from the plugin's repository
 //
@@ -10,7 +11,7 @@
 // cleaned and every list is capped. No Vite and no network of its own (`fetch` is given), so the smoke test can run it.
 
 /** Where the registry is, as GitHub serves its raw files. The same address as the app's (RegistryAddress.kt). */
-export const DEFAULT_REGISTRY = 'https://raw.githubusercontent.com/WhatCode-Foundation/whatcode-plugins/main/data/'
+export const DEFAULT_REGISTRY = 'https://raw.githubusercontent.com/WhatCode-Foundation/whatcode-plugins/data/data/'
 
 export const FORMAT = 1
 export const SNAPSHOT_VERSION = 1
@@ -22,6 +23,8 @@ const MAX_PERMISSIONS = 40
 const MAX_TAGS = 10
 const MAX_SCOPE = 20
 const PARALLEL = 8
+const MAX_REVIEWS = 100
+const MAX_TOP = 30
 
 const ID = /^[a-z][a-z0-9]*(\.[a-z0-9][a-z0-9-]*)+$/
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/
@@ -67,6 +70,8 @@ async function fetchJson(fetch, base, path) {
 }
 
 const list = (v) => (Array.isArray(v) ? v : [])
+const count = (v) => (Number.isInteger(v) && v > 0 ? v : 0)
+const isStars = (v) => typeof v === 'number' && v >= 1 && v <= 5
 
 /** One plugin as the site keeps it, or null when it does not fit. */
 export function cleanEntry(m) {
@@ -95,6 +100,10 @@ export function cleanEntry(m) {
     permissions,
     builds: m.build === true,
     stale: m.stale === true,
+    up: count(m.up),
+    down: count(m.down),
+    stars: isStars(m.stars) ? m.stars : 0,
+    ratings: isStars(m.stars) ? count(m.ratings) : 0,
   }
 }
 
@@ -109,6 +118,20 @@ export function cleanVersions(file, id) {
       release: v.release === true,
       prerelease: v.prerelease === true,
       date: typeof v.date === 'string' && DATE.test(v.date) ? v.date : null,
+    }))
+}
+
+/** One plugin's reviews, newest first as the registry wrote them. */
+export function cleanReviews(file, id) {
+  if (file.id !== id) throw new RegistryError(`reviews/${id}.json is for another plugin`)
+  return list(file.reviews)
+    .filter((r) => r && Number.isInteger(r.stars) && isStars(r.stars))
+    .slice(0, MAX_REVIEWS)
+    .map((r) => ({
+      name: clean(r.name, 80) || 'A member',
+      stars: r.stars,
+      text: clean(r.text, 1000),
+      date: typeof r.date === 'string' && DATE.test(r.date) ? r.date : null,
     }))
 }
 
@@ -304,6 +327,15 @@ export async function buildSnapshot({ base = DEFAULT_REGISTRY, fetch = globalThi
       // A plugin without a versions file shows no versions; the rest of the registry is still shown.
     }
   })
+  const reviewFolder = typeof index.reviews === 'string' && /^[a-z]{1,20}\/$/.test(index.reviews) ? index.reviews : 'reviews/'
+  await inParallel(plugins.filter((p) => p.ratings > 0), async (p) => {
+    try {
+      const reviews = cleanReviews(await fetchJson(fetch, base, `${reviewFolder}${p.id}.json`), p.id)
+      out.set(`reviews/${p.id}.json`, JSON.stringify({ reviews }))
+    } catch {
+      // A plugin whose reviews cannot be read still shows its totals.
+    }
+  })
   // Readmes, changelogs and contributors come from each plugin's own repository, only when a `repoFetch` is given.
   if (repoFetch) {
     await inParallel(plugins, async (p) => {
@@ -315,7 +347,7 @@ export async function buildSnapshot({ base = DEFAULT_REGISTRY, fetch = globalThi
       }
     })
   }
-  out.set('index.json', JSON.stringify({ version: SNAPSHOT_VERSION, available: true, generatedAt: now().toISOString(), permissions: titles, plugins }))
+  out.set('index.json', JSON.stringify({ version: SNAPSHOT_VERSION, available: true, generatedAt: now().toISOString(), permissions: titles, top: list(index.top).filter((id) => seen.has(id)).slice(0, MAX_TOP), plugins }))
   return out
 }
 
